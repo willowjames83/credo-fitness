@@ -1,3 +1,5 @@
+import { EXERCISES, generateProgram, getExercise, inferRole, type Equipment, type Preferences } from "@/domain";
+import { FOCUS_GOAL, PLAN_FOCUS_LABEL, type PlanFocus } from "@/domain/coach";
 import { AiError, type AiJsonRequest, type AiProvider, type AiRequest } from "./provider";
 
 /**
@@ -100,65 +102,96 @@ function requested(text: string, key: string, fallback: number): number {
   return m ? Number(m[1]) : fallback;
 }
 
-/** A sensible week from the catalogue: McGill primer, a squat or hinge, push, pull, lunge, carry. */
+function keyed<T extends string>(text: string, key: string, allowed: readonly T[]): T | null {
+  const m = text.match(new RegExp(`\\b${key}=([a-z0-9_-]+)`));
+  return m && (allowed as readonly string[]).includes(m[1]!) ? (m[1] as T) : null;
+}
+
+/**
+ * A plan the way Credo's own engine would build it for the request, written in the model's
+ * output format (with roles and progression modes): it honours the days, minutes, focus,
+ * experience, preference keys and the catalogue (equipment, favourites, avoided), so it passes
+ * the engine audit. McGill work is added where the focus leaves it out.
+ */
 export function defaultFakePlan(request: AiJsonRequest): unknown {
   const text = request.messages.map((m) => m.content).join("\n");
   const catalogue = parseCatalogue(text);
+  const inCatalogue = new Set(catalogue.map((e) => e.id));
+  const rows = text.match(/<catalogue>\n([\s\S]*?)\n<\/catalogue>/)?.[1]?.split("\n") ?? [];
+  const equipment = new Set<Equipment>(["bodyweight"]);
+  for (const r of rows) for (const e of (r.split("|")[3] ?? "").trim().split("+")) if (e) equipment.add(e as Equipment);
   const days = Math.min(6, Math.max(2, requested(text, "Days per week", 3)));
-  const minutes = requested(text, "Session minutes", 60);
-  const pick = (pattern: string, n: number, skip: Set<string>) => {
-    const pool = catalogue.filter((e) => e.pattern === pattern && !skip.has(e.id) && !e.tags.includes("mcgill"));
-    pool.sort((a, b) => Number(b.favorite) - Number(a.favorite));
-    return pool[n % Math.max(1, pool.length)];
-  };
-  const mcgill = catalogue.filter((e) => e.tags.includes("mcgill")).slice(0, 3);
+  const minutes = requested(text, "Session minutes", 60) as Preferences["sessionMinutes"];
+  const focusLabel = text.match(/Focus:\s*(.+)/)?.[1]?.trim();
+  const focus = (Object.keys(PLAN_FOCUS_LABEL) as PlanFocus[]).find((f) => PLAN_FOCUS_LABEL[f] === focusLabel) ?? "longevity";
+  const experience = keyed(text.replace(/Experience:\s*/, "experience="), "experience", ["beginner", "intermediate", "advanced"] as const) ?? "intermediate";
+  const supersetStyle = keyed(text, "supersets", ["none", "some", "mostly"] as const) ?? "some";
   const thin = text.includes("[fake:thin-plan]");
   const noCarry = text.includes("[fake:no-carry]");
-  const order = ["squat", "push", "pull", "hinge", "lunge", "carry"];
-  const perDay = minutes <= 30 ? 4 : minutes <= 45 ? 5 : 6;
+  const program = generateProgram(
+    { experience, goal: FOCUS_GOAL[focus] },
+    {
+      daysPerWeek: days as Preferences["daysPerWeek"],
+      sessionMinutes: minutes,
+      split: keyed(text, "split", ["auto", "full_body", "upper_lower", "push_pull", "push_pull_legs"] as const),
+      emphasis: keyed(text, "emphasis", ["strength", "hypertrophy", "balanced"] as const),
+      repRange: keyed(text, "repRange", ["4-6", "7-12", "8-15"] as const),
+      supersetStyle,
+      enableSupersets: supersetStyle !== "none",
+      focusMuscles: [],
+      excludeMuscles: [],
+      updatedAt: 0,
+    },
+    [...equipment],
+    {
+      now: 0,
+      id: "fake",
+      exercisePrefs: {
+        favorites: catalogue.filter((e) => e.favorite).map((e) => e.id),
+        avoid: EXERCISES.map((e) => e.id).filter((id) => !inCatalogue.has(id)),
+      },
+    },
+  );
+  const mcgill = catalogue.filter((e) => e.tags.includes("mcgill")).slice(0, 3);
   return {
     name: "Durable Strength",
-    summary: `${days} days a week of full-body strength built for the long game.`,
+    summary: `${days} days a week of strength built for the long game.`,
     description:
-      "Each session opens with the McGill Big 3, then trains the big patterns, and finishes with a loaded carry. Add a rep before you add load; every fifth week is a lighter deload.",
-    difficulty: "intermediate",
+      "Every working set stops one or two reps short of failure. Add reps, then load, for six weeks; then a lighter deload week before the next block.",
+    difficulty: experience,
     progression: "double",
-    blockWeeks: 4,
-    days: Array.from({ length: thin ? 1 : days }, (_, d) => {
-      const used = new Set<string>();
-      const exercises: unknown[] = [];
-      if (!thin) {
-        for (const e of mcgill) {
-          const timed = e.tracking.startsWith("seconds");
-          exercises.push({
-            exerciseId: e.id,
-            sets: 2,
-            repMin: timed ? 20 : 6,
-            repMax: timed ? 30 : 8,
-            restS: 30,
-            supersetGroup: "primer",
+    blockWeeks: 6,
+    days: program.days.slice(0, thin ? 1 : days).map((day) => {
+      let exercises = day.exercises.map((e, i) => ({
+        exerciseId: e.exerciseId,
+        sets: e.sets,
+        repMin: e.repMin,
+        repMax: e.repMax,
+        restS: e.restS,
+        supersetGroup: e.supersetGroup ?? null,
+        notes: e.notes ?? null,
+        role: e.role ?? inferRole(day.exercises, i),
+        progression: e.progression ?? "double",
+      }));
+      if (!thin && mcgill.length > 0 && !exercises.some((e) => mcgill.some((m) => m.id === e.exerciseId))) {
+        exercises = [
+          ...mcgill.map((m) => ({
+            exerciseId: m.id,
+            sets: 1,
+            repMin: m.tracking.startsWith("seconds") ? 15 : 6,
+            repMax: m.tracking.startsWith("seconds") ? 15 : 6,
+            restS: 20,
+            supersetGroup: null,
             notes: "Primer: slow and controlled.",
-          });
-        }
+            role: "primer" as const,
+            progression: "reps_to_load" as const,
+          })),
+          ...exercises,
+        ];
       }
-      const patterns = d % 2 === 0 ? order : ["hinge", "pull", "push", "squat", "lunge", "carry"];
-      for (const pattern of patterns.slice(0, thin ? 1 : perDay)) {
-        if (pattern === "carry" && noCarry) continue;
-        const e = pick(pattern, d, used);
-        if (!e) continue;
-        used.add(e.id);
-        const main = pattern === "squat" || pattern === "hinge";
-        exercises.push({
-          exerciseId: e.id,
-          sets: main ? 4 : 3,
-          repMin: pattern === "carry" ? 40 : main ? 5 : 8,
-          repMax: pattern === "carry" ? 40 : main ? 8 : 12,
-          restS: main ? 150 : pattern === "carry" ? 90 : 90,
-          supersetGroup: null,
-          notes: e.favorite ? "Your favourite, so it anchors this slot." : null,
-        });
-      }
-      return { label: d % 2 === 0 ? `Day ${d + 1} · Squat and push` : `Day ${d + 1} · Hinge and pull`, focus: ["quads", "chest", "back"], exercises };
+      if (thin) exercises = exercises.slice(0, 1);
+      if (noCarry) exercises = exercises.filter((e) => getExercise(e.exerciseId)?.pattern !== "carry");
+      return { label: day.label, focus: day.focus, exercises };
     }),
   };
 }

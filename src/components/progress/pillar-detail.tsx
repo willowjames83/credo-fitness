@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { CoachEntry } from "@/components/coach";
 import { BarChart } from "@/components/charts/bar-chart";
@@ -148,6 +148,19 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
           ) : null}
 
           {pillar === "nutrition" ? <ProteinWeek /> : null}
+
+          {pillar === "strength" ? (
+            <Link
+              href="/app/progress/volume"
+              className="flex min-h-15 items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 active:bg-surface-2"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-15 font-medium text-text">Training volume</span>
+                <span className="text-13 text-text-2">Weekly hard sets per muscle against your band</span>
+              </span>
+              <ChevronRight aria-hidden className="size-[18px] text-text-3" />
+            </Link>
+          ) : null}
 
           {scoreVisible && score.score != null ? (
             <CoachEntry

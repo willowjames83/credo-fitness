@@ -17,6 +17,7 @@ import {
   type Workout,
 } from "@/domain";
 import { cn } from "@/lib/cn";
+import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { e1rmNumber, massNumber, setText, volumeText } from "./format";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", {
@@ -135,6 +136,8 @@ export function WorkoutSummary({
         <Stat label="Sets" value={s.sets} />
         <Stat label="Exercises" value={s.exercises.length} />
       </dl>
+
+      <SessionVolumeCard workout={workout} custom={data.customExercises} unit={unit} />
 
       {s.prs.length > 0 ? (
         <section aria-label="New records">

@@ -1,34 +1,35 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Heart } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { defaultPreferences, newId, now, put, updatePreferences, updateProfile } from "@/data/repo";
 import {
   EQUIPMENT_PRESETS,
-  FAVORITE_RATIONALE,
   MUSCLE_GROUPS,
   exercisePreferences,
   favoriteIds,
   generateProgram,
+  generateProgramWithReport,
   isLive,
+  type AuditContext,
   type Equipment,
   type MuscleGroup,
   type Preferences,
   type TrainingGoal,
 } from "@/domain";
-import { ProgramDays } from "./program-days";
+import { auditContextFor, planPrefsOf, prefsPatch, type PlanPrefs } from "@/lib/programming";
+import { PlanPreferencesForm } from "./plan-preferences-form";
+import { PlanPreview } from "./plan-preview";
 import { activateProgram, activeProgramOf, GOAL_LABEL } from "./program-store";
 
-type Form = Pick<Preferences, "daysPerWeek" | "sessionMinutes" | "variety" | "enableSupersets" | "focusMuscles" | "excludeMuscles"> & {
+type Setup = Pick<Preferences, "variety" | "focusMuscles" | "excludeMuscles"> & {
   goal: TrainingGoal;
   /** A gym profile id, or a preset key. */
   where: string;
@@ -41,12 +42,13 @@ const PRESETS: Record<string, { label: string; equipment: readonly Equipment[] }
 };
 
 /**
- * "Build my plan": the adaptive generator with a short form (written to preferences) and a
- * preview before saving. Favourites win their slots and are marked.
+ * "Build my plan": how you train (the shared preferences form), where and what to focus on, with
+ * a live preview of the plan and its volume audit. Written to preferences on save. Favourites
+ * win their slots and are marked.
  */
 export function BuildPlanSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Build my plan" description="An adaptive plan from your schedule, equipment and favourites.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Build my plan" description="An adaptive plan from how you like to train, your equipment and favourites.">
       {open ? <Builder onDone={() => onOpenChange(false)} /> : null}
     </Sheet>
   );
@@ -55,56 +57,60 @@ export function BuildPlanSheet({ open, onOpenChange }: { open: boolean; onOpenCh
 function Builder({ onDone }: { onDone: () => void }) {
   const { data } = useUserData();
   const router = useRouter();
-  const prefs = data.preferences ?? { ...defaultPreferences(), updatedAt: 0 };
+  const prefs = useMemo(() => data.preferences ?? { ...defaultPreferences(), updatedAt: 0 }, [data.preferences]);
   const gyms = data.gymProfiles.filter(isLive);
-  const [form, setForm] = useState<Form>(() => ({
-    daysPerWeek: prefs.daysPerWeek,
-    sessionMinutes: prefs.sessionMinutes,
+  const goal0 = data.profile?.goal ?? "general_fitness";
+  const [plan, setPlan] = useState<PlanPrefs>(() => planPrefsOf(prefs, goal0));
+  const [setup, setSetup] = useState<Setup>(() => ({
     variety: prefs.variety,
-    enableSupersets: prefs.enableSupersets,
     focusMuscles: [...prefs.focusMuscles],
     excludeMuscles: [...prefs.excludeMuscles],
-    goal: data.profile?.goal ?? "general_fitness",
+    goal: goal0,
     where: prefs.activeGymProfileId && gyms.some((g) => g.id === prefs.activeGymProfileId) ? prefs.activeGymProfileId : "preset:full_gym",
   }));
-  const [step, setStep] = useState<"form" | "preview">("form");
-  const [previewAt, setPreviewAt] = useState(0);
+  const [t0] = useState(() => Date.now());
   const [saving, setSaving] = useState(false);
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const equipment = PRESETS[form.where]?.equipment ?? gyms.find((g) => g.id === form.where)?.equipment ?? EQUIPMENT_PRESETS.full_gym;
+  const set = <K extends keyof Setup>(k: K, v: Setup[K]) => setSetup((f) => ({ ...f, [k]: v }));
+  const equipment = PRESETS[setup.where]?.equipment ?? gyms.find((g) => g.id === setup.where)?.equipment ?? EQUIPMENT_PRESETS.full_gym;
   const active = activeProgramOf(data);
   const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
+  const experience = data.profile?.experience ?? "beginner";
 
-  const preview = useMemo(() => {
-    if (step !== "preview") return null;
-    const t = previewAt;
-    return generateProgram(
-      { experience: data.profile?.experience ?? "beginner", goal: form.goal },
-      { ...form, updatedAt: t },
-      equipment,
-      { now: t, id: "preview", exercisePrefs: exercisePreferences(data, t) },
+  const inputs = useDeferredValue({ plan, setup, equipment });
+  const report = useMemo(() => {
+    const { plan: p, setup: s, equipment: eq } = inputs;
+    return generateProgramWithReport(
+      { experience, goal: s.goal, birthYear: data.profile?.birthYear },
+      { ...prefsPatch(p), focusMuscles: s.focusMuscles, excludeMuscles: s.excludeMuscles, updatedAt: t0 },
+      eq,
+      { now: t0, id: "preview", exercisePrefs: exercisePreferences(data, t0) },
     );
-  }, [step, form, equipment, data, previewAt]);
-  const favPicks = preview ? preview.days.flatMap((d) => d.exercises).filter((e) => e.rationale?.startsWith(FAVORITE_RATIONALE)).length : 0;
+  }, [inputs, experience, data, t0]);
+  const ctx = useMemo<AuditContext>(
+    () => ({
+      ...auditContextFor({ ...data, preferences: { ...prefs, ...prefsPatch(inputs.plan), focusMuscles: inputs.setup.focusMuscles, excludeMuscles: inputs.setup.excludeMuscles } as Preferences }, t0, inputs.equipment),
+      goal: inputs.setup.goal,
+      emphasis: inputs.plan.emphasis,
+    }),
+    [data, prefs, inputs, t0],
+  );
 
   async function save() {
     setSaving(true);
     try {
       const t = now();
-      const gymId = PRESETS[form.where] ? (prefs.activeGymProfileId ?? null) : form.where;
+      const gymId = PRESETS[setup.where] ? (prefs.activeGymProfileId ?? null) : setup.where;
       const saved = await updatePreferences({
-        daysPerWeek: form.daysPerWeek,
-        sessionMinutes: form.sessionMinutes,
-        variety: form.variety,
-        enableSupersets: form.enableSupersets,
-        focusMuscles: form.focusMuscles,
-        excludeMuscles: form.excludeMuscles,
+        ...prefsPatch(plan),
+        variety: setup.variety,
+        focusMuscles: setup.focusMuscles,
+        excludeMuscles: setup.excludeMuscles,
         activeGymProfileId: gymId,
       });
-      if (data.profile && data.profile.goal !== form.goal) await updateProfile({ goal: form.goal });
+      if (data.profile && data.profile.goal !== setup.goal) await updateProfile({ goal: setup.goal });
       const id = newId();
       const program = generateProgram(
-        { experience: data.profile?.experience ?? "beginner", goal: form.goal },
+        { experience, goal: setup.goal, birthYear: data.profile?.birthYear },
         { ...saved, updatedAt: t },
         equipment,
         { now: t, id, exercisePrefs: exercisePreferences(data, t) },
@@ -120,59 +126,19 @@ function Builder({ onDone }: { onDone: () => void }) {
     }
   }
 
-  if (step === "preview" && preview) {
-    return (
-      <div className="flex flex-col gap-5">
-        <Button variant="ghost" size="sm" leadingIcon={<ArrowLeft />} onClick={() => setStep("form")} className="-ml-2 self-start">
-          Change answers
-        </Button>
-        <div>
-          <h3 className="font-display display-tight text-30 text-text">{preview.name}</h3>
-          <p className="mt-1 text-15 text-text-2">{preview.summary}</p>
-          {favPicks > 0 ? (
-            <p className="mt-2 flex items-center gap-1.5 text-13 text-ember-ink">
-              <Heart aria-hidden className="size-3.5 fill-ember text-ember" strokeWidth={0} />
-              {favPicks} {favPicks === 1 ? "pick comes" : "picks come"} from your favourites
-            </p>
-          ) : null}
-        </div>
-        <ProgramDays program={preview} custom={data.customExercises} favorites={favs} />
-        {active ? <p className="text-13 text-text-2">This replaces {active.name} as your active plan. Your history stays.</p> : null}
-        <Button variant="ember" size="lg" block loading={saving} onClick={save}>
-          Save and start this plan
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6">
-      <Field label="Days per week">
-        <SegmentedControl
-          label="Days per week"
-          value={String(form.daysPerWeek)}
-          onValueChange={(v) => set("daysPerWeek", Number(v) as Form["daysPerWeek"])}
-          options={[2, 3, 4, 5, 6].map((n) => ({ value: String(n), label: String(n) }))}
-        />
-      </Field>
-      <Field label="Session length">
-        <SegmentedControl
-          label="Session length in minutes"
-          value={String(form.sessionMinutes)}
-          onValueChange={(v) => set("sessionMinutes", Number(v) as Form["sessionMinutes"])}
-          options={[30, 45, 60, 75, 90].map((n) => ({ value: String(n), label: `${n}′` }))}
-        />
-      </Field>
+    <div className="flex flex-col gap-8">
+      <PlanPreferencesForm value={plan} onChange={setPlan} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Select<TrainingGoal>
           label="Goal"
-          value={form.goal}
+          value={setup.goal}
           onValueChange={(v) => set("goal", v)}
           options={(Object.keys(GOAL_LABEL) as TrainingGoal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] }))}
         />
         <Select
           label="Where you train"
-          value={form.where}
+          value={setup.where}
           onValueChange={(v) => set("where", v)}
           options={[...gyms.map((g) => ({ value: g.id, label: g.name })), ...Object.entries(PRESETS).map(([value, p]) => ({ value, label: p.label }))]}
         />
@@ -180,8 +146,8 @@ function Builder({ onDone }: { onDone: () => void }) {
       <Field label="Variety" hint="How often accessories rotate: never, every 3 weeks, every 2 weeks.">
         <SegmentedControl
           label="Variety"
-          value={form.variety}
-          onValueChange={(v) => set("variety", v as Form["variety"])}
+          value={setup.variety}
+          onValueChange={(v) => set("variety", v as Setup["variety"])}
           options={[
             { value: "low", label: "Low" },
             { value: "medium", label: "Medium" },
@@ -189,10 +155,9 @@ function Builder({ onDone }: { onDone: () => void }) {
           ]}
         />
       </Field>
-      <Switch checked={form.enableSupersets} onCheckedChange={(v) => set("enableSupersets", v)} label="Supersets" description="Pair accessories back to back to save time." />
       <Field label="Focus (up to 2)">
-        <ChipGroup label="Focus muscles" multiple value={form.focusMuscles} onValueChange={(v) => set("focusMuscles", (v as MuscleGroup[]).slice(-2))}>
-          {MUSCLE_GROUPS.filter((m) => !form.excludeMuscles.includes(m.id)).map((m) => (
+        <ChipGroup label="Focus muscles" multiple value={setup.focusMuscles} onValueChange={(v) => set("focusMuscles", (v as MuscleGroup[]).slice(-2))}>
+          {MUSCLE_GROUPS.filter((m) => !setup.excludeMuscles.includes(m.id)).map((m) => (
             <Chip key={m.id} value={m.id} tone="ember">
               {m.label}
             </Chip>
@@ -200,25 +165,29 @@ function Builder({ onDone }: { onDone: () => void }) {
         </ChipGroup>
       </Field>
       <Field label="Leave out" hint="For an injury or a muscle you train elsewhere.">
-        <ChipGroup label="Excluded muscles" multiple value={form.excludeMuscles} onValueChange={(v) => set("excludeMuscles", v as MuscleGroup[])}>
-          {MUSCLE_GROUPS.filter((m) => !form.focusMuscles.includes(m.id)).map((m) => (
+        <ChipGroup label="Excluded muscles" multiple value={setup.excludeMuscles} onValueChange={(v) => set("excludeMuscles", v as MuscleGroup[])}>
+          {MUSCLE_GROUPS.filter((m) => !setup.focusMuscles.includes(m.id)).map((m) => (
             <Chip key={m.id} value={m.id} tone="danger">
               {m.label}
             </Chip>
           ))}
         </ChipGroup>
       </Field>
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        onClick={() => {
-          setPreviewAt(Date.now());
-          setStep("preview");
-        }}
-      >
-        Preview plan
-      </Button>
+
+      <section aria-label="Plan preview" className="flex flex-col gap-4 border-t border-border pt-6">
+        <div>
+          <p className="label-caps text-text-2">Preview</p>
+          <h3 className="mt-1 font-display display-tight text-30 text-text">{report.program.name}</h3>
+          <p className="mt-1 text-15 text-text-2">{report.program.summary}</p>
+        </div>
+        <PlanPreview report={report} sessionMinutes={inputs.plan.sessionMinutes} ctx={ctx} custom={data.customExercises} favorites={favs} lifter={{ experience, emphasis: inputs.plan.emphasis }} />
+      </section>
+      {active ? <p className="text-13 text-text-2">This replaces {active.name} as your active plan. Your history stays.</p> : null}
+      <div className="sticky bottom-0 -mx-1 bg-surface/95 px-1 pt-2 pb-1 backdrop-blur">
+        <Button variant="ember" size="lg" block loading={saving} onClick={save}>
+          Save and start this plan
+        </Button>
+      </div>
     </div>
   );
 }

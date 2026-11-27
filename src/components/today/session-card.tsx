@@ -8,6 +8,8 @@ import { useUserData } from "@/data/hooks";
 import { DEFAULT_WARMUP_MINUTES, getExercise, type NextSession, type Workout } from "@/domain";
 import { targetText } from "@/components/workout/format";
 import type { PlannedSession } from "@/lib/session-plan";
+import { BlockNote } from "@/components/workout/block-note";
+import { layoffMessage } from "@/lib/programming";
 
 const START = "/app/train/session?start=next";
 
@@ -86,10 +88,11 @@ export function SessionCard({
   const weekDone = sessionsDone >= planned;
   const meta = (
     <p className="mt-1 text-15 text-text-2">
-      Week <span className="font-mono">{next.week}</span> · Day{" "}
+      Day{" "}
       <span className="font-mono">{next.dayIndex + 1}</span> of{" "}
       <span className="font-mono">{next.program.days.length}</span> ·{" "}
       <span className="font-mono">~{minutes}</span> min
+      {plan.structure ? <> · {plan.structure}</> : null}
     </p>
   );
 
@@ -120,10 +123,12 @@ export function SessionCard({
   return (
     <Shell
       eyebrow="Today's session"
-      badge={next.isDeload ? <Badge tone="warning">Deload week</Badge> : null}
+      badge={next.isDeload ? <Badge tone="neutral">Deload week</Badge> : null}
     >
       <h2 className="font-display display-tight text-30 text-text">{next.day.label}</h2>
       {meta}
+      <BlockNote status={next.deload} variant="line" className="mt-1" />
+      {layoffMessage(next.layoff) ? <p className="mt-2 text-13 text-text-2">{layoffMessage(next.layoff)}</p> : null}
       <ul className="mt-4 flex flex-col divide-y divide-border border-y border-border">
         {top.map(({ e, i, def }) => {
           return (

@@ -31,6 +31,7 @@ import {
 } from "@/components/workout/session-store";
 import { e1rmNumber, massNumber, sessionBestText } from "@/components/workout/format";
 import { BodyMap } from "./body-map";
+import { NextTargetCard } from "./next-target-card";
 import { CustomExerciseSheet } from "./custom-exercise-sheet";
 import { ExerciseNote } from "./exercise-note";
 import { ExerciseRow } from "./exercise-row";
@@ -191,6 +192,7 @@ function Detail({ def }: { def: ExerciseDefinition }) {
           >
             {active ? "Add to today’s session" : "Start a workout with it"}
           </Button>
+          <NextTargetCard def={def} unit={unit} />
           <div className="rounded-card border border-border bg-surface px-4 py-5">
             <BodyMap primary={def.primaryMuscles} secondary={def.secondaryMuscles} />
           </div>

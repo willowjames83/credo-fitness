@@ -30,6 +30,8 @@ async function middleSteps(page: Page) {
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
   await page.getByRole("radio", { name: "4", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "How do you like to lift?" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Know your numbers?" })).toBeVisible();

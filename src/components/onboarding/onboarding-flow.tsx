@@ -33,19 +33,25 @@ import {
   getExercise,
   type Equipment,
   type ExperienceLevel,
+  type AuditContext,
   type Pillar,
-  type Preferences,
   type TrainingGoal,
 } from "@/domain";
 import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
+import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
+import { PlanPreview } from "@/components/programs/plan-preview";
+import type { PlanPrefs } from "@/lib/programming";
 import {
   KNOWN_LIFTS,
   STEPS,
   buildOnboardingRecords,
   firstInvalidStep,
   liftE1rmKg,
+  draftPlanPrefs,
+  equipmentOf,
   planFor,
+  planReportFor,
   restoreDraft,
   validateStep,
   type DraftErrors,
@@ -276,6 +282,7 @@ export function OnboardingFlow() {
           ) : null}
           {step === "goal" ? <GoalStep d={draft} patch={patch} /> : null}
           {step === "schedule" ? <ScheduleStep d={draft} patch={patch} /> : null}
+          {step === "style" ? <StyleStep d={draft} patch={patch} /> : null}
           {step === "equipment" ? <EquipmentStep d={draft} patch={patch} errors={errors} /> : null}
           {step === "lifts" ? <LiftsStep d={draft} patch={patch} errors={errors} /> : null}
           {step === "plan" ? <PlanStep d={draft} patch={patch} /> : null}
@@ -651,8 +658,16 @@ function GoalStep({ d, patch }: StepProps) {
   );
 }
 
-const DAYS: Array<Preferences["daysPerWeek"]> = [2, 3, 4, 5, 6];
-const MINUTES: Array<Preferences["sessionMinutes"]> = [30, 45, 60, 75, 90];
+function prefsToDraft(p: PlanPrefs): Partial<OnboardingDraft> {
+  return {
+    daysPerWeek: p.daysPerWeek,
+    sessionMinutes: p.sessionMinutes,
+    split: p.split,
+    emphasis: p.emphasis,
+    repRange: p.repRange,
+    supersetStyle: p.supersetStyle,
+  };
+}
 
 function ScheduleStep({ d, patch }: StepProps) {
   return (
@@ -661,36 +676,29 @@ function ScheduleStep({ d, patch }: StepProps) {
         title="How much time do you have?"
         body="Be realistic. A plan you keep beats a plan you skip."
       />
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-3">
-          <span className="text-15 font-medium text-text">Strength days per week</span>
-          <BigPicker
-            label="Days per week"
-            options={DAYS}
-            value={d.daysPerWeek}
-            onChange={(v) => patch({ daysPerWeek: v })}
-          />
-          <p className="text-13 text-text-2">{scheduleNote(d.daysPerWeek)}</p>
-        </div>
-        <div className="flex flex-col gap-3">
-          <span className="text-15 font-medium text-text">Minutes per session</span>
-          <BigPicker
-            label="Session length in minutes"
-            options={MINUTES}
-            value={d.sessionMinutes}
-            onChange={(v) => patch({ sessionMinutes: v })}
-          />
-        </div>
-      </div>
+      <PlanPreferencesForm
+        sections={["schedule"]}
+        value={draftPlanPrefs(d)}
+        onChange={(p) => patch(prefsToDraft(p))}
+      />
     </>
   );
 }
 
-function scheduleNote(days: number): string {
-  if (days <= 2) return "Two full-body sessions. Enough to build strength if you keep them.";
-  if (days === 3) return "Three full-body sessions, with room for cardio in between.";
-  if (days === 4) return "An upper/lower split, twice a week each.";
-  return "Push, pull and legs. Leave room for Zone 2 and recovery.";
+function StyleStep({ d, patch }: StepProps) {
+  return (
+    <>
+      <StepTitle
+        title="How do you like to lift?"
+        body="Sensible defaults are already picked for your goal. Change anything that doesn't sound like you."
+      />
+      <PlanPreferencesForm
+        sections={["style"]}
+        value={draftPlanPrefs(d)}
+        onChange={(p) => patch(prefsToDraft(p))}
+      />
+    </>
+  );
 }
 
 function BigPicker<V extends string | number>({
@@ -891,6 +899,20 @@ function PlanStep({ d, patch }: StepProps) {
   const [browsing, setBrowsing] = useState(d.plan !== "adaptive");
   const [now] = useState(() => Date.now());
   const program = useMemo(() => planFor(d, now, { program: "preview" }), [d, now]);
+  const report = useMemo(() => (d.plan === "adaptive" ? planReportFor(d, now, { program: "preview" }) : null), [d, now]);
+  const prefs = draftPlanPrefs(d);
+  const ctx = useMemo<AuditContext>(
+    () => ({
+      goal: d.goal,
+      experience: d.experience ?? "beginner",
+      emphasis: prefs.emphasis,
+      sessionMinutes: d.sessionMinutes,
+      age: d.age ?? undefined,
+      equipment: equipmentOf(d),
+    }),
+    [d, prefs.emphasis],
+  );
+  const noFavourites = useMemo(() => new Set<string>(), []);
   const name = d.name.trim();
 
   return (
@@ -908,6 +930,16 @@ function PlanStep({ d, patch }: StepProps) {
         <h2 className="text-17 font-semibold text-text">{program.name}</h2>
         <span className="label-caps text-text-2">{program.days.length} sessions a week</span>
       </div>
+      {report ? (
+        <PlanPreview
+          report={report}
+          sessionMinutes={d.sessionMinutes}
+          ctx={ctx}
+          custom={[]}
+          favorites={noFavourites}
+          lifter={{ experience: d.experience ?? "beginner", emphasis: prefs.emphasis }}
+        />
+      ) : (
       <ol className="flex flex-col gap-3">
         {program.days.map((day, i) => {
           const minutes = estimateDurationMin(day.exercises);
@@ -935,6 +967,7 @@ function PlanStep({ d, patch }: StepProps) {
           );
         })}
       </ol>
+      )}
 
       <div className="mt-8">
         {browsing ? (

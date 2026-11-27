@@ -15,7 +15,7 @@ import { toast } from "@/components/ui/toast";
 import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
 import { newId, now, put } from "@/data/repo";
-import { PROGRAM_TEMPLATES, isLive, nextSession, type Program } from "@/domain";
+import { PROGRAM_TEMPLATES, isLive, nextSession, weeklyVolume, type Program } from "@/domain";
 import { BuildPlanSheet } from "./build-plan-sheet";
 import {
   GOAL_LABEL,
@@ -228,6 +228,11 @@ export function ProgramsScreen() {
                     </span>
                     <span className="mt-1.5 text-17 font-semibold text-text">{t.name}</span>
                     <span className="mt-1 line-clamp-3 text-13 text-text-2">{t.summary}</span>
+                    <span className="mt-auto pt-3 text-13 text-text-3">
+                      <span className="font-mono text-text-2">{Math.round(weeklyVolume(t).hardSets)}</span> hard sets a week
+                      {t.blockWeeks > 0 ? ` · ${t.blockWeeks} weeks, then a deload` : ""}
+                      {t.days.some((d) => d.exercises.some((e) => e.supersetGroup)) ? " · supersets" : ""}
+                    </span>
                   </Link>
                 </li>
               ))}

@@ -19,6 +19,7 @@ import {
 } from "@/domain/engine/rest-timer";
 import { notificationPermission, requestNotifications, restFinished, useRestSound } from "./feedback";
 import { restText } from "./format";
+import { useAskReadiness, usePerSetRir } from "./logger-prefs";
 
 const KEY = "credo-rest-timer";
 
@@ -215,10 +216,12 @@ export function RestSettingsSheet({
   onPreset?: (s: number) => void;
 }) {
   const [sound, setSound] = useRestSound();
+  const [perSetRir, setPerSetRir] = usePerSetRir();
+  const [askReadiness, setAskReadiness] = useAskReadiness();
   const [asked, setPerm] = useState<NotificationPermission | "unsupported" | null>(null);
   const perm = asked ?? (open ? notificationPermission() : "default");
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Rest timer">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Rest timer and logging">
       <div className="flex flex-col gap-5">
         {onPreset ? (
           <div>
@@ -253,6 +256,18 @@ export function RestSettingsSheet({
             </span>
           }
           description="A short tone. Your phone also vibrates."
+        />
+        <Switch
+          checked={perSetRir}
+          onCheckedChange={setPerSetRir}
+          label="Reps in reserve per set"
+          description="A quick 0 / 1 / 2 / 3+ tap on each set, for a more precise effort record."
+        />
+        <Switch
+          checked={askReadiness}
+          onCheckedChange={setAskReadiness}
+          label="Ask how I feel before a session"
+          description="Run down trims a set per exercise and adds a rep in reserve."
         />
         {perm === "unsupported" ? null : perm === "granted" ? (
           <p className="flex items-center gap-2 text-15 text-text-2">

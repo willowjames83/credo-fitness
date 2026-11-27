@@ -10,7 +10,7 @@ import {
   epley,
   fromDisplayMass,
   ftInToCm,
-  generateProgram,
+  generateProgramWithReport,
   getProgramTemplate,
   instantiateProgram,
   type BenchmarkId,
@@ -18,14 +18,20 @@ import {
   type DistanceUnit,
   type Equipment,
   type ExperienceLevel,
+  type GenerationReport,
   type GymProfile,
   type MassUnit,
   type Preferences,
   type Profile,
   type Program,
+  type RepRangePreference,
+  type SplitPreference,
+  type SupersetStyle,
+  type TrainingEmphasis,
   type Sex,
   type TrainingGoal,
 } from "@/domain";
+import { planPrefsOf, prefsPatch, type PlanPrefs } from "@/lib/programming";
 
 export const STEPS = [
   "welcome",
@@ -33,6 +39,7 @@ export const STEPS = [
   "experience",
   "goal",
   "schedule",
+  "style",
   "equipment",
   "lifts",
   "plan",
@@ -73,6 +80,11 @@ export interface OnboardingDraft {
   goal: TrainingGoal;
   daysPerWeek: Preferences["daysPerWeek"];
   sessionMinutes: Preferences["sessionMinutes"];
+  /** How you train. `null` emphasis / rep range follow the goal until chosen. */
+  split?: SplitPreference;
+  emphasis?: TrainingEmphasis | null;
+  repRange?: RepRangePreference | null;
+  supersetStyle?: SupersetStyle;
   equipmentPreset: EquipmentPreset;
   equipment: Equipment[];
   lifts: Record<(typeof KNOWN_LIFTS)[number]["id"], KnownLift>;
@@ -110,6 +122,10 @@ export function defaultDraft(locale?: string | null): OnboardingDraft {
     goal: "longevity",
     daysPerWeek: 3,
     sessionMinutes: 60,
+    split: "auto",
+    emphasis: null,
+    repRange: null,
+    supersetStyle: "some",
     equipmentPreset: "full_gym",
     equipment: [...EQUIPMENT_PRESETS.full_gym],
     lifts: {
@@ -227,25 +243,41 @@ const GYM_NAME: Record<EquipmentPreset, { name: string; location: GymProfile["lo
   bodyweight_only: { name: "Anywhere", location: "outdoor" },
 };
 
+/** How-you-train answers with the engine's defaults filled in (days limited to 2–4). */
+export function draftPlanPrefs(d: OnboardingDraft): PlanPrefs {
+  return planPrefsOf(
+    {
+      daysPerWeek: d.daysPerWeek,
+      sessionMinutes: d.sessionMinutes,
+      split: d.split ?? "auto",
+      emphasis: d.emphasis ?? null,
+      repRange: d.repRange ?? null,
+      supersetStyle: d.supersetStyle ?? "some",
+      enableSupersets: (d.supersetStyle ?? "some") !== "none",
+    },
+    d.goal,
+  );
+}
+
+/** The adaptive plan and its audit for the draft, or null when a library plan is chosen. */
+export function planReportFor(d: OnboardingDraft, now: number, ids: { program: string }): GenerationReport | null {
+  if (d.plan !== "adaptive" && getProgramTemplate(d.plan)) return null;
+  const age = d.age ?? undefined;
+  return generateProgramWithReport(
+    { experience: d.experience ?? "beginner", goal: d.goal, birthYear: age != null ? new Date(now).getFullYear() - Math.round(age) : undefined },
+    { ...prefsPatch(draftPlanPrefs(d)), focusMuscles: [], excludeMuscles: [], updatedAt: now },
+    equipmentOf(d),
+    { now, id: ids.program },
+  );
+}
+
 /** The plan the draft would produce, without writing anything (also the first-week preview). */
 export function planFor(d: OnboardingDraft, now: number, ids: { program: string }): Program {
   if (d.plan !== "adaptive") {
     const template = getProgramTemplate(d.plan);
     if (template) return instantiateProgram(template, now, { id: ids.program });
   }
-  return generateProgram(
-    { experience: d.experience ?? "beginner", goal: d.goal },
-    {
-      daysPerWeek: d.daysPerWeek,
-      sessionMinutes: d.sessionMinutes,
-      enableSupersets: false,
-      focusMuscles: [],
-      excludeMuscles: [],
-      updatedAt: now,
-    },
-    equipmentOf(d),
-    { now, id: ids.program },
-  );
+  return planReportFor(d, now, ids)!.program;
 }
 
 export function equipmentOf(d: OnboardingDraft): Equipment[] {
@@ -298,8 +330,7 @@ export function buildOnboardingRecords(
     },
     preferences: {
       ...defaults,
-      daysPerWeek: d.daysPerWeek,
-      sessionMinutes: d.sessionMinutes,
+      ...prefsPatch(draftPlanPrefs(d)),
       activeGymProfileId: ids.gym,
     },
     gym: { id: ids.gym, name: gymMeta.name, location: gymMeta.location, equipment: equipmentOf(d) },

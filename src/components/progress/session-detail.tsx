@@ -37,6 +37,7 @@ import {
 } from "@/domain";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
+import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { fmtDayShort, fmtMinutes, fmtNumber, fmtTime } from "./format";
 import { findSession, type SessionItem } from "./sessions";
 
@@ -186,6 +187,10 @@ function StrengthDetail({
           </ul>
         </section>
       ) : null}
+
+      <div className="mb-10">
+        <SessionVolumeCard workout={workout} custom={data.customExercises} unit={units.mass} />
+      </div>
 
       <section aria-labelledby="exercises">
         <SectionHeader

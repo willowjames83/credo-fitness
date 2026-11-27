@@ -25,7 +25,11 @@ import { toast } from "@/components/ui/toast";
 import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
 import { put } from "@/data/repo";
-import { favoriteIds, nextSession, type Program, type ProgramTemplate } from "@/domain";
+import { emphasisForGoal, favoriteIds, nextSession, type Program, type ProgramTemplate } from "@/domain";
+import { PlanVolume } from "@/components/volume/plan-volume";
+import { BlockNote } from "@/components/workout/block-note";
+import { useNow } from "@/lib/app-hooks";
+import { auditContextFor, planChanges } from "@/lib/programming";
 import { ActionSheet } from "@/components/workout/logger-sheets";
 import { ProgramDays } from "./program-days";
 import { ProgramEditor } from "./program-editor";
@@ -38,6 +42,7 @@ import {
   copyTemplate,
   deleteProgram,
   duplicateProgram,
+  gymEquipment,
   isPlanStale,
   refreshPlan,
   resolveProgram,
@@ -101,7 +106,12 @@ function Detail({
   const path = `/app/train/programs/${encodeURIComponent(program.id)}`;
   const active = activeProgramOf(data);
   const isActive = !template && active?.id === program.id;
-  const next = isActive ? nextSession(data, 0) : null;
+  const now = useNow();
+  const minute = Math.floor(now / 60_000) * 60_000;
+  const next = useMemo(() => (isActive ? nextSession(data, minute) : null), [isActive, data, minute]);
+  const ctx = useMemo(() => auditContextFor(data, minute, gymEquipment(data)), [data, minute]);
+  const lifter = { experience: data.profile?.experience ?? "beginner", emphasis: data.preferences?.emphasis ?? emphasisForGoal(data.profile?.goal ?? "general_fitness") } as const;
+  const [changes, setChanges] = useState<string | null>(null);
   const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState<"use" | "delete" | null>(null);
@@ -177,8 +187,7 @@ function Detail({
               <Badge tone="ember">Active</Badge>
               {next ? (
                 <span>
-                  Week <span className="font-mono text-text">{next.week}</span> · next:{" "}
-                  {next.day.label}
+Next: {next.day.label}
                 </span>
               ) : null}
             </div>
@@ -213,15 +222,24 @@ function Detail({
                 loading={busy}
                 onClick={async () => {
                   setBusy(true);
-                  await refreshPlan(program, data);
+                  const saved = await refreshPlan(program, data);
                   setBusy(false);
-                  toast({ title: "Plan refreshed", type: "success" });
+                  const line = saved ? planChanges(program, saved, data.customExercises) : null;
+                  setChanges(line);
+                  toast({ title: "Plan refreshed", description: line ?? undefined, type: "success" });
                 }}
               >
                 Refresh plan
               </Button>
             </div>
           ) : null}
+          {changes ? (
+            <p role="status" className="rounded-card border border-border px-4 py-3 text-13 text-text-2" data-testid="plan-changes">
+              <span className="font-semibold text-text">What changed: </span>
+              {changes}
+            </p>
+          ) : null}
+          {isActive && next ? <BlockNote status={next.deload} layoff={next.layoff} /> : null}
           {template ? (
             <Button variant="secondary" onClick={customise}>
               Customise a copy
@@ -232,19 +250,10 @@ function Detail({
         <dl className="grid grid-cols-3 gap-3 rounded-card border border-border bg-surface p-4 text-15">
           <Info label="Goal" value={GOAL_LABEL[program.goal]} />
           <Info
-            label="Progression"
-            value={
-              program.progression === "double"
-                ? "Double"
-                : program.progression === "linear"
-                  ? "Linear"
-                  : "Undulating"
-            }
+            label="Block"
+            value={program.blockWeeks > 0 ? `${program.blockWeeks} wk + deload` : "No deloads"}
           />
-          <Info
-            label="Deload"
-            value={program.blockWeeks > 0 ? `Every ${program.blockWeeks + 1} wk` : "None"}
-          />
+          <Info label="Effort" value="1–2 in reserve" />
         </dl>
 
         <ProgramDays
@@ -252,7 +261,17 @@ function Detail({
           custom={data.customExercises}
           favorites={favs}
           highlightDayIndex={next?.dayIndex ?? null}
+          lifter={lifter}
+          age={ctx.age}
+          sessionMinutes={program.source === "adaptive" ? (data.preferences?.sessionMinutes ?? null) : null}
         />
+
+        <PlanVolume program={program} ctx={ctx} custom={data.customExercises} />
+        {program.blockWeeks > 0 ? (
+          <p className="text-13 text-text-2">
+            Six training weeks at 1–2 reps in reserve, then a deload week (about half the sets at ~90% loads). A light week resets the count, and a deload is skipped when the weeks before it were light — Credo says why whenever it moves one.
+          </p>
+        ) : null}
       </div>
 
       <ActionSheet

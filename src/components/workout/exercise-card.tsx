@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Check, Ellipsis, Info, TrendingDown, TrendingUp, Weight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, Ellipsis, Info, TrendingDown, TrendingUp, Undo2, Weight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
 import {
   isBarbellLoaded,
-  type AutoregulationHint,
   type ExerciseDefinition,
   type MassUnit,
   type WorkoutExercise,
@@ -15,8 +14,24 @@ import {
 } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
-import { loadText, restText, setText, targetText } from "./format";
+import { PROGRESSION_LABEL, ROLE_LABEL, setKindLabel, setPlanSummary, setTargetText, type LadderMove } from "@/lib/programming";
+import { loadText, restText, setText } from "./format";
 import { SetEditor } from "./set-editor";
+
+/** A live note after a set: the engine raised or lowered the next set (undoable), or a heads-up. */
+export interface LiveHint {
+  tone: "up" | "down" | "info";
+  message: string;
+  /** Loads of the later sets before the change, to undo it. */
+  undo?: Record<string, number>;
+}
+
+const RIR_TAPS = [
+  { rir: 0, label: "0" },
+  { rir: 1, label: "1" },
+  { rir: 2, label: "2" },
+  { rir: 3, label: "3+" },
+] as const;
 
 export interface ExerciseCardProps {
   exercise: WorkoutExercise;
@@ -27,16 +42,22 @@ export interface ExerciseCardProps {
   supersetLabel?: string;
   /** Partner names for the superset caption. */
   supersetWith?: string[];
+  /** "30 s to A2" / "90 s after the round" for a superset partner. */
+  restLine?: string | null;
+  ladder?: LadderMove | null;
+  /** Show a quick per-set reps-in-reserve tap. */
+  perSetRir?: boolean;
+  onSetRir?: (setId: string, rir: number | null) => void;
   previous: PreviousPerformance | null;
   note: string | null;
   selectedSetId: string | null;
-  hint: AutoregulationHint | null;
+  hint: LiveHint | null;
+  onUndoHint: () => void;
   onSelectSet: (setId: string) => void;
   onChangeSet: (setId: string, patch: SetPatch, cascade: boolean) => void;
   onUncheck: (setId: string) => void;
   onRemoveSet: (setId: string) => void;
   onAddSet: () => void;
-  onApplyHint: (kg: number) => void;
   onDismissHint: () => void;
   onOpenInfo: () => void;
   onOpenActions: () => void;
@@ -54,34 +75,33 @@ export function ExerciseCard(p: ExerciseCardProps) {
   const selected = ex.sets.find((s) => s.id === p.selectedSetId) ?? null;
   const hintBeforeId = selected && !selected.completedAt ? selected.id : null;
   const hintAtEnd = hintBeforeId === null;
-  const hintEl = p.hint && p.hint.action !== "hold" ? (
-        <div
-          role="status"
-          className={cn(
-            "mb-2 flex items-start gap-3 rounded-card px-4 py-3",
-            p.hint.action === "reduce" ? "bg-warning-tint" : "bg-success-tint",
-          )}
-        >
-          {p.hint.action === "reduce" ? (
-            <TrendingDown aria-hidden className="mt-0.5 size-[18px] shrink-0 text-warning-ink" />
-          ) : (
-            <TrendingUp aria-hidden className="mt-0.5 size-[18px] shrink-0 text-success-ink" />
-          )}
-          <div className="min-w-0 flex-1">
-            <p className="text-15 text-text">{p.hint.message}</p>
-            <div className="mt-2 flex gap-2">
-              {p.hint.action === "reduce" && p.hint.suggestedKg != null ? (
-                <Button variant="primary" size="sm" onClick={() => p.onApplyHint(p.hint!.suggestedKg!)}>
-                  Use {loadText(p.hint.suggestedKg, unit) ?? "it"}
-                </Button>
-              ) : null}
-              <Button variant="ghost" size="sm" onClick={p.onDismissHint} className="text-text-2">
-                {p.hint.action === "reduce" ? "Keep load" : "Got it"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null;
+  const hintEl = p.hint ? (
+    <div
+      role="status"
+      className={cn(
+        "mb-2 flex items-center gap-3 rounded-card px-4 py-2.5",
+        p.hint.tone === "down" ? "bg-warning-tint" : p.hint.tone === "up" ? "bg-success-tint" : "bg-surface-2",
+      )}
+    >
+      {p.hint.tone === "down" ? (
+        <TrendingDown aria-hidden className="size-[18px] shrink-0 text-warning-ink" />
+      ) : (
+        <TrendingUp aria-hidden className={cn("size-[18px] shrink-0", p.hint.tone === "up" ? "text-success-ink" : "text-text-2")} />
+      )}
+      <p className="min-w-0 flex-1 text-15 text-text">{p.hint.message}</p>
+      {p.hint.undo ? (
+        <Button variant="ghost" size="sm" leadingIcon={<Undo2 />} onClick={p.onUndoHint} className="-mr-2 shrink-0 text-text-2">
+          Undo
+        </Button>
+      ) : (
+        <Button variant="ghost" size="sm" onClick={p.onDismissHint} className="-mr-2 shrink-0 text-text-2">
+          OK
+        </Button>
+      )}
+    </div>
+  ) : null;
+  const plan = setPlanSummary(ex, def?.tracking);
+  const mode = ex.progression ? PROGRESSION_LABEL[ex.progression] : null;
 
   return (
     <article aria-label={name} className="animate-rise">
@@ -90,7 +110,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
           <p className="label-caps text-text-2">
             {p.supersetLabel ? (
               <>
-                <span className="text-ember-ink">Superset {p.supersetLabel}</span>
+                <span className="text-text">Superset {p.supersetLabel}</span>
                 {p.supersetWith && p.supersetWith.length > 0 ? <span> · with {p.supersetWith.join(", ")}</span> : null}
               </>
             ) : (
@@ -98,6 +118,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
                 Exercise {p.index + 1} of {p.total}
               </>
             )}
+            {ex.role ? <span> · {ROLE_LABEL[ex.role]}</span> : null}
           </p>
           <h2 className="mt-1.5">
             <button
@@ -118,10 +139,20 @@ export function ExerciseCard(p: ExerciseCardProps) {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-15 text-text-2">
-        <span className="font-mono text-text">{targetText(ex.target, def?.tracking)}</span>
+        <span className="font-mono text-text" data-testid="set-plan">{plan.text}</span>
+        {plan.effort ? (
+          <>
+            <span aria-hidden className="text-text-3">·</span>
+            <span data-testid="effort-target">{plan.effort}</span>
+          </>
+        ) : null}
         <span aria-hidden className="text-text-3">·</span>
         <span>
-          Rest <span className="font-mono text-text">{restText(ex.target.restS)}</span>
+          {p.restLine ?? (
+            <>
+              Rest <span className="font-mono text-text">{restText(ex.target.restS)}</span>
+            </>
+          )}
         </span>
         {def?.perSide ? (
           <>
@@ -131,7 +162,16 @@ export function ExerciseCard(p: ExerciseCardProps) {
         ) : null}
       </p>
 
-      {rec || ex.rationale ? (
+      {p.ladder ? (
+        <p className="mt-3 flex items-center gap-2 text-13 text-text-2" data-testid="ladder-move">
+          {p.ladder.direction === "up" ? <ArrowUpRight aria-hidden className="size-4 text-success-ink" /> : <ArrowDownRight aria-hidden className="size-4 text-text-2" />}
+          <span>
+            {p.ladder.direction === "up" ? "Up a rung" : "Down a rung"}: {p.ladder.from} → <span className="font-medium text-text">{p.ladder.to}</span>
+          </span>
+        </p>
+      ) : null}
+
+      {rec || ex.rationale || mode ? (
         <div className="mt-4 rounded-card bg-surface-2 px-4 py-3">
           <div className={cn("flex items-center justify-between gap-3", !rec && "hidden")}>
             <div className="flex items-baseline gap-2">
@@ -144,7 +184,13 @@ export function ExerciseCard(p: ExerciseCardProps) {
               </Button>
             ) : null}
           </div>
-          {ex.rationale ? <p className={cn("text-13 text-text-2", rec && "mt-1")}>{ex.rationale}</p> : null}
+          {mode ? (
+            <p className={cn("text-13 font-medium text-text", rec && "mt-1")} data-testid="progression-mode">
+              {mode.name}
+              <span className="font-normal text-text-2"> — {mode.line}</span>
+            </p>
+          ) : null}
+          {ex.rationale ? <p className={cn("text-13 text-text-2", (rec || mode) && "mt-1")}>{ex.rationale}</p> : null}
         </div>
       ) : null}
 
@@ -172,6 +218,8 @@ export function ExerciseCard(p: ExerciseCardProps) {
             const workingIndex = working.indexOf(s);
             const prev = s.kind === "working" ? (p.previous?.sets[workingIndex] ?? null) : null;
             const isSel = s.id === p.selectedSetId;
+            const kindLabel = setKindLabel(ex, s);
+            const target = s.kind === "working" ? setTargetText(s, def?.tracking) : null;
             return (
               <li key={s.id}>
                 {s.id === hintBeforeId ? hintEl : null}
@@ -179,6 +227,8 @@ export function ExerciseCard(p: ExerciseCardProps) {
                   set={s}
                   tag={s.kind === "warmup" ? "W" : String(workingIndex + 1)}
                   label={s.kind === "warmup" ? "Warm-up" : `Set ${workingIndex + 1}`}
+                  kindLabel={kindLabel}
+                  target={target}
                   text={setText(s, def?.tracking, unit, { withUnit: true })}
                   previous={prev ? setText(prev, def?.tracking, unit) : null}
                   selected={isSel}
@@ -186,6 +236,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
                   onUncheck={() => p.onUncheck(s.id)}
                 >
                   {isSel ? (
+                    <>
                     <SetEditor
                       set={s}
                       exercise={ex}
@@ -195,6 +246,10 @@ export function ExerciseCard(p: ExerciseCardProps) {
                       onRemove={() => p.onRemoveSet(s.id)}
                       onPlates={barbell && s.massKg > 0 ? () => p.onOpenPlates(s.massKg) : undefined}
                     />
+                    {p.perSetRir && s.kind === "working" && p.onSetRir ? (
+                      <RirTaps value={s.rir ?? null} target={s.targetRir ?? null} onChange={(r) => p.onSetRir!(s.id, r)} />
+                    ) : null}
+                    </>
                   ) : null}
                 </SetRow>
               </li>
@@ -214,10 +269,38 @@ export function ExerciseCard(p: ExerciseCardProps) {
   );
 }
 
+function RirTaps({ value, target, onChange }: { value: number | null; target: number | null; onChange: (r: number | null) => void }) {
+  return (
+    <div className="mt-3 border-t border-border pt-3">
+      <p className="mb-2 text-13 text-text-2">
+        Reps left in the tank{target != null ? <span className="text-text-3"> · target {target <= 1 ? "1" : target === 2 ? "1–2" : `${target}`}</span> : null}
+      </p>
+      <div role="group" aria-label="Reps in reserve for this set" className="grid grid-cols-4 gap-2">
+        {RIR_TAPS.map((t) => {
+          const on = value != null && (t.rir === 3 ? value >= 3 : value === t.rir);
+          return (
+            <button
+              key={t.rir}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? null : t.rir)}
+              className={cn("h-11 rounded-control border font-mono text-15", on ? "border-text bg-text text-bg" : "border-border bg-surface-2 text-text")}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function SetRow({
   set,
   tag,
   label,
+  kindLabel,
+  target,
   text,
   previous,
   selected,
@@ -229,6 +312,8 @@ function SetRow({
   set: WorkoutSet;
   tag: string;
   label: string;
+  kindLabel?: string | null;
+  target?: string | null;
   text: string;
   previous: string | null;
   selected: boolean;
@@ -269,7 +354,15 @@ function SetRow({
           <span className={cn("font-mono text-17 tracking-tight", warm ? "text-text-2" : "text-text", done && !selected && "text-text")}>
             {text}
           </span>
-          {previous ? <span className="font-mono text-11 text-text-3">Last {previous}</span> : warm ? <span className="text-11 text-text-3">Warm-up</span> : null}
+          {kindLabel || target || previous ? (
+            <span className="flex flex-wrap gap-x-2 text-11 text-text-3">
+              {kindLabel ? <span className="font-semibold text-text-2 uppercase tracking-[0.06em]">{kindLabel}</span> : null}
+              {target ? <span data-testid="set-target">{target}</span> : null}
+              {previous ? <span className="font-mono">Last {previous}</span> : null}
+            </span>
+          ) : warm ? (
+            <span className="text-11 text-text-3">Warm-up</span>
+          ) : null}
         </span>
       </button>
       {done ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeftRight, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -9,12 +9,17 @@ import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
 import { Select } from "@/components/ui/select";
 import { useUserData } from "@/data/hooks";
-import { getExercise, type ExerciseDefinition, type Program, type ProgramDay, type ProgramExercise } from "@/domain";
+import { ROLES, getExercise, inferRole, type ExerciseDefinition, type ExerciseRole, type Program, type ProgramDay, type ProgramExercise, type ProgressionMode } from "@/domain";
+import { PlanVolume } from "@/components/volume/plan-volume";
+import { useNow } from "@/lib/app-hooks";
+import { PROGRESSION_LABEL, ROLE_LABEL, auditContextFor } from "@/lib/programming";
+import { gymEquipment } from "./program-store";
 import { moveItem, supersetLabels } from "@/domain/engine/logging";
 import { PickExerciseSheet } from "@/components/workout/logger-sheets";
 import { restText, targetText } from "@/components/workout/format";
 
 const GROUPS = ["A", "B", "C", "D", "E"];
+const MODES: ProgressionMode[] = ["linear", "double", "top_set", "reps_to_load", "time_distance"];
 
 /** Edit a program's name, days and exercises (sets, reps, rest, supersets, notes). Saves as a whole. */
 export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program; onSave: (p: Program) => Promise<void> | void; onCancel: () => void }) {
@@ -29,6 +34,10 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
     setPickingState(p);
   };
   const [saving, setSaving] = useState(false);
+  const now = useNow();
+  const minute = Math.floor(now / 60_000) * 60_000;
+  const ctx = useMemo(() => auditContextFor(data, minute, gymEquipment(data)), [data, minute]);
+  const live = useDeferredValue(draft);
 
   const setDay = (di: number, fn: (d: ProgramDay) => ProgramDay) =>
     setDraft((p) => ({ ...p, days: p.days.map((d, i) => (i === di ? fn(d) : d)) }));
@@ -135,6 +144,7 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
           );
         })}
       </ol>
+      <PlanVolume program={live} ctx={ctx} custom={data.customExercises} variant="compact" title="Weekly volume · live" showNote={false} />
       <Button
         variant="secondary"
         leadingIcon={<Plus />}
@@ -186,6 +196,31 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
               onValueChange={(v) => setExercise(editing.day, editing.index, { supersetGroup: v === "none" ? null : v })}
               options={[{ value: "none", label: "None" }, ...GROUPS.map((g) => ({ value: g, label: `Group ${g}` }))]}
             />
+            <details className="group rounded-control border border-border px-3 py-1">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-15 font-medium text-text">
+                Advanced: role and progression
+                <span aria-hidden className="text-text-3 transition-transform group-open:rotate-90">›</span>
+              </summary>
+              <div className="flex flex-col gap-4 pt-2 pb-3">
+                <Select
+                  label="Role"
+                  hint="Sets the effort target, warm-ups and how it pairs in supersets."
+                  value={current.role ?? "auto"}
+                  onValueChange={(v) => setExercise(editing.day, editing.index, { role: v === "auto" ? null : (v as ExerciseRole) })}
+                  options={[
+                    { value: "auto", label: `Automatic (${ROLE_LABEL[inferRole(draft.days[editing.day]!.exercises, editing.index, data.customExercises)]})` },
+                    ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] })),
+                  ]}
+                />
+                <Select
+                  label="Progression"
+                  hint={current.progression ? PROGRESSION_LABEL[current.progression].line : "Credo picks the mode that suits the exercise and your level."}
+                  value={current.progression ?? "auto"}
+                  onValueChange={(v) => setExercise(editing.day, editing.index, { progression: v === "auto" ? null : (v as ProgressionMode) })}
+                  options={[{ value: "auto", label: "Automatic" }, ...MODES.map((m) => ({ value: m, label: PROGRESSION_LABEL[m].name }))]}
+                />
+              </div>
+            </details>
             <TextField label="Notes (optional)" value={current.notes ?? ""} onChange={(e) => setExercise(editing.day, editing.index, { notes: e.target.value || undefined })} />
             <div className="flex gap-2">
               <Button

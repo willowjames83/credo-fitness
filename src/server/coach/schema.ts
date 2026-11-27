@@ -245,6 +245,16 @@ export const planRequestSchema = z.strictObject({
   experience: z.enum(["beginner", "intermediate", "advanced"]),
   favorites: z.array(exerciseId).max(200),
   avoided: z.array(exerciseId).max(300),
+  /** How the lifter likes to train (all optional; the engine's defaults fill the gaps). */
+  preferences: z
+    .strictObject({
+      split: z.enum(["auto", "full_body", "upper_lower", "push_pull", "push_pull_legs"]).nullable().optional(),
+      emphasis: z.enum(["strength", "hypertrophy", "balanced"]).nullable().optional(),
+      repRange: z.enum(["4-6", "7-12", "8-15"]).nullable().optional(),
+      supersetStyle: z.enum(["none", "some", "mostly"]).nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 }) satisfies z.ZodType<PlanRequest>;
 
 export const planBodySchema = z.strictObject({

@@ -1,18 +1,17 @@
 import { generateProgram, type Program, type Timestamp } from "@/domain";
 import {
   FOCUS_GOAL,
-  PLAN_OUTPUT_SCHEMA,
   hasBlockingIssues,
   planCatalogue,
   planIssues,
   toProgram,
   type CoachContext,
   type PlanIssue,
-  type PlanRequest,
 } from "@/domain/coach";
 import { programSchema } from "@/data/schemas";
 import { AiError, type AiMessage, type AiProvider } from "../ai/provider";
 import { buildPlanRepairMessage, buildPlanSystem, buildPlanUserMessage } from "./prompt";
+import { applyEngineFields, engineIssues, planOutputSchema, prefsForGenerator, type PlanRequestWithPrefs } from "./plan-rules";
 
 /**
  * AI plan generation: ask for a plan with structured output, check it against the rules, ask
@@ -43,12 +42,14 @@ export const FALLBACK_NOTICE =
 
 function attempt(
   raw: unknown,
-  request: PlanRequest,
+  request: PlanRequestWithPrefs,
   catalogue: ReturnType<typeof planCatalogue>,
   opts: { id: string; now: Timestamp },
 ) {
-  const { program, dropped } = toProgram(raw, request, catalogue, opts);
-  const issues = planIssues(program, request, catalogue);
+  const converted = toProgram(raw, request, catalogue, opts);
+  const dropped = converted.dropped;
+  const program = applyEngineFields(converted.program, raw);
+  const issues = [...planIssues(program, request, catalogue), ...(program.days.length > 0 ? engineIssues(program, request) : [])];
   const parsed = programSchema.safeParse(program);
   if (!parsed.success) {
     issues.push({ severity: "error", code: "bad_prescription", message: `Invalid plan field: ${parsed.error.issues[0]?.path.join(".")}` });
@@ -59,13 +60,13 @@ function attempt(
   return { program, dropped, issues };
 }
 
-export function fallbackPlan(request: PlanRequest, opts: { id: string; now: Timestamp }): Program {
+export function fallbackPlan(request: PlanRequestWithPrefs, opts: { id: string; now: Timestamp }): Program {
   return generateProgram(
     { experience: request.experience, goal: FOCUS_GOAL[request.focus] },
     {
       daysPerWeek: request.daysPerWeek,
       sessionMinutes: request.sessionMinutes,
-      enableSupersets: true,
+      ...prefsForGenerator(request),
       focusMuscles: [],
       excludeMuscles: [],
       updatedAt: opts.now,
@@ -77,7 +78,7 @@ export function fallbackPlan(request: PlanRequest, opts: { id: string; now: Time
 
 export async function generatePlan(input: {
   provider: AiProvider;
-  request: PlanRequest;
+  request: PlanRequestWithPrefs;
   context: CoachContext | null;
   id: string;
   now: Timestamp;
@@ -89,7 +90,7 @@ export async function generatePlan(input: {
   const messages: AiMessage[] = [{ role: "user", content: buildPlanUserMessage(request, catalogue) }];
   const opts = { id, now };
 
-  const ask = () => provider.generateJson({ system, messages, schema: PLAN_OUTPUT_SCHEMA, maxTokens: PLAN_MAX_TOKENS, effort: "high", signal });
+  const ask = () => provider.generateJson({ system, messages, schema: planOutputSchema(), maxTokens: PLAN_MAX_TOKENS, effort: "high", signal });
   const fallback = (issues: PlanIssue[], dropped: string[], notice = FALLBACK_NOTICE): PlanResult => ({
     program: fallbackPlan(request, opts),
     origin: "fallback",

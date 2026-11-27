@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Scale, Trophy } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronRight, Scale, Trophy } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { ShareButton } from "@/components/share";
 import { HeatStrip } from "@/components/charts/heat-strip";
@@ -322,6 +322,12 @@ export function ProgressOverview() {
               title="The Credo Ten"
               description="Ten benchmarks of a long, capable life"
               trailing={<ProBadge feature="credo_ten" />}
+            />
+            <ListRow
+              href="/app/progress/volume"
+              leading={<BarChart3 />}
+              title="Volume"
+              description="Weekly hard sets per muscle, patterns and load"
             />
             <ListRow
               href="/app/progress/history"

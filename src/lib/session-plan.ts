@@ -13,12 +13,15 @@ import {
   type UserData,
   type Workout,
 } from "@/domain";
+import { supersetStructure } from "./programming";
 
 export interface PlannedSession {
   /** The workout Start would create (ids are preview ids). */
   workout: Workout;
   /** The one time estimate shown for it, in minutes. */
   minutes: number;
+  /** "3 pairs · 2 straight" when the session is built from supersets, else null. */
+  structure: string | null;
 }
 
 /** The next session as Start would build it, with its time estimate. */
@@ -35,6 +38,7 @@ export function plannedSession(data: UserData, next: NextSession, now: number): 
   return {
     workout,
     minutes: estimateSessionMinutes(workout.exercises, { custom: data.customExercises }),
+    structure: supersetStructure(workout.exercises),
   };
 }
 

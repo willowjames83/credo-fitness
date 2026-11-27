@@ -41,11 +41,14 @@ import {
 import { elapsedSeconds, supersetLabels } from "@/domain/engine/logging";
 import { formatClock } from "@/domain/engine/rest-timer";
 import { activeWorkoutOf, SESSION_PATH } from "@/components/workout/session-store";
-import { loadText, targetText } from "@/components/workout/format";
+import { loadText } from "@/components/workout/format";
 import { cn } from "@/lib/cn";
 import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { SessionPreviewSheet } from "./session-preview-sheet";
 import { RecoverySummary } from "./recovery-summary";
+import { ThisWeekVolume } from "@/components/volume/week-volume";
+import { BlockNote } from "@/components/workout/block-note";
+import { setPlanSummary, supersetStructure } from "@/lib/programming";
 
 /** `/app/train` (Strength): the next session, one Start action, this week, recovery. */
 export function TrainHub() {
@@ -88,6 +91,7 @@ function HubContent() {
             />
           )}
           {next ? <WeekStrip data={data} now={minute} /> : null}
+          {next ? <ThisWeekVolume data={data} now={minute} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-10">
           <RecoverySummary
@@ -206,38 +210,47 @@ function NextSessionCard({
   );
   const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
   const labels = supersetLabels(planned.exercises);
+  const structure = supersetStructure(planned.exercises);
+  const requested = data.preferences?.sessionMinutes ?? null;
 
   return (
     <section aria-labelledby="next-session-title">
       <p className="label-caps text-text-2">
-        {next.program.name} · Week {next.week} · Day {next.dayIndex + 1} of{" "}
+        {next.program.name} · Day {next.dayIndex + 1} of{" "}
         {next.program.days.length}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id="next-session-title" className="font-display display-tight text-44 text-text">
           {next.day.label}
         </h2>
-        {next.isDeload ? <Badge tone="warning">Deload week</Badge> : null}
       </div>
-      <p className="mt-2 flex items-center gap-3 text-15 text-text-2">
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-15 text-text-2 [&>span]:whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5">
           <Clock aria-hidden className="size-4" />
-          <span className="font-mono">~{minutes} min</span>
+          <span className="font-mono" data-testid="session-minutes">
+            ~{minutes}
+            {requested && next.program.source === "adaptive" ? <span className="text-text-3">/{requested}</span> : null} min
+          </span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <ListChecks aria-hidden className="size-4" />
           <span className="font-mono">{planned.exercises.length}</span> exercises
         </span>
+        {structure ? <span data-testid="superset-structure">{structure}</span> : null}
       </p>
+      <BlockNote status={next.deload} layoff={next.layoff} className="mt-4" />
 
       <ol className="mt-5 overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
         {planned.exercises.map((e, i) => {
           const def = getExercise(e.exerciseId, data.customExercises);
           const load = loadText(e.recommendedKg, unit, def?.perSide);
+          const plan = setPlanSummary(e, def?.tracking);
+          const tag = labels.get(e.id);
+          const joined = !!tag && i > 0 && planned.exercises[i - 1]!.supersetGroup === e.supersetGroup;
           return (
-            <li key={e.id} className="flex gap-3 px-4 py-3">
-              <span className="w-6 shrink-0 pt-px font-mono text-13 text-text-3">
-                {labels.get(e.id) ?? i + 1}
+            <li key={e.id} className={cn("flex gap-3 px-4 py-3", joined && "!border-t-0 pt-0")}>
+              <span className={cn("w-6 shrink-0 pt-px font-mono text-13", tag ? "text-text" : "text-text-3")}>
+                {tag ?? i + 1}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
@@ -252,11 +265,12 @@ function NextSessionCard({
                     ) : null}
                   </p>
                   <span className="shrink-0 font-mono text-13 text-text">
-                    {load ?? targetText(e.target, def?.tracking)}
+                    {load ?? plan.text}
                   </span>
                 </div>
-                <p className="mt-0.5 font-mono text-11 text-text-3">
-                  {load ? targetText(e.target, def?.tracking) : null}
+                <p className="mt-0.5 text-11 text-text-3">
+                  {load ? <span className="font-mono">{plan.text}</span> : null}
+                  {plan.effort ? `${load ? " · " : ""}${plan.effort}` : null}
                 </p>
                 {e.rationale ? (
                   <p className="mt-0.5 line-clamp-2 text-13 text-text-2">{e.rationale}</p>

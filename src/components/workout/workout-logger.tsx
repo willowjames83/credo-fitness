@@ -27,16 +27,23 @@ import { newId, now, put } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import {
   alternativesFor,
-  autoregulate,
+  applyReadiness,
+  autoregulateExercise,
+  deloadStatus,
   exerciseNote,
   exercisePreferences,
   getExercise,
   isBarbellLoaded,
+  formatMass,
+  isLive,
+  layoffState,
   swapExercise,
-  type AutoregulationHint,
   type Id,
+  type Readiness,
   type Workout,
+  type WorkoutExercise,
 } from "@/domain";
+import { ladderMove } from "@/lib/programming";
 import {
   addSet,
   completeSet,
@@ -52,8 +59,8 @@ import {
   removeSet,
   setExerciseNotes,
   setExerciseRir,
-  setRemainingLoad,
   setSkipped,
+  SUPERSET_TRANSITION_S,
   supersetBlock,
   supersetLabels,
   uncompleteSet,
@@ -64,13 +71,18 @@ import {
 } from "@/domain/engine/logging";
 import { adjustRest, formatClock, setRestLength, startRest } from "@/domain/engine/rest-timer";
 import { cn } from "@/lib/cn";
-import { ExerciseCard } from "./exercise-card";
+import { ExerciseCard, type LiveHint } from "./exercise-card";
+import { BlockNote } from "./block-note";
+import { useAskReadiness, usePerSetRir } from "./logger-prefs";
+import { PairStrip } from "./pair-strip";
+import { ReadinessCard } from "./readiness-card";
 import { ExerciseInfoSheet } from "./exercise-info-sheet";
 import { primeAudio } from "./feedback";
 import { ActionSheet, NotesSheet, PickExerciseSheet, ReorderSheet } from "./logger-sheets";
 import { PlateSheet } from "./plate-sheet";
 import { RestBar, RestSettingsSheet, useRestTimer } from "./rest-timer";
 import { RirPrompt } from "./rir-prompt";
+import { restText } from "./format";
 import { discardWorkout, finishWorkout } from "./session-store";
 import { useKeyboardOpen } from "./use-keyboard-open";
 import { useWakeLock } from "./use-wake-lock";
@@ -139,7 +151,11 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     return initial.exercises[i >= 0 ? i : 0]?.id ?? null;
   });
   const [selectedSetId, setSelectedSetId] = useState<Id | null>(null);
-  const [hints, setHints] = useState<Record<Id, AutoregulationHint | null>>({});
+  const [hints, setHints] = useState<Record<Id, LiveHint | null>>({});
+  const [askReadiness, setAskReadiness] = useAskReadiness();
+  const [perSetRir] = usePerSetRir();
+  const [readinessSkipped, setReadinessSkipped] = useState(false);
+  const [readinessUndo, setReadinessUndo] = useState<{ exercises: WorkoutExercise[]; before: number; after: number } | null>(null);
   const [rirFor, setRirFor] = useState<Id | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   const [plateKg, setPlateKg] = useState(0);
@@ -191,9 +207,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     const updated = next.exercises.find((e) => e.id === ex.id)!;
     const tracking = focusedDef?.tracking;
     if (set.kind === "working" && (tracking === "weight_reps" || tracking === "bodyweight_reps")) {
-      const hint = autoregulate(set, ex.target, { exercise: focusedDef, unit });
-      const hasMore = updated.sets.some((s) => !s.completedAt && s.kind === "working");
-      setHints((h) => ({ ...h, [ex.id]: hint.action === "reduce" && !hasMore ? null : hint }));
+      setHints((h) => ({ ...h, [ex.id]: liveAutoregulation(updated, set.id) }));
+      next = latest.current;
     }
     if (set.kind === "working" && workingSetsDone(updated) && updated.rir == null && tracking !== "duration") setRirFor(ex.id);
     const f = focusAfterSet(next, ex.id, set.id);
@@ -208,6 +223,52 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     } else if (!f.exerciseId) {
       setRest(null);
     }
+  }
+
+  /**
+   * The engine reacts to the set just logged: it may raise or lower the next set right away (and
+   * recompute back-offs from an actual top set). Applied immediately, undoable.
+   */
+  function liveAutoregulation(updated: WorkoutExercise, setId: Id): LiveHint | null {
+    const r = autoregulateExercise(updated, setId, { def: focusedDef, unit });
+    const later = (e: WorkoutExercise) => e.sets.filter((x) => !x.completedAt && x.kind === "working");
+    if ((r.hint.action === "increase" || r.hint.action === "reduce") && later(updated).length > 0) {
+      const undo = Object.fromEntries(later(updated).map((x) => [x.id, x.massKg]));
+      const changed = later(r.exercise).some((x) => undo[x.id] !== x.massKg);
+      if (!changed) return null;
+      commit((w) => ({ ...w, exercises: w.exercises.map((e) => (e.id === updated.id ? { ...e, sets: r.exercise.sets } : e)) }));
+      const kg = later(r.exercise)[0]!.massKg;
+      const up = r.hint.action === "increase";
+      const topSet = r.hint.message.startsWith("Top set");
+      const load = `${formatMass(kg, unit)}${focusedDef?.perSide ? " / hand" : ""}`;
+      const message = topSet
+        ? `Top set moved ${up ? "better" : "worse"} than planned — back-offs ${up ? "up" : "down"} to ${load}`
+        : up
+          ? `Felt easy — next set ${load}`
+          : `Tough set — next set ${load}`;
+      return { tone: up ? "up" : "down", message, undo };
+    }
+    if (r.hint.action === "increase_next_session") return { tone: "info", message: "Beat the top of the range — the load goes up next session." };
+    return null;
+  }
+
+  function undoHint(exId: Id) {
+    const h = hints[exId];
+    if (!h?.undo) return;
+    const undo = h.undo;
+    commit((w) => ({
+      ...w,
+      exercises: w.exercises.map((e) => (e.id === exId ? { ...e, sets: e.sets.map((x) => (undo[x.id] != null && !x.completedAt ? { ...x, massKg: undo[x.id]! } : x)) } : e)),
+    }));
+    setHints((hs) => ({ ...hs, [exId]: null }));
+  }
+
+  function answerReadiness(r: Readiness) {
+    const before = latest.current;
+    const count = (w: Workout) => w.exercises.reduce((a, e) => a + e.sets.filter((x) => x.kind === "working").length, 0);
+    commit((w) => applyReadiness(w, r, { data, now: now() }));
+    if (r === "low") setReadinessUndo({ exercises: before.exercises, before: count(before), after: count(latest.current) });
+    else toast({ title: r === "great" ? "Great — session as planned" : "Session as planned", type: "success" });
   }
 
   function changeSet(setId: Id, patch: SetPatch, cascade: boolean) {
@@ -266,8 +327,17 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     });
   }, [focusedDef, data.gymProfiles, data.preferences, workout.gymProfileId, inWorkout, prefs, custom]);
 
-  const block = focused ? supersetBlock(list, focusIndex) : [];
-  const partners = block.length > 1 ? block.filter((i) => i !== focusIndex).map((i) => defOf(list[i]!.exerciseId)?.name ?? "") : [];
+  const pair = focused ? supersetBlock(list, focusIndex) : [];
+  const partners = pair.length > 1 ? pair.filter((i) => i !== focusIndex).map((i) => defOf(list[i]!.exerciseId)?.name ?? "") : [];
+  const restLine = (() => {
+    if (pair.length < 2 || !focused) return null;
+    const pos = pair.indexOf(focusIndex);
+    if (pos < pair.length - 1) {
+      const nextLabel = labels.get(list[pair[pos + 1]!]!.id) ?? "the partner";
+      return `${restText(SUPERSET_TRANSITION_S)} to ${nextLabel}`;
+    }
+    return `Rest ${restText(focused.target.restS)} after the round`;
+  })();
 
   const restNext = rest ? nextSetText(rest.nextExerciseId) : null;
   function nextSetText(weId: Id | null | undefined): string | null {
@@ -279,7 +349,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     const s = e.sets[i]!;
     const workingIdx = e.sets.filter((x) => x.kind === "working").indexOf(s);
     if (rest && e.id === rest.exerciseId) return s.kind === "warmup" ? "Warm-up next" : `Set ${workingIdx + 1} next`;
-    return `Next: ${n}`;
+    const tag = labels.get(e.id);
+    return `Next: ${tag ? `${tag} ` : ""}${n}`;
   }
 
   const selectedLabel = (() => {
@@ -291,6 +362,12 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   })();
 
   const rirExercise = list.find((e) => e.id === rirFor) ?? null;
+  const program = useMemo(() => data.programs.find((p) => p.id === workout.programId && isLive(p)) ?? null, [data.programs, workout.programId]);
+  const block = useMemo(() => (program ? deloadStatus(data, program, workout.startedAt) : null), [data, program, workout.startedAt]);
+  const layoff = useMemo(() => (program ? layoffState(data.workouts, workout.startedAt, program.days.length) : null), [data.workouts, program, workout.startedAt]);
+  const programDay = program?.days.find((d) => d.id === workout.programDayId);
+  const fresh = progress.completedSets === 0;
+  const showReadiness = askReadiness && !readinessSkipped && fresh && !!workout.programId && workout.readiness == null;
   const elapsed = elapsedSeconds(workout.startedAt, clock);
 
   return (
@@ -329,9 +406,42 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       </header>
 
       <div className="mx-auto max-w-[560px] pt-5">
+        {fresh && (block || layoff) ? (
+          <BlockNote status={block} layoff={layoff} isDeload={!!workout.isDeload} className="mb-5" />
+        ) : null}
+        {showReadiness ? (
+          <ReadinessCard
+            onAnswer={answerReadiness}
+            onSkip={() => setReadinessSkipped(true)}
+            onNever={() => {
+              setAskReadiness(false);
+              toast("Credo won't ask again. Turn it back on in Rest timer settings.");
+            }}
+          />
+        ) : null}
+        {readinessUndo ? (
+          <div role="status" className="mb-6 flex items-center gap-3 rounded-card bg-surface-2 px-4 py-3" data-testid="readiness-result">
+            <p className="min-w-0 flex-1 text-15 text-text">
+              Eased for today: <span className="font-mono">{readinessUndo.before}</span> → <span className="font-mono">{readinessUndo.after}</span> working sets, loads a touch lighter and an extra rep in reserve.
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-mr-2 shrink-0 text-text-2"
+              onClick={() => {
+                const exs = readinessUndo.exercises;
+                commit((w) => ({ ...w, readiness: null, exercises: exs }));
+                setReadinessUndo(null);
+              }}
+            >
+              Undo
+            </Button>
+          </div>
+        ) : null}
         {rirExercise ? (
           <RirPrompt
             name={defOf(rirExercise.exerciseId)?.name ?? "that"}
+            target={rirExercise.sets.filter((x) => x.kind === "working").at(-1)?.targetRir ?? null}
             onAnswer={(rir) => {
               commit((w) => setExerciseRir(w, rirExercise.id, rir));
               setRirFor(null);
@@ -340,6 +450,9 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           />
         ) : null}
 
+        {focused && pair.length > 1 ? (
+          <PairStrip list={list} block={pair} focusIndex={focusIndex} labels={labels} defOf={defOf} unit={unit} onSelect={focusExercise} />
+        ) : null}
         {focused ? (
           <ExerciseCard
             key={focused.id}
@@ -349,7 +462,11 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             index={focusIndex}
             total={list.length}
             supersetLabel={labels.get(focused.id)}
-            supersetWith={partners}
+            supersetWith={pair.length > 1 ? [] : partners}
+            restLine={restLine}
+            ladder={ladderMove(programDay, focusIndex, focused.exerciseId, custom)}
+            perSetRir={perSetRir}
+            onSetRir={(id, r) => commit((w) => updateSet(w, focused.id, id, { rir: r }))}
             previous={previous}
             note={focusedDef ? exerciseNote(data, focusedDef.id) : null}
             selectedSetId={selectedSet?.id ?? null}
@@ -370,10 +487,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
               commit((w) => addSet(w, focused.id, () => (n++ === 0 ? id : newId())));
               setSelectedSetId(id);
             }}
-            onApplyHint={(kg) => {
-              commit((w) => setRemainingLoad(w, focused.id, kg));
-              setHints((h) => ({ ...h, [focused.id]: null }));
-            }}
+            onUndoHint={() => undoHint(focused.id)}
             onDismissHint={() => setHints((h) => ({ ...h, [focused.id]: null }))}
             onOpenInfo={() => setSheet("info")}
             onOpenActions={() => setSheet("actions")}
@@ -440,7 +554,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           { label: "Add exercise", icon: <Plus />, onSelect: () => setSheet("add") },
           { label: "Reorder exercises", icon: <ListOrdered />, disabled: list.length < 2, onSelect: () => setSheet("reorder") },
           { label: "Workout notes", icon: <NotebookPen />, description: workout.notes ? workout.notes.slice(0, 60) : undefined, onSelect: () => setSheet("notes") },
-          { label: "Rest timer", icon: <Timer />, description: "Sound and notifications", onSelect: () => setSheet("rest") },
+          { label: "Rest timer and logging", icon: <Timer />, description: "Sound, per-set effort, readiness check", onSelect: () => setSheet("rest") },
           { label: "Discard workout", icon: <Trash2 />, destructive: true, onSelect: () => setConfirm("discard") },
         ]}
       />
