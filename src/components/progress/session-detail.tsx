@@ -248,7 +248,7 @@ function StrengthDetail({
                             {setText(s, def, units.mass)}
                           </span>
                           {s.rir != null ? (
-                            <span className="font-mono text-13 text-text-3">RIR {s.rir}</span>
+                            <span className="font-mono text-13 text-text-3">{s.rir} in reserve</span>
                           ) : null}
                         </button>
                       </li>

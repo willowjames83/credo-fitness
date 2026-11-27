@@ -203,7 +203,7 @@ test.describe("Train · the plan's intent", () => {
     await page.goto("/app/train/programs/attia_strength_4day");
     await page.getByRole("button", { name: "Use this program" }).click();
     await page.getByRole("button", { name: "Switch" }).click();
-    await expect(page.getByText("Active", { exact: true })).toBeVisible();
+    await expect(page.getByText("Active", { exact: true }).first()).toBeVisible();
 
     await page.goto("/app");
     const today = (await page.getByText(/\d+ of \d+ sessions this week/).first().textContent())!.match(/(\d+) of/)![1];
