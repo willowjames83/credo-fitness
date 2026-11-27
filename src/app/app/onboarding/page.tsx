@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { Sparkles } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Suspense } from "react";
+import { BrowserOnly } from "@/components/progress/browser-only";
+import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 
 export const metadata: Metadata = { title: "Welcome" };
 
+/** The flow reads the step from the URL and answers from local storage, so it renders in the browser. */
 export default function Page() {
   return (
-    <RouteStub
-      title="Welcome"
-      icon={<Sparkles />}
-      summary="Set up your profile, goals, equipment and first plan."
-    />
+    <Suspense fallback={<div className="min-h-dvh" />}>
+      <BrowserOnly>
+        <OnboardingFlow />
+      </BrowserOnly>
+    </Suspense>
   );
 }
