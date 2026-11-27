@@ -7,7 +7,9 @@ import {
   firstInvalidStep,
   heightCmOf,
   liftE1rmKg,
+  massUnitPatch,
   restoreDraft,
+  stepsFor,
   unitsForLocale,
   validateStep,
   type OnboardingDraft,
@@ -48,6 +50,36 @@ describe("unitsForLocale", () => {
     expect(unitsForLocale("en-GB")).toEqual({ mass: "kg", distance: "mi" });
     expect(unitsForLocale("de-DE")).toEqual({ mass: "kg", distance: "km" });
     expect(unitsForLocale(undefined)).toEqual({ mass: "kg", distance: "km" });
+  });
+});
+
+describe("defaults and steps", () => {
+  it("preselects the common answers", () => {
+    const d = defaultDraft("en-US");
+    expect(d.experience).toBe("beginner");
+    expect(d.goal).toBe("longevity");
+    expect(d.plan).toBe("adaptive");
+  });
+
+  it("asks for known lifts only after some training, and never asks how you lift", () => {
+    expect(stepsFor({ experience: "beginner" })).not.toContain("lifts");
+    expect(stepsFor({ experience: "intermediate" })).toContain("lifts");
+    expect(stepsFor({ experience: null })).not.toContain("lifts");
+    expect(stepsFor({ experience: "advanced" })).toEqual([
+      "welcome",
+      "about",
+      "experience",
+      "goal",
+      "schedule",
+      "equipment",
+      "lifts",
+      "plan",
+    ]);
+  });
+
+  it("defaults distance to match the weight unit", () => {
+    expect(massUnitPatch("kg")).toEqual({ massUnit: "kg", distanceUnit: "km", weight: null });
+    expect(massUnitPatch("lb")).toEqual({ massUnit: "lb", distanceUnit: "mi", weight: null });
   });
 });
 

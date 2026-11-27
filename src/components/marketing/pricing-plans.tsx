@@ -14,10 +14,20 @@ const PRO = PRO_PRICING;
 const FREE_FEATURES = FREE_INCLUDES;
 const PRO_FEATURES = PRO_INCLUDES;
 
-function FeatureList({ items, strong }: { items: readonly string[]; strong?: boolean }) {
+const SHORT_LIST = 5;
+
+function FeatureList({
+  items,
+  strong,
+  all,
+}: {
+  items: readonly string[];
+  strong?: boolean;
+  all: boolean;
+}) {
   return (
     <ul className="space-y-3">
-      {items.map((f) => (
+      {(all ? items : items.slice(0, SHORT_LIST)).map((f) => (
         <li key={f} className="flex gap-3 text-15 text-text">
           <Check
             aria-hidden
@@ -33,6 +43,7 @@ function FeatureList({ items, strong }: { items: readonly string[]; strong?: boo
 /** Free and Pro cards with the monthly / yearly / lifetime toggle. */
 export function PricingPlans() {
   const [interval, setInterval] = useState<Interval>("year");
+  const [all, setAll] = useState(false);
   const pro = PRO[interval];
 
   return (
@@ -59,19 +70,16 @@ export function PricingPlans() {
           <h3 id="plan-free" className="text-17 font-semibold text-text">
             Free
           </h3>
-          <p className="mt-1 text-15 text-text-2">Everything you need to train and log.</p>
           <p className="mt-8 flex items-baseline gap-2">
             <span className="font-display display-tight text-72 text-text">$0</span>
             <span className="text-15 text-text-2">forever</span>
           </p>
-          <p className="mt-2 min-h-[22px] text-13 text-text-3">
-            No card, no account needed to start.
-          </p>
+          <p className="mt-2 min-h-[22px] text-13 text-text-3">No card, no account</p>
           <Button href="/app" variant="secondary" size="lg" block className="mt-8">
             Start free
           </Button>
           <div className="mt-8 border-t border-border pt-8">
-            <FeatureList items={FREE_FEATURES} />
+            <FeatureList items={FREE_FEATURES} all={all} />
           </div>
         </article>
 
@@ -85,7 +93,6 @@ export function PricingPlans() {
             </h3>
             <span className="label-caps text-text-3">The full system</span>
           </div>
-          <p className="mt-1 text-15 text-text-2">Every pillar, every score, every protocol.</p>
           <p className="mt-8 flex items-baseline gap-2" aria-live="polite">
             <span className="font-display display-tight text-72 text-text">{pro.price}</span>
             <span className="text-15 text-text-2">{pro.unit}</span>
@@ -102,10 +109,17 @@ export function PricingPlans() {
           </Button>
           <div className="mt-8 border-t border-border pt-8">
             <p className="mb-4 text-15 text-text-2">Everything in Free, plus</p>
-            <FeatureList items={PRO_FEATURES} strong />
+            <FeatureList items={PRO_FEATURES} strong all={all} />
           </div>
         </article>
       </div>
+      {all ? null : (
+        <div className="mt-6 flex justify-center">
+          <Button variant="ghost" size="sm" onClick={() => setAll(true)}>
+            See everything
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

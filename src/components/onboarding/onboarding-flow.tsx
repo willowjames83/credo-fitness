@@ -8,6 +8,7 @@ import { ChevronLeft } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
+import { Sheet } from "@/components/ui/sheet";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -31,9 +32,11 @@ import { PlanPreview } from "@/components/programs/plan-preview";
 import {
   KNOWN_LIFTS,
   STEPS,
+  stepsFor,
   buildOnboardingRecords,
   firstInvalidStep,
   liftE1rmKg,
+  massUnitPatch,
   draftPlanPrefs,
   equipmentOf,
   planFor,
@@ -47,7 +50,6 @@ import {
 } from "./draft";
 
 const STORAGE_KEY = "credo.onboarding.v1";
-const QUESTION_STEPS = STEPS.filter((s) => s !== "welcome");
 
 function readStored(): unknown {
   try {
@@ -155,7 +157,9 @@ export function OnboardingFlow() {
     if (profile?.onboardedAt && !finishing.current) router.replace(nextPath);
   }, [profile, router, nextPath]);
 
-  const index = QUESTION_STEPS.indexOf(step as (typeof QUESTION_STEPS)[number]);
+  const steps = stepsFor(draft);
+  const questionSteps: StepId[] = steps.filter((s) => s !== "welcome");
+  const index = Math.max(0, questionSteps.indexOf(step));
 
   function next() {
     const e = validateStep(step, draft);
@@ -169,14 +173,14 @@ export function OnboardingFlow() {
       });
       return;
     }
-    const i = STEPS.indexOf(step);
-    const n = STEPS[i + 1];
+    const i = steps.indexOf(step);
+    const n = steps[i + 1];
     if (n) go(n);
   }
 
   function back() {
-    const i = STEPS.indexOf(step);
-    const prev = STEPS[Math.max(0, i - 1)]!;
+    const i = steps.indexOf(step);
+    const prev = steps[Math.max(0, i - 1)]!;
     if (depth() > 0) {
       depth(-1);
       window.history.back();
@@ -244,10 +248,10 @@ export function OnboardingFlow() {
           <div className="flex h-14 items-center gap-2">
             <IconButton label="Back" icon={<ChevronLeft />} onClick={back} className="-ml-2.5" />
             <ol
-              aria-label={`Step ${index + 1} of ${QUESTION_STEPS.length}`}
+              aria-label={`Step ${index + 1} of ${questionSteps.length}`}
               className="flex flex-1 gap-1"
             >
-              {QUESTION_STEPS.map((s, i) => (
+              {questionSteps.map((s, i) => (
                 <li
                   key={s}
                   aria-current={i === index ? "step" : undefined}
@@ -259,7 +263,7 @@ export function OnboardingFlow() {
               ))}
             </ol>
             <span className="w-12 text-right font-mono text-13 text-text-3">
-              {index + 1}/{QUESTION_STEPS.length}
+              {index + 1}/{questionSteps.length}
             </span>
           </div>
         </header>
@@ -271,7 +275,6 @@ export function OnboardingFlow() {
           ) : null}
           {step === "goal" ? <GoalStep d={draft} patch={patch} /> : null}
           {step === "schedule" ? <ScheduleStep d={draft} patch={patch} /> : null}
-          {step === "style" ? <StyleStep d={draft} patch={patch} /> : null}
           {step === "equipment" ? <EquipmentStep d={draft} patch={patch} errors={errors} /> : null}
           {step === "lifts" ? <LiftsStep d={draft} patch={patch} errors={errors} /> : null}
           {step === "plan" ? <PlanStep d={draft} patch={patch} /> : null}
@@ -316,13 +319,8 @@ export function OnboardingFlow() {
   );
 }
 
-function StepTitle({ title, body }: { title: ReactNode; body?: ReactNode }) {
-  return (
-    <div className="mb-8">
-      <h1 className="font-display display-tight text-balance text-44 text-text">{title}</h1>
-      {body ? <p className="mt-3 max-w-prose text-15 text-text-2">{body}</p> : null}
-    </div>
-  );
+function StepTitle({ title }: { title: ReactNode }) {
+  return <h1 className="mb-8 font-display display-tight text-balance text-44 text-text">{title}</h1>;
 }
 
 type StepProps = {
@@ -333,45 +331,20 @@ type StepProps = {
 
 // ───────────────────────────── welcome ─────────────────────────────
 
-const PILLARS: Array<{ pillar: Pillar; name: string; line: string; dot: string }> = [
-  {
-    pillar: "strength",
-    name: "Strength",
-    line: "Lift, carry and get up off the floor for decades.",
-    dot: "bg-strength",
-  },
-  {
-    pillar: "cardio",
-    name: "Cardio",
-    line: "Zone 2 base and a VO₂ max that keeps you capable.",
-    dot: "bg-cardio",
-  },
-  {
-    pillar: "stability",
-    name: "Stability",
-    line: "Balance, core and mobility that keep you unbroken.",
-    dot: "bg-stability",
-  },
-  {
-    pillar: "nutrition",
-    name: "Protein",
-    line: "One number a day to hold on to muscle.",
-    dot: "bg-nutrition",
-  },
-];
+const PILLARS: Pillar[] = ["strength", "cardio", "stability", "nutrition"];
 
 function Welcome({ onStart }: { onStart: () => void }) {
   const ring = useMemo(
     () =>
       Object.fromEntries(
-        PILLARS.map((p) => [p.pillar, { score: 100, weight: PILLAR_WEIGHTS[p.pillar] }]),
+        PILLARS.map((p) => [p, { score: 100, weight: PILLAR_WEIGHTS[p] }]),
       ) as Record<Pillar, { score: number; weight: number }>,
     [],
   );
   return (
     <Screen>
       <div className="flex min-h-[calc(100dvh-var(--safe-bottom))] flex-col pt-safe">
-        <div className="flex flex-1 flex-col items-center pt-10 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center pt-10 text-center">
           <ScoreRing
             score={null}
             tier="Your Credo Score"
@@ -379,25 +352,9 @@ function Welcome({ onStart }: { onStart: () => void }) {
             size={200}
             label="Credo Score, four pillars"
           />
-          <h1 className="mt-10 font-display display-tight text-balance text-44 text-text">
+          <h1 className="mt-10 max-w-md font-display display-tight text-balance text-44 text-text">
             Train for the body you want today, and need at 80.
           </h1>
-          <p className="mt-4 max-w-sm text-15 text-text-2">
-            Credo scores four pillars of a long, capable life and plans the training that moves
-            them.
-          </p>
-          <ul className="mt-10 w-full max-w-md divide-y divide-border border-y border-border text-left">
-            {PILLARS.map((p) => (
-              <li key={p.pillar} className="flex items-baseline gap-3 py-3.5">
-                <span
-                  aria-hidden
-                  className={cn("mt-1.5 size-2 shrink-0 self-start rounded-full", p.dot)}
-                />
-                <span className="w-20 shrink-0 text-15 font-semibold text-text">{p.name}</span>
-                <span className="text-15 text-text-2">{p.line}</span>
-              </li>
-            ))}
-          </ul>
         </div>
         <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 pt-10 pb-[max(20px,var(--safe-bottom))]">
           <Button variant="ember" size="lg" block onClick={onStart}>
@@ -420,10 +377,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
 function AboutStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle
-        title="About you"
-        body="So Credo can compare you with people like you and set sensible starting loads."
-      />
+      <StepTitle title="About you" />
       <div className="flex flex-col gap-6">
         <TextField
           label="Name"
@@ -454,110 +408,37 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
             className="grid-cols-2"
             textClassName="font-sans text-15 font-medium"
           />
-          <p className="mt-2 text-13 text-text-2">
-            Strength and fitness norms differ by sex. Pick the standards you want to be measured
-            against.
-          </p>
           {errors.sex ? (
             <p role="alert" className="mt-1 text-13 text-danger-ink">
               {errors.sex}
             </p>
           ) : null}
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <ChoiceSegment
+        <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-end gap-3">
+          <NumberField
+            label="Weight"
+            value={d.weight}
+            onValueChange={(v) => patch({ weight: v })}
+            min={0}
+            max={1000}
+            maxDecimals={1}
+            unit={d.massUnit}
+            error={errors.weight}
+          />
+          <div className="min-w-0 pb-0.5">
+          <SegmentedControl
             label="Weight in"
             value={d.massUnit}
             options={[
               { value: "lb", label: "lb" },
               { value: "kg", label: "kg" },
             ]}
-            onChange={(v) => patch({ massUnit: v, weight: null })}
+            onValueChange={(v) => patch(massUnitPatch(v))}
           />
-          <ChoiceSegment
-            label="Distance in"
-            value={d.distanceUnit}
-            options={[
-              { value: "mi", label: "mi" },
-              { value: "km", label: "km" },
-            ]}
-            onChange={(v) => patch({ distanceUnit: v })}
-          />
+          </div>
         </div>
-        <NumberField
-          label="Weight"
-          value={d.weight}
-          onValueChange={(v) => patch({ weight: v })}
-          min={0}
-          max={1000}
-          maxDecimals={1}
-          unit={d.massUnit}
-          hint="Sets your starting loads and protein target."
-          error={errors.weight}
-        />
-        {d.massUnit === "kg" ? (
-          <NumberField
-            label="Height (optional)"
-            value={d.heightCm}
-            onValueChange={(v) => patch({ heightCm: v })}
-            min={0}
-            max={300}
-            integer
-            unit="cm"
-            error={errors.height}
-          />
-        ) : (
-          <fieldset>
-            <legend className="sr-only">Height (optional)</legend>
-            <div className="grid grid-cols-2 gap-3">
-              <NumberField
-                label="Height (optional)"
-                value={d.heightFt}
-                onValueChange={(v) => patch({ heightFt: v })}
-                integer
-                min={0}
-                max={8}
-                unit="ft"
-                error={errors.height}
-              />
-              <NumberField
-                label="Inches"
-                value={d.heightIn}
-                onValueChange={(v) => patch({ heightIn: v })}
-                min={0}
-                max={11.9}
-                maxDecimals={1}
-                unit="in"
-              />
-            </div>
-          </fieldset>
-        )}
       </div>
     </>
-  );
-}
-
-function ChoiceSegment<V extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: V | null;
-  options: Array<{ value: V; label: string }>;
-  onChange: (v: V) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-15 font-medium text-text">{label}</span>
-      <SegmentedControl
-        label={label}
-        value={(value ?? "") as V}
-        options={options}
-        onValueChange={onChange}
-      />
-    </div>
   );
 }
 
@@ -567,29 +448,24 @@ const EXPERIENCE: Array<{ value: ExperienceLevel; title: string; description: st
   {
     value: "beginner",
     title: "Beginner",
-    description:
-      "New to lifting, or back after a long break. We'll teach the patterns and start light.",
+    description: "New to lifting, or back after a long break.",
   },
   {
     value: "intermediate",
     title: "Intermediate",
-    description: "You've trained consistently for a year or more and know the main lifts.",
+    description: "A year or more of regular training.",
   },
   {
     value: "advanced",
     title: "Advanced",
-    description:
-      "Several years of structured training. You know your numbers and how to push them.",
+    description: "Several years of structured training.",
   },
 ];
 
 function ExperienceStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle
-        title="How much have you trained?"
-        body="This sets exercise difficulty and how conservative your first loads are."
-      />
+      <StepTitle title="How much have you trained?" />
       <ChoiceList
         label="Experience"
         value={d.experience}
@@ -633,10 +509,7 @@ const GOALS: Array<{ value: TrainingGoal; title: string; description: string; ta
 function GoalStep({ d, patch }: StepProps) {
   return (
     <>
-      <StepTitle
-        title="What are you training for?"
-        body="Your goal shapes rep ranges, intensity and your protein target."
-      />
+      <StepTitle title="What are you training for?" />
       <ChoiceList
         label="Goal"
         value={d.goal}
@@ -661,28 +534,9 @@ function prefsToDraft(p: PlanPrefs): Partial<OnboardingDraft> {
 function ScheduleStep({ d, patch }: StepProps) {
   return (
     <>
-      <StepTitle
-        title="How much time do you have?"
-        body="Be realistic. A plan you keep beats a plan you skip."
-      />
+      <StepTitle title="How much time do you have?" />
       <PlanPreferencesForm
         sections={["schedule"]}
-        value={draftPlanPrefs(d)}
-        onChange={(p) => patch(prefsToDraft(p))}
-      />
-    </>
-  );
-}
-
-function StyleStep({ d, patch }: StepProps) {
-  return (
-    <>
-      <StepTitle
-        title="How do you like to lift?"
-        body="Sensible defaults are already picked for your goal. Change anything that doesn't sound like you."
-      />
-      <PlanPreferencesForm
-        sections={["style"]}
         value={draftPlanPrefs(d)}
         onChange={(p) => patch(prefsToDraft(p))}
       />
@@ -773,18 +627,18 @@ const PRESETS: Array<{ value: EquipmentPreset; title: string; description: strin
 
 function EquipmentStep({ d, patch, errors = {} }: StepProps) {
   const choices = ALL_EQUIPMENT.filter((e) => e !== "bodyweight");
+  const custom = !sameEquipment(d.equipment, EQUIPMENT_PRESETS[d.equipmentPreset]);
+  const [exact, setExact] = useState(custom || Boolean(errors.equipment));
   return (
     <>
-      <StepTitle
-        title="Where do you train?"
-        body="Pick the closest match, then adjust. Credo only plans exercises you can do."
-      />
+      <StepTitle title="Where do you train?" />
       <ChoiceList
         label="Equipment preset"
         value={d.equipmentPreset}
         onValueChange={(v) => patch({ equipmentPreset: v, equipment: [...EQUIPMENT_PRESETS[v]] })}
         options={PRESETS}
       />
+      {exact || errors.equipment ? (
       <div className="mt-8">
         <p aria-hidden className="mb-3 text-15 font-medium text-text">
           Equipment you have
@@ -807,8 +661,23 @@ function EquipmentStep({ d, patch, errors = {} }: StepProps) {
           </p>
         ) : null}
       </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setExact(true)}
+          className="mt-4 flex min-h-11 items-center text-15 font-medium text-text-2 underline-offset-4 hover:text-text hover:underline"
+        >
+          Choose exact equipment
+        </button>
+      )}
     </>
   );
+}
+
+function sameEquipment(a: readonly Equipment[], b: readonly Equipment[]): boolean {
+  const x = a.filter((e) => e !== "bodyweight");
+  const y = b.filter((e) => e !== "bodyweight");
+  return x.length === y.length && x.every((e) => y.includes(e));
 }
 
 // ───────────────────────────── known lifts ─────────────────────────────
@@ -816,11 +685,9 @@ function EquipmentStep({ d, patch, errors = {} }: StepProps) {
 function LiftsStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle
-        title="Know your numbers?"
-        body="Optional. A recent set of 1–12 reps makes your starting loads personal. Skip it and Credo starts conservatively."
-      />
-      <div className="flex flex-col gap-4">
+      <StepTitle title="Know your numbers?" />
+      <p className="-mt-5 mb-6 text-15 text-text-2">Optional. A recent set of 12 reps or fewer.</p>
+      <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
         {KNOWN_LIFTS.map((l) => {
           const v = d.lifts[l.id];
           const e1rm = liftE1rmKg(v, d.massUnit);
@@ -828,7 +695,7 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
             patch({ lifts: { ...d.lifts, [l.id]: { ...v, ...p } } });
           const err = errors[`lift:${l.id}`];
           return (
-            <fieldset key={l.id} className="rounded-card border border-border bg-surface p-4">
+            <fieldset key={l.id} className="border-b border-border pb-4 last:border-b-0">
               <legend className="sr-only">{l.name}</legend>
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <span aria-hidden className="text-17 font-semibold text-text">
@@ -886,6 +753,7 @@ const MCGILL = new Set(["bird_dog", "mcgill_curlup", "side_plank"]);
 
 function PlanStep({ d, patch }: StepProps) {
   const [browsing, setBrowsing] = useState(d.plan !== "adaptive");
+  const [sheet, setSheet] = useState<null | "full" | "style">(null);
   const [now] = useState(() => Date.now());
   const program = useMemo(() => planFor(d, now, { program: "preview" }), [d, now]);
   const report = useMemo(() => (d.plan === "adaptive" ? planReportFor(d, now, { program: "preview" }) : null), [d, now]);
@@ -906,32 +774,13 @@ function PlanStep({ d, patch }: StepProps) {
 
   return (
     <>
-      <StepTitle
-        title={name ? `${name}, your first week` : "Your first week"}
-        body={
-          d.plan === "adaptive"
-            ? "Built for your goal, schedule and equipment. It adapts as you log: loads rise when sets feel easy and back off when they don't."
-            : program.summary
-        }
-      />
+      <StepTitle title={name ? `${name}, your first week` : "Your first week"} />
 
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-17 font-semibold text-text">{program.name}</h2>
-        <span className="label-caps text-text-2">{program.days.length} sessions a week</span>
+        <h2 className="min-w-0 truncate text-17 font-semibold text-text">{program.name}</h2>
+        <span className="shrink-0 label-caps text-text-2">{program.days.length} sessions a week</span>
       </div>
-      {report ? (
-        <PlanPreview
-          report={report}
-          sessionMinutes={d.sessionMinutes}
-          ctx={ctx}
-          custom={[]}
-          favorites={noFavourites}
-          lifter={{ experience: d.experience ?? "beginner", emphasis: prefs.emphasis }}
-          prefs={prefsPatch(prefs)}
-          goal={d.goal}
-        />
-      ) : (
-      <ol className="flex flex-col gap-3">
+      <ol className="divide-y divide-border rounded-card border border-border bg-surface">
         {program.days.map((day, i) => {
           const minutes = estimateDurationMin(day.exercises);
           const primer = day.exercises.filter((e) => MCGILL.has(e.exerciseId));
@@ -940,7 +789,7 @@ function PlanStep({ d, patch }: StepProps) {
               ? day.exercises.filter((e) => !MCGILL.has(e.exerciseId))
               : day.exercises;
           return (
-            <li key={day.id} className="rounded-card border border-border bg-surface p-4">
+            <li key={day.id} className="px-4 py-3.5">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-15 font-semibold text-text">
                   <span className="mr-2 font-mono text-13 text-text-3">D{i + 1}</span>
@@ -948,19 +797,25 @@ function PlanStep({ d, patch }: StepProps) {
                 </span>
                 <span className="shrink-0 font-mono text-13 text-text-2">~{minutes} min</span>
               </div>
-              {primer.length > 0 ? (
-                <p className="mt-1.5 text-13 text-text-3">Starts with the McGill Big 3</p>
-              ) : null}
-              <p className="mt-1 text-13 leading-5 text-text-2">
+              <p className="mt-1 line-clamp-2 text-13 leading-5 text-text-2">
+                {primer.length === 3 ? "McGill Big 3 · " : ""}
                 {main.map((e) => getExercise(e.exerciseId)?.name ?? e.exerciseId).join(" · ")}
               </p>
             </li>
           );
         })}
       </ol>
-      )}
 
-      <div className="mt-8">
+      <div className="mt-4 flex flex-wrap gap-x-2">
+        {report ? (
+          <QuietButton onClick={() => setSheet("full")}>See the full plan</QuietButton>
+        ) : null}
+        {d.plan === "adaptive" ? (
+          <QuietButton onClick={() => setSheet("style")}>How you lift</QuietButton>
+        ) : null}
+      </div>
+
+      <div className="mt-6">
         {browsing ? (
           <ChoiceList
             label="Plan"
@@ -982,15 +837,56 @@ function PlanStep({ d, patch }: StepProps) {
             ]}
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => setBrowsing(true)}
-            className="flex min-h-11 w-full items-center justify-center text-15 font-medium text-text-2 underline-offset-4 hover:text-text hover:underline"
-          >
-            Or pick a program from the library
-          </button>
+          <QuietButton onClick={() => setBrowsing(true)}>Or pick a program from the library</QuietButton>
         )}
       </div>
+
+      <Sheet
+        open={sheet === "full" && report !== null}
+        onOpenChange={(o) => !o && setSheet(null)}
+        title={program.name}
+      >
+        {report ? (
+          <PlanPreview
+            report={report}
+            sessionMinutes={d.sessionMinutes}
+            ctx={ctx}
+            custom={[]}
+            favorites={noFavourites}
+            lifter={{ experience: d.experience ?? "beginner", emphasis: prefs.emphasis }}
+            prefs={prefsPatch(prefs)}
+            goal={d.goal}
+          />
+        ) : null}
+      </Sheet>
+      <Sheet
+        open={sheet === "style"}
+        onOpenChange={(o) => !o && setSheet(null)}
+        title="How you lift"
+        footer={
+          <Button variant="primary" size="lg" block onClick={() => setSheet(null)}>
+            Done
+          </Button>
+        }
+      >
+        <PlanPreferencesForm
+          sections={["style"]}
+          value={prefs}
+          onChange={(p) => patch(prefsToDraft(p))}
+        />
+      </Sheet>
     </>
+  );
+}
+
+function QuietButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-11 items-center px-1 text-15 font-medium text-text-2 underline-offset-4 hover:text-text hover:underline"
+    >
+      {children}
+    </button>
   );
 }
