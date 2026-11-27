@@ -41,6 +41,6 @@
     "node_modules",
     "legacy",
     "ios",
-    "e2e/.cache"
+    ".claude"
   ]
 }
