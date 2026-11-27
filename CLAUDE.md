@@ -24,6 +24,9 @@ spec). `docs/LAUNCH.md` lists what still needs a human before going live.
 - No mock or placeholder data in the product. Empty states say what to do next.
 - Styling uses the design tokens (CSS variables / Tailwind theme) only. No hard-coded hex values in
   components. Both themes must work.
+- Simplicity first (see "Simplicity" in `docs/PLAN.md` §5): one job and one primary action per
+  screen, one home per fact, detail on demand, few words, few containers. Adding a section to a hub
+  screen needs a reason; prefer a row that links to a detail page.
 - Mobile first: design at 375 px, touch targets ≥ 44 px, inputs ≥ 16 px, safe-area insets.
 - Accessibility: real buttons and links, labels on inputs, visible focus, reduced-motion support.
 - API references: `src/domain/README.md` (engine), `src/data/README.md` (local database),

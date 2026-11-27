@@ -272,6 +272,23 @@ colour, and one signature: the **Credo Score set as a large serif numeral inside
 (one arc per pillar, sized by weight, filled by score). That motif repeats on Today, on share
 cards, on the landing hero and on the app icon. Everything around it stays quiet.
 
+**Simplicity.** As simple as possible while keeping every function. These rules outrank the
+others when they conflict:
+
+1. *One job per screen.* The first viewport answers the screen's one question and holds its one
+   primary action. A hub screen is at most about two phone screens tall with a full account.
+2. *One home per fact.* Each number, list or chart lives on exactly one screen; other screens link
+   to it with a one-line summary at most. No section appears on two screens.
+3. *Detail on demand.* Explanations, breakdowns, definitions and secondary actions sit one tap
+   away (a row that opens a detail page, a sheet, an info button, an overflow menu). Nothing is
+   removed; it moves down a level.
+4. *Few words.* No subtitle under a screen title. A row has a name and at most one short line. No
+   paragraph explains what the interface already shows. The engine's reason for a prescription is
+   one short line, with the full reasoning on tap.
+5. *Few containers.* Lists are rows inside one surface, not a card per item. No card inside a
+   card. A section label only where there are two or more sections to tell apart.
+6. *One primary action per screen.* Everything else is a quiet text button or lives in a menu.
+
 **Colour.** Neutral dominant. Ember is the only brand colour and is spent sparingly: the score,
 strength data, and the single primary action of a screen. Pillar colours are data colours and
 appear only on data (arcs, charts, small markers), never as chrome.
