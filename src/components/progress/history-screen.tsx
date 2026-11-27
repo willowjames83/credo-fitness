@@ -17,6 +17,7 @@ import { formatMass, getExercise, personalRecords, toDisplayMass, totalStats } f
 import { useNow, useUnits } from "@/lib/app-hooks";
 import { SESSION_ICON, sessionSummary } from "./session-row";
 import { fmtDate, fmtDayShort, fmtNumber } from "./format";
+import { recordText } from "@/components/workout/format";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 import { filterSessions, groupByWeek, sessionItems, type SessionFilter } from "./sessions";
@@ -168,7 +169,7 @@ function Records() {
       <EmptyState
         icon={<Trophy />}
         title="No records yet"
-        body="Your first session with a lift sets a baseline. Beat it and the new best estimated 1RM shows up here."
+        body="Your first session with a lift sets a baseline. Beat it and the record shows up here."
       />
     );
   }
@@ -176,7 +177,7 @@ function Records() {
     <ol className="relative flex flex-col">
       {prs.slice(0, 100).map((pr, i) => {
         const name = getExercise(pr.exerciseId, data.customExercises)?.name ?? pr.exerciseId;
-        const gain = pr.previousE1rmKg != null ? pr.e1rmKg - pr.previousE1rmKg : null;
+        const rec = recordText(pr, units.mass);
         return (
           <li key={`${pr.workoutId}-${pr.exerciseId}-${i}`} className="relative pl-7">
             <span aria-hidden className="absolute top-0 bottom-0 left-[5px] w-px bg-border" />
@@ -191,20 +192,17 @@ function Records() {
               >
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-15 font-medium text-text">{name}</span>
-                  <span className="shrink-0 font-mono text-15 text-text">
-                    {formatMass(pr.e1rmKg, units.mass)}
-                  </span>
+                  <span className="shrink-0 font-mono text-15 text-text">{rec.value}</span>
                 </span>
                 <span className="flex items-baseline justify-between gap-3 text-13 text-text-2">
                   <span>
                     {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} ×{" "}
                     {pr.set.reps}
                   </span>
-                  {gain != null ? (
-                    <span className="shrink-0 font-mono text-success-ink">
-                      +{formatMass(gain, units.mass)}
-                    </span>
-                  ) : null}
+                  <span className="shrink-0">
+                    {rec.label}
+                    {rec.gain ? <span className="font-mono text-success-ink"> {rec.gain}</span> : null}
+                  </span>
                 </span>
               </Link>
               <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />

@@ -20,6 +20,15 @@ describe("share card models", () => {
     );
     expect(first.delta).toBeNull();
     expect(first.load).toBe("100");
+    expect(m.metric).toBe("Est. 1RM");
+  });
+
+  it("labels an accessory rep record as reps, not an estimated 1RM", () => {
+    const m = prCardModel(
+      { exerciseId: "hammer_curl", workoutId: "w", achievedAt: ASOF, e1rmKg: 20, previousE1rmKg: null, set: { massKg: 14, reps: 12 }, kind: "reps", previousReps: 10 },
+      { exerciseName: "Hammer Curl", unit: "kg" },
+    );
+    expect(m).toMatchObject({ metric: "Rep record", e1rm: "12 reps", delta: "+2", load: "14", reps: 12 });
   });
 
   it("puts PRs and loaded lifts first on the workout card", () => {

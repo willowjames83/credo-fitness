@@ -115,6 +115,14 @@ describe("renderCoachContext", () => {
     expect(text).toContain("Avoided (never recommend): Leg Press");
   });
 
+  it("says a rep record is a rep record, not an estimated 1RM", () => {
+    const ctx = buildCoachContext(heavyUser(), ASOF);
+    const rep = { exercise: "Hammer Curl", e1rmKg: 18, previousE1rmKg: null, massKg: 14, reps: 12, at: ASOF, kind: "reps" as const, previousReps: 10 };
+    const text = renderCoachContext({ ...ctx, prs: [rep] });
+    expect(text).toMatch(/Hammer Curl: [\d.]+ lb × 12, rep record \(was 10 reps\)/);
+    expect(text).not.toMatch(/Hammer Curl.*e1RM/);
+  });
+
   it("is deterministic", () => {
     const ctx = buildCoachContext(heavyUser(), ASOF);
     expect(renderCoachContext(ctx)).toBe(renderCoachContext(structuredClone(ctx)));

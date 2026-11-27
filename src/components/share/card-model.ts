@@ -30,9 +30,11 @@ export interface PrCardModel {
   load: string;
   unit: MassUnit;
   reps: number;
-  /** "262 lb" */
+  /** "262 lb" (an e1RM record) or "12 reps" (a rep record). */
   e1rm: string;
-  /** "+12 lb", or null for a first record. */
+  /** The line's label: "Est. 1RM" or "Rep record". */
+  metric: string;
+  /** "+12 lb" / "+2 reps", or null for a first record. */
   delta: string | null;
   date: string;
 }
@@ -71,6 +73,20 @@ export function massText(kg: number, unit: MassUnit): string {
 
 export function prCardModel(pr: PersonalRecord, opts: { exerciseName: string; unit: MassUnit }): PrCardModel {
   const { unit } = opts;
+  if (pr.kind === "reps") {
+    const more = pr.previousReps != null ? pr.set.reps - pr.previousReps : 0;
+    return {
+      kind: "pr",
+      exercise: opts.exerciseName,
+      load: massText(pr.set.massKg, unit),
+      unit,
+      reps: pr.set.reps,
+      e1rm: `${pr.set.reps} reps`,
+      metric: "Rep record",
+      delta: more > 0 ? `+${more}` : null,
+      date: formatCardDate(pr.achievedAt),
+    };
+  }
   const delta = pr.previousE1rmKg === null ? null : displayMassValue(pr.e1rmKg, unit) - displayMassValue(pr.previousE1rmKg, unit);
   return {
     kind: "pr",
@@ -79,6 +95,7 @@ export function prCardModel(pr: PersonalRecord, opts: { exerciseName: string; un
     unit,
     reps: pr.set.reps,
     e1rm: `${num(Math.round(displayMassValue(pr.e1rmKg, unit)))} ${unit}`,
+    metric: "Est. 1RM",
     delta: delta !== null && delta > 0 ? `+${num(Math.max(1, Math.round(delta)))} ${unit}` : null,
     date: formatCardDate(pr.achievedAt),
   };

@@ -1,4 +1,4 @@
-import { displayMassValue, formatMass, type ExerciseDefinition, type MassUnit, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { displayMassValue, formatMass, type ExerciseDefinition, type MassUnit, type PersonalRecord, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -79,4 +79,24 @@ export function sessionBestText(
 /** Whole-number e1RM in the display unit. */
 export function e1rmNumber(kg: number, unit: MassUnit): string {
   return String(Math.round(displayMassValue(kg, unit)));
+}
+
+/**
+ * How a record reads in a list. An e1RM record: "95 kg", "est. 1RM", "+3 kg". A rep record
+ * (accessory lifts): "12 reps", "rep record", "+2 reps" over the best before at that load.
+ */
+export function recordText(
+  pr: Pick<PersonalRecord, "kind" | "e1rmKg" | "previousE1rmKg" | "set" | "previousReps">,
+  unit: MassUnit,
+): { value: string; label: string; gain: string | null } {
+  if (pr.kind === "reps") {
+    const gain = pr.previousReps != null ? pr.set.reps - pr.previousReps : 0;
+    return { value: `${pr.set.reps} reps`, label: "rep record", gain: gain > 0 ? `+${gain} ${gain === 1 ? "rep" : "reps"}` : null };
+  }
+  const gain = pr.previousE1rmKg != null ? displayMassValue(pr.e1rmKg - pr.previousE1rmKg, unit) : 0;
+  return {
+    value: `${e1rmNumber(pr.e1rmKg, unit)} ${unit}`,
+    label: "est. 1RM",
+    gain: gain > 0 ? `+${Math.max(1, Math.round(gain))} ${unit}` : null,
+  };
 }

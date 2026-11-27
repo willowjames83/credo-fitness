@@ -57,7 +57,7 @@ export const workoutSnapshotSchema = z.strictObject({
     )
     .max(SHARE_LIMITS.exercises),
   prs: z
-    .array(z.strictObject({ exercise: name, massKg: kg, reps: z.number().int().min(0).max(10_000), e1rmKg: kg }))
+    .array(z.strictObject({ exercise: name, massKg: kg, reps: z.number().int().min(0).max(10_000), e1rmKg: kg, kind: z.literal("reps").optional() }))
     .max(SHARE_LIMITS.prs),
 }) satisfies z.ZodType<WorkoutShareSnapshot>;
 

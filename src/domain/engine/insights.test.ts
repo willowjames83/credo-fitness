@@ -34,6 +34,20 @@ describe("detectors", () => {
 });
 
 describe("progressionInsights", () => {
+  it("reports an accessory lift's rep record, not a new estimated 1RM", () => {
+    const ws = [
+      workout(T0, [{ id: "hammer_curl", sets: [[14, 10], [14, 9]], rir: 2 }]),
+      workout(T0 + 3 * DAY, [{ id: "hammer_curl", sets: [[14, 12], [14, 10]], rir: 2 }]),
+    ];
+    const ins = progressionInsights(emptyData({ workouts: ws }), T0 + 4 * DAY, { unit: "kg" }).filter((i) => i.kind === "pr");
+    expect(ins).toHaveLength(1);
+    expect(ins[0]!.title).toBe("Rep record: 14 kg × 12");
+    expect(ins[0]!.detail).toMatch(/^2 more reps/);
+    // Heavier for fewer reps raises the e1RM but is no record for an accessory.
+    const heavier = [...ws, workout(T0 + 6 * DAY, [{ id: "hammer_curl", sets: [[18, 8]], rir: 2 }])];
+    expect(progressionInsights(emptyData({ workouts: heavier }), T0 + 7 * DAY).filter((i) => i.kind === "pr")).toEqual([]);
+  });
+
   it("reports a PR within a week", () => {
     const ws = series("bench_press", 3, (i) => [80 + i * 2.5, 5, 1]);
     const asOf = ws[2]!.startedAt + DAY;

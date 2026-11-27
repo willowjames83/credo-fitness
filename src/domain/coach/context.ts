@@ -134,7 +134,8 @@ export interface CoachContext {
     /** Best e1RM in the last 90 days of the heaviest logged loaded lifts. */
     keyLifts: Array<{ name: string; e1rmKg: number; at: Timestamp }>;
   };
-  prs: Array<{ exercise: string; e1rmKg: number; previousE1rmKg: number | null; massKg: number; reps: number; at: Timestamp }>;
+  /** `kind: "reps"` = a rep record (accessory lifts): more reps than before at that load or heavier. */
+  prs: Array<{ exercise: string; e1rmKg: number; previousE1rmKg: number | null; massKg: number; reps: number; at: Timestamp; kind?: "reps"; previousReps?: number | null }>;
   program: {
     name: string;
     source: Program["source"];
@@ -386,6 +387,7 @@ export function buildCoachContext(data: UserData, asOf: Timestamp, opts: { train
       massKg: kg1(p.set.massKg),
       reps: p.set.reps,
       at: p.achievedAt,
+      ...(p.kind === "reps" ? { kind: "reps" as const, previousReps: p.previousReps ?? null } : {}),
     }));
 
   // Program
@@ -677,8 +679,10 @@ export function renderCoachContext(ctx: CoachContext): string {
     lines.push("Recent PRs:");
     for (const p of ctx.prs) {
       lines.push(
-        `- ${dayKey(p.at)} ${p.exercise}: ${m(p.massKg)} × ${p.reps}, e1RM ${m(p.e1rmKg)}` +
-          (p.previousE1rmKg ? ` (was ${m(p.previousE1rmKg)})` : ""),
+        p.kind === "reps"
+          ? `- ${dayKey(p.at)} ${p.exercise}: ${m(p.massKg)} × ${p.reps}, rep record` + (p.previousReps ? ` (was ${p.previousReps} reps)` : "")
+          : `- ${dayKey(p.at)} ${p.exercise}: ${m(p.massKg)} × ${p.reps}, e1RM ${m(p.e1rmKg)}` +
+              (p.previousE1rmKg ? ` (was ${m(p.previousE1rmKg)})` : ""),
       );
     }
   }

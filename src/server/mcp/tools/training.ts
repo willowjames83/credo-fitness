@@ -51,10 +51,18 @@ export function prJson(pr: PersonalRecord, data: UserData, unit: MassUnit) {
     exercise: exerciseName(pr.exerciseId, data.customExercises),
     workoutId: pr.workoutId,
     at: iso(pr.achievedAt),
+    /** "e1rm": a new best estimated 1RM. "reps": a rep record (accessory lifts), more reps than before at this load or heavier. */
+    kind: pr.kind ?? "e1rm",
     e1rm: mass(pr.e1rmKg, unit),
     previousE1rm: pr.previousE1rmKg == null ? null : mass(pr.previousE1rmKg, unit),
+    ...(pr.kind === "reps" ? { previousReps: pr.previousReps ?? null } : {}),
     set: { weight: mass(pr.set.massKg, unit), reps: pr.set.reps },
   };
+}
+
+/** "Bench Press e1RM 102 kg" or "Hammer Curl 14 kg × 12 (rep record)". */
+function prText(pr: ReturnType<typeof prJson>, unit: MassUnit): string {
+  return pr.kind === "reps" ? `${pr.exercise} ${pr.set.weight} ${unit} × ${pr.set.reps} (rep record)` : `${pr.exercise} e1RM ${pr.e1rm} ${unit}`;
 }
 
 export const listWorkouts = defineTool({
@@ -102,7 +110,7 @@ export const listWorkouts = defineTool({
           .map(
             (w) =>
               `${w.startedAt!.slice(0, 10)} · ${w.name} (${w.id}) · ${w.durationMin ?? "?"} min · ${w.workingSets} sets · ${w.volume} ${unit} volume` +
-              (w.prs.length ? ` · PRs: ${w.prs.map((pr) => `${pr.exercise} ${pr.e1rm} ${unit}`).join(", ")}` : ""),
+              (w.prs.length ? ` · PRs: ${w.prs.map((pr) => prText(pr, unit)).join(", ")}` : ""),
           )
           .join("\n") + (p.nextCursor ? `\n… more (cursor ${p.nextCursor})` : "")
       : `No workouts between ${range.fromDay} and ${range.toDay}.`;
@@ -162,7 +170,7 @@ export const getWorkout = defineTool({
         const sets = groupLabels(completedWorkingSets(e).map((s) => setLabel(s, unit)));
         return `- ${exerciseName(e.exerciseId, data.customExercises)}${e.skipped ? " (skipped)" : ""}: ${sets.join("; ") || "no completed sets"}${e.rir != null ? ` · RIR ${e.rir}` : ""}`;
       }),
-      prs.length ? `PRs: ${workout.prs.map((pr) => `${pr.exercise} e1RM ${pr.e1rm} ${unit}`).join(", ")}` : null,
+      prs.length ? `PRs: ${workout.prs.map((pr) => prText(pr, unit)).join(", ")}` : null,
       w.notes ? `Notes: ${w.notes}` : null,
     ].filter(Boolean);
     return { structured: { workout, unit }, text: lines.join("\n") };

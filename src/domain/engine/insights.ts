@@ -10,12 +10,14 @@
  * will do in the next session rather than suggesting it: an increase is already in the next
  * session's targets, a stall (three sessions flat at 0–1 reps in reserve) has already reset the
  * load, and a long plateau tells the lifter what happens next. PRs are judged on reps actually
- * performed, never on reported reps in reserve.
+ * performed, never on reported reps in reserve. An accessory lift (by its role in its latest
+ * session, as in `personalRecords`) reports a rep record, never a new estimated 1RM.
  */
 import { getExercise } from "../catalog/exercises";
 import type { Id, MassUnit, ProgressionInsight, Timestamp, UserData } from "../types";
 import { MS_PER_DAY, formatMass, roundLoadKg } from "../units";
 import { bestE1rm, exerciseHistory, loggedExerciseIds, type ExerciseSession } from "./e1rm";
+import { isAccessoryForRecords, personalRecords } from "./prs";
 import { recommendSets } from "./progression";
 
 const PRIORITY: Record<ProgressionInsight["kind"], number> = { pr: 0, increase: 1, deload: 2, plateau: 3, milestone: 4 };
@@ -64,6 +66,7 @@ export function progressionInsights(
   const unit = opts.unit ?? data.profile?.units.mass ?? "kg";
   const fmt = (kg: number) => formatMass(kg, unit);
   const out: Array<ProgressionInsight & { at: Timestamp }> = [];
+  const records = personalRecords(data.workouts, { asOf, benchmarks: data.benchmarkResults, custom: data.customExercises });
   for (const exerciseId of loggedExerciseIds(data.workouts, asOf)) {
     const def = getExercise(exerciseId, data.customExercises);
     if (!def) continue;
@@ -80,7 +83,20 @@ export function progressionInsights(
       const earlier = loaded.slice(0, -1).map((s) => s.performedE1rmKg);
       const bench = bestE1rm([], exerciseId, { asOf: latest.at - 1, benchmarks: data.benchmarkResults })?.e1rmKg ?? 0;
       const prevBest = Math.max(0, bench, ...earlier);
-      if (prevBest > 0 && latest.performedE1rmKg > prevBest + 0.05 && asOf - latest.at <= RECENT_DAYS * MS_PER_DAY && latest.bestSet) {
+      const recent = asOf - latest.at <= RECENT_DAYS * MS_PER_DAY;
+      const role = data.workouts.find((w) => w.id === latest.workoutId)?.exercises.find((e) => e.exerciseId === exerciseId)?.role;
+      if (isAccessoryForRecords({ exerciseId, role }, data.customExercises)) {
+        const rec = records.findLast((r) => r.exerciseId === exerciseId && r.workoutId === latest.workoutId && r.kind === "reps");
+        if (rec && recent) {
+          const more = rec.previousReps != null ? rec.set.reps - rec.previousReps : 0;
+          push({
+            kind: "pr",
+            title: `Rep record: ${fmt(rec.set.massKg)} × ${rec.set.reps}`,
+            detail: more > 0 ? `${more} more ${more === 1 ? "rep" : "reps"} than your best at this load or heavier.` : "More reps than ever at this load or heavier.",
+            currentKg: rec.set.massKg,
+          });
+        }
+      } else if (prevBest > 0 && latest.performedE1rmKg > prevBest + 0.05 && recent && latest.bestSet) {
         push({
           kind: "pr",
           title: `New estimated 1RM: ${fmt(latest.performedE1rmKg)}`,

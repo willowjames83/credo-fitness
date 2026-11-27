@@ -98,7 +98,9 @@ export function PublicWorkout({ snapshot }: { snapshot: WorkoutShareSnapshot }) 
               <li key={i} className="flex items-baseline justify-between gap-3 text-15">
                 <span className="text-text">{p.exercise}</span>
                 <span className="font-mono text-text-2">
-                  e1RM {n(Math.round(displayMassValue(p.e1rmKg, mass)))} {mass}
+                  {p.kind === "reps"
+                    ? `${n(Math.round(displayMassValue(p.massKg, mass)))} ${mass} × ${p.reps}, rep record`
+                    : `e1RM ${n(Math.round(displayMassValue(p.e1rmKg, mass)))} ${mass}`}
                 </span>
               </li>
             ))}

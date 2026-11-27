@@ -193,9 +193,9 @@ function drawPr(ctx: Ctx, m: PrCardModel, size: CardSize, p: CardPalette) {
     align: "center",
   });
 
-  // e1RM line.
+  // e1RM (or rep record) line.
   const y = story ? 1600 : 990;
-  const label = "Est. 1RM";
+  const label = m.metric;
   const lw = measure(ctx, label, { size: story ? 26 : 22, family: "sans", weight: 600, color: p.text3, tracking: 2.6, caps: true });
   const valOpts: TextOpts = { size: story ? 54 : 44, family: "mono", weight: 500, color: p.text };
   const vw = measure(ctx, m.e1rm, valOpts);

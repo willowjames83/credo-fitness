@@ -39,6 +39,7 @@ import { useNow, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { fmtDayShort, fmtMinutes, fmtNumber, fmtTime } from "./format";
+import { recordText } from "@/components/workout/format";
 import { findSession, type SessionItem } from "./sessions";
 
 export function SessionDetail() {
@@ -178,9 +179,9 @@ function StrengthDetail({
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-mono text-15 text-text">
-                    {formatMass(pr.e1rmKg, units.mass)}
+                    {recordText(pr, units.mass).value}
                   </span>
-                  <span className="block text-13 text-text-2">est. 1RM</span>
+                  <span className="block text-13 text-text-2">{recordText(pr, units.mass).label}</span>
                 </span>
               </li>
             ))}

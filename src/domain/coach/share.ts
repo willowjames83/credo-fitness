@@ -40,7 +40,8 @@ export interface WorkoutShareSnapshot {
   /** The sharer's display units, so the public page reads like their app. */
   units: { mass: MassUnit; distance: DistanceUnit };
   exercises: Array<{ name: string; sets: number; best: CoachSetSummary | null; pr: boolean }>;
-  prs: Array<{ exercise: string; massKg: number; reps: number; e1rmKg: number }>;
+  /** `kind: "reps"` marks a rep record (accessory lifts); absent = an e1RM record. Optional (older snapshots). */
+  prs: Array<{ exercise: string; massKg: number; reps: number; e1rmKg: number; kind?: "reps" }>;
 }
 
 export interface ProgramShareSnapshot {
@@ -110,6 +111,7 @@ export function workoutShareSnapshot(
       massKg: roundTo(p.set.massKg, 1),
       reps: p.set.reps,
       e1rmKg: roundTo(p.e1rmKg, 1),
+      ...(p.kind === "reps" ? { kind: "reps" as const } : {}),
     })),
   };
 }
