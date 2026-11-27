@@ -5,16 +5,10 @@ import { ArrowDownRight, ArrowUpRight, Check, Ellipsis, Info, TrendingDown, Tren
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
-import {
-  isBarbellLoaded,
-  type ExerciseDefinition,
-  type MassUnit,
-  type WorkoutExercise,
-  type WorkoutSet,
-} from "@/domain";
+import { isBarbellLoaded, type ExerciseDefinition, type MassUnit, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
-import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary, setTargetText, type LadderMove } from "@/lib/programming";
+import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary, setTargetText } from "@/lib/programming";
 import { loadText, restText, setText } from "./format";
 import { SetEditor } from "./set-editor";
 

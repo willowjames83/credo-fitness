@@ -3,10 +3,10 @@
 import { useMemo, useState } from "react";
 import { AlertTriangle, Check, CircleDot } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
-import { auditProgram, type AuditContext, type CustomExercise, type MuscleGroup, type Program, type ProgramAudit } from "@/domain";
+import { auditProgram, type AuditContext, type CustomExercise, type MuscleGroup, type Program, type ProgramAudit, contributors } from "@/domain";
 import { muscleLabel } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
-import { contributors, setsNumber } from "@/lib/programming";
+import { setsNumber } from "@/lib/programming";
 import { HardSetNote, VolumeBars, VolumeLegend } from "./volume-bars";
 
 /**

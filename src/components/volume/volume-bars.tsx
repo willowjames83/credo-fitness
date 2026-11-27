@@ -1,10 +1,11 @@
 "use client";
 
+import { bandStatus, type BandStatus } from "@/domain";
 import { ArrowDown, ArrowUp, Check, ChevronRight, Minus } from "lucide-react";
 import type { MuscleGroup } from "@/domain";
 import { muscleLabel } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
-import { BAND_STATUS_LABEL, bandStatus, musclesByRegion, setsNumber, type BandStatus } from "@/lib/programming";
+import { BAND_STATUS_LABEL, musclesByRegion, setsNumber } from "@/lib/programming";
 
 export interface VolumeRow {
   muscle: MuscleGroup;

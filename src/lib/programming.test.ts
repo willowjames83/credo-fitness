@@ -1,25 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getProgramTemplate, instantiateProgram, muscleCredit, getExercise, type WorkoutExercise, type WorkoutSet } from "@/domain";
-import {
-  blockLine,
-  contributors,
-  defaultRepRangeFor,
-  layoffMessage,
-  musclesByRegion,
-  planChanges,
-  planPrefsOf,
-  prefsPatch,
-  progressionLine,
-  progressionName,
-  repsText,
-  setKindLabel,
-  setPlanSummary,
-  setTargetText,
-  splitChoices,
-  supersetStructure,
-  validSplit,
-  bandStatus,
-} from "./programming";
+import type { WorkoutExercise, WorkoutSet } from "@/domain";
+import { blockLine, layoffMessage, musclesByRegion, progressionLine, progressionName, repsText, setKindLabel, setPlanSummary, setTargetText, splitChoices, supersetStructure } from "./programming";
 
 const set = (id: string, p: Partial<WorkoutSet> = {}): WorkoutSet => ({ id, kind: "working", massKg: 100, reps: 8, completedAt: null, ...p });
 const ex = (sets: WorkoutSet[], p: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
@@ -71,19 +52,6 @@ describe("preferences", () => {
     expect(splitChoices(2).map((c) => c.title)).toEqual(["Let Credo choose", "Full body ×2", "Upper / Lower", "Push / Pull"]);
     expect(splitChoices(4).map((c) => c.value)).toEqual(["auto", "upper_lower", "push_pull", "full_body", "push_pull_legs"]);
     expect(splitChoices(3)[1]!.days).toEqual(["Full Body A", "Full Body B", "Full Body C"]);
-    expect(validSplit("push_pull_legs", 2)).toBe("auto");
-  });
-
-  it("fills defaults from the goal and keeps enableSupersets consistent", () => {
-    const p = planPrefsOf({ daysPerWeek: 6, enableSupersets: true }, "build_muscle");
-    expect(p).toMatchObject({ daysPerWeek: 4, emphasis: "hypertrophy", repRange: "7-12", supersetStyle: "some" });
-    expect(prefsPatch({ ...p, supersetStyle: "none" }).enableSupersets).toBe(false);
-    expect(prefsPatch({ ...p, supersetStyle: "mostly" }).enableSupersets).toBe(true);
-  });
-
-  it("moves a default rep range with the emphasis but keeps a chosen one", () => {
-    expect(defaultRepRangeFor({ emphasis: "balanced", repRange: "7-12" }, "strength")).toBe("4-6");
-    expect(defaultRepRangeFor({ emphasis: "balanced", repRange: "8-15" }, "strength")).toBe("8-15");
   });
 
   it("names progression modes from the domain's description", () => {
@@ -93,25 +61,12 @@ describe("preferences", () => {
 });
 
 describe("plans and volume", () => {
-  const program = instantiateProgram(getProgramTemplate("longevity_foundations_3day")!, 0, { id: "p" });
-
-  it("sorts muscles by region and judges a band", () => {
+  it("sorts muscles by region", () => {
     expect(musclesByRegion().slice(0, 3)).toEqual(["chest", "back", "traps"]);
-    expect([bandStatus(3, 8, 12), bandStatus(10, 8, 12), bandStatus(14, 8, 12), bandStatus(0, 0, 0, true)]).toEqual(["below", "in", "above", "excluded"]);
   });
 
-  it("lists contributors with the domain's credit", () => {
-    const list = contributors(program, "glutes");
-    expect(list.length).toBeGreaterThan(0);
-    for (const c of list) expect(c.credit).toBe(muscleCredit(getExercise(c.exerciseId)!, "glutes"));
-    expect(list[0]!.hardSets).toBeGreaterThanOrEqual(list.at(-1)!.hardSets);
-  });
-
-  it("describes supersets and what a refresh changed", () => {
+  it("describes supersets", () => {
     expect(supersetStructure([{ supersetGroup: "A" }, { supersetGroup: "A" }, { supersetGroup: null }])).toBe("1 pair · 1 straight");
     expect(supersetStructure([{ supersetGroup: null }])).toBeNull();
-    expect(planChanges(program, program)).toMatch(/^Same exercises/);
-    const fewer = { days: program.days.map((d, i) => (i === 0 ? { ...d, exercises: d.exercises.slice(1) } : d)) };
-    expect(planChanges(program, fewer)).toMatch(/sets a week/);
   });
 });

@@ -23,25 +23,11 @@ import {
   updateProgramState,
   newId,
 } from "@/data/repo";
-import {
-  ALL_EQUIPMENT,
-  EQUIPMENT_PRESETS,
-  PILLAR_WEIGHTS,
-  PROGRAM_TEMPLATES,
-  estimateDurationMin,
-  formatMass,
-  getExercise,
-  type Equipment,
-  type ExperienceLevel,
-  type AuditContext,
-  type Pillar,
-  type TrainingGoal,
-} from "@/domain";
+import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PILLAR_WEIGHTS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, type Equipment, type ExperienceLevel, type AuditContext, type Pillar, type TrainingGoal, prefsPatch, type PlanPrefs } from "@/domain";
 import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
 import { PlanPreview } from "@/components/programs/plan-preview";
-import { prefsPatch, type PlanPrefs } from "@/lib/programming";
 import {
   KNOWN_LIFTS,
   STEPS,

@@ -140,6 +140,17 @@ mostly pairing rules), `compatiblePartners(a, b)` (shared primaries, spine load,
 formatter for rep / second / metre targets (never "8–8"). `describePlanPreferences(prefs, {goal?, withMinutes?})`
 → "Full body, 3 days, hypertrophy, 7–12 reps, mostly supersets"; `describeProgression(mode)` → one plain line.
 
+### `plan-preferences.ts` — the plan forms' model
+`PlanDays` (2–4), `PlanPrefs`, `PLAN_DAYS`, `SESSION_MINUTES`, `SPLITS_FOR_DAYS` (valid splits per
+day count, recommended first), `validSplit(split, days)`, `planPrefsOf(prefs, goal)` (defaults
+from the goal), `defaultRepRangeFor(current, emphasis)`, `prefsPatch(p)` (keeps `enableSupersets`
+consistent). The choice wording lives in `src/lib/programming.ts`.
+
+### `plan-analysis.ts`
+`bandStatus(sets, min, max, excluded?)`, `contributors(program, muscle, custom?)` (which exercises
+give a muscle its hard sets), `auditContextFor(data, now, equipment?)`, `planChanges(before, after)`,
+`ladderMove(day, index, exerciseId)`, `nextTargetFor(data, def, now) → {rec, role, inPlan}`.
+
 ### `e1rm.ts`
 | Export | Description |
 |---|---|

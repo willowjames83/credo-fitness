@@ -25,25 +25,7 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { newId, now, put } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import {
-  alternativesFor,
-  applyReadiness,
-  autoregulateExercise,
-  deloadStatus,
-  exerciseNote,
-  exercisePreferences,
-  getExercise,
-  isBarbellLoaded,
-  formatMass,
-  isLive,
-  layoffState,
-  swapExercise,
-  type Id,
-  type Readiness,
-  type Workout,
-  type WorkoutExercise,
-} from "@/domain";
-import { ladderMove } from "@/lib/programming";
+import { alternativesFor, applyReadiness, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
 import {
   addSet,
   completeSet,

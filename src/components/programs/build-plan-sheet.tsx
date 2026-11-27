@@ -10,21 +10,7 @@ import { Chip, ChipGroup } from "@/components/ui/chip";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { defaultPreferences, newId, now, put, updatePreferences, updateProfile } from "@/data/repo";
-import {
-  EQUIPMENT_PRESETS,
-  MUSCLE_GROUPS,
-  exercisePreferences,
-  favoriteIds,
-  generateProgram,
-  generateProgramWithReport,
-  isLive,
-  type AuditContext,
-  type Equipment,
-  type MuscleGroup,
-  type Preferences,
-  type TrainingGoal,
-} from "@/domain";
-import { auditContextFor, planPrefsOf, prefsPatch, type PlanPrefs } from "@/lib/programming";
+import { EQUIPMENT_PRESETS, MUSCLE_GROUPS, exercisePreferences, favoriteIds, generateProgram, generateProgramWithReport, isLive, type AuditContext, type Equipment, type MuscleGroup, type Preferences, type TrainingGoal, auditContextFor, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
 import { PlanPreferencesForm } from "./plan-preferences-form";
 import { PlanPreview } from "./plan-preview";
 import { activateProgram, activeProgramOf, GOAL_LABEL } from "./program-store";

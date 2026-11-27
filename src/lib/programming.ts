@@ -3,49 +3,33 @@
  * and progression modes, per-set target text, block position lines, the preference choices
  * (split / emphasis / rep range / supersets), volume rows and the contributors to a muscle.
  *
- * Pure (no React, no storage). Candidates to move into `src/domain` once the domain polish pass
- * lands its shared formatter and preference-summary helpers.
+ * View glue only (copy, labels, choice lists): the decisions behind them — preference defaults,
+ * band status, contributors, audit context, plan changes, ladder moves and next targets — live in
+ * `src/domain/engine/plan-preferences.ts` and `plan-analysis.ts`.
  */
 import {
   ALL_MUSCLE_GROUPS,
   MUSCLE_GROUP_BY_ID,
   REP_RANGES,
-  ageFrom,
-  currentBodyMassKg,
+  SPLITS_FOR_DAYS,
   describeProgression,
   formatRange,
-  defaultRepRange,
-  emphasisForGoal,
   formatMass,
-  getExercise,
-  inferRole,
-  isLive,
-  muscleCredit,
-  recommendSets,
-  repRangeFor,
   rirPhrase,
   splitFor,
-  supersetStyleOf,
-  type AuditContext,
-  type CustomExercise,
+  type BandStatus,
   type DeloadStatus,
   type ExerciseDefinition,
   type ExerciseRole,
   type LayoffState,
   type MassUnit,
   type MuscleGroup,
-  type Preferences,
-  type Program,
-  type ProgramDay,
-  type ProgramExercise,
+  type PlanDays,
   type ProgressionMode,
   type RepRangePreference,
-  type SetsRecommendation,
   type SplitPreference,
   type SupersetStyle,
   type TrainingEmphasis,
-  type TrainingGoal,
-  type UserData,
   type WorkoutExercise,
   type WorkoutSet,
 } from "@/domain";
@@ -217,20 +201,6 @@ export function supersetStructure(exercises: ReadonlyArray<{ supersetGroup?: str
 
 // ───────────────────────────── preferences ─────────────────────────────
 
-export type PlanDays = 2 | 3 | 4;
-
-export interface PlanPrefs {
-  daysPerWeek: PlanDays;
-  sessionMinutes: Preferences["sessionMinutes"];
-  split: SplitPreference;
-  emphasis: TrainingEmphasis;
-  repRange: RepRangePreference;
-  supersetStyle: SupersetStyle;
-}
-
-export const PLAN_DAYS: readonly PlanDays[] = [2, 3, 4];
-export const SESSION_MINUTES: ReadonlyArray<Preferences["sessionMinutes"]> = [30, 45, 60, 75, 90];
-
 const SPLIT_LINES: Record<Exclude<SplitPreference, "auto">, string> = {
   full_body: "Every session trains the whole body — the most practice per lift.",
   upper_lower: "Alternate upper- and lower-body days.",
@@ -247,11 +217,6 @@ export interface SplitChoice {
 
 /** The splits that are valid for a day count, recommended first. */
 export function splitChoices(days: PlanDays): SplitChoice[] {
-  const order: Record<PlanDays, Array<Exclude<SplitPreference, "auto">>> = {
-    2: ["full_body", "upper_lower", "push_pull"],
-    3: ["full_body", "push_pull_legs", "upper_lower"],
-    4: ["upper_lower", "push_pull", "full_body", "push_pull_legs"],
-  };
   const auto = splitFor(days, "auto");
   const out: SplitChoice[] = [
     {
@@ -261,7 +226,7 @@ export function splitChoices(days: PlanDays): SplitChoice[] {
       days: auto.days.map((d) => d.label),
     },
   ];
-  for (const s of order[days]) {
+  for (const s of SPLITS_FOR_DAYS[days]) {
     const plan = splitFor(days, s);
     out.push({ value: s, title: splitTitle(s, days), line: SPLIT_LINES[s], days: plan.days.map((d) => d.label) });
   }
@@ -279,11 +244,6 @@ export function splitTitle(split: Exclude<SplitPreference, "auto">, days: number
     case "push_pull_legs":
       return days === 4 ? "Push / Pull / Legs + Full" : days === 2 ? "Push / Pull" : "Push / Pull / Legs";
   }
-}
-
-/** A split that is not valid for the new day count falls back to "auto". */
-export function validSplit(split: SplitPreference, days: PlanDays): SplitPreference {
-  return splitChoices(days).some((c) => c.value === split) ? split : "auto";
 }
 
 export const EMPHASIS_CHOICES: ReadonlyArray<{ value: TrainingEmphasis; title: string; line: string }> = [
@@ -314,41 +274,6 @@ export const SUPERSET_CHOICES: ReadonlyArray<{ value: SupersetStyle; title: stri
   },
 ];
 
-/** The lifter's plan preferences with the engine's defaults filled in. */
-export function planPrefsOf(prefs: Partial<Preferences> | null | undefined, goal: TrainingGoal): PlanPrefs {
-  const emphasis = prefs?.emphasis ?? emphasisForGoal(goal);
-  const days = Math.min(4, Math.max(2, prefs?.daysPerWeek ?? 3)) as PlanDays;
-  return {
-    daysPerWeek: days,
-    sessionMinutes: prefs?.sessionMinutes ?? 60,
-    split: validSplit(prefs?.split ?? "auto", days),
-    emphasis,
-    repRange: prefs?.repRange ?? defaultRepRange(emphasis),
-    supersetStyle: supersetStyleOf({ supersetStyle: prefs?.supersetStyle ?? null, enableSupersets: prefs?.enableSupersets ?? false }),
-  };
-}
-
-/**
- * The rep range to keep when the emphasis changes: a range the lifter left at the old emphasis's
- * default follows the new default; a range they chose stays.
- */
-export function defaultRepRangeFor(current: Pick<PlanPrefs, "emphasis" | "repRange">, emphasis: TrainingEmphasis): RepRangePreference {
-  return current.repRange === defaultRepRange(current.emphasis) ? defaultRepRange(emphasis) : current.repRange;
-}
-
-/** The preference fields to write for a form's answers (keeps `enableSupersets` consistent). */
-export function prefsPatch(p: PlanPrefs): Pick<Preferences, "daysPerWeek" | "sessionMinutes" | "split" | "emphasis" | "repRange" | "supersetStyle" | "enableSupersets"> {
-  return {
-    daysPerWeek: p.daysPerWeek,
-    sessionMinutes: p.sessionMinutes,
-    split: p.split,
-    emphasis: p.emphasis,
-    repRange: p.repRange,
-    supersetStyle: p.supersetStyle,
-    enableSupersets: p.supersetStyle !== "none",
-  };
-}
-
 // ───────────────────────────── volume ─────────────────────────────
 
 const REGION_ORDER = ["chest", "back", "shoulders", "arms", "legs", "core"] as const;
@@ -360,15 +285,6 @@ export function musclesByRegion(): MuscleGroup[] {
     const rb = REGION_ORDER.indexOf((MUSCLE_GROUP_BY_ID.get(b)?.region ?? "core") as (typeof REGION_ORDER)[number]);
     return ra - rb || ALL_MUSCLE_GROUPS.indexOf(a) - ALL_MUSCLE_GROUPS.indexOf(b);
   });
-}
-
-export type BandStatus = "below" | "in" | "above" | "excluded";
-
-export function bandStatus(sets: number, min: number, max: number, excluded = false): BandStatus {
-  if (excluded || max <= 0) return "excluded";
-  if (sets < min - 0.25) return "below";
-  if (sets > max + 0.25) return "above";
-  return "in";
 }
 
 export const BAND_STATUS_LABEL: Record<BandStatus, string> = {
@@ -384,138 +300,4 @@ export function setsNumber(n: number): string {
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
-export interface Contributor {
-  exerciseId: string;
-  name: string;
-  dayLabel: string;
-  sets: number;
-  /** Hard-set credit per set (`muscleCredit`): 1 main muscle, 0.5 helper. */
-  credit: number;
-  hardSets: number;
-}
-
-/** Which exercises of a plan's week give a muscle its hard sets (primer and power excluded). */
-export function contributors(program: Pick<Program, "days">, muscle: MuscleGroup, custom?: readonly CustomExercise[]): Contributor[] {
-  const out: Contributor[] = [];
-  for (const day of program.days) {
-    day.exercises.forEach((pe, i) => {
-      const def = getExercise(pe.exerciseId, custom);
-      if (!def) return;
-      const role = pe.role ?? inferRole(day.exercises, i, custom);
-      if (role === "primer" || role === "power") return;
-      const credit = muscleCredit(def, muscle);
-      if (credit > 0) out.push({ exerciseId: def.id, name: def.name, dayLabel: day.label, sets: pe.sets, credit, hardSets: credit * pe.sets });
-    });
-  }
-  return out.sort((a, b) => b.hardSets - a.hardSets);
-}
-
-/** Audit context for the current lifter (their goal and level, even when viewing a library plan). */
-export function auditContextFor(data: Pick<UserData, "profile" | "preferences" | "customExercises">, now: number, equipment?: AuditContext["equipment"]): AuditContext {
-  const goal = data.profile?.goal ?? "general_fitness";
-  return {
-    goal,
-    experience: data.profile?.experience ?? "beginner",
-    emphasis: data.preferences?.emphasis ?? emphasisForGoal(goal),
-    focusMuscles: data.preferences?.focusMuscles ?? [],
-    excludeMuscles: data.preferences?.excludeMuscles ?? [],
-    sessionMinutes: data.preferences?.sessionMinutes,
-    age: data.profile ? ageFrom(data.profile.birthYear, now) : undefined,
-    custom: data.customExercises,
-    equipment,
-  };
-}
-
-// ───────────────────────────── plan changes ─────────────────────────────
-
-/** One line on what a regenerated plan changed: exercises in and out, and the weekly sets. */
-export function planChanges(before: Pick<Program, "days">, after: Pick<Program, "days">, custom?: readonly CustomExercise[]): string {
-  const ids = (p: Pick<Program, "days">) => p.days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
-  const a = new Set(ids(before));
-  const b = new Set(ids(after));
-  const added = [...b].filter((x) => !a.has(x));
-  const removed = [...a].filter((x) => !b.has(x));
-  const sets = (p: Pick<Program, "days">) => p.days.reduce((n, d) => n + d.exercises.reduce((m, e) => m + e.sets, 0), 0);
-  const name = (id: string) => getExercise(id, custom)?.name ?? id;
-  const parts: string[] = [];
-  if (added.length) parts.push(`In: ${added.slice(0, 3).map(name).join(", ")}${added.length > 3 ? ` +${added.length - 3}` : ""}`);
-  if (removed.length) parts.push(`Out: ${removed.slice(0, 3).map(name).join(", ")}${removed.length > 3 ? ` +${removed.length - 3}` : ""}`);
-  const sa = sets(before);
-  const sb = sets(after);
-  parts.push(sa === sb ? `${sb} sets a week, unchanged` : `${sa} → ${sb} sets a week`);
-  if (before.days.length !== after.days.length) parts.unshift(`${before.days.length} → ${after.days.length} days`);
-  return added.length === 0 && removed.length === 0 && sa === sb && before.days.length === after.days.length ? "Same exercises and sets — loads and targets refreshed." : parts.join(" · ");
-}
-
 // ───────────────────────────── ladders ─────────────────────────────
-
-export interface LadderMove {
-  direction: "up" | "down";
-  from: string;
-  to: string;
-}
-
-/**
- * A bodyweight ladder move between the planned exercise and today's: the engine swaps the rung
- * itself, so the program day still names the planned one.
- */
-export function ladderMove(day: ProgramDay | undefined, index: number, exerciseId: string, custom?: readonly CustomExercise[]): LadderMove | null {
-  const planned = day?.exercises[index];
-  if (!planned || planned.exerciseId === exerciseId) return null;
-  const def = getExercise(planned.exerciseId, custom);
-  const ladder = def?.ladder;
-  if (!ladder) return null;
-  const a = ladder.indexOf(planned.exerciseId);
-  const b = ladder.indexOf(exerciseId);
-  if (a < 0 || b < 0) return null;
-  return { direction: b > a ? "up" : "down", from: def!.name, to: getExercise(exerciseId, custom)?.name ?? exerciseId };
-}
-
-// ───────────────────────────── next target for one exercise ─────────────────────────────
-
-export interface NextTarget {
-  rec: SetsRecommendation;
-  role: ExerciseRole;
-  /** True when the role, range and sets come from the active program. */
-  inPlan: boolean;
-}
-
-/**
- * The engine's next prescription for one exercise for this lifter: from the active program when
- * it (or a rung of its ladder) is in it, else with the exercise's defaults and an inferred role.
- */
-export function nextTargetFor(data: UserData, def: ExerciseDefinition, now: number): NextTarget {
-  const program = data.programs.find((p) => p.id === data.programState?.activeProgramId && isLive(p));
-  const family = new Set([def.id, ...(def.ladder ?? [])]);
-  let found: { pe: ProgramExercise; role: ExerciseRole } | null = null;
-  for (const d of program?.days ?? []) {
-    const i = d.exercises.findIndex((e) => family.has(e.exerciseId));
-    if (i >= 0) {
-      found = { pe: d.exercises[i]!, role: d.exercises[i]!.role ?? inferRole(d.exercises, i, data.customExercises) };
-      break;
-    }
-  }
-  const role: ExerciseRole = found?.role ?? (def.tracking === "duration" ? "core" : def.tracking === "carry" ? "carry" : def.compound ? "secondary" : "accessory");
-  const goal = data.profile?.goal ?? "general_fitness";
-  const emphasis = data.preferences?.emphasis ?? emphasisForGoal(goal);
-  const gym = data.gymProfiles.find((g) => g.id === data.preferences?.activeGymProfileId && isLive(g));
-  const age = data.profile ? ageFrom(data.profile.birthYear, now) : undefined;
-  const range = found ? { repMin: found.pe.repMin, repMax: found.pe.repMax } : repRangeFor(def, { repRange: data.preferences?.repRange ?? defaultRepRange(emphasis), role, age });
-  const rec = recommendSets(def, {
-    workouts: data.workouts.filter((w) => w.status === "completed"),
-    benchmarks: data.benchmarkResults,
-    profile: data.profile ?? { sex: "male", experience: "beginner", goal, birthYear: 1985 },
-    bodyMassKg: currentBodyMassKg(data, now),
-    asOf: now,
-    unit: data.profile?.units.mass ?? "kg",
-    target: range,
-    custom: data.customExercises,
-    role,
-    progression: found && found.pe.exerciseId === def.id ? (found.pe.progression ?? null) : null,
-    emphasis,
-    sets: found?.pe.sets ?? def.defaults.sets,
-    equipment: gym?.equipment,
-    targetRir: found?.pe.targetRir ?? null,
-  });
-  return { rec, role, inPlan: !!found };
-}

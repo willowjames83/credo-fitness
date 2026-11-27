@@ -1,20 +1,10 @@
 "use client";
 
+import { PLAN_DAYS, SESSION_MINUTES, defaultRepRangeFor, validSplit, type PlanPrefs } from "@/domain";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChoiceList } from "@/components/onboarding/choice-list";
 import { cn } from "@/lib/cn";
-import {
-  EMPHASIS_CHOICES,
-  PLAN_DAYS,
-  REP_RANGE_CHOICES,
-  SESSION_MINUTES,
-  SUPERSET_CHOICES,
-  accessoryRange,
-  defaultRepRangeFor,
-  splitChoices,
-  validSplit,
-  type PlanPrefs,
-} from "@/lib/programming";
+import { EMPHASIS_CHOICES, REP_RANGE_CHOICES, SUPERSET_CHOICES, accessoryRange, splitChoices } from "@/lib/programming";
 
 export type PlanSection = "schedule" | "style";
 

@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { getExercise, rirPhrase, type ExerciseDefinition, type MassUnit } from "@/domain";
+import { getExercise, rirPhrase, type ExerciseDefinition, type MassUnit, nextTargetFor } from "@/domain";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
-import { ROLE_LABEL, loadAndReps, nextTargetFor, progressionLine, progressionName } from "@/lib/programming";
+import { ROLE_LABEL, loadAndReps, progressionLine, progressionName } from "@/lib/programming";
 
 /**
  * How Credo progresses this exercise for this lifter, the next target (load, reps per set, effort)

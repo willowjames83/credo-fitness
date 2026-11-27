@@ -13,17 +13,7 @@ import { TextArea } from "@/components/ui/text-area";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { put, updateProgramState } from "@/data/repo";
-import {
-  EQUIPMENT_PRESETS,
-  FAVORITE_RATIONALE,
-  avoidedIds,
-  estimateDurationMin,
-  favoriteIds,
-  getExercise,
-  type Equipment,
-  type Program,
-  type ProgramExercise,
-} from "@/domain";
+import { EQUIPMENT_PRESETS, FAVORITE_RATIONALE, avoidedIds, estimateDurationMin, favoriteIds, getExercise, type Equipment, type Program, type ProgramExercise, planPrefsOf, type PlanPrefs } from "@/domain";
 import {
   PLAN_FOCUS_LABEL,
   buildCoachContext,
@@ -34,7 +24,6 @@ import {
 import { cn } from "@/lib/cn";
 import { requestPlan, type PlanResponse } from "./api";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
-import { planPrefsOf, type PlanPrefs } from "@/lib/programming";
 
 
 const FOCUS_OPTIONS = (["longevity", "strength", "hypertrophy", "general"] as const).map((f) => ({

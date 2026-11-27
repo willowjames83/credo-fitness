@@ -30,6 +30,8 @@ export * from "./engine/progression";
 export * from "./engine/supersets";
 export * from "./engine/format";
 export * from "./engine/describe";
+export * from "./engine/plan-preferences";
+export * from "./engine/plan-analysis";
 
 // Cardio
 export * from "./cardio/zones";

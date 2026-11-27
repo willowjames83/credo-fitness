@@ -5,33 +5,7 @@
  * The draft keeps what the user typed in their display units; everything written to the
  * database is converted to SI here.
  */
-import {
-  EQUIPMENT_PRESETS,
-  epley,
-  fromDisplayMass,
-  ftInToCm,
-  generateProgramWithReport,
-  getProgramTemplate,
-  instantiateProgram,
-  type BenchmarkId,
-  type BenchmarkResult,
-  type DistanceUnit,
-  type Equipment,
-  type ExperienceLevel,
-  type GenerationReport,
-  type GymProfile,
-  type MassUnit,
-  type Preferences,
-  type Profile,
-  type Program,
-  type RepRangePreference,
-  type SplitPreference,
-  type SupersetStyle,
-  type TrainingEmphasis,
-  type Sex,
-  type TrainingGoal,
-} from "@/domain";
-import { planPrefsOf, prefsPatch, type PlanPrefs } from "@/lib/programming";
+import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
 
 export const STEPS = [
   "welcome",
