@@ -167,6 +167,49 @@ export function weekVolume(data: VolumeData, start: Timestamp, asOf?: Timestamp)
   };
 }
 
+export interface LoggedContributor {
+  exerciseId: string;
+  /** Hard sets logged for the exercise that week. */
+  sets: number;
+  /** What one hard set credits the muscle: 1 (drives the lift) or 0.5 (helps). */
+  credit: number;
+  /** sets × credit: the exercise's share of the muscle's weekly hard sets. */
+  hardSets: number;
+}
+
+/**
+ * What fed one muscle's hard sets in a calendar week (`start` a Monday): each logged exercise that
+ * credits it, largest share first. Same counting as `weekVolume`, so the shares add up to the
+ * muscle's weekly total.
+ */
+export function loggedContributors(data: VolumeData, start: Timestamp, muscle: MuscleGroup, asOf?: Timestamp): LoggedContributor[] {
+  const end = addDays(start, 7);
+  const sessions = strengthSessionsBetween(data.workouts, start, asOf == null ? end : Math.min(end, throughMinute(asOf)));
+  const by = new Map<string, LoggedContributor>();
+  for (const w of sessions) {
+    for (const e of w.exercises) {
+      if (e.skipped) continue;
+      const def = getExercise(e.exerciseId, data.customExercises);
+      if (!def) continue;
+      const role = roleOf(e, data.customExercises);
+      if (role === "primer" || role === "power") continue;
+      const one = zeroMuscles();
+      creditSets(one, def, 1);
+      const credit = one[muscle];
+      if (credit <= 0) continue;
+      const done = completedWorkingSets(e);
+      const rirs = setRirs(done, e.rir);
+      const hard = done.filter((_, i) => rirs[i] == null || rirs[i]! <= HARD_SET_MAX_RIR).length;
+      if (hard === 0) continue;
+      const row = by.get(e.exerciseId) ?? { exerciseId: e.exerciseId, sets: 0, credit, hardSets: 0 };
+      row.sets += hard;
+      row.hardSets = Math.round(row.sets * credit * 10) / 10;
+      by.set(e.exerciseId, row);
+    }
+  }
+  return [...by.values()].sort((a, b) => b.hardSets - a.hardSets || a.exerciseId.localeCompare(b.exerciseId));
+}
+
 /** Per ISO week: hard sets per muscle against the bands, patterns, sets and volume load. */
 export function loggedVolume(data: VolumeData, opts: { asOf: Timestamp; weeks?: number }): LoggedVolume {
   const n = Math.max(1, opts.weeks ?? 1);

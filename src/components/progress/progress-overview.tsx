@@ -14,11 +14,9 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUserData } from "@/data/hooks";
 import {
-  personalRecords,
   scoreHistory,
   startOfIsoWeek,
   toDisplayMass,
-  totalStats,
   trainingStreakWeeks,
   weekOverWeekDelta,
   weeksBetween,
@@ -76,11 +74,6 @@ export function ProgressOverview() {
   const delta = useMemo(() => weekOverWeekDelta(data, now), [data, now]);
   const compare = useMemo(() => weekVsLastWeek(data, now), [data, now]);
   const cells = useMemo(() => activityCells(data, now, 16), [data, now]);
-  const totals = useMemo(() => totalStats(data, now), [data, now]);
-  const prCount = useMemo(
-    () => personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).length,
-    [data, now],
-  );
   const streak = useMemo(() => trainingStreakWeeks(data, now), [data, now]);
 
   const credoPoints = history
@@ -110,7 +103,7 @@ export function ProgressOverview() {
         }
       />
 
-      <div className="flex flex-col gap-10">
+      <div className="flex flex-col gap-8">
         <section
           aria-labelledby="score-trend"
           className="rounded-card border border-border bg-surface p-5"
@@ -166,7 +159,7 @@ export function ProgressOverview() {
             <LineChart
               className="mt-4"
               tone="ember"
-              height={200}
+              height={168}
               series={{ label: headlineName, points: credoPoints }}
               formatX={(x) => fmtDate(x, now)}
               formatY={(y) => String(Math.round(y))}
@@ -190,10 +183,7 @@ export function ProgressOverview() {
         </section>
 
         <section aria-labelledby="pillars-heading">
-          <SectionHeader
-            title={<span id="pillars-heading">Pillars</span>}
-            description="Tap a pillar to see what builds its score."
-          />
+          <SectionHeader title={<span id="pillars-heading">Pillars</span>} />
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
             {PILLAR_ORDER.map((p) => {
               const meta = PILLAR_META[p];
@@ -205,7 +195,7 @@ export function ProgressOverview() {
                 <li key={p}>
                   <Link
                     href={`/app/progress/${p}`}
-                    className="flex min-h-18 items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+                    className="flex min-h-16 items-center gap-4 px-4 py-2.5 transition-colors hover:bg-surface-2/60 active:bg-surface-2"
                   >
                     <span className="flex w-28 shrink-0 flex-col">
                       <span className="flex items-center gap-2 text-15 font-medium text-text">
@@ -286,30 +276,9 @@ export function ProgressOverview() {
                   variant="grid"
                   tone="neutral"
                   cellSize={15}
-                  label="Training days over the last 16 weeks"
+                  label="Training days over the last 16 weeks. Each column is a week, Monday at the top"
                 />
-                <p className="mt-3 text-13 text-text-3">
-                  16 weeks · each column is a week, Monday at the top
-                </p>
               </div>
-            </section>
-
-            <section aria-labelledby="totals">
-              <SectionHeader title={<span id="totals">All time</span>} />
-              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border">
-                <Total label="Workouts" value={fmtNumber(totals.workouts)} />
-                <Total
-                  label="Volume lifted"
-                  value={fmtNumber(Math.round(toDisplayMass(totals.volumeKg, units.mass)))}
-                  unit={units.mass}
-                />
-                <Total
-                  label="Cardio"
-                  value={fmtNumber(Math.round(totals.cardioTimeS / 3600))}
-                  unit="hours"
-                />
-                <Total label="Personal records" value={fmtNumber(prCount)} />
-              </dl>
             </section>
           </>
         ) : null}
@@ -320,45 +289,27 @@ export function ProgressOverview() {
               href="/app/progress/credo-ten"
               leading={<Trophy />}
               title="The Credo Ten"
-              description="Ten benchmarks of a long, capable life"
               trailing={<ProBadge feature="credo_ten" />}
             />
             <ListRow
               href="/app/progress/volume"
               leading={<BarChart3 />}
               title="Volume"
-              description="Weekly hard sets per muscle, patterns and load"
             />
             <ListRow
               href="/app/progress/history"
               leading={<CalendarDays />}
               title="History and records"
-              description={
-                hasAny ? "Every session and personal record" : "Your sessions will appear here"
-              }
             />
             <ListRow
               href="/app/progress/body"
               leading={<Scale />}
               title="Body"
-              description="Weight, resting heart rate, sleep and more"
             />
           </ListGroup>
         </nav>
       </div>
     </Screen>
-  );
-}
-
-function Total({ label, value, unit }: { label: string; value: string; unit?: string }) {
-  return (
-    <div className="bg-surface px-4 py-4">
-      <dt className="text-13 text-text-2">{label}</dt>
-      <dd className="mt-1 flex items-baseline gap-1">
-        <span className="font-mono text-22 text-text">{value}</span>
-        {unit ? <span className="text-13 text-text-2">{unit}</span> : null}
-      </dd>
-    </div>
   );
 }
 
@@ -387,13 +338,13 @@ function WeekTable({
     <table className="w-full overflow-hidden rounded-card border border-border bg-surface text-15">
       <thead>
         <tr className="border-b border-border">
-          <th scope="col" className="px-4 py-2.5 text-left">
+          <th scope="col" className="px-4 py-2 text-left">
             <span className="sr-only">Measure</span>
           </th>
-          <th scope="col" className="py-2.5 pl-2 text-right label-caps text-text">
+          <th scope="col" className="py-2 pl-2 text-right label-caps text-text">
             This week
           </th>
-          <th scope="col" className="py-2.5 pr-4 pl-4 text-right label-caps text-text-3">
+          <th scope="col" className="py-2 pr-4 pl-4 text-right label-caps text-text-3">
             Last week
           </th>
         </tr>
@@ -401,11 +352,11 @@ function WeekTable({
       <tbody>
         {rows.map((r) => (
           <tr key={r.label} className="border-b border-border last:border-b-0">
-            <th scope="row" className="py-3 pl-4 text-left font-normal text-text-2">
+            <th scope="row" className="py-2 pl-4 text-left font-normal text-text-2">
               {r.label}
             </th>
-            <td className="py-3 pl-2 text-right font-mono text-text">{r.a}</td>
-            <td className="py-3 pr-4 pl-4 text-right font-mono text-text-3">{r.b}</td>
+            <td className="py-2 pl-2 text-right font-mono text-text">{r.a}</td>
+            <td className="py-2 pr-4 pl-4 text-right font-mono text-text-3">{r.b}</td>
           </tr>
         ))}
       </tbody>

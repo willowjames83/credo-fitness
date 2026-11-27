@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 
 const QUICK_ADDS = [10, 20, 30, 40, 50] as const;
 
-/** This week at a glance: sessions, Zone 2, protein today (with one-tap adds) and streaks. */
+/** This week at a glance: sessions, Zone 2 and protein today (with one-tap adds). */
 export function WeekCard({
   sessions,
   planned,
@@ -21,7 +21,6 @@ export function WeekCard({
   proteinTarget,
   todayKey,
   trainingStreak,
-  proteinStreak,
 }: {
   sessions: WeekSessions;
   planned: number;
@@ -30,8 +29,8 @@ export function WeekCard({
   proteinToday: number;
   proteinTarget: number;
   todayKey: string;
+  /** Weeks in a row with training; Progress owns the full consistency view. */
   trainingStreak: number;
-  proteinStreak: number;
 }) {
   const [busy, setBusy] = useState(false);
 
@@ -61,18 +60,23 @@ export function WeekCard({
     }
   }
 
-  const left = Math.max(0, proteinTarget - proteinToday);
-
   return (
     <section
       aria-labelledby="week-heading"
       className="rounded-card border border-border bg-surface p-5"
     >
-      <h2 id="week-heading" className="label-caps text-text-2">
-        This week
-      </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="week-heading" className="label-caps text-text-2">
+          This week
+        </h2>
+        {trainingStreak > 1 ? (
+          <span className="text-13 text-text-2">
+            <span className="font-mono text-text">{trainingStreak}</span>-week streak
+          </span>
+        ) : null}
+      </div>
 
-      <div className="mt-4 flex flex-col gap-5">
+      <div className="mt-4 flex flex-col gap-4">
         <Link href="/app/train" className="group -m-1 flex flex-col gap-2 rounded-control p-1">
           <span className="flex items-baseline justify-between gap-3 text-15">
             <span className="font-medium text-text">Strength sessions</span>
@@ -91,11 +95,6 @@ export function WeekCard({
               />
             ))}
           </span>
-          {sessions.cardio + sessions.mobility > 0 ? (
-            <span className="text-13 text-text-3">
-              Plus {sessions.cardio} cardio and {sessions.mobility} mobility
-            </span>
-          ) : null}
         </Link>
 
         <Link href="/app/train/cardio" className="-m-1 rounded-control p-1">
@@ -126,7 +125,7 @@ export function WeekCard({
               }
             />
           </Link>
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-2.5 flex items-center gap-2">
             <span className="sr-only">Quick add protein</span>
             {QUICK_ADDS.map((g) => (
               <button
@@ -142,38 +141,8 @@ export function WeekCard({
               </button>
             ))}
           </div>
-          <p className="mt-2 text-13 text-text-3">
-            {left > 0 ? `${Math.round(left)} g to go today` : "Target met today"}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
-          <Streak
-            value={trainingStreak}
-            unit={trainingStreak === 1 ? "week" : "weeks"}
-            label="Training streak"
-          />
-          <Streak
-            value={proteinStreak}
-            unit={proteinStreak === 1 ? "day" : "days"}
-            label="Protein streak"
-          />
         </div>
       </div>
     </section>
-  );
-}
-
-function Streak({ value, unit, label }: { value: number; unit: string; label: string }) {
-  return (
-    <div>
-      <span className="block text-13 text-text-2">{label}</span>
-      <span className="mt-0.5 flex items-baseline gap-1">
-        <span className={cn("font-mono text-22", value > 0 ? "text-text" : "text-text-3")}>
-          {value}
-        </span>
-        <span className="text-13 text-text-2">{unit}</span>
-      </span>
-    </div>
   );
 }

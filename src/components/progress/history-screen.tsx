@@ -13,13 +13,15 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUserData } from "@/data/hooks";
-import { formatMass, getExercise, personalRecords } from "@/domain";
+import { formatMass, getExercise, personalRecords, toDisplayMass, totalStats } from "@/domain";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { SESSION_ICON, sessionSummary } from "@/components/today/lists";
-import { fmtDate, fmtDayShort } from "./format";
+import { SESSION_ICON, sessionSummary } from "./session-row";
+import { fmtDate, fmtDayShort, fmtNumber } from "./format";
+
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 import { filterSessions, groupByWeek, sessionItems, type SessionFilter } from "./sessions";
 
-const PAGE_WEEKS = 8;
+const PAGE_WEEKS = 4;
 
 export function HistoryScreen() {
   const [view, setView] = useState<"sessions" | "records">("sessions");
@@ -36,8 +38,50 @@ export function HistoryScreen() {
           ]}
         />
       </PageHeader>
+      <AllTime />
       {view === "sessions" ? <Sessions /> : <Records />}
     </Screen>
+  );
+}
+
+/** All-time totals: one compact strip above the list. */
+function AllTime() {
+  const { data } = useUserData();
+  const now = useNow();
+  const units = useUnits();
+  const totals = useMemo(() => totalStats(data, now), [data, now]);
+  const prCount = useMemo(
+    () => personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).length,
+    [data, now],
+  );
+  if (totals.workouts === 0 && totals.cardioTimeS === 0) return null;
+  const stats: Array<{ label: string; value: string; unit?: string }> = [
+    { label: "Workouts", value: fmtNumber(totals.workouts) },
+    {
+      label: "Volume",
+      value: compact.format(Math.round(toDisplayMass(totals.volumeKg, units.mass))),
+      unit: units.mass,
+    },
+    { label: "Cardio", value: fmtNumber(Math.round(totals.cardioTimeS / 3600)), unit: "h" },
+    { label: "Records", value: fmtNumber(prCount) },
+  ];
+  return (
+    <section aria-labelledby="all-time" className="mb-6">
+      <h2 id="all-time" className="sr-only">
+        All time
+      </h2>
+      <dl className="grid grid-cols-4 divide-x divide-border rounded-card border border-border bg-surface">
+        {stats.map((x) => (
+          <div key={x.label} className="flex min-w-0 flex-col items-center px-1 py-2.5 text-center">
+            <dt className="text-11 text-text-2">{x.label}</dt>
+            <dd className="flex items-baseline gap-0.5">
+              <span className="font-mono text-17 text-text">{x.value}</span>
+              {x.unit ? <span className="text-11 text-text-2">{x.unit}</span> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight, X } from "lucide-react";
 import { Screen } from "@/components/app/screen";
+import { CredoMark } from "@/components/app/credo-mark";
 import { ScoreRing } from "@/components/charts/score-ring";
-import { CoachEntry } from "@/components/coach";
+import { coachHref } from "@/components/coach";
 import { ShareButton } from "@/components/share";
+import { IconButton } from "@/components/ui/icon-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserData } from "@/data/hooks";
@@ -18,8 +20,6 @@ import {
   dayProtein,
   maxHeartRate,
   nextSession,
-  proteinStreakDays,
-  regionRecovery,
   progressionInsights,
   sessionsThisWeek,
   strengthBreakdown,
@@ -38,8 +38,7 @@ import { sessionItems } from "@/components/progress/sessions";
 import { PillarCards, type PillarCardData } from "./pillar-cards";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
-import { RecoveryCard } from "./recovery-card";
-import { InsightsList, RecentActivity } from "./lists";
+import { TodayLinks } from "./lists";
 import { TrialBanner, UpgradePrompt, useCan } from "@/components/billing";
 
 export function TodayScreen() {
@@ -80,23 +79,11 @@ export function TodayScreen() {
       ["strength", "cardio", "stability", "nutrition"] as const
     ).map((p) => {
       const s = scores.pillars[p];
-      let metric: string;
-      if (p === "strength") metric = `${week.strength} of ${planned} sessions this week`;
-      else if (p === "cardio") metric = `${zone2} of ${zone2Target} Zone 2 min this week`;
-      else if (p === "stability") {
-        const core = s.components.find((c) => c.key === "core");
-        metric = `${week.mobility} mobility this week${core ? ` · core ${core.score}%` : ""}`;
-      } else
-        metric =
-          proteinTarget > 0
-            ? `${Math.round(proteinToday)} of ${proteinTarget} g protein today`
-            : "Protein today";
       return {
         pillar: p,
         score: s.score,
         tier: s.label,
         delta: delta[p],
-        metric,
         weakest: flagged === p && !(!allScored && s.score == null),
         lever: pillarLever(p, s, p === "strength" ? strength.subscores : undefined),
       };
@@ -116,11 +103,17 @@ export function TodayScreen() {
         new Date(m.startedAt).toDateString() === today.toDateString(),
     );
 
+    const firstUnscored = pillars.find((x) => x.score == null) ?? null;
     return {
       delta,
       pillars,
-      weakestLever: flagged ? pillars.find((x) => x.pillar === flagged)!.lever : null,
-      firstUnscored: pillars.find((x) => x.score == null) ?? null,
+      // One nudge: the weakest pillar's lever, or how to earn a first score.
+      nudge:
+        scores.credo != null
+          ? flagged
+            ? pillars.find((x) => x.pillar === flagged)!.lever
+            : null
+          : (firstUnscored?.lever ?? null),
       next,
       plan,
       active,
@@ -139,10 +132,8 @@ export function TodayScreen() {
       proteinTarget,
       todayKey,
       trainingStreak: trainingStreakWeeks(data, now),
-      proteinStreak: proteinStreakDays(data, now),
-      recovery: regionRecovery(data.workouts, now, { custom: data.customExercises }),
-      insights: progressionInsights(data, now, { unit: units.mass }).slice(0, 3),
-      recent: sessionItems(data).slice(0, 3),
+      insights: progressionInsights(data, now, { unit: units.mass }).slice(0, 5),
+      recent: sessionItems(data)[0] ?? null,
     };
   }, [data, loading, scores, now, units.mass]);
 
@@ -154,21 +145,22 @@ export function TodayScreen() {
         eyebrow={fmtLongDate(now)}
         title={name ? `${greeting(now)}, ${name}` : greeting(now)}
         actions={
-          !fullScore ? undefined : scores?.credo != null && model ? (
-            <ShareButton
-              target={{ kind: "score", scores, delta: model.delta.credo }}
-              label="Share your Credo Score"
-            />
-          ) : (
-            <span aria-hidden className="size-11" />
-          )
+          <div className="flex items-center">
+            <IconButton href={coachHref()} label="Ask your coach" icon={<CredoMark size={20} />} />
+            {fullScore && scores?.credo != null && model ? (
+              <ShareButton
+                target={{ kind: "score", scores, delta: model.delta.credo }}
+                label="Share your Credo Score"
+              />
+            ) : null}
+          </div>
         }
       />
       {!model || !scores ? (
         <TodaySkeleton />
       ) : (
-        <div className="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-10">
-          <TrialBanner className="-mb-4 lg:col-span-2" />
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-6">
+          <TrialBanner className="lg:col-span-2" />
           <section
             aria-label="Credo Score"
             className="flex flex-col items-center lg:col-span-2 lg:flex-row lg:items-center lg:gap-10"
@@ -185,7 +177,7 @@ export function TodayScreen() {
               <ScoreRing
                 score={fullScore ? scores.credo : scores.pillars.strength.score}
                 tier={fullScore ? scores.label : "Strength Score"}
-                size={236}
+                size={212}
                 pillars={{
                   strength: {
                     score: scores.pillars.strength.score,
@@ -219,11 +211,11 @@ export function TodayScreen() {
               />
             ) : null}
             {scores.credo == null ? (
-              <p className="mt-2 max-w-xs text-center text-15 text-text-2 lg:hidden">
-                Your score appears as you train. Every pillar you log adds to it.
+              <p className="mt-1 max-w-xs text-center text-15 text-text-2 lg:hidden">
+                Your score appears as you train.
               </p>
             ) : null}
-            <div className="mt-8 w-full lg:mt-0 lg:flex-1">
+            <div className="mt-4 w-full lg:mt-0 lg:flex-1">
               <PillarCards
                 pillars={
                   pillarScores
@@ -232,11 +224,8 @@ export function TodayScreen() {
                 }
                 locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
               />
-              {model.weakestLever && scores.credo != null && pillarScores ? (
-                <WeakestCallout
-                  pillar={model.pillars.find((p) => p.weakest)?.pillar ?? null}
-                  lever={model.weakestLever}
-                />
+              {model.nudge && (pillarScores || scores.credo == null) ? (
+                <Nudge lever={model.nudge} />
               ) : null}
             </div>
           </section>
@@ -260,20 +249,13 @@ export function TodayScreen() {
             proteinTarget={model.proteinTarget}
             todayKey={model.todayKey}
             trainingStreak={model.trainingStreak}
-            proteinStreak={model.proteinStreak}
           />
 
-          <RecoveryCard recovery={model.recovery} now={now} />
-          <InsightsList insights={model.insights} custom={data.customExercises} />
-          <RecentActivity
-            items={model.recent}
+          <TodayLinks
+            insights={model.insights}
+            recent={model.recent}
             now={now}
-            unit={units.mass}
-            distanceUnit={units.distance}
-          />
-          <CoachEntry
-            className="lg:col-span-2"
-            description="Questions about your plan, a sore knee, or what to do today."
+            custom={data.customExercises}
           />
         </div>
       )}
@@ -304,38 +286,50 @@ function ScoreDelta({ credo, delta }: { credo: number | null; delta: number | nu
   );
 }
 
-function WeakestCallout({
-  pillar,
-  lever,
-}: {
-  pillar: Pillar | null;
-  lever: { action: string; href: string; why: string };
-}) {
-  if (!pillar) return null;
+const NUDGE_KEY = "credo.today.nudge-dismissed";
+
+/** One line: the single thing that would move the score most. Dismissed until it changes. */
+function Nudge({ lever }: { lever: { action: string; href: string } }) {
+  // Hidden until browser storage has been read, so a dismissed nudge never flashes.
+  const [dismissed, setDismissed] = useState<string | null>(lever.action);
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(NUDGE_KEY);
+    } catch {}
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads browser storage after hydration
+    setDismissed(stored);
+  }, []);
+  if (dismissed === lever.action) return null;
   return (
-    <Link
-      href={lever.href}
-      className="mt-3 flex items-center gap-3 rounded-card border border-border bg-surface-2 px-4 py-3 transition-colors duration-150 hover:border-border-strong active:bg-surface"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block label-caps text-text-2">Biggest lever</span>
-        <span className="mt-0.5 block text-15 font-medium text-text">{lever.action}</span>
-        <span className="block text-13 text-text-2">{lever.why}</span>
-      </span>
-      <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
-    </Link>
+    <div className="mt-2 flex items-center rounded-card border border-border bg-surface-2 pl-4">
+      <Link
+        href={lever.href}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-15 text-text"
+      >
+        <span className="min-w-0 flex-1 truncate">{lever.action.replace(/\.$/, "")}</span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-text-3" />
+      </Link>
+      <IconButton
+        label="Dismiss"
+        icon={<X />}
+        className="text-text-3"
+        onClick={() => {
+          setDismissed(lever.action);
+          try {
+            window.localStorage.setItem(NUDGE_KEY, lever.action);
+          } catch {}
+        }}
+      />
+    </div>
   );
 }
 
 function TodaySkeleton() {
   return (
     <div aria-hidden className="flex flex-col items-center gap-8">
-      <Skeleton className="size-[236px] rounded-full" />
-      <div className="grid w-full grid-cols-2 gap-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-32 rounded-card" />
-        ))}
-      </div>
+      <Skeleton className="size-[212px] rounded-full" />
+      <Skeleton className="h-22 w-full rounded-card" />
       <Skeleton className="h-48 w-full rounded-card" />
     </div>
   );

@@ -28,7 +28,7 @@ export function EntryList({
   const [open, setOpen] = useState(false);
 
   return (
-    <section aria-labelledby="entries-heading" className="mt-10">
+    <section aria-labelledby="entries-heading" className="mt-8">
       <SectionHeader
         title={
           <span id="entries-heading">{isToday ? "Today's entries" : `Entries · ${dayLabel}`}</span>

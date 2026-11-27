@@ -1,7 +1,8 @@
 "use client";
 
-import { Card, SectionHeader, buttonStyles } from "@/components/ui";
+import { useState } from "react";
 import Link from "next/link";
+import { ListRow, Sheet, buttonStyles } from "@/components/ui";
 import {
   currentBodyMassKg,
   currentProteinTargetG,
@@ -21,8 +22,12 @@ export function perBodyweightLabel(gPerKg: number, unit: "lb" | "kg"): string {
   return `${perLb} g per lb`;
 }
 
-/** How the protein target was derived, and where to change it. */
-export function ProteinTargetCard({ data, now }: { data: UserData; now: number }) {
+/**
+ * The target as one row ("Target 150 g a day"); the row opens a sheet with how it was worked out
+ * and the way to change it.
+ */
+export function ProteinTargetRow({ data, now }: { data: UserData; now: number }) {
+  const [open, setOpen] = useState(false);
   const target = currentProteinTargetG(data, now);
   const source = proteinTargetSource(data.preferences);
   const unit = data.profile?.units.mass ?? "lb";
@@ -31,19 +36,38 @@ export function ProteinTargetCard({ data, now }: { data: UserData; now: number }
   const gPerKg = proteinGramsPerKg(goal);
 
   return (
-    <section aria-labelledby="target-heading" className="flex flex-col">
-      <SectionHeader title={<span id="target-heading">Your target</span>} />
-      <Card padding="lg" className="flex flex-col gap-4">
-        <div className="flex items-baseline gap-2">
-          <span
-            className="font-mono text-44 leading-none font-medium tracking-[-0.03em] text-text tabular-nums"
-            data-testid="protein-target"
-          >
+    <>
+      <ListRow
+        onClick={() => setOpen(true)}
+        title="Target"
+        chevron
+        aria-haspopup="dialog"
+        trailing={
+          <span className="text-15 text-text">
+            <span className="font-mono tabular-nums" data-testid="protein-target">
+              {target > 0 ? target : "—"}
+            </span>{" "}
+            <span className="text-text-2">g a day</span>
+          </span>
+        }
+      />
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title="Your target"
+        footer={
+          <Link href="/app/you/targets" className={buttonStyles({ variant: "primary", block: true, size: "lg" })}>
+            Change target
+          </Link>
+        }
+      >
+        <p className="flex items-baseline gap-2">
+          <span className="font-mono text-44 leading-none font-medium tracking-[-0.03em] text-text tabular-nums">
             {target > 0 ? target : "—"}
           </span>
           <span className="text-15 text-text-2">g a day</span>
-        </div>
-        <p className="text-15 text-text-2">
+        </p>
+        <p className="mt-4 text-15 text-text-2">
           {source === "manual" ? (
             <>
               You set this target yourself. The suggestion for your bodyweight and goal is in
@@ -58,13 +82,7 @@ export function ProteinTargetCard({ data, now }: { data: UserData; now: number }
             <>Add your weight in your profile and Credo works out a target from it.</>
           )}
         </p>
-        <Link
-          href="/app/you/targets"
-          className={buttonStyles({ variant: "secondary", block: true })}
-        >
-          Change target
-        </Link>
-      </Card>
-    </section>
+      </Sheet>
+    </>
   );
 }

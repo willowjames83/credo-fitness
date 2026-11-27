@@ -24,7 +24,8 @@ export interface VolumeRow {
 /**
  * Weekly hard sets per muscle against the target band: a horizontal bar with the band shaded,
  * a fill and marker for the value, and the status in words and a glyph (never colour alone).
- * Rows are sorted by body region. `compact` tightens the rows and drops the status words.
+ * Rows are sorted by body region. `compact` tightens the rows and drops the status words; `row`
+ * is the same single line at touch height (44 px) for tappable lists.
  */
 export function VolumeBars({
   rows,
@@ -35,7 +36,7 @@ export function VolumeBars({
   statusFrom = "value",
 }: {
   rows: readonly VolumeRow[];
-  variant?: "compact" | "full";
+  variant?: "compact" | "row" | "full";
   /** Tap a muscle (e.g. to see its contributors). */
   onSelect?: (muscle: MuscleGroup) => void;
   label: string;
@@ -50,10 +51,11 @@ export function VolumeBars({
     .filter((r) => !hideEmpty || r.sets > 0 || (r.remaining ?? 0) > 0 || (r.planned ?? 0) > 0)
     .sort((a, b) => order.indexOf(a.muscle) - order.indexOf(b.muscle));
   const scale = Math.max(4, ...sorted.map((r) => Math.max(r.max * 1.25, r.sets + (r.remaining ?? 0), r.planned ?? 0)));
-  const compact = variant === "compact";
+  const compact = variant === "compact" || variant === "row";
+  const row = variant === "row";
 
   return (
-    <ul aria-label={label} className={cn("flex flex-col", compact ? "gap-0.5" : "gap-1")}>
+    <ul aria-label={label} className={cn("flex flex-col", row ? "gap-0" : compact ? "gap-0.5" : "gap-1")}>
       {sorted.map((r) => {
         const projected = r.sets + (r.remaining ?? 0);
         const judged = statusFrom === "projected" ? projected : r.sets;
@@ -83,7 +85,7 @@ export function VolumeBars({
           </span>
         );
         const value = (
-          <span className={cn("shrink-0 text-right font-mono text-text", compact ? "w-[64px] text-13" : "text-15")}>
+          <span className={cn("shrink-0 text-right font-mono text-text", row ? "w-10 text-15" : compact ? "w-[64px] text-13" : "text-15")}>
             {setsNumber(r.sets)}
             {r.planned != null ? <span className="text-text-3">/{setsNumber(r.planned)}</span> : null}
             {!compact && r.planned == null ? <span className="text-13 text-text-3"> / {setsNumber(r.min)}–{setsNumber(r.max)}</span> : null}
@@ -92,7 +94,7 @@ export function VolumeBars({
         const chevron = onSelect ? <ChevronRight aria-hidden className="-mr-1 size-4 shrink-0 text-text-3" /> : null;
         const body = compact ? (
           <>
-            <span className="w-[84px] shrink-0 truncate text-13 text-text">{muscleLabel(r.muscle)}</span>
+            <span className={cn("shrink-0 truncate text-text", row ? "w-[92px] text-15" : "w-[84px] text-13")}>{muscleLabel(r.muscle)}</span>
             {bar}
             {value}
             <StatusMark status={status} compact />
@@ -109,7 +111,7 @@ export function VolumeBars({
             {bar}
           </span>
         );
-        const cls = cn("flex w-full items-center gap-3 rounded-control text-left", compact ? "min-h-8" : "min-h-12", onSelect && "-mx-2 px-2 active:bg-surface-2");
+        const cls = cn("flex w-full items-center gap-3 rounded-control text-left", row ? "min-h-11" : compact ? "min-h-8" : "min-h-12", onSelect && "-mx-2 px-2 active:bg-surface-2");
         return (
           <li key={r.muscle} data-muscle={r.muscle} data-status={status}>
             {onSelect ? (

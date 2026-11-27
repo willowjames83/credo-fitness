@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { at, emptyData, preferences, profile, workout } from "../testing/fixtures";
 import type { Program } from "../types";
-import { loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
+import { loggedContributors, loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
 
 const NOW = at(2026, 3, 5, 20); // Thursday
 const program: Program = {
@@ -69,6 +69,34 @@ describe("loggedVolume", () => {
     const chest = lv.weeks[1]!.muscles.find((m) => m.muscle === "chest")!;
     expect(chest).toMatchObject({ sets: 2, min: 12, max: 18, status: "below" });
     expect(JSON.parse(JSON.stringify(lv))).toEqual(lv);
+  });
+});
+
+describe("loggedContributors", () => {
+  it("lists what fed a muscle that week, adding up to its weekly hard sets", () => {
+    const swing = workout(at(2026, 3, 4), [{ id: "kettlebell_swing", sets: [[24, 10]] }]);
+    swing.exercises[0]!.role = "power";
+    const data = emptyData({
+      profile: profile({ goal: "build_muscle" }),
+      preferences: preferences(),
+      workouts: [
+        workout(at(2026, 3, 3), [
+          { id: "barbell_row", sets: [[60, 8], [60, 8], [60, 8, 6]] },
+          { id: "pullup", sets: [[0, 8]] },
+          { id: "bench_press", sets: [[80, 8]] },
+        ]),
+        swing,
+        workout(at(2026, 2, 24), [{ id: "barbell_row", sets: [[60, 8]] }]),
+      ],
+    });
+    const lv = loggedVolume(data, { asOf: NOW, weeks: 1 });
+    const week = lv.weeks[0]!;
+    const list = loggedContributors(data, week.start, "back", NOW);
+    expect(list.map((c) => c.exerciseId)).toEqual(["barbell_row", "pullup"]);
+    expect(list[0]).toMatchObject({ sets: 2, credit: 1, hardSets: 2 }); // the RIR 6 set is not hard
+    const total = list.reduce((a, c) => a + c.hardSets, 0);
+    expect(total).toBe(week.muscles.find((m) => m.muscle === "back")!.sets);
+    expect(loggedContributors(data, week.start, "chest", NOW).map((c) => c.exerciseId)).toEqual(["bench_press"]);
   });
 });
 

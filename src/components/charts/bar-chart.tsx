@@ -77,7 +77,7 @@ export function BarChart({
                     fillOpacity={isHi || met ? 1 : 0.42}
                     initial={reduced ? false : { y: top + innerH, height: 0 }}
                     animate={{ y: top + innerH - h, height: h }}
-                    transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 140, damping: 20, delay: i * 0.04 }}
+                    transition={reduced ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: Math.min(i * 0.015, 0.15) }}
                   />
                 )}
                 {isHi && d.value !== null ? (

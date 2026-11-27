@@ -60,7 +60,7 @@ export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroP
         <Ring
           value={eaten}
           max={target > 0 ? target : 1}
-          size={216}
+          size={196}
           thickness={16}
           tone="nutrition"
           label={target > 0 ? `Protein ${grams} of ${Math.round(target)} g` : `Protein ${grams} g`}
@@ -98,7 +98,7 @@ export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroP
       </motion.div>
 
       <p
-        className="mt-5 flex items-center gap-1.5 text-22 font-semibold tracking-[-0.01em] text-text"
+        className="mt-4 flex items-center gap-1.5 text-22 font-semibold tracking-[-0.01em] text-text"
         data-testid="protein-remaining"
       >
         {hit ? <Check aria-hidden className="size-5 text-nutrition-ink" strokeWidth={2.5} /> : null}

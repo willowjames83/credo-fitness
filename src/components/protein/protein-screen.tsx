@@ -2,13 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
-import { Button, IconButton, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
+import { Button, IconButton, ListGroup, ListRow, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import {
   addDaysToKey,
   currentProteinTargetG,
   dayKey,
+  nutritionScore,
   type DayKey,
   type ProteinEntry,
 } from "@/domain";
@@ -22,7 +23,7 @@ import { LookupSheet } from "./lookup-sheet";
 import { PresetsSheet } from "./presets-sheet";
 import { ProteinHero } from "./protein-hero";
 import { QuickAdd } from "./quick-add";
-import { ProteinTargetCard } from "./target-card";
+import { ProteinTargetRow } from "./target-card";
 import { ProteinWeekCard } from "./week-card";
 
 export interface AddRequest {
@@ -147,27 +148,29 @@ function ProteinScreenInner() {
 
       <ProteinHero eaten={eaten} target={target} isToday={isToday} now={now} pulse={pulse} />
 
-      <section aria-labelledby="add-heading" className="mt-8">
-        <SectionHeader
-          title={
-            <span id="add-heading">
-              {isToday ? "Add protein" : `Add to ${relativeDayLabel(day, today).toLowerCase()}`}
-            </span>
-          }
-        />
+      <section aria-labelledby="add-heading" className="mt-6">
+        {isToday ? (
+          <h2 id="add-heading" className="sr-only">
+            Add protein
+          </h2>
+        ) : (
+          <SectionHeader
+            title={<span id="add-heading">{`Add to ${relativeDayLabel(day, today).toLowerCase()}`}</span>}
+          />
+        )}
         <QuickAdd presets={presets} onAdd={add} onManagePresets={() => setSheet("presets")} />
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-1 grid grid-cols-2 gap-2">
           <Button
-            variant="secondary"
-            size="lg"
+            variant="ghost"
+            size="md"
             leadingIcon={<Plus />}
             onClick={() => setSheet("custom")}
           >
             Custom
           </Button>
           <Button
-            variant="secondary"
-            size="lg"
+            variant="ghost"
+            size="md"
             leadingIcon={<Search />}
             onClick={() => setSheet("lookup")}
           >
@@ -185,7 +188,7 @@ function ProteinScreenInner() {
         hasAnyEntries={hasAnyEntries}
       />
 
-      <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-6">
+      <div className="mt-8 grid gap-4 md:grid-cols-2 md:items-start md:gap-6">
         <ProteinWeekCard
           data={data}
           entries={entries}
@@ -193,7 +196,10 @@ function ProteinScreenInner() {
           now={now}
           target={currentProteinTargetG(data, now)}
         />
-        <ProteinTargetCard data={data} now={now} />
+        <ListGroup className="md:mt-9">
+          <NutritionScoreRow data={data} entries={entries} now={now} />
+          <ProteinTargetRow data={data} now={now} />
+        </ListGroup>
       </div>
 
       <CustomAmountSheet
@@ -214,5 +220,32 @@ function ProteinScreenInner() {
         presets={presets}
       />
     </>
+  );
+}
+
+/** The nutrition score as one row; its breakdown lives on the Nutrition pillar page. */
+function NutritionScoreRow({
+  data,
+  entries,
+  now,
+}: {
+  data: ReturnType<typeof useUserData>["data"];
+  entries: ProteinEntry[];
+  now: number;
+}) {
+  const score = useMemo(
+    () => nutritionScore({ ...data, proteinEntries: entries }, now),
+    [data, entries, now],
+  );
+  return (
+    <ListRow
+      href="/app/progress/nutrition"
+      title="Nutrition score"
+      trailing={
+        <span className="font-mono text-15 text-text tabular-nums" data-testid="nutrition-score">
+          {score.score ?? "—"}
+        </span>
+      }
+    />
   );
 }
