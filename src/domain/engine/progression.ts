@@ -483,7 +483,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const lastRir = loggedSetRirs.length >= 2 ? Math.round(loggedSetRirs.reduce((a, b) => a + b, 0) / loggedSetRirs.length) : lastLoaded.rir;
   const lastReps = lastLoaded.topSetReps;
   const minReps = Math.min(...lastReps);
-  const base = `Last time ${fmt(L)} × ${lastReps.join(", ")}${lastRir != null ? ` at ${lastRir} RIR` : ""}`;
+  const base = `Last time ${fmt(L)} × ${lastReps.join(", ")}${lastRir != null ? ` (${lastRir} in reserve)` : ""}`;
 
   // Layoff: exercise last trained before the gap → re-base from e1RM with the tier's cut.
   if (ctx.layoff && ctx.layoff.tier !== "none" && lastLoaded.at < (ctx.layoff.returnedAt ?? Number.POSITIVE_INFINITY)) {
@@ -575,7 +575,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   if (mode === "linear") {
     const T = repTarget;
     if (minReps >= T) {
-      if (lastRir === 0) return build(L, T, `${base} — every rep, but at 0 RIR that was a grind → repeat ${fmt(L)} and own it.`, "history");
+      if (lastRir === 0) return build(L, T, `${base} — every rep, but a grind → repeat ${fmt(L)} and own it.`, "history");
       const kg = progressed((lastRir ?? 1) >= 3 ? 1.05 : 1.0001);
       return build(kg, T, `${base} — every set at ${T} → ${fmt(kg)} × ${T}, ${rirPhrase(rir(0))}.`, "history");
     }
@@ -624,7 +624,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   if (minReps < range.repMin) return build(L, range.repMin, `${base}, just under ${formatTarget(range.repMin)} → hold and own it.`, "history");
   const readyByEffort = lastRir != null && repsAt(L, 0) >= widenTop;
   if (minReps >= widenTop || readyByEffort || (lastRir == null && minReps >= range.repMax && widenTop === range.repMax)) {
-    if (lastRir === 0) return build(L, targetsAt(L, range.repMin, range.repMax), `${base} — the top of the range, but at 0 RIR → hold and own it before adding load.`, "history");
+    if (lastRir === 0) return build(L, targetsAt(L, range.repMin, range.repMax), `${base} — the top of the range, but with nothing left → hold and own it before adding load.`, "history");
     const kg = progressed(lastRir != null && lastRir >= 3 ? 1.05 : 1.025);
     const reps = targetsAt(kg, range.repMin, range.repMax);
     const widened = widenTop > range.repMax ? ` (the ${fmt(step)} jump is big, so you earned it at ${formatTarget(widenTop)})` : "";

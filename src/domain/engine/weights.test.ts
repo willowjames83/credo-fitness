@@ -68,7 +68,7 @@ describe("recommendedLoad — history", () => {
     const r = recommendedLoad(ex("bench_press"), ctx({ workouts: [last(0)], target: target68 }));
     expect(r.massKg).toBe(80);
     expect(r.source).toBe("history");
-    expect(r.rationale).toContain("0 RIR");
+    expect(r.rationale).toContain("(0 in reserve)");
   });
 
   it("adds 2.5% at RIR 1–2, rounded to plates", () => {
