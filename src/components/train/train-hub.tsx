@@ -227,10 +227,8 @@ function NextSessionCard({
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-15 text-text-2 [&>span]:whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5">
           <Clock aria-hidden className="size-4" />
-          <span className="font-mono" data-testid="session-minutes">
-            ~{minutes}
-            {requested && next.program.source === "adaptive" ? <span className="text-text-3">/{requested}</span> : null} min
-          </span>
+          <span className="font-mono" data-testid="session-minutes">{`~${minutes} min`}</span>
+          {requested && next.program.source === "adaptive" ? <span className="text-13 text-text-3">of {requested}</span> : null}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <ListChecks aria-hidden className="size-4" />
