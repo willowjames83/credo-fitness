@@ -61,6 +61,11 @@ describe("coach request schema", () => {
     expect(coachRequestSchema.safeParse({ messages: [{ role: "user", content: "hi" }], context }).success).toBe(true);
   });
 
+  it("accepts rep records in the context", () => {
+    const rep = { exercise: "Hammer Curl", e1rmKg: 18, previousE1rmKg: null, massKg: 14, reps: 12, at: ASOF, kind: "reps" as const, previousReps: 10 };
+    expect(coachContextSchema.safeParse({ ...context, prs: [rep] }).success).toBe(true);
+  });
+
   it("accepts the training section, and the coach is told how to read it", () => {
     const withTraining = buildCoachContext(heavyUser(), ASOF, { training: true });
     expect(withTraining.training).toBeTruthy();

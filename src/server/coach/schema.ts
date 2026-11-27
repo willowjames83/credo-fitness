@@ -117,6 +117,8 @@ export const coachContextSchema = z.strictObject({
         massKg: kg,
         reps: n(10_000),
         at: ts,
+        kind: z.literal("reps").optional(),
+        previousReps: n(10_000).nullable().optional(),
       }),
     )
     .max(L.prs),
