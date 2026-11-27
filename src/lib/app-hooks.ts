@@ -27,6 +27,8 @@ export function useNow(intervalMs: number = 60_000): Timestamp {
   const [now, setNow] = useState<Timestamp>(() => Date.now());
   useEffect(() => {
     const tick = () => setNow(Date.now());
+    // Screens kept alive by the router re-run effects when shown again: catch up immediately.
+    tick();
     const timer = window.setInterval(tick, intervalMs);
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
