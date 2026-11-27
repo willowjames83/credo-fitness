@@ -33,15 +33,10 @@ import {
 } from "@/domain/coach";
 import { cn } from "@/lib/cn";
 import { requestPlan, type PlanResponse } from "./api";
+import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
+import { planPrefsOf, type PlanPrefs } from "@/lib/programming";
 
-type Days = PlanRequest["daysPerWeek"];
-type Minutes = PlanRequest["sessionMinutes"];
 
-const DAY_OPTIONS = ([2, 3, 4, 5, 6] as const).map((d) => ({ value: String(d), label: String(d) }));
-const MINUTE_OPTIONS = ([30, 45, 60, 75, 90] as const).map((m) => ({
-  value: String(m),
-  label: `${m}`,
-}));
 const FOCUS_OPTIONS = (["longevity", "strength", "hypertrophy", "general"] as const).map((f) => ({
   value: f,
   label: f === "general" ? "General" : PLAN_FOCUS_LABEL[f],
@@ -86,8 +81,7 @@ export function PlanSheet({
   const prefs = data.preferences;
   const gyms = data.gymProfiles;
 
-  const [days, setDays] = useState<Days>(3);
-  const [minutes, setMinutes] = useState<Minutes>(60);
+  const [plan, setPlan] = useState<PlanPrefs>(() => planPrefsOf(prefs, data.profile?.goal ?? "general_fitness"));
   const [focus, setFocus] = useState<PlanFocus>("longevity");
   const [gymKey, setGymKey] = useState<string>("preset:full_gym");
   const [notes, setNotes] = useState("");
@@ -102,8 +96,7 @@ export function PlanSheet({
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setDays(prefs?.daysPerWeek ?? 3);
-      setMinutes(prefs?.sessionMinutes ?? 60);
+      setPlan(planPrefsOf(prefs, data.profile?.goal ?? "general_fitness"));
       setFocus(focusForGoal(data.profile?.goal));
       const active = gyms.find((g) => g.id === prefs?.activeGymProfileId) ?? gyms[0];
       setGymKey(active ? active.id : "preset:full_gym");
@@ -128,9 +121,10 @@ export function PlanSheet({
     const ac = new AbortController();
     abort.current = ac;
     setPhase({ step: "generating" });
-    const request: PlanRequest = {
-      daysPerWeek: days,
-      sessionMinutes: minutes,
+    const request: PlanRequest & { preferences: Pick<PlanPrefs, "split" | "emphasis" | "repRange" | "supersetStyle"> } = {
+      daysPerWeek: plan.daysPerWeek,
+      sessionMinutes: plan.sessionMinutes,
+      preferences: { split: plan.split, emphasis: plan.emphasis, repRange: plan.repRange, supersetStyle: plan.supersetStyle },
       focus,
       equipment,
       notes: notes.trim().slice(0, 1000),
@@ -140,7 +134,7 @@ export function PlanSheet({
     };
     const result = await requestPlan(
       request,
-      data.profile ? buildCoachContext(data, Date.now()) : null,
+      data.profile ? buildCoachContext(data, Date.now(), { training: true }) : null,
       ac.signal,
     );
     if (ac.signal.aborted) return;
@@ -268,22 +262,7 @@ export function PlanSheet({
               {phase.error}
             </p>
           ) : null}
-          <Field label="Days per week">
-            <SegmentedControl
-              label="Days per week"
-              options={DAY_OPTIONS}
-              value={String(days)}
-              onValueChange={(v) => setDays(Number(v) as Days)}
-            />
-          </Field>
-          <Field label="Minutes per session">
-            <SegmentedControl
-              label="Minutes per session"
-              options={MINUTE_OPTIONS}
-              value={String(minutes)}
-              onValueChange={(v) => setMinutes(Number(v) as Minutes)}
-            />
-          </Field>
+          <PlanPreferencesForm value={plan} onChange={setPlan} />
           <Field label="Focus">
             <SegmentedControl
               label="Focus"

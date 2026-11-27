@@ -41,7 +41,7 @@ import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
 import { PlanPreview } from "@/components/programs/plan-preview";
-import type { PlanPrefs } from "@/lib/programming";
+import { prefsPatch, type PlanPrefs } from "@/lib/programming";
 import {
   KNOWN_LIFTS,
   STEPS,
@@ -938,6 +938,8 @@ function PlanStep({ d, patch }: StepProps) {
           custom={[]}
           favorites={noFavourites}
           lifter={{ experience: d.experience ?? "beginner", emphasis: prefs.emphasis }}
+          prefs={prefsPatch(prefs)}
+          goal={d.goal}
         />
       ) : (
       <ol className="flex flex-col gap-3">

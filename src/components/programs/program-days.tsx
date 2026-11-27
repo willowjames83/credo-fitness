@@ -5,6 +5,7 @@ import {
   SUPERSET_PARTNER_REST_S,
   estimateSessionMinutes,
   FAVORITE_RATIONALE,
+  formatRange,
   getExercise,
   inferRole,
   progressionModeFor,
@@ -21,7 +22,7 @@ import { supersetLabels } from "@/domain/engine/logging";
 import { muscleLabel } from "@/components/exercises/labels";
 import { restText } from "@/components/workout/format";
 import { cn } from "@/lib/cn";
-import { PROGRESSION_LABEL, ROLE_LABEL, rangeText } from "@/lib/programming";
+import { ROLE_LABEL, progressionName } from "@/lib/programming";
 
 /**
  * Read-only view of a program's days: each day with its estimated minutes (against the requested
@@ -130,13 +131,13 @@ function DayCard({
                     {fav ? <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} /> : null}
                   </p>
                   <span className="shrink-0 font-mono text-13 text-text">
-                    {e.sets} × {rangeText(e.repMin, e.repMax)}
+                    {e.sets} × {formatRange(e.repMin, e.repMax)}
                     {unit}
                   </span>
                 </div>
                 <p className="mt-0.5 text-13 text-text-2">
                   {ROLE_LABEL[role]}
-                  {mode ? ` · ${PROGRESSION_LABEL[mode].name.toLowerCase()}` : ""} · <span className="whitespace-nowrap">{rirPhrase(rir)}</span> ·{" "}
+                  {mode ? ` · ${progressionName(mode).toLowerCase()}` : ""} · <span className="whitespace-nowrap">{rirPhrase(rir)}</span> ·{" "}
                   <span className="whitespace-nowrap">{rest}</span>
                   {e.optional ? " · optional" : ""}
                 </p>

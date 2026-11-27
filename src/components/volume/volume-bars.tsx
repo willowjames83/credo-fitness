@@ -166,7 +166,7 @@ export function VolumeLegend({ remaining = false }: { remaining?: boolean }) {
 export function HardSetNote({ className }: { className?: string }) {
   return (
     <p className={cn("text-13 text-text-2", className)}>
-      A <span className="font-semibold text-text">hard set</span> is a working set taken within about 4 reps of failure. It counts 1 for each main muscle it trains and ½ for each helper muscle — a row is 1 back set and ½ a biceps set. Warm-ups, the McGill primer and power work don’t count.
+      A <span className="font-semibold text-text">hard set</span> is a working set taken within about 4 reps of failure. It counts 1 for each muscle that drives the lift and ½ for each muscle that helps — a row is 1 back set and ½ for the biceps and the traps; a squat is 1 for the quads and ½ for the glutes. Warm-ups, the McGill primer and power work don’t count.
     </p>
   );
 }

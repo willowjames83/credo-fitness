@@ -1,3 +1,4 @@
+import { getExercise } from "@/domain";
 import { describe, expect, it } from "vitest";
 import { buildCoachContext, planCatalogue, programShareSnapshot, workoutShareSnapshot, type PlanRequest } from "@/domain/coach";
 import { ASOF, heavyUser } from "@/domain/coach/testing";
@@ -58,6 +59,19 @@ describe("coach request schema", () => {
   it("accepts a real context", () => {
     expect(coachContextSchema.safeParse(context).success).toBe(true);
     expect(coachRequestSchema.safeParse({ messages: [{ role: "user", content: "hi" }], context }).success).toBe(true);
+  });
+
+  it("accepts the training section, and the coach is told how to read it", () => {
+    const withTraining = buildCoachContext(heavyUser(), ASOF, { training: true });
+    expect(withTraining.training).toBeTruthy();
+    const parsed = coachContextSchema.safeParse(withTraining);
+    expect(parsed.success).toBe(true);
+    expect(buildCoachSystem(withTraining)[1]!.text).toContain("Training volume this week");
+    expect(COACH_SYSTEM_PROMPT).toContain("Training volume this week");
+    expect(COACH_SYSTEM_PROMPT).toContain("1–2 reps in reserve");
+    const bad = structuredClone(withTraining) as unknown as { training: { muscles: Array<{ muscle: string }> } };
+    bad.training.muscles[0]!.muscle = "neck";
+    expect(coachContextSchema.safeParse(bad).success).toBe(false);
   });
 
   it("rejects oversized or malformed input", () => {
@@ -194,7 +208,8 @@ describe("plan generation", () => {
     const ids = result.program.days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
     expect(ids).toContain("kettlebell_swing");
     expect(ids).not.toContain("back_squat");
-    expect(ids).toContain("farmer_carry");
+    // A loaded carry is in the week (the engine picks which one).
+    expect(ids.some((id) => getExercise(id)?.pattern === "carry")).toBe(true);
   });
 
   it("repairs once when the first answer breaks a rule", async () => {

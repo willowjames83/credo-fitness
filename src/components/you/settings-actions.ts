@@ -1,19 +1,14 @@
 "use client";
 
 import { create, update, updateProfile } from "@/data/repo";
-import { currentBodyMassKg, dayKey, type Profile, type UserData } from "@/domain";
+import { dayKey, type Profile, type UserData } from "@/domain";
 
-/**
- * Patch the profile without disturbing the bodyweight. The engine prefers the profile's `massKg`
- * over a body-weight entry whenever the profile was edited more recently, so any profile edit
- * re-states the bodyweight in force (which may come from a newer body-weight entry).
- */
+/** Patch the profile. (The bodyweight in force always comes from the newest weight entry.) */
 export async function patchProfile(
-  data: UserData,
+  _data: UserData,
   patch: Partial<Omit<Profile, "id" | "createdAt" | "updatedAt">>,
 ) {
-  const massKg = patch.massKg ?? currentBodyMassKg(data, Date.now());
-  return updateProfile({ ...patch, ...(massKg > 0 ? { massKg } : {}) });
+  return updateProfile(patch);
 }
 
 /** Set today's bodyweight: the profile weight and today's `weight` body metric. */

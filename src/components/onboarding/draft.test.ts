@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { epley, lbToKg } from "@/domain";
 import {
   buildOnboardingRecords,
+  planReportFor,
   defaultDraft,
   firstInvalidStep,
   heightCmOf,
@@ -122,6 +123,16 @@ describe("height and lifts", () => {
 });
 
 describe("buildOnboardingRecords", () => {
+  it("writes how-you-train preferences and builds the plan from them", () => {
+    const d = complete({ goal: "build_muscle", daysPerWeek: 3, split: "full_body", emphasis: "hypertrophy", repRange: "7-12", supersetStyle: "mostly" });
+    const r = buildOnboardingRecords(d, PREFS, NOW, { gym: "g1", program: "p1" });
+    expect(r.preferences).toMatchObject({ split: "full_body", emphasis: "hypertrophy", repRange: "7-12", supersetStyle: "mostly", enableSupersets: true });
+    expect(r.program.blockWeeks).toBe(6);
+    const paired = r.program.days.flatMap((day) => day.exercises).filter((e) => e.supersetGroup).length;
+    expect(paired).toBeGreaterThan(4);
+    expect(planReportFor(d, NOW, { program: "p1" })?.audit.errors).toEqual([]);
+  });
+
   it("writes SI values, the answers and an adaptive plan", () => {
     const d = complete({ heightFt: 5, heightIn: 6, daysPerWeek: 4, sessionMinutes: 45 });
     d.lifts.back_squat = { weight: 185, reps: 5 };

@@ -9,10 +9,10 @@ import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
 import { Select } from "@/components/ui/select";
 import { useUserData } from "@/data/hooks";
-import { ROLES, getExercise, inferRole, type ExerciseDefinition, type ExerciseRole, type Program, type ProgramDay, type ProgramExercise, type ProgressionMode } from "@/domain";
+import { ROLES, describeProgression, getExercise, inferRole, type ExerciseDefinition, type ExerciseRole, type Program, type ProgramDay, type ProgramExercise, type ProgressionMode } from "@/domain";
 import { PlanVolume } from "@/components/volume/plan-volume";
 import { useNow } from "@/lib/app-hooks";
-import { PROGRESSION_LABEL, ROLE_LABEL, auditContextFor } from "@/lib/programming";
+import { ROLE_LABEL, auditContextFor, progressionName } from "@/lib/programming";
 import { gymEquipment } from "./program-store";
 import { moveItem, supersetLabels } from "@/domain/engine/logging";
 import { PickExerciseSheet } from "@/components/workout/logger-sheets";
@@ -214,10 +214,10 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
                 />
                 <Select
                   label="Progression"
-                  hint={current.progression ? PROGRESSION_LABEL[current.progression].line : "Credo picks the mode that suits the exercise and your level."}
+                  hint={current.progression ? describeProgression(current.progression) : "Credo picks the mode that suits the exercise and your level."}
                   value={current.progression ?? "auto"}
                   onValueChange={(v) => setExercise(editing.day, editing.index, { progression: v === "auto" ? null : (v as ProgressionMode) })}
-                  options={[{ value: "auto", label: "Automatic" }, ...MODES.map((m) => ({ value: m, label: PROGRESSION_LABEL[m].name }))]}
+                  options={[{ value: "auto", label: "Automatic" }, ...MODES.map((m) => ({ value: m, label: progressionName(m) }))]}
                 />
               </div>
             </details>

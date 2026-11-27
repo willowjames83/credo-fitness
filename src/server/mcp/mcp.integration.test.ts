@@ -104,7 +104,7 @@ describe.skipIf(!reachable)("MCP server over Streamable HTTP", () => {
       if (def.kind === "read") expect(t.annotations?.destructiveHint).toBe(false);
     }
     expect(tools.find((t) => t.name === "delete_record")?.annotations?.destructiveHint).toBe(true);
-    expect(tools.length).toBe(28);
+    expect(tools.length).toBe(30);
   });
 
   it("answers ping and lists prompts", async () => {
@@ -150,6 +150,13 @@ describe.skipIf(!reachable)("MCP server over Streamable HTTP", () => {
     const program = await ok(client, "get_program");
     expect(program.program).toBeTruthy();
     expect(((program.nextSession as { exercises: unknown[] }).exercises).length).toBeGreaterThan(0);
+    const first = (program.nextSession as { exercises: Array<{ workingSets: Array<{ targetRir: number | null }> }> }).exercises.find((e) => e.workingSets.length > 0)!;
+    expect(first.workingSets[0]!.targetRir).toEqual(expect.any(Number));
+    const volume = await ok(client, "get_volume");
+    expect((volume.weeks as unknown[]).length).toBeGreaterThanOrEqual(4);
+    expect(volume.thisWeek).toBeTruthy();
+    const block = await ok(client, "get_block_status");
+    expect((block.block as { detail: string }).detail).toEqual(expect.any(String));
     const programs = await ok(client, "list_programs");
     expect((programs.library as unknown[]).length).toBeGreaterThanOrEqual(6);
 

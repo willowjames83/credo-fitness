@@ -49,6 +49,14 @@ describe("buildCoachContext", () => {
     for (const w of ctx.workouts) expect(w.date >= cutoff).toBe(true);
   });
 
+  it("reports the days the program actually has, not its stored daysPerWeek", () => {
+    const data = heavyUser();
+    const id = data.programState!.activeProgramId!;
+    data.programs = data.programs.map((p) => (p.id === id ? { ...p, daysPerWeek: 6 } : p));
+    const ctx = buildCoachContext(data, ASOF);
+    expect(ctx.program?.daysPerWeek).toBe(data.programs.find((p) => p.id === id)!.days.length);
+  });
+
   it("adds this week's training volume, block and preferences on request", () => {
     const data = heavyUser();
     expect(buildCoachContext(data, ASOF).training).toBeUndefined();

@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, Info } from "lucide-react";
-import { FAVORITE_RATIONALE, type AuditContext, type CustomExercise, type ExperienceLevel, type GenerationReport, type Id, type TrainingEmphasis } from "@/domain";
+import { FAVORITE_RATIONALE, describePlanPreferences, type AuditContext, type PlanPreferenceFields, type TrainingGoal, type CustomExercise, type ExperienceLevel, type GenerationReport, type Id, type TrainingEmphasis } from "@/domain";
 import { PlanVolume } from "@/components/volume/plan-volume";
 import { supersetStructure } from "@/lib/programming";
 import { ProgramDays } from "./program-days";
@@ -18,8 +18,13 @@ export function PlanPreview({
   custom,
   favorites,
   lifter,
+  prefs,
+  goal,
 }: {
   report: GenerationReport;
+  /** The answers the plan was built from, summarised in one line. */
+  prefs?: PlanPreferenceFields;
+  goal?: TrainingGoal;
   sessionMinutes: number;
   ctx: AuditContext;
   custom: CustomExercise[];
@@ -33,6 +38,11 @@ export function PlanPreview({
   return (
     <div className="flex flex-col gap-8" data-testid="plan-preview">
       <div className="flex flex-col gap-2">
+        {prefs ? (
+          <p className="text-15 font-medium text-text" data-testid="plan-summary">
+            {describePlanPreferences(prefs, { goal, withMinutes: true })}
+          </p>
+        ) : null}
         <p className="text-15 text-text-2">
           <span className="font-mono text-text">{p.days.length}</span> days · <span className="font-mono text-text">{report.audit.hardSets}</span> hard sets a week · 6 weeks, then a deload
           {structure ? <> · built from pairs</> : null}
@@ -57,10 +67,16 @@ export function PlanPreview({
 }
 
 /** The generator's flags as one honest sentence each. */
-export function planNotes(report: Pick<GenerationReport, "minimumDose" | "shortDays" | "notes">, sessionMinutes: number): string[] {
-  if (report.notes.length > 0) return report.notes;
-  const out: string[] = [];
-  if (report.minimumDose) out.push(`${sessionMinutes}-minute sessions: this is a minimum-dose plan. Every major muscle gets enough to keep and slowly build strength; longer sessions would add volume.`);
+export function planNotes(report: Pick<GenerationReport, "minimumDose" | "shortDays" | "notes" | "belowBand" | "fullPrimerDays">, sessionMinutes: number): string[] {
+  const out: string[] = [...report.notes];
+  if (report.fullPrimerDays && report.fullPrimerDays.length > 0) {
+    out.push(`Short sessions share the extras across the week: the full McGill primer runs on ${report.fullPrimerDays.join(" and ")}; carries and power work rotate the same way.`);
+  }
+  if (out.length > 0) return out;
+  if (report.minimumDose) {
+    const short = report.belowBand?.length ? ` ${report.belowBand.map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(", ")} sit below their band.` : "";
+    out.push(`${sessionMinutes}-minute sessions: this is a minimum-dose plan.${short} Longer sessions would add volume.`);
+  }
   if (report.shortDays) out.push("Some days come in under your session length: more sets would push muscles past their weekly band.");
   return out;
 }

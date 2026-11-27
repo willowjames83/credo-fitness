@@ -394,7 +394,7 @@ export function buildCoachContext(data: UserData, asOf: Timestamp, opts: { train
     ? {
         name: clip(next.program.name, L.name),
         source: next.program.source,
-        daysPerWeek: next.program.daysPerWeek,
+        daysPerWeek: next.program.days.length,
         week: next.week,
         blockWeeks: next.program.blockWeeks,
         isDeload: next.isDeload,

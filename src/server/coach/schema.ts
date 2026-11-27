@@ -23,6 +23,51 @@ const setSummary = z.strictObject({
   distanceM: n(1_000_000).nullable(),
 });
 
+const volumeStatus = z.enum(["excluded", "below", "in", "above"]);
+const sets = n(500);
+
+/** This week's training volume, block position and preferences (`buildCoachContext(…, { training: true })`). */
+const trainingSchema = z.strictObject({
+  week: z.string().regex(/^\d{4}-W\d{2}$/),
+  effort: text,
+  preferences: z.strictObject({
+    summary: text,
+    split: z.enum(["auto", "full_body", "upper_lower", "push_pull", "push_pull_legs"]),
+    daysPerWeek: n(7),
+    sessionMinutes: n(240),
+    emphasis: z.enum(["strength", "hypertrophy", "balanced"]),
+    repRange: z.enum(["4-6", "7-12", "8-15"]),
+    supersetStyle: z.enum(["none", "some", "mostly"]),
+  }),
+  block: z
+    .strictObject({
+      weekInBlock: z.union([n(52), z.literal("deload")]),
+      blockNumber: n(1_000),
+      blockWeeks: n(52),
+      weeksUntilDeload: n(52),
+      isDeload: z.boolean(),
+      reason: z.enum(["scheduled", "regression", "readiness"]).nullable(),
+      skipped: z.enum(["light_week", "low_volume", "layoff"]).nullable(),
+      detail: text,
+    })
+    .nullable(),
+  totals: z.strictObject({ planned: sets, logged: sets, remaining: sets, projected: sets }),
+  muscles: z
+    .array(
+      z.strictObject({
+        muscle: z.enum(["chest", "back", "shoulders", "biceps", "triceps", "forearms", "traps", "core", "quads", "hamstrings", "glutes", "calves"]),
+        min: sets,
+        max: sets,
+        planned: sets,
+        logged: sets,
+        projected: sets,
+        status: volumeStatus,
+        projectedStatus: volumeStatus,
+      }),
+    )
+    .max(L.muscles),
+});
+
 export const coachContextSchema = z.strictObject({
   v: z.literal(COACH_CONTEXT_VERSION),
   asOf: ts,
@@ -182,6 +227,7 @@ export const coachContextSchema = z.strictObject({
       }),
     )
     .max(L.benchmarks),
+  training: trainingSchema.optional(),
 }) satisfies z.ZodType<CoachContext>;
 
 // ───────────────────────────── coach ─────────────────────────────

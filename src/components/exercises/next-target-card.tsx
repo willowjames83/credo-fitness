@@ -5,7 +5,7 @@ import { getExercise, rirPhrase, type ExerciseDefinition, type MassUnit } from "
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
-import { PROGRESSION_LABEL, ROLE_LABEL, loadAndReps, nextTargetFor } from "@/lib/programming";
+import { ROLE_LABEL, loadAndReps, nextTargetFor, progressionLine, progressionName } from "@/lib/programming";
 
 /**
  * How Credo progresses this exercise for this lifter, the next target (load, reps per set, effort)
@@ -18,7 +18,7 @@ export function NextTargetCard({ def, unit }: { def: ExerciseDefinition; unit: M
   const t = useMemo(() => (minute === 0 ? null : nextTargetFor(data, def, minute)), [data, def, minute]);
   if (!t) return null;
   const { rec } = t;
-  const mode = PROGRESSION_LABEL[rec.mode];
+  const mode = { name: progressionName(rec.mode), line: progressionLine(rec.mode) };
   const today = getExercise(rec.exerciseId, data.customExercises);
   const reps = rec.sets.map((s) => s.reps);
   const rir = rec.sets[0]?.rir;

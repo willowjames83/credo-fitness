@@ -14,7 +14,7 @@ import {
 } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
-import { PROGRESSION_LABEL, ROLE_LABEL, setKindLabel, setPlanSummary, setTargetText, type LadderMove } from "@/lib/programming";
+import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary, setTargetText, type LadderMove } from "@/lib/programming";
 import { loadText, restText, setText } from "./format";
 import { SetEditor } from "./set-editor";
 
@@ -101,7 +101,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
     </div>
   ) : null;
   const plan = setPlanSummary(ex, def?.tracking);
-  const mode = ex.progression ? PROGRESSION_LABEL[ex.progression] : null;
+  const mode = ex.progression ? { name: progressionName(ex.progression), line: progressionLine(ex.progression) } : null;
 
   return (
     <article aria-label={name} className="animate-rise">

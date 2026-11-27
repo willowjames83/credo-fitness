@@ -192,7 +192,7 @@ function Conversation({
 
   const now = useNow();
   const context = useMemo(
-    () => (loading ? null : buildCoachContext(data, now)),
+    () => (loading ? null : buildCoachContext(data, now, { training: true })),
     [data, loading, now],
   );
   const suggestions = useMemo(() => coachSuggestions(context), [context]);
@@ -262,7 +262,7 @@ function Conversation({
       }));
       const result = await streamCoach({
         messages: turns,
-        context: buildCoachContext(data, Date.now()),
+        context: buildCoachContext(data, Date.now(), { training: true }),
         signal: ac.signal,
         onRemaining: setRemaining,
         onDelta: (t) => {

@@ -6,11 +6,29 @@ import {
   estimateDurationMin,
   isLive,
   nextSession,
+  describeProgression,
+  rirPhrase,
+  type MassUnit,
   type Program,
+  type WorkoutExercise,
   type UserData,
 } from "@/domain";
 import { defineTool } from "./define";
+import { VOLUME_TOOLS } from "./volume";
 import { exerciseName, iso, mass, unitInput } from "../format";
+
+/** The working sets of a built exercise as targets ("top" for a top set, "backoff" after it). */
+function workingTargets(e: WorkoutExercise, unit: MassUnit) {
+  const working = e.sets.filter((s) => s.kind === "working");
+  const topSet = e.progression === "top_set" && working.length > 1;
+  return working.map((s, i) => ({
+    kind: topSet ? (i === 0 ? "top" : "backoff") : "straight",
+    weight: s.massKg > 0 ? mass(s.massKg, unit) : null,
+    target: s.targetReps ?? s.reps ?? s.durationS ?? s.distanceM ?? null,
+    targetRir: s.targetRir ?? null,
+    effort: s.targetRir != null ? rirPhrase(s.targetRir) : null,
+  }));
+}
 
 function dayJson(day: Program["days"][number], data: UserData) {
   return {
@@ -27,6 +45,8 @@ function dayJson(day: Program["days"][number], data: UserData) {
       restS: e.restS,
       supersetGroup: e.supersetGroup ?? null,
       notes: e.notes ?? null,
+      role: e.role ?? null,
+      progression: e.progression ?? null,
     })),
   };
 }
@@ -69,6 +89,8 @@ export const getProgram = defineTool({
       label: workout.name,
       week: next.week,
       isDeload: next.isDeload,
+      block: next.deload.blockWeeks > 0 ? { weekInBlock: next.deload.weekInBlock, blockWeeks: next.deload.blockWeeks, weeksUntilDeload: next.deload.weeksUntilDeload, detail: next.deload.detail } : null,
+      effortStandard: "Working sets at 1–2 reps in reserve (targetRir per set); deload weeks 4+.",
       estimatedMinutes: estimateDurationMin(workout.exercises, data.customExercises),
       exercises: workout.exercises.map((e) => ({
         exerciseId: e.exerciseId,
@@ -77,6 +99,11 @@ export const getProgram = defineTool({
         recommendedWeight: e.recommendedKg == null ? null : mass(e.recommendedKg, unit),
         rationale: e.rationale ?? null,
         warmupSets: e.sets.filter((s) => s.kind === "warmup").map((s) => ({ weight: mass(s.massKg, unit), reps: s.reps ?? null })),
+        role: e.role ?? null,
+        progression: e.progression ?? null,
+        progressionDescription: e.progression ? describeProgression(e.progression) : null,
+        // Per-set targets: load, target reps (seconds for holds, metres for carries) and reps in reserve.
+        workingSets: workingTargets(e, unit),
         supersetGroup: e.supersetGroup ?? null,
         notes: e.notes ?? null,
       })),
@@ -106,6 +133,7 @@ export const getProgram = defineTool({
           `- ${e.name}: ${e.target.sets} × ${e.target.repMin}${e.target.repMax !== e.target.repMin ? `–${e.target.repMax}` : ""}` +
           (e.recommendedWeight ? ` @ ${e.recommendedWeight} ${unit}` : "") +
           (e.warmupSets.length ? ` (warm-up ${e.warmupSets.map((s) => `${s.weight}×${s.reps}`).join(", ")})` : "") +
+          (e.workingSets.length ? ` [${e.workingSets.map((s) => `${s.kind === "top" ? "top " : ""}${s.weight ? `${s.weight}×` : ""}${s.target}${s.targetRir != null ? ` @${s.targetRir} RIR` : ""}`).join(", ")}]` : "") +
           (e.rationale ? ` — ${e.rationale}` : ""),
       ),
     ];
@@ -160,4 +188,4 @@ export const listPrograms = defineTool({
   },
 });
 
-export const PROGRAM_READ_TOOLS = [getProgram, listPrograms];
+export const PROGRAM_READ_TOOLS = [getProgram, listPrograms, ...VOLUME_TOOLS];

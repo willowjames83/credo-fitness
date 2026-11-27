@@ -148,7 +148,9 @@ with a message the model can act on; unknown exercise ids include suggestions.
 | `get_workout` | `workout_id`, `unit?` | every exercise and set, notes, volume, PRs |
 | `get_exercise_history` | `exercise_id`, `limit?`, `unit?` | sessions (best set, e1RM, top weight, volume, RIR), all-time best, next recommended weight with rationale |
 | `get_personal_records` | `exercise_id?`, `since?`, `limit?`, `unit?` | PRs newest first |
-| `get_program` | `unit?` | active program, week/day/deload, next session built by the engine (recommended weights, warm-ups, rationale) |
+| `get_program` | `unit?` | active program, week/day/deload and block position, next session built by the engine: recommended weights, warm-ups, rationale, role and progression mode, and per-set targets (`workingSets`: top/back-off/straight, weight, target reps or seconds or metres, `targetRir` and the effort phrase) |
+| `get_volume` | `from?`, `to?`, `unit?` | per ISO week (default last 4, max 26): hard sets per muscle against the user's band (status below / in / above), sets per movement pattern, working sets and volume load; plus this week's planned vs logged vs still-to-come sets for the active program |
+| `get_block_status` | — | the active program's block: week in block, weeks until the deload, deload now and why (scheduled / regression / readiness), skipped or moved deloads with Credo's explanation, recent weeks (training / light / deload / empty), and any layoff in progress |
 | `list_programs` | — | the user's programs (active marked) and the library templates |
 | `get_recovery` | — | six regions: fatigue, status, last trained, ready at |
 | `get_progression_insights` | `limit?`, `unit?` | PRs, increases, deloads, plateaus, milestones |

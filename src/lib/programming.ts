@@ -11,20 +11,21 @@ import {
   MUSCLE_GROUP_BY_ID,
   REP_RANGES,
   ageFrom,
-  creditSets,
   currentBodyMassKg,
+  describeProgression,
+  formatRange,
   defaultRepRange,
   emphasisForGoal,
   formatMass,
   getExercise,
   inferRole,
   isLive,
+  muscleCredit,
   recommendSets,
   repRangeFor,
   rirPhrase,
   splitFor,
   supersetStyleOf,
-  zeroMuscles,
   type AuditContext,
   type CustomExercise,
   type DeloadStatus,
@@ -61,17 +62,17 @@ export const ROLE_LABEL: Record<ExerciseRole, string> = {
   carry: "Carry",
 };
 
-export const PROGRESSION_LABEL: Record<ProgressionMode, { name: string; line: string }> = {
-  linear: { name: "Linear", line: "Hit every set and the load goes up next time." },
-  double: { name: "Reps, then load", line: "Add reps up to the top of the range, then add weight." },
-  top_set: { name: "Top set + back-offs", line: "One heavy top set, then back-off sets at about 90%." },
-  reps_to_load: { name: "Reps, then a harder version", line: "Add reps, then move up a variation or add load." },
-  time_distance: { name: "A little longer each time", line: "Add 5 s or 5 m a session up to the cap." },
-};
+/** The short name of a progression mode ("Double progression"), from the domain's description. */
+export function progressionName(mode: ProgressionMode): string {
+  return describeProgression(mode).split(":")[0]!;
+}
 
-/** "8" or "8–12" — never a degenerate "8–8". */
-export function rangeText(min: number, max: number): string {
-  return min === max ? `${min}` : `${Math.min(min, max)}–${Math.max(min, max)}`;
+/** The description without its name ("add reps at the same load…"), for a "Name — line" layout. */
+export function progressionLine(mode: ProgressionMode): string {
+  const t = describeProgression(mode);
+  const i = t.indexOf(":");
+  const rest = i >= 0 ? t.slice(i + 1).trim() : t;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
 type Tracking = ExerciseDefinition["tracking"] | undefined;
@@ -104,7 +105,7 @@ export function setPlanSummary(e: Pick<WorkoutExercise, "sets" | "progression" |
   const effort = rirs.length > 0 ? rirPhrase(mode(rirs)) : null;
   const topSet = e.progression === "top_set" && working.length > 1;
   if (working.length === 0) {
-    return { text: `${e.target.sets} × ${rangeText(e.target.repMin, e.target.repMax)}${unitSuffix(tracking)}`, effort, topSet: false };
+    return { text: `${e.target.sets} × ${formatRange(e.target.repMin, e.target.repMax)}${unitSuffix(tracking)}`, effort, topSet: false };
   }
   if (topSet) {
     return { text: `1 × ${reps[0]}${unitSuffix(tracking)} + ${repsText(reps.slice(1), tracking)}`, effort, topSet };
@@ -300,7 +301,7 @@ export const REP_RANGE_CHOICES: ReadonlyArray<{ value: RepRangePreference; title
 /** "Accessories 8–12" for a compound range preference. */
 export function accessoryRange(r: RepRangePreference): string {
   const [a, b] = REP_RANGES[r].accessory;
-  return rangeText(a, b);
+  return formatRange(a, b);
 }
 
 export const SUPERSET_CHOICES: ReadonlyArray<{ value: SupersetStyle; title: string; line: string }> = [
@@ -388,7 +389,7 @@ export interface Contributor {
   name: string;
   dayLabel: string;
   sets: number;
-  /** 1 primary, 0.5 secondary (or a hinge's back). */
+  /** Hard-set credit per set (`muscleCredit`): 1 main muscle, 0.5 helper. */
   credit: number;
   hardSets: number;
 }
@@ -402,9 +403,7 @@ export function contributors(program: Pick<Program, "days">, muscle: MuscleGroup
       if (!def) return;
       const role = pe.role ?? inferRole(day.exercises, i, custom);
       if (role === "primer" || role === "power") return;
-      const m = zeroMuscles();
-      creditSets(m, def, 1);
-      const credit = m[muscle];
+      const credit = muscleCredit(def, muscle);
       if (credit > 0) out.push({ exerciseId: def.id, name: def.name, dayLabel: day.label, sets: pe.sets, credit, hardSets: credit * pe.sets });
     });
   }
