@@ -108,7 +108,7 @@ function StabilityHubContent() {
                     setRoutine(r);
                     setRoutineOpen(true);
                   }}
-                  className="flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left active:bg-surface-2"
+                  className="flex min-h-12 w-full items-center gap-3 px-4 py-1.5 text-left active:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1 truncate text-15 font-medium text-text">{r.name}</span>
                   <span className="shrink-0 text-11 font-semibold tracking-[0.06em] text-stability-ink uppercase">{KIND_LABEL[r.kind]}</span>

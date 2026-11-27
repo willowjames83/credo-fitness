@@ -34,7 +34,7 @@ export function RecoverySummary({ recovery, now }: { recovery: RegionRecovery[];
           Log a session to see how recovered each muscle group is.
         </p>
       ) : (
-        <ul className="grid grid-cols-3 gap-x-4 gap-y-3 rounded-card border border-border bg-surface px-4 py-3">
+        <ul className="grid grid-cols-3 gap-x-4 gap-y-3 lg:grid-cols-2 rounded-card border border-border bg-surface px-4 py-3">
           {recovery.map((r) => {
             const s = STATUS[r.status];
             const wait = readyIn(r.readyAt, now);
