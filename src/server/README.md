@@ -1,0 +1,121 @@
+# `src/server` — database, accounts, sync (server only)
+
+Never import anything here from a client component. Route handlers live in `src/app/api/**` and
+stay thin: they call the helpers below.
+
+## Environment and feature flags
+
+All variables are optional (`src/server/env.ts`, Zod-parsed at request time; invalid values are
+logged by name and treated as unset). See `.env.example`.
+
+| Variable | Enables |
+|---|---|
+| `DATABASE_URL` + `BETTER_AUTH_SECRET` | `accounts`: sign-up/in, sync, account screen |
+| `NEXT_PUBLIC_APP_URL` | Canonical origin: trusted origin for auth + CSRF checks; `https` ⇒ Secure cookies |
+| `ANTHROPIC_API_KEY` | `ai`: coach, AI plans |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_{MONTHLY,YEARLY,LIFETIME}` | `billing` (off ⇒ everything unlocked) |
+| `DATABASE_POOL_MAX` | Pool size per instance (default 5) |
+
+```ts
+import { getEnv, getFeatures } from "@/server/env";   // server: { accounts, ai, billing }
+import { useFeatures } from "@/lib/features";          // client: { accounts, ai, billing, loading } via GET /api/features
+```
+
+With no env the app builds and runs in local-only mode: nothing connects at import time, and
+every account route answers **503 `{ "error": "accounts_disabled" }`**. Follow the same rule in new
+routes: `if (!getFeatures().accounts) throw accountsDisabled();` (or `getFeatures().ai`, …).
+
+## Writing a route handler
+
+```ts
+import { assertSameOrigin, handle, json, readJson, HttpError } from "@/server/http";
+import { requireUser } from "@/server/session";
+import { enforceRateLimit } from "@/server/rate-limit";
+
+export async function POST(request: Request) {
+  return handle(async () => {                 // HttpError → JSON response; anything else → generic 500
+    assertSameOrigin(request);                // CSRF: Origin (or Sec-Fetch-Site) must be the app
+    const user = await requireUser(request);  // 503 accounts_disabled / 401 unauthorized
+    await enforceRateLimit(`thing:${user.id}`, { windowMs: 60_000, max: 30 });  // 429 + Retry-After
+    const body = await readJson(request, 64_000);   // 415 / 413 / 400, streamed size cap
+    return json({ ok: true });
+  });
+}
+```
+
+- `getSessionUser(source?)` → `SessionUser | null` (`{ id, email, name, createdAt }`). Pass the
+  `Request` in route handlers; with no argument it reads `headers()` (server components — put
+  them inside `<Suspense>`, they read cookies at request time).
+- `requireUser(source?)` → `SessionUser`, or throws `HttpError` 401/503.
+- Take the user id **only** from the session. Every query must filter by it.
+- Responses never include stack traces or internal messages; error bodies are
+  `{ error: <code>, ...details }` with codes from `ErrorCode` in `http.ts`.
+
+## Data helpers (`src/server/records.ts`)
+
+```ts
+readUserData(userId): Promise<UserData>                // domain shape, soft-deleted excluded (no coachMessages)
+readCollection(userId, "workouts"): Promise<Workout[]> // live records of one collection
+readRecord(userId, "programs", id): Promise<Program | null>
+writeRecords(userId, { workouts: [w], proteinEntries: [e] }): Promise<{ accepted, rejected }>
+deleteAllUserData(userId)                              // synced records only
+deleteAccount(userId)                                  // user row + everything that cascades
+```
+
+`writeRecords` is the same path as `POST /api/sync`: Zod validation (`src/data/schemas.ts`,
+throws `RecordValidationError`/`ChangeSetError` and writes nothing), a per-user advisory lock,
+last-write-wins on `updatedAt` (ties keep the server row), and a fresh global `seq` on each
+stored row, so devices pick the change up on their next sync. **Stamp `updatedAt: Date.now()`**
+(and keep `createdAt`) on records you create or change server-side, or they lose to the devices'
+copies. Soft-delete by writing the record with `deletedAt` set; never hard-delete one record.
+
+## Schema (`src/server/db/`)
+
+- `getDb()` → lazy Drizzle (postgres-js) singleton or `null` without `DATABASE_URL`; cached on
+  `globalThis` for dev hot reload; `prepare: false` so pooled serverless URLs work.
+- `schema/auth.ts` — Better Auth tables (`user`, `session`, `account`, `verification`,
+  `rate_limit`), from Better Auth's Drizzle generator.
+- `schema/sync.ts` — `sync_records(user_id, collection, id, data jsonb, updated_at, deleted_at,
+  seq)`, PK `(user_id, collection, id)`, index `(user_id, seq)`, global sequence `sync_seq`.
+- Add a table: create `schema/<area>.ts`, re-export it from `schema/index.ts` (which lists the
+  planned ones: entitlements, api tokens, shares, coach usage), reference `user.id` with
+  `onDelete: "cascade"`, then `npm run db:generate` and commit the SQL in `drizzle/`.
+
+## Accounts (Better Auth, `auth.ts`)
+
+Email + password, Drizzle adapter, database sessions (30 days, refreshed daily), mounted at
+`/api/auth/[...all]`. Cookie `credo.session_token`: httpOnly, SameSite=Lax, Secure when the app URL
+is https (or in production without one). Emails are trimmed + lowercased in a `before` hook;
+passwords 8–128 chars. Built-in rate limiting stored in Postgres: sign-in 10/min, sign-up
+10/10 min, change-password 5/min per IP, 100/min otherwise. Email flows (verification, reset,
+change email) and Better Auth's own delete-user are disabled; account deletion is
+`DELETE /api/account { password, confirm: "DELETE" }`. `getAuth()` returns the instance (or
+`null`), e.g. `getAuth()?.api.getSession({ headers })`.
+
+## Sync protocol (`sync.ts`, `POST /api/sync`)
+
+Request `{ cursor, changes?: { [collection]: Record[] }, userId? }` (≤ 5 MB, ≤ 1000 records,
+120 requests/min per user). One transaction: validate all (400 `invalid_record` with
+`collection, id, index, path, message` on the first bad one), lock the user, LWW upsert, then
+return `{ cursor, changes, accepted, hasMore, userId }`: rows with `seq > cursor` (≤ 500 rows /
+~2 MB per page) minus this request's own stored rows, plus the server copy of every pushed
+record that lost. `userId` ≠ session ⇒ 409 `user_mismatch`. Client: `src/data/sync/`.
+
+## Migrations
+
+```bash
+npm run db:generate   # schema change → new SQL file in drizzle/ (commit it)
+npm run db:migrate    # apply pending migrations to $DATABASE_URL (export it; .env.local is not read)
+```
+
+Locally: `DATABASE_URL=postgres://postgres:postgres@localhost:5432/credo npm run db:migrate`
+(the config falls back to that URL). In production run `npm run db:migrate` with the production
+`DATABASE_URL` as a release step before the new build takes traffic (migrations are additive;
+never edit an applied one). Tests migrate `credo_test` themselves.
+
+## Tests
+
+- `lww.test.ts`, `local-mode.test.ts` — pure / no database.
+- `sync.integration.test.ts` — real Postgres (`credo_test`, override with `TEST_DATABASE_URL`);
+  skipped with a message when Postgres is unreachable.
+- `e2e/sync.spec.ts` — Playwright against the dev server + dev database.
