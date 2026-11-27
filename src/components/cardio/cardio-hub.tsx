@@ -16,6 +16,9 @@ import { weeklyZoneMinutes, type ZoneSeconds } from "@/domain/cardio/zones";
 import type { CardioProtocol, CardioType } from "@/domain/types";
 
 import { cn } from "@/lib/cn";
+import { isGuidedProtocol } from "@/lib/entitlements";
+import { LockedValue, ProBadge } from "@/components/billing/pro-gate";
+import { useCan } from "@/components/billing/use-entitlement";
 import { LIVE_CARDIO_PATH, liveCardio } from "./live-state";
 import { ACTIVITY_BY_ID, ZONE_BG, ZONE_NAMES } from "./meta";
 import { formatClock, useTicker } from "./player-hooks";
@@ -70,6 +73,9 @@ function CardioHubContent() {
     [sessions],
   );
   const cardio = scores?.pillars.cardio;
+  // Free: logging, the plain timer and steady Zone 2; guided protocols and the score are Pro.
+  const guided = useCan("guided_cardio");
+  const pillarScores = useCan("pillar_scores");
 
   const openStart = (p: CardioProtocol) => {
     setStartProtocol(p);
@@ -133,13 +139,21 @@ function CardioHubContent() {
               <div className="flex flex-col gap-1">
                 <dt className="label-caps text-text-2">Cardio score</dt>
                 <dd className="flex items-baseline gap-2">
-                  <Link
-                    href="/app/progress/cardio"
-                    className="font-mono text-22 font-medium underline-offset-4 hover:underline"
-                  >
-                    {cardio?.score ?? "—"}
-                  </Link>
-                  <span className="text-13 text-text-2">{cardio?.label}</span>
+                  {pillarScores ? (
+                    <>
+                      <Link
+                        href="/app/progress/cardio"
+                        className="font-mono text-22 font-medium underline-offset-4 hover:underline"
+                      >
+                        {cardio?.score ?? "—"}
+                      </Link>
+                      <span className="text-13 text-text-2">{cardio?.label}</span>
+                    </>
+                  ) : (
+                    <Link href="/app/progress/cardio" aria-label="Cardio score: with Pro" className="flex min-h-8 items-center">
+                      <LockedValue className="text-17" />
+                    </Link>
+                  )}
                 </dd>
               </div>
             </dl>
@@ -157,7 +171,10 @@ function CardioHubContent() {
               variant="ember"
               size="lg"
               leadingIcon={<Play />}
-              onClick={() => openStart(plan.suggestions[0]?.protocol ?? "zone2")}
+              onClick={() => {
+                const suggested = plan.suggestions[0]?.protocol ?? "zone2";
+                openStart(guided || !isGuidedProtocol(suggested) ? suggested : "zone2");
+              }}
             >
               Start session
             </Button>
@@ -196,6 +213,7 @@ function CardioHubContent() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="text-17 font-semibold">{p.name}</span>
+                      {isGuidedProtocol(p.id) ? <ProBadge feature="guided_cardio" /> : null}
                       {p.zoneRange ? (
                         <span className="text-13 text-text-2">
                           Zone{" "}

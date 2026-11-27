@@ -39,6 +39,8 @@ import {
   resultsFor,
 } from "./benchmark-format";
 import { LogBenchmarkSheet } from "./log-benchmark-sheet";
+import { UpgradePrompt } from "@/components/billing/pro-gate";
+import { useCan } from "@/components/billing/use-entitlement";
 
 const SUPPLEMENTARY = BENCHMARKS.filter((b) => !b.inCredoTen);
 
@@ -92,6 +94,12 @@ export function CredoTen() {
       <p className="-mt-2 mb-6 text-13 text-text-2">
         <span className="font-mono text-text">{tested}</span> of 10 tested
       </p>
+      <UpgradePrompt
+        feature="credo_ten"
+        variant="inline"
+        description="Logging is free. Pro shows where each result puts you for your age and sex, and how it is trending."
+        className="mb-6"
+      />
 
       <ul className="flex flex-col gap-3">
         {CREDO_TEN.map((b) => (
@@ -161,7 +169,9 @@ function BenchmarkCard({
 }) {
   const list = useMemo(() => resultsFor(results, def.id), [results, def.id]);
   const latest = list[0];
-  const pct = latest ? percentileOf(latest, profile) : null;
+  // Free: the result is always shown; the percentile is Pro.
+  const locked = !useCan("credo_ten");
+  const pct = latest && !locked ? percentileOf(latest, profile) : null;
   const change = changeSincePrevious(list, def);
   const meta = PILLAR_META[def.pillar];
   const estimate = benchmarkNormInfo(def.id).estimate;
@@ -243,7 +253,9 @@ function BenchmarkCard({
       </button>
       <span className="flex items-center justify-between gap-3 border-t border-border py-1 pr-1 pl-4">
         <span className="text-13 text-text-3">
-          {estimate
+          {locked
+            ? "Percentile with Pro"
+            : estimate
             ? "Estimated norms"
             : pct == null
               ? "Add your profile to see a percentile"
@@ -278,7 +290,9 @@ function HistorySheet({
   const def = id ? BENCHMARK_BY_ID.get(id) : undefined;
   const list = id ? resultsFor(data.benchmarkResults, id) : [];
   const info = id ? benchmarkNormInfo(id) : null;
-  const series = [...list].reverse().map((r) => r.value);
+  // Free: every logged result is listed; the trend and percentiles are Pro.
+  const locked = !useCan("credo_ten");
+  const series = locked ? [] : [...list].reverse().map((r) => r.value);
 
   async function del(r: BenchmarkResult) {
     await remove("benchmarkResults", r.id);
@@ -327,7 +341,7 @@ function HistorySheet({
           ) : (
             <ul className="divide-y divide-border rounded-card border border-border">
               {list.map((r) => {
-                const pct = percentileOf(r, data.profile);
+                const pct = locked ? null : percentileOf(r, data.profile);
                 return (
                   <li key={r.id} className="flex min-h-14 items-center gap-3 pl-4">
                     <span className="min-w-0 flex-1">

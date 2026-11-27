@@ -28,6 +28,8 @@ import { cn } from "@/lib/cn";
 import { activityCells, weekVsLastWeek, type WeekNumbers } from "./compare";
 import { fmtDate, fmtNumber, fmtSigned } from "./format";
 import { PILLAR_META, PILLAR_ORDER } from "./pillar-meta";
+import { LockedValue, ProBadge, UpgradePrompt } from "@/components/billing/pro-gate";
+import { useCan } from "@/components/billing/use-entitlement";
 
 type Range = "4" | "8" | "12" | "all";
 const RANGES: Array<{ value: Range; label: string }> = [
@@ -54,7 +56,13 @@ export function ProgressOverview() {
   const scores = useScores();
   const now = useNow();
   const units = useUnits();
-  const [range, setRange] = useState<Range>("8");
+  const [chosenRange, setRange] = useState<Range>("8");
+  // Free: the Strength Score trend over 4 weeks; pillar scores show "Pro".
+  const fullScore = useCan("credo_score");
+  const pillarScores = useCan("pillar_scores");
+  const longTrends = useCan("long_trends");
+  const range: Range = longTrends ? chosenRange : "4";
+  const headline = fullScore ? "credo" : "strength";
 
   const first = useMemo(() => firstActivity(data), [data]);
   const weeks = useMemo(() => {
@@ -75,8 +83,10 @@ export function ProgressOverview() {
   const streak = useMemo(() => trainingStreakWeeks(data, now), [data, now]);
 
   const credoPoints = history
-    .filter((p) => p.credo != null)
-    .map((p) => ({ x: p.weekStart, y: p.credo! }));
+    .filter((p) => p[headline] != null)
+    .map((p) => ({ x: p.weekStart, y: p[headline]! }));
+  const headlineScore = fullScore ? scores?.credo : scores?.pillars.strength.score;
+  const headlineName = fullScore ? "Credo Score" : "Strength Score";
   const firstScored = credoPoints[0];
   const lastScored = credoPoints.at(-1);
   const change =
@@ -95,19 +105,21 @@ export function ProgressOverview() {
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="score-trend" className="label-caps text-text-2">
-                Credo Score
+                {headlineName}
               </h2>
               <p className="mt-1 flex items-baseline gap-2">
                 <span
                   className={cn(
                     "font-display text-72 leading-none tracking-[-0.02em]",
-                    scores?.credo == null ? "text-text-3" : "text-text",
+                    headlineScore == null ? "text-text-3" : "text-text",
                   )}
                 >
-                  {scores?.credo ?? "—"}
+                  {headlineScore ?? "—"}
                 </span>
-                {scores?.credo != null ? (
-                  <span className="text-15 text-text-2">{scores.label}</span>
+                {headlineScore != null ? (
+                  <span className="text-15 text-text-2">
+                    {fullScore ? scores!.label : scores!.pillars.strength.label}
+                  </span>
                 ) : null}
               </p>
             </div>
@@ -129,7 +141,7 @@ export function ProgressOverview() {
             <SegmentedControl
               label="Range"
               size="sm"
-              options={RANGES}
+              options={longTrends ? RANGES : RANGES.map((r) => ({ ...r, disabled: r.value !== "4" }))}
               value={range}
               onValueChange={setRange}
               className="mt-5"
@@ -140,18 +152,26 @@ export function ProgressOverview() {
               className="mt-4"
               tone="ember"
               height={200}
-              series={{ label: "Credo Score", points: credoPoints }}
+              series={{ label: headlineName, points: credoPoints }}
               formatX={(x) => fmtDate(x, now)}
               formatY={(y) => String(Math.round(y))}
-              label={`Credo Score over ${weeks} weeks, from ${firstScored!.y} to ${lastScored!.y}`}
+              label={`${headlineName} over ${weeks} weeks, from ${firstScored!.y} to ${lastScored!.y}`}
             />
           ) : (
             <p className="mt-5 rounded-control bg-surface-2 px-4 py-6 text-center text-15 text-text-2">
-              {scores?.credo == null
+              {headlineScore == null
                 ? "Log a workout, cardio, protein or a benchmark and your score starts here."
                 : "Your trend line appears after your second week."}
             </p>
           )}
+          {hasAny && (!longTrends || !fullScore) ? (
+            <UpgradePrompt
+              feature={fullScore ? "long_trends" : "credo_score"}
+              variant="inline"
+              description="Pro adds the full Credo Score and trends over 8 and 12 weeks and all time."
+              className="mt-4"
+            />
+          ) : null}
         </section>
 
         <section aria-labelledby="pillars-heading">
@@ -163,8 +183,9 @@ export function ProgressOverview() {
             {PILLAR_ORDER.map((p) => {
               const meta = PILLAR_META[p];
               const s = scores?.pillars[p];
-              const series = history.map((h) => h[p]);
-              const d = delta[p];
+              const locked = !pillarScores && p !== "strength";
+              const series = locked ? [] : history.map((h) => h[p]);
+              const d = locked ? null : delta[p];
               return (
                 <li key={p}>
                   <Link
@@ -176,7 +197,7 @@ export function ProgressOverview() {
                         <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
                         {meta.name}
                       </span>
-                      <span className="pl-4 text-13 text-text-2">{s?.label}</span>
+                      <span className="pl-4 text-13 text-text-2">{locked ? "With Pro" : s?.label}</span>
                     </span>
                     <span className="min-w-0 flex-1">
                       {series.filter((x) => x != null).length >= 2 ? (
@@ -190,14 +211,18 @@ export function ProgressOverview() {
                       ) : null}
                     </span>
                     <span className="flex w-14 shrink-0 flex-col items-end">
-                      <span
-                        className={cn(
-                          "font-mono text-22",
-                          s?.score == null ? "text-text-3" : "text-text",
-                        )}
-                      >
-                        {s?.score ?? "—"}
-                      </span>
+                      {locked ? (
+                        <LockedValue className="h-8 text-17" />
+                      ) : (
+                        <span
+                          className={cn(
+                            "font-mono text-22",
+                            s?.score == null ? "text-text-3" : "text-text",
+                          )}
+                        >
+                          {s?.score ?? "—"}
+                        </span>
+                      )}
                       {d != null && d !== 0 ? (
                         <span
                           className={cn(
@@ -279,6 +304,7 @@ export function ProgressOverview() {
               leading={<Trophy />}
               title="The Credo Ten"
               description="Ten benchmarks of a long, capable life"
+              trailing={<ProBadge feature="credo_ten" />}
             />
             <ListRow
               href="/app/progress/history"

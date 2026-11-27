@@ -5,52 +5,16 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { cn } from "@/lib/cn";
+import { FREE_INCLUDES, PRO_INCLUDES, PRO_PRICING, type BillingInterval } from "@/lib/entitlements";
 
-type Interval = "month" | "year" | "lifetime";
+type Interval = BillingInterval;
 
-const PRO: Record<Interval, { price: string; unit: string; note: string; cta: string }> = {
-  month: {
-    price: "$19.99",
-    unit: "/ month",
-    note: "Billed monthly. Cancel anytime.",
-    cta: "Get Pro monthly",
-  },
-  year: {
-    price: "$149.99",
-    unit: "/ year",
-    note: "$12.50 a month, billed yearly. Save 37%.",
-    cta: "Get Pro yearly",
-  },
-  lifetime: {
-    price: "$299.99",
-    unit: "once",
-    note: "One payment, no renewals.",
-    cta: "Get Pro lifetime",
-  },
-};
+// Prices and feature lists are shared with the in-app plan page (src/lib/entitlements.ts).
+const PRO = PRO_PRICING;
+const FREE_FEATURES = FREE_INCLUDES;
+const PRO_FEATURES = PRO_INCLUDES;
 
-const FREE_FEATURES = [
-  "Workout logging, with the rest timer and steppers",
-  "Two programs",
-  "Strength Score",
-  "Basic charts",
-  "Protein tracking",
-  "Works offline, data on your device",
-];
-
-const PRO_FEATURES = [
-  "Adaptive and AI-generated programming",
-  "The full Credo Score and all four pillar scores",
-  "Warm-ups generated from each session",
-  "Guided Zone 2 and Norwegian 4×4",
-  "The Credo Ten benchmarks",
-  "Advanced analytics",
-  "AI coach grounded in your data",
-  "Unlimited programs",
-  "Connect Claude via MCP",
-];
-
-function FeatureList({ items, strong }: { items: string[]; strong?: boolean }) {
+function FeatureList({ items, strong }: { items: readonly string[]; strong?: boolean }) {
   return (
     <ul className="space-y-3">
       {items.map((f) => (

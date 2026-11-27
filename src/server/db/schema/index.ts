@@ -14,4 +14,5 @@
  * so deleting an account removes everything (see `deleteAllUserData`).
  */
 export * from "./auth";
+export * from "./billing";
 export * from "./sync";

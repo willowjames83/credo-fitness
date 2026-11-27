@@ -19,6 +19,9 @@ import { ACTIVITIES, ZONE_BG } from "./meta";
 import { formatClock } from "./player-hooks";
 import { useCardioContext } from "./use-cardio-context";
 import { useOpenKey } from "./use-open-key";
+import { isGuidedProtocol } from "@/lib/entitlements";
+import { ProBadge, UpgradePrompt, planHref } from "@/components/billing/pro-gate";
+import { useCan } from "@/components/billing/use-entitlement";
 
 const MIN = 60;
 
@@ -47,6 +50,7 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
   const [recoverS, setRecoverS] = useState<number | null>(initial.recoverS);
   const [rounds, setRounds] = useState<number | null>(initial.rounds);
   const [warmup, setWarmup] = useState(true);
+  const guidedAllowed = useCan("guided_cardio");
 
   const selectProtocol = (p: CardioProtocol) => {
     const s = CARDIO_PROTOCOLS[p].structure;
@@ -85,8 +89,11 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
   const target = def.zoneRange;
   const hr = target ? `${zones[target[0] - 1]!.minBpm}–${zones[target[1] - 1]!.maxBpm} bpm` : null;
 
+  // Free keeps the plain timer and steady Zone 2; the guided protocols are Pro.
+  const locked = isGuidedProtocol(protocol) && !guidedAllowed;
+
   const start = () => {
-    if (!plan) return;
+    if (!plan || locked) return;
     unlockAudio();
     if (protocol !== "free") maybeAskNotificationPermission();
     startLiveCardio(type, protocol, options);
@@ -100,6 +107,11 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
       onOpenChange={onOpenChange}
       title="Start a session"
       footer={
+        locked ? (
+          <Button variant="ember" size="lg" href={planHref({ feature: "guided_cardio" })} className="md:h-11 md:text-15">
+            Unlock {def.name} with Pro
+          </Button>
+        ) : (
         <Button
           variant="ember"
           size="lg"
@@ -113,6 +125,7 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
             ? ` · ${Math.round(plan.totalDurationS / 60)} min`
             : ""}
         </Button>
+        )
       }
     >
       <div className="flex flex-col gap-6">
@@ -162,7 +175,10 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
                   )}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-17 font-semibold">{p.name}</span>
+                  <span className="flex items-center gap-2 text-17 font-semibold">
+                    {p.name}
+                    {isGuidedProtocol(p.id) ? <ProBadge feature="guided_cardio" /> : null}
+                  </span>
                   <span className="mt-0.5 block text-13 text-text-2">{p.summary}</span>
                 </span>
               </button>
@@ -170,6 +186,13 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
           })}
         </div>
 
+        {locked ? (
+          <UpgradePrompt
+            feature="guided_cardio"
+            variant="inline"
+            description={`${def.name} with a cue for every block is part of Pro. Free keeps the plain timer and steady Zone 2, and logging any session.`}
+          />
+        ) : null}
         <div className="flex flex-col gap-4 rounded-card bg-surface-2 p-4">
           <p className="text-15">{def.purpose}</p>
           <div>

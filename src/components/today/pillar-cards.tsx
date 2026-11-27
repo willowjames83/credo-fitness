@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import { fmtSigned } from "@/components/progress/format";
 import type { Lever } from "@/components/progress/levers";
 import { PILLAR_META } from "@/components/progress/pillar-meta";
+import { LockedValue } from "@/components/billing/pro-gate";
 
 export interface PillarCardData {
   pillar: Pillar;
@@ -15,12 +16,33 @@ export interface PillarCardData {
   lever: Lever;
 }
 
-/** Four compact pillar cards, 2 × 2. Each links to its breakdown. */
-export function PillarCards({ pillars }: { pillars: PillarCardData[] }) {
+/**
+ * Four compact pillar cards, 2 × 2. Each links to its breakdown. `locked` pillars (Free) show
+ * "Pro" in place of the score and keep this week's logged numbers.
+ */
+export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; locked?: Pillar[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3">
       {pillars.map((p) => {
         const meta = PILLAR_META[p.pillar];
+        if (locked?.includes(p.pillar)) {
+          return (
+            <li key={p.pillar}>
+              <Link
+                href={`/app/progress/${p.pillar}`}
+                aria-label={`${meta.name}: score with Pro. ${p.metric}`}
+                className="flex h-full min-h-36 flex-col rounded-card border border-border bg-surface p-4 transition-[border-color,transform,background-color] duration-150 ease-out hover:border-border-strong active:scale-[0.98] active:bg-surface-2"
+              >
+                <span className="flex items-center gap-2">
+                  <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
+                  <span className="label-caps text-text-2">{meta.name}</span>
+                </span>
+                <LockedValue className="mt-4 h-9 text-22" />
+                <span className="mt-auto pt-2 text-13 leading-5 text-text-2">{p.metric}</span>
+              </Link>
+            </li>
+          );
+        }
         return (
           <li key={p.pillar}>
             <Link

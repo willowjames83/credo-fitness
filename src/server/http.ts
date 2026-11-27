@@ -26,6 +26,9 @@ export type ErrorCode =
   | "rate_limited"
   | "user_mismatch"
   | "not_found"
+  | "payment_required"
+  | "already_subscribed"
+  | "billing_unavailable"
   | "internal_error";
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, CloudOff } from "lucide-react";
@@ -31,6 +31,26 @@ const COPY: Record<Mode, { title: string; lead: string; submit: string; busy: st
   },
 };
 
+/**
+ * Where to go after signing in: `?next=` when it is a path inside the app (the plan page sends
+ * people here to buy Pro), else Today. Never another origin.
+ */
+function nextPath(): string {
+  if (typeof window === "undefined") return "/app";
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/app") && !next.startsWith("//") ? next : "/app";
+}
+
+/** Keeps `?next=` on the sign-in / sign-up cross links (read after hydration, so markup matches). */
+function useWithNext(): (path: string) => string {
+  const next = useSyncExternalStore(
+    () => () => {},
+    nextPath,
+    () => "/app",
+  );
+  return (path) => (next === "/app" ? path : `${path}?next=${encodeURIComponent(next)}`);
+}
+
 /** Waits for the first sync after sign-in, but never longer than this before opening the app. */
 const FIRST_SYNC_WAIT_MS = 8_000;
 
@@ -38,6 +58,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const features = useFeatures();
   const copy = COPY[mode];
+  const withNext = useWithNext();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -90,7 +111,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setConflict(session);
       return;
     }
-    router.replace("/app");
+    router.replace(nextPath());
   }
 
   const busy = phase !== "idle";
@@ -175,14 +196,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
             {mode === "login" ? (
               <>
                 New to Credo?{" "}
-                <Link href="/signup" className="font-semibold text-text underline-offset-4 hover:underline">
+                <Link href={withNext("/signup")} className="font-semibold text-text underline-offset-4 hover:underline">
                   Create an account
                 </Link>
               </>
             ) : (
               <>
                 Already have an account?{" "}
-                <Link href="/login" className="font-semibold text-text underline-offset-4 hover:underline">
+                <Link href={withNext("/login")} className="font-semibold text-text underline-offset-4 hover:underline">
                   Sign in
                 </Link>
               </>
@@ -213,7 +234,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         onResolved={(choice) => {
           setConflict(null);
           if (choice === "replace") {
-            router.replace("/app");
+            router.replace(nextPath());
           } else {
             setPhase("idle");
             setPassword("");
