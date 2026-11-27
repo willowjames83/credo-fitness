@@ -2,8 +2,8 @@
 
 import { PLAN_DAYS, SESSION_MINUTES, defaultRepRangeFor, planPrefsOf, validSplit, type PlanPrefs, type TrainingGoal } from "@/domain";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
 import { ChoiceList } from "@/components/onboarding/choice-list";
+import { Disclosure } from "@/components/ui/disclosure";
 import { cn } from "@/lib/cn";
 import { EMPHASIS_CHOICES, REP_RANGE_CHOICES, SUPERSET_CHOICES, accessoryRange, splitChoices } from "@/lib/programming";
 
@@ -13,8 +13,9 @@ export type PlanSection = "schedule" | "style";
  * How you train: days (2–4), session length, split, emphasis, rep range and superset style. One
  * form for onboarding (split over two screens with `sections`) and "Build my plan". With both
  * sections (the default), days and minutes come first, then `extra` (e.g. goal and place), and
- * split, emphasis, rep range and supersets sit under one "Fine-tune" disclosure with their
- * defaults; it starts open when any of them differs from the defaults for `goal`.
+ * split, emphasis, rep range and supersets sit under one "Fine-tune" disclosure as compact pill
+ * groups with the chosen option's one line under each; it starts open when any of them differs
+ * from the defaults for `goal`. One section (onboarding) keeps the large choice cards.
  */
 export function PlanPreferencesForm({
   value,
@@ -37,7 +38,7 @@ export function PlanPreferencesForm({
   const set = (patch: Partial<PlanPrefs>) => onChange({ ...value, ...patch });
   const range = REP_RANGE_CHOICES.find((r) => r.value === value.repRange);
   const both = sections.includes("schedule") && sections.includes("style");
-  const [fineTune, setFineTune] = useState(() => {
+  const [fineTuneOpen] = useState(() => {
     if (!both || !goal) return false;
     const d = planPrefsOf(null, goal);
     return value.split !== d.split || value.emphasis !== d.emphasis || value.repRange !== d.repRange || value.supersetStyle !== d.supersetStyle;
@@ -63,13 +64,24 @@ export function PlanPreferencesForm({
       />
     </Field>
   );
-  const split = (
-    <Field label="Split" hint={both ? undefined : "How the week is divided. The day names show what you'd train."}>
+  const splits = splitChoices(value.daysPerWeek);
+  const chosenSplit = splits.find((c) => c.value === value.split);
+  const split = both ? (
+    <Field label="Split">
+      <Pills label="Split" value={value.split} onChange={(s) => set({ split: s })} options={splits.map((c) => ({ value: c.value, label: c.title }))} />
+      {chosenSplit ? (
+        <p className="text-13 text-text-2">
+          {chosenSplit.line} <span className="font-mono text-text">{chosenSplit.days.join(" · ")}</span>
+        </p>
+      ) : null}
+    </Field>
+  ) : (
+    <Field label="Split" hint="How the week is divided. The day names show what you'd train.">
       <ChoiceList
         label="Split"
         value={value.split}
         onValueChange={(s) => set({ split: s })}
-        options={splitChoices(value.daysPerWeek).map((c) => ({
+        options={splits.map((c) => ({
           value: c.value,
           title: c.title,
           tag: c.value === "auto" ? "Recommended" : undefined,
@@ -79,7 +91,31 @@ export function PlanPreferencesForm({
       />
     </Field>
   );
-  const style = (
+  const emphasisLine = EMPHASIS_CHOICES.find((c) => c.value === value.emphasis)?.line;
+  const supersetLine = SUPERSET_CHOICES.find((c) => c.value === value.supersetStyle)?.line;
+  const style = both ? (
+    <>
+      <Field label="Emphasis">
+        <Pills
+          label="Emphasis"
+          value={value.emphasis}
+          onChange={(e) => set({ emphasis: e, repRange: defaultRepRangeFor(value, e) })}
+          options={EMPHASIS_CHOICES.map((c) => ({ value: c.value, label: c.title }))}
+        />
+        {emphasisLine ? <p className="text-13 text-text-2">{emphasisLine}</p> : null}
+      </Field>
+      <Field label="Rep range">
+        <Pills label="Rep range" mono value={value.repRange} onChange={(r) => set({ repRange: r })} options={REP_RANGE_CHOICES.map((r) => ({ value: r.value, label: r.title }))} />
+        <p className="text-13 text-text-2">
+          {range?.line} Accessories: <span className="font-mono text-text">{accessoryRange(value.repRange)}</span>.
+        </p>
+      </Field>
+      <Field label="Supersets">
+        <Pills label="Supersets" value={value.supersetStyle} onChange={(s) => set({ supersetStyle: s })} options={SUPERSET_CHOICES.map((c) => ({ value: c.value, label: c.title }))} />
+        {supersetLine ? <p className="text-13 text-text-2">{supersetLine}</p> : null}
+      </Field>
+    </>
+  ) : (
     <>
       <Field label="Emphasis">
         <ChoiceList
@@ -117,27 +153,21 @@ export function PlanPreferencesForm({
         {days}
         {minutes}
         {extra}
-        <div className="border-t border-border">
-          <button
-            type="button"
-            aria-expanded={fineTune}
-            onClick={() => setFineTune((o) => !o)}
-            className="flex min-h-13 w-full items-center gap-2 text-left"
-          >
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-15 font-medium text-text">Fine-tune</span>
-              <span className="truncate text-13 text-text-2">Split, emphasis, rep range, supersets</span>
-            </span>
-            <ChevronDown aria-hidden className={cn("size-[18px] shrink-0 text-text-3 transition-transform duration-150", fineTune && "rotate-180")} />
-          </button>
-          {fineTune ? (
-            <div className="flex flex-col gap-8 pt-3 pb-2">
-              {split}
-              {style}
-              {fineTuneExtra}
-            </div>
-          ) : null}
-        </div>
+        <Disclosure
+          className="-mx-4 border-t border-border"
+          contentClassName="flex flex-col gap-6 pt-2"
+          defaultOpen={fineTuneOpen}
+          title={
+            <>
+              <span className="block">Fine-tune</span>
+              <span className="block truncate text-13 font-normal text-text-2">Split, emphasis, rep range, supersets</span>
+            </>
+          }
+        >
+          {split}
+          {style}
+          {fineTuneExtra}
+        </Disclosure>
       </div>
     );
   }
@@ -156,7 +186,8 @@ export function PlanPreferencesForm({
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** A labelled group of controls (the form's one label style). */
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3">
       <div>
@@ -208,6 +239,60 @@ export function Tiles<V extends string | number>({
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
               "flex h-14 items-center justify-center rounded-card border font-mono text-17 transition-[background-color,border-color,color,transform] duration-150 active:scale-95",
+              selected ? "border-text bg-text text-bg" : "border-border bg-surface text-text hover:border-border-strong",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Compact single choice: wrapping pills (a radio group with arrow-key movement). */
+function Pills<V extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  mono,
+}: {
+  label: string;
+  options: ReadonlyArray<{ value: V; label: string }>;
+  value: V;
+  onChange: (v: V) => void;
+  mono?: boolean;
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const active = Math.max(0, options.findIndex((o) => o.value === value));
+  function onKeyDown(e: KeyboardEvent, i: number) {
+    const dir = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    const n = (i + dir + options.length) % options.length;
+    onChange(options[n]!.value);
+    refs.current[n]?.focus();
+  }
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o, i) => {
+        const selected = o.value === value;
+        return (
+          <button
+            key={o.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={i === active ? 0 : -1}
+            onClick={() => onChange(o.value)}
+            onKeyDown={(e) => onKeyDown(e, i)}
+            className={cn(
+              "flex min-h-11 items-center rounded-full border px-4 text-15 transition-[background-color,border-color,color,transform] duration-150 active:scale-95",
+              mono && "font-mono",
               selected ? "border-text bg-text text-bg" : "border-border bg-surface text-text hover:border-border-strong",
             )}
           >

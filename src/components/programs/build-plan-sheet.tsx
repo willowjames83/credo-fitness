@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { defaultPreferences, newId, now, put, updatePreferences, updateProfile } from "@/data/repo";
 import { EQUIPMENT_PRESETS, MUSCLE_GROUPS, exercisePreferences, favoriteIds, generateProgram, generateProgramWithReport, isLive, type AuditContext, type Equipment, type MuscleGroup, type Preferences, type TrainingGoal, auditContextFor, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
-import { PlanPreferencesForm } from "./plan-preferences-form";
+import { Field, PlanPreferencesForm } from "./plan-preferences-form";
 import { PlanPreview } from "./plan-preview";
 import { activateProgram, activeProgramOf, GOAL_LABEL } from "./program-store";
 
@@ -149,7 +149,7 @@ function Builder({ onDone }: { onDone: () => void }) {
               />
             </Field>
             <Field label="Focus (up to 2)">
-              <ChipGroup label="Focus muscles" multiple value={setup.focusMuscles} onValueChange={(v) => set("focusMuscles", (v as MuscleGroup[]).slice(-2))}>
+              <ChipGroup label="Focus muscles" layout="scroll" multiple value={setup.focusMuscles} onValueChange={(v) => set("focusMuscles", (v as MuscleGroup[]).slice(-2))}>
                 {MUSCLE_GROUPS.filter((m) => !setup.excludeMuscles.includes(m.id)).map((m) => (
                   <Chip key={m.id} value={m.id} tone="ember">
                     {m.label}
@@ -158,7 +158,7 @@ function Builder({ onDone }: { onDone: () => void }) {
               </ChipGroup>
             </Field>
             <Field label="Leave out" hint="For an injury or a muscle you train elsewhere.">
-              <ChipGroup label="Excluded muscles" multiple value={setup.excludeMuscles} onValueChange={(v) => set("excludeMuscles", v as MuscleGroup[])}>
+              <ChipGroup label="Excluded muscles" layout="scroll" multiple value={setup.excludeMuscles} onValueChange={(v) => set("excludeMuscles", v as MuscleGroup[])}>
                 {MUSCLE_GROUPS.filter((m) => !setup.focusMuscles.includes(m.id)).map((m) => (
                   <Chip key={m.id} value={m.id} tone="danger">
                     {m.label}
@@ -183,18 +183,6 @@ function Builder({ onDone }: { onDone: () => void }) {
           Save and start this plan
         </Button>
       </div>
-    </div>
-  );
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div>
-        <p className="label-caps text-text-2">{label}</p>
-        {hint ? <p className="mt-0.5 text-13 text-text-3">{hint}</p> : null}
-      </div>
-      {children}
     </div>
   );
 }
