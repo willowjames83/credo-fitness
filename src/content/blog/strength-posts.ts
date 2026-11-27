@@ -94,7 +94,7 @@ export const strengthPosts: BlogPost[] = [
 
 <h2>What About More Than Three Days?</h2>
 
-<p>If you enjoy training four or five days per week, go for it. But from a longevity standpoint, the marginal returns diminish quickly after three sessions. Those extra days might be better spent on <a href="/blog/zone-2-cardio-explained">Zone 2 cardio</a> or <a href="/blog/daily-mobility-routine-prevents-dysfunction">mobility work</a>. The goal is a well-rounded protocol, not maximum gym time.</p>`,
+<p>If you enjoy training four or five days per week, go for it. But from a longevity standpoint, the marginal returns diminish quickly after three sessions. Those extra days might be better spent on <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 cardio</a> or <a href="/blog/10-minute-daily-mobility-routine">mobility work</a>. The goal is a well-rounded protocol, not maximum gym time.</p>`,
     faqs: [
       {
         question: "Is two days of strength training per week enough?",
@@ -461,7 +461,7 @@ export const strengthPosts: BlogPost[] = [
 
 <h2>What About Cardio and Mobility?</h2>
 
-<p>Use the off days. Tuesday and Thursday work well for <a href="/blog/zone-2-cardio-explained">Zone 2 cardio</a>. Spend 10 minutes before each strength session on targeted mobility work. This structure covers all the bases without requiring seven days in the gym.</p>
+<p>Use the off days. Tuesday and Thursday work well for <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 cardio</a>. Spend 10 minutes before each strength session on targeted mobility work. This structure covers all the bases without requiring seven days in the gym.</p>
 
 <p>Three days of strength. Two days of cardio. Two days of rest. That is a complete longevity program.</p>`,
     faqs: [
@@ -637,7 +637,7 @@ export const strengthPosts: BlogPost[] = [
 
 <p>Separate strength and endurance sessions by at least six hours when possible. If you must do both in one session, lift first and do cardio after. Strength training requires more neuromuscular coordination, and fatigue from cardio impairs that.</p>
 
-<p>Choose low-impact cardio for your endurance work. Cycling, rowing, and swimming cause less muscle damage than running, which means less interference with strength adaptations. This is one reason <a href="/blog/zone-2-cardio-explained">Zone 2 training</a> on a bike pairs so well with a strength program.</p>
+<p>Choose low-impact cardio for your endurance work. Cycling, rowing, and swimming cause less muscle damage than running, which means less interference with strength adaptations. This is one reason <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 training</a> on a bike pairs so well with a strength program.</p>
 
 <h2>What Does a Hybrid Training Week Look Like?</h2>
 
