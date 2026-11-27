@@ -24,7 +24,9 @@ const DEFAULT_SETTING = { favorite: false, avoid: false, note: null } as const;
 
 /** The current time, refreshed on an interval (default: each minute) and when the tab regains focus. */
 export function useNow(intervalMs: number = 60_000): Timestamp {
-  const [now, setNow] = useState<Timestamp>(() => Date.now());
+  // Never read the clock during server prerender (Next rejects it); the effect below sets the
+  // real time as soon as the screen mounts in the browser.
+  const [now, setNow] = useState<Timestamp>(() => (typeof window === "undefined" ? 0 : Date.now()));
   useEffect(() => {
     const tick = () => setNow(Date.now());
     // Screens kept alive by the router re-run effects when shown again: catch up immediately.
