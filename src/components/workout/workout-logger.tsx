@@ -137,6 +137,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const [askReadiness, setAskReadiness] = useAskReadiness();
   const [perSetRir] = usePerSetRir();
   const [readinessSkipped, setReadinessSkipped] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
   const [readinessUndo, setReadinessUndo] = useState<{ exercises: WorkoutExercise[]; before: number; after: number } | null>(null);
   const [rirFor, setRirFor] = useState<Id | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
@@ -366,7 +367,24 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
         <div className="flex h-14 items-center gap-1">
           <IconButton label="Minimise workout" icon={<ChevronDown />} href="/app/train" className="-ml-2.5" />
           <div className="min-w-0 flex-1 px-1">
-            <p className="truncate text-15 font-semibold text-text">{workout.name}</p>
+            <p className="truncate text-15 font-semibold text-text [@media(max-height:640px)]:hidden">{workout.name}</p>
+            {/* Short screens: the rail folds away and the current exercise names the header instead. */}
+            {focused ? (
+              <button
+                type="button"
+                aria-expanded={railOpen}
+                aria-controls="logger-rail"
+                onClick={() => setRailOpen((o) => !o)}
+                className="hidden max-w-full items-center gap-1 text-left text-15 font-semibold text-text [@media(max-height:640px)]:flex"
+                data-testid="logger-current-exercise"
+              >
+                <span className="truncate">
+                  <span className="font-mono text-13 text-text-2">{labels.get(focused.id) ?? list.indexOf(focused) + 1}</span>{" "}
+                  {defOf(focused.exerciseId)?.name ?? "Exercise"}
+                </span>
+                <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-text-3 transition-transform duration-150 motion-reduce:transition-none", railOpen && "rotate-180")} />
+              </button>
+            ) : null}
             <p className="truncate font-mono text-13 text-text-2" aria-label={`Elapsed ${formatClock(elapsed)}`}>
               {formatClock(elapsed)}
               <span className="text-text-3">
@@ -392,8 +410,12 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
               skipped: !!e.skipped,
             }))}
             activeId={focused?.id ?? null}
-            onSelect={focusExercise}
+            onSelect={(id) => {
+              setRailOpen(false);
+              focusExercise(id);
+            }}
             onAdd={() => setSheet("add")}
+            collapsed={!railOpen}
           />
         ) : null}
       </header>
@@ -680,11 +702,14 @@ function ExerciseRail({
   activeId,
   onSelect,
   onAdd,
+  collapsed,
 }: {
   items: Array<{ id: Id; name: string; tag: string; done: number; total: number; skipped: boolean }>;
   activeId: Id | null;
   onSelect: (id: Id) => void;
   onAdd: () => void;
+  /** Folded away on short screens (≤ 640 px tall) until the header's exercise name opens it. */
+  collapsed: boolean;
 }) {
   const activeRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -698,7 +723,7 @@ function ExerciseRail({
     rail.scrollTo({ left: el.offsetLeft - (rail.clientWidth - el.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
   }, [activeId]);
   return (
-    <nav ref={navRef} aria-label="Exercises" className="-mx-gutter overflow-x-auto px-gutter pb-3 [scrollbar-width:none] lg:-mx-8 lg:px-8">
+    <nav ref={navRef} id="logger-rail" aria-label="Exercises" className={cn("-mx-gutter overflow-x-auto px-gutter pb-3 [scrollbar-width:none] lg:-mx-8 lg:px-8", collapsed && "[@media(max-height:640px)]:hidden")}>
       <ol className="flex w-max gap-2">
         {items.map((it) => {
           const active = it.id === activeId;

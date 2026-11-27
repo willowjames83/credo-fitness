@@ -212,6 +212,25 @@ test.describe("Train · the plan's intent", () => {
     });
   }
 
+  test("on a short screen the exercise rail folds into the header, which keeps the exercise's name", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    const current = page.getByTestId("logger-current-exercise");
+    await expect(current).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Exercises" })).toBeHidden();
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await expect(page.getByRole("timer")).toBeVisible();
+    await expect(current).toBeInViewport();
+    await current.click();
+    const rail = page.getByRole("navigation", { name: "Exercises" });
+    await expect(rail).toBeVisible();
+    await rail.getByRole("button", { name: /^2\. / }).click();
+    await expect(rail).toBeHidden();
+    await expect(current).toContainText(/^2/);
+  });
+
   test("after switching program mid-week, the hub's week strip and Today count the same sessions", async ({ page }) => {
     await seed(page);
     // Log a session on the current plan so this week has at least one.
