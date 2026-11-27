@@ -1,7 +1,8 @@
 /**
- * Turning the active program into today's session: which day is next, a ready-to-log workout
- * with rotation, recommended loads, warm-ups and deloads applied, and advancing the program
- * after a session.
+ * Turning the active program into today's session: which day is next (with the block, deload
+ * and layoff state derived from the log and the calendar), a ready-to-log workout with rotation,
+ * per-set targets, warm-ups, deloads and readiness applied, and advancing the program after a
+ * session.
  */
 import { ALL_EQUIPMENT, allExercises, alternativesFor, getExercise, isAvailable } from "../catalog/exercises";
 import { isLive } from "../records";
@@ -10,6 +11,7 @@ import { exercisePreferences } from "../selectors/exercises";
 import type {
   Equipment,
   ExerciseDefinition,
+  ExerciseRole,
   GymProfile,
   Id,
   MassUnit,
@@ -18,20 +20,32 @@ import type {
   ProgramDay,
   ProgramExercise,
   ProgramState,
+  ProgressionMode,
+  Readiness,
   Timestamp,
+  TrainingEmphasis,
   UserData,
   Workout,
   WorkoutExercise,
   WorkoutSet,
 } from "../types";
+import { ageFrom, roundLoadKg } from "../units";
+import { DELOAD_SET_FACTOR, deloadStatus, isScheduledDeloadWeek, layoffState, positionFromWeek, type BlockPosition, type DeloadStatus, type LayoffState } from "./block";
 import { FAVORITE_RATIONALE } from "./generator";
+import { recommendSets, type SetsRecommendation } from "./progression";
+import { regionOf } from "./recovery";
+import { emphasisForGoal, inferRole } from "./roles";
 import { rotateExercises } from "./rotation";
-import { recommendedLoad, warmupSets } from "./weights";
+import { estimateSessionMinutes } from "./time";
+import { warmupSets } from "./weights";
 
-/** Weeks `blockWeeks + 1`, `2 × (blockWeeks + 1)`, … are deload weeks. */
+/** First engine's positional rule (weeks `blockWeeks + 1`, `2 × (blockWeeks + 1)`, …). */
 export function isDeloadWeek(week: number, blockWeeks: number): boolean {
-  return blockWeeks > 0 && week > 0 && week % (blockWeeks + 1) === 0;
+  return isScheduledDeloadWeek(week, blockWeeks);
 }
+
+/** Deload volume: about half the sets (§3.5). */
+export const DELOAD_VOLUME = DELOAD_SET_FACTOR;
 
 /** Any available exercise for the same primary muscle when no same-pattern alternative exists. */
 function muscleFallback(
@@ -52,20 +66,23 @@ function muscleFallback(
     )[0];
 }
 
-/** Deload volume: −40% sets, at least one. */
-export const DELOAD_VOLUME = 0.6;
-
 export interface NextSession {
   program: Program;
   day: ProgramDay;
   dayIndex: number;
   week: number;
+  /** The next session is a deload (scheduled after six training weeks, or brought forward). */
   isDeload: boolean;
+  /** Block position, deload state and the reason for it, derived from the log and the calendar. */
+  deload: DeloadStatus;
+  /** Days since the last strength session and what the engine does about it. */
+  layoff: LayoffState;
 }
 
-/** The active program's next day, or null when there is no active program. */
-export function nextSession(data: Pick<UserData, "programs" | "programState">, asOf: Timestamp): NextSession | null {
-  void asOf; // the next day is positional; asOf is accepted for API symmetry and future scheduling
+type SessionData = Pick<UserData, "programs" | "programState"> & Partial<Pick<UserData, "workouts" | "customExercises" | "profile" | "preferences">>;
+
+/** The active program's next day, or null when there is no active program. Uses `asOf` for layoffs and deloads. */
+export function nextSession(data: SessionData, asOf: Timestamp): NextSession | null {
   const state = data.programState;
   if (!state?.activeProgramId) return null;
   const program = data.programs.find((p) => p.id === state.activeProgramId && isLive(p));
@@ -73,7 +90,10 @@ export function nextSession(data: Pick<UserData, "programs" | "programState">, a
   const dayIndex = ((state.nextDayIndex % program.days.length) + program.days.length) % program.days.length;
   const day = program.days[dayIndex]!;
   const week = Math.max(1, state.week);
-  return { program, day, dayIndex, week, isDeload: isDeloadWeek(week, program.blockWeeks) };
+  const full = { workouts: [], customExercises: [], profile: null, preferences: null, ...data };
+  const deload = deloadStatus(full, program, asOf);
+  const layoff = layoffState(full.workouts, asOf, program.days.length);
+  return { program, day, dayIndex, week, isDeload: deload.isDeload, deload, layoff };
 }
 
 /** After a completed session: next day, and a new week after a full cycle. */
@@ -102,8 +122,10 @@ export interface BuildWorkoutOptions {
   program?: Program | null;
   /** Program week (defaults to the program state's week). */
   week?: number;
-  /** Override the deload decision (defaults from week and `blockWeeks`). */
+  /** Override the deload decision (defaults to `deloadStatus` for the program as of `now`). */
   isDeload?: boolean;
+  /** Readiness check-in: "low" drops a set per exercise and adds a rep in reserve. */
+  readiness?: Readiness | null;
   /** Gym to train in (defaults to the active gym profile, else everything). */
   gym?: GymProfile | null;
   now: Timestamp;
@@ -123,71 +145,150 @@ interface Ctx {
   bodyMassKg: number;
   profile: Pick<Profile, "sex" | "experience" | "goal" | "birthYear">;
   newId: () => Id;
+  equipment: readonly Equipment[];
+  emphasis: TrainingEmphasis;
+  position: BlockPosition | null;
+  deload: boolean;
+  layoff: LayoffState | null;
+  lowReadiness: boolean;
+  avoid: readonly Id[];
+  used: Set<Id>;
+  warmedRegions: Set<string>;
 }
 
-function makeSets(
-  def: ExerciseDefinition | undefined,
-  target: WorkoutExercise["target"],
-  workingKg: number,
-  warmups: Array<{ massKg: number; reps: number }>,
-  newId: () => Id,
-): WorkoutSet[] {
+function makeSets(def: ExerciseDefinition | undefined, rec: SetsRecommendation, warmups: Array<{ massKg: number; reps: number }>, newId: () => Id): WorkoutSet[] {
   const out: WorkoutSet[] = warmups.map((w) => ({ id: newId(), kind: "warmup", massKg: w.massKg, reps: w.reps, completedAt: null }));
-  for (let i = 0; i < target.sets; i++) {
-    const s: WorkoutSet = { id: newId(), kind: "working", massKg: workingKg, completedAt: null };
-    if (def?.tracking === "duration") s.durationS = target.repMin;
-    else if (def?.tracking === "carry") s.distanceM = target.repMin;
-    else s.reps = target.repMin;
+  for (const t of rec.sets) {
+    const s: WorkoutSet = { id: newId(), kind: "working", massKg: t.massKg, completedAt: null, targetReps: t.reps, targetRir: t.rir };
+    if (def?.tracking === "duration") s.durationS = t.reps;
+    else if (def?.tracking === "carry") s.distanceM = t.reps;
+    else s.reps = t.reps;
     out.push(s);
   }
   return out;
 }
 
-function buildExercise(
-  ctx: Ctx,
-  exerciseId: Id,
-  target: WorkoutExercise["target"],
-  opts: { warmup: boolean; favorite: boolean; prefix?: string; supersetGroup?: string | null; notes?: string },
-): WorkoutExercise {
-  const def = getExercise(exerciseId, ctx.data.customExercises);
-  let recommendedKg: number | null = null;
+interface ExerciseSpec {
+  exerciseId: Id;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  restS: number;
+  role: ExerciseRole;
+  progression: ProgressionMode | null;
+  targetRir: number | null;
+  warmup: boolean;
+  favorite: boolean;
+  prefix?: string;
+  supersetGroup?: string | null;
+  notes?: string;
+}
+
+function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
+  let def = getExercise(spec.exerciseId, ctx.data.customExercises);
   const parts: string[] = [];
-  if (opts.prefix) parts.push(opts.prefix);
-  if (opts.favorite) parts.push(`${FAVORITE_RATIONALE}.`);
+  if (spec.prefix) parts.push(spec.prefix);
+  if (spec.favorite) parts.push(`${FAVORITE_RATIONALE}.`);
   let warmups: Array<{ massKg: number; reps: number }> = [];
+  let rec: SetsRecommendation | null = null;
+  const age = ageFrom(ctx.profile.birthYear, ctx.now);
   if (def) {
-    const rec = recommendedLoad(def, {
-      workouts: ctx.data.workouts,
-      benchmarks: ctx.data.benchmarkResults,
-      profile: ctx.profile,
-      bodyMassKg: ctx.bodyMassKg,
-      asOf: ctx.now,
-      unit: ctx.unit,
-      target: { repMin: target.repMin, repMax: target.repMax },
-      custom: ctx.data.customExercises,
-    });
-    recommendedKg = rec.massKg;
+    const run = (d: ExerciseDefinition, progression: ProgressionMode | null) =>
+      recommendSets(d, {
+        workouts: ctx.data.workouts,
+        benchmarks: ctx.data.benchmarkResults,
+        profile: ctx.profile,
+        bodyMassKg: ctx.bodyMassKg,
+        asOf: ctx.now,
+        unit: ctx.unit,
+        target: { repMin: spec.repMin, repMax: spec.repMax },
+        custom: ctx.data.customExercises,
+        role: spec.role,
+        progression,
+        emphasis: ctx.emphasis,
+        sets: spec.sets,
+        position: ctx.position,
+        deload: ctx.deload,
+        layoff: ctx.layoff,
+        lowReadiness: ctx.lowReadiness,
+        targetRir: spec.targetRir,
+        equipment: ctx.equipment,
+        usedIds: ctx.used,
+        avoid: ctx.avoid,
+      });
+    rec = run(def, spec.progression);
+    if (rec.stall?.action === "rotate" && rec.stall.rotateTo) {
+      const alt = getExercise(rec.stall.rotateTo, ctx.data.customExercises);
+      if (alt) {
+        parts.push(rec.stall.detail);
+        ctx.used.add(alt.id);
+        def = alt;
+        rec = run(alt, null);
+      }
+    } else if (rec.exerciseId !== def.id) {
+      const moved = getExercise(rec.exerciseId, ctx.data.customExercises);
+      if (moved) {
+        ctx.used.add(moved.id);
+        def = moved;
+      }
+    }
     parts.push(rec.rationale);
-    if (opts.warmup) warmups = warmupSets(rec.massKg, def, ctx.unit);
+    const region = regionOf(def.primaryMuscles[0] ?? "core");
+    const wantsWarmup = spec.warmup && def.compound && def.tracking === "weight_reps" && !ctx.warmedRegions.has(region) && (rec.massKg ?? 0) > 0;
+    if (wantsWarmup) {
+      warmups = warmupSets(rec.massKg, def, ctx.unit, { bodyMassKg: ctx.bodyMassKg, age });
+      if (warmups.length > 0) ctx.warmedRegions.add(region);
+    }
   }
+  const target = rec
+    ? { sets: rec.sets.length, repMin: rec.repRange.repMin, repMax: rec.repRange.repMax, restS: spec.restS }
+    : { sets: spec.sets, repMin: spec.repMin, repMax: spec.repMax, restS: spec.restS };
   const we: WorkoutExercise = {
     id: ctx.newId(),
-    exerciseId,
+    exerciseId: def?.id ?? spec.exerciseId,
     target,
-    recommendedKg,
+    recommendedKg: rec?.massKg ?? null,
     rationale: parts.join(" ") || null,
-    supersetGroup: opts.supersetGroup ?? null,
-    sets: makeSets(def, target, recommendedKg ?? 0, warmups, ctx.newId),
+    supersetGroup: spec.supersetGroup ?? null,
+    sets: rec
+      ? makeSets(def, rec, warmups, ctx.newId)
+      : Array.from({ length: spec.sets }, () => ({ id: ctx.newId(), kind: "working" as const, massKg: 0, reps: spec.repMin, completedAt: null })),
     rir: null,
+    role: spec.role,
+    progression: rec?.mode ?? spec.progression ?? null,
   };
-  if (opts.notes) we.notes = opts.notes;
+  if (spec.notes) we.notes = spec.notes;
   return we;
+}
+
+function ctxFor(data: UserData, now: Timestamp, newId: () => Id, extra: Partial<Ctx> & { equipment: readonly Equipment[] }): Ctx {
+  const profile = data.profile ?? FALLBACK_PROFILE;
+  const prefs = exercisePreferences(data, now);
+  return {
+    data,
+    now,
+    unit: data.profile?.units.mass ?? "kg",
+    bodyMassKg: currentBodyMassKg(data, now),
+    profile,
+    newId,
+    emphasis: data.preferences?.emphasis ?? emphasisForGoal(profile.goal),
+    position: null,
+    deload: false,
+    layoff: null,
+    lowReadiness: false,
+    avoid: prefs.avoid,
+    used: new Set(),
+    warmedRegions: new Set(),
+    ...extra,
+  };
 }
 
 /**
  * A ready-to-log workout (status "active") for a program day: rotation and favourites applied,
- * unavailable exercises swapped for an available alternative, recommended loads with
- * rationale, warm-up sets for the first two loaded compounds, and −40% sets in deload weeks.
+ * unavailable exercises swapped for an available alternative, per-set targets (load, reps, RIR)
+ * from each exercise's progression mode with a one-line reason, ladder moves and stall
+ * responses, warm-up ramps for the first loaded compound of each body region, and the deload,
+ * layoff and readiness adjustments. Stamps `Workout.isDeload` and `Workout.readiness`.
  */
 export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout {
   const state = data.programState;
@@ -196,18 +297,19 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     data.programs.find((p) => p.id === state?.activeProgramId && p.days.some((d) => d.id === opts.programDay.id)) ??
     null;
   const week = Math.max(1, opts.week ?? state?.week ?? 1);
-  const deload = opts.isDeload ?? (program ? isDeloadWeek(week, program.blockWeeks) : false);
+  const status = program ? deloadStatus(data, program, opts.now) : null;
+  const deload = opts.isDeload ?? status?.isDeload ?? false;
   const equipment = resolveEquipment(data, opts.gym);
   const prefs = exercisePreferences(data, opts.now);
-  const unit = data.profile?.units.mass ?? "kg";
-  const ctx: Ctx = {
-    data,
-    now: opts.now,
-    unit,
-    bodyMassKg: currentBodyMassKg(data, opts.now),
-    profile: data.profile ?? FALLBACK_PROFILE,
-    newId: opts.newId,
-  };
+  const layoff = layoffState(data.workouts, opts.now, program?.days.length ?? 3);
+  const position = status?.position ?? (program ? positionFromWeek(week, program.blockWeeks) : null);
+  const ctx = ctxFor(data, opts.now, opts.newId, {
+    equipment,
+    position: deload && position ? { ...position, isDeloadWeek: true } : position,
+    deload,
+    layoff: layoff.tier === "none" ? null : layoff,
+    lowReadiness: opts.readiness === "low",
+  });
 
   const slots = rotateExercises(opts.programDay, {
     week,
@@ -218,8 +320,13 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     exercisePrefs: prefs,
   });
 
-  const used = new Set(slots.map((s) => s.exerciseId));
-  let compoundsWarmed = 0;
+  // Main lifts never rotate (only accessories and secondary work do): progression needs continuity.
+  opts.programDay.exercises.forEach((pe, i) => {
+    const slot = slots[i]!;
+    const role = pe.role ?? inferRole(opts.programDay.exercises, i, data.customExercises);
+    if (role === "main" && slot.rotated && !slot.favorite) slots[i] = { ...slot, exerciseId: slot.originalExerciseId, rotated: false };
+  });
+  for (const s of slots) ctx.used.add(s.exerciseId);
   const exercises = opts.programDay.exercises.map((pe: ProgramExercise, i) => {
     const slot = slots[i]!;
     let exerciseId = slot.exerciseId;
@@ -227,17 +334,12 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     let prefix: string | undefined;
     let def = getExercise(exerciseId, data.customExercises);
     if (def && !isAvailable(def, equipment)) {
-      const alt = alternativesFor(def, {
-        equipment,
-        exclude: [...used],
-        avoid: prefs.avoid,
-        favorites: prefs.favorites,
-        custom: data.customExercises,
-        limit: 1,
-      })[0] ?? muscleFallback(def, equipment, used, prefs.avoid, data.customExercises);
+      const alt =
+        alternativesFor(def, { equipment, exclude: [...ctx.used], avoid: prefs.avoid, favorites: prefs.favorites, custom: data.customExercises, limit: 1 })[0] ??
+        muscleFallback(def, equipment, ctx.used, prefs.avoid, data.customExercises);
       if (alt) {
         prefix = `${alt.name} instead of ${def.name} (not available here).`;
-        used.add(alt.id);
+        ctx.used.add(alt.id);
         exerciseId = alt.id;
         favorite = prefs.favorites.includes(alt.id);
         def = alt;
@@ -246,13 +348,19 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
       const orig = getExercise(slot.originalExerciseId, data.customExercises);
       prefix = `Rotated in for ${orig?.name ?? slot.originalExerciseId} this block.`;
     }
-    const sets = deload ? Math.max(1, Math.round(pe.sets * DELOAD_VOLUME)) : pe.sets;
-    const target = { sets, repMin: pe.repMin, repMax: pe.repMax, restS: pe.restS };
-    const warmup = !!def && def.compound && def.tracking === "weight_reps" && compoundsWarmed < 2;
-    if (warmup) compoundsWarmed++;
-    const notes = [pe.notes, deload ? "Deload week: fewer sets, same loads — leave reps in the tank." : null].filter(Boolean).join(" ");
-    return buildExercise(ctx, exerciseId, target, {
-      warmup,
+    const role = pe.role ?? inferRole(opts.programDay.exercises, i, data.customExercises);
+    const same = exerciseId === pe.exerciseId;
+    const notes = [pe.notes, deload ? "Deload week: about half the sets at ~90% loads — leave 4+ reps in the tank." : null].filter(Boolean).join(" ");
+    return buildExercise(ctx, {
+      exerciseId,
+      sets: pe.sets,
+      repMin: pe.repMin,
+      repMax: pe.repMax,
+      restS: pe.restS,
+      role,
+      progression: same ? (pe.progression ?? null) : null,
+      targetRir: pe.targetRir ?? null,
+      warmup: role === "main" || role === "secondary",
       favorite,
       prefix,
       supersetGroup: pe.supersetGroup ?? null,
@@ -260,7 +368,7 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     });
   });
 
-  return {
+  const w: Workout = {
     id: opts.newId(),
     createdAt: opts.now,
     updatedAt: opts.now,
@@ -276,13 +384,51 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     gymProfileId: opts.gym?.id ?? data.preferences?.activeGymProfileId ?? null,
     bodyMassKg: ctx.bodyMassKg,
     warmupDone: false,
+    isDeload: deload,
     exercises,
   };
+  if (opts.readiness) w.readiness = opts.readiness;
+  return w;
 }
 
 /**
- * Replace one exercise in a workout with another: same prescription, fresh sets and a new
- * recommended load. Sets logged for the replaced exercise are discarded.
+ * Apply a readiness check-in to a freshly built (not yet started) workout. "low": one working
+ * set fewer per exercise (never below one) and one more rep in reserve — the load drops by
+ * one rep's worth of Epley (~3%), or the rep target drops by one when the plates cannot go
+ * lighter. "great" and "normal" change nothing (never push load up on a feeling). Sets already
+ * checked off are untouched. To undo "low", rebuild with `buildWorkout`.
+ */
+export function applyReadiness(workout: Workout, readiness: Readiness, opts: { data: Pick<UserData, "customExercises" | "profile">; now?: Timestamp }): Workout {
+  if (readiness !== "low" || workout.readiness === "low") return { ...workout, readiness, updatedAt: opts.now ?? workout.updatedAt };
+  const unit = opts.data.profile?.units.mass ?? "kg";
+  const exercises = workout.exercises.map((e) => {
+    if (e.skipped || e.sets.some((s) => s.completedAt)) return e;
+    const def = getExercise(e.exerciseId, opts.data.customExercises);
+    const working = e.sets.filter((s) => s.kind === "working");
+    const dropId = working.length > 1 ? working[working.length - 1]!.id : null;
+    const sets = e.sets
+      .filter((s) => s.id !== dropId)
+      .map((s) => {
+        if (s.kind !== "working") return s;
+        const rir = (s.targetRir ?? 2) + 1;
+        const reps = s.targetReps ?? s.reps ?? e.target.repMin;
+        if (s.massKg > 0 && def) {
+          const lighter = roundLoadKg(s.massKg * ((1 + (reps + rir - 1) / 30) / (1 + (reps + rir) / 30)), def, unit, "down");
+          if (lighter < s.massKg - 1e-6 && lighter > 0) return { ...s, massKg: lighter, targetRir: rir };
+        }
+        if (def?.tracking === "duration" || def?.tracking === "carry") return { ...s, targetRir: rir };
+        const r = Math.max(1, reps - 1);
+        return { ...s, reps: s.reps != null ? r : s.reps, targetReps: r, targetRir: rir };
+      });
+    const n = sets.filter((s) => s.kind === "working").length;
+    return { ...e, sets, target: { ...e.target, sets: n }, rationale: [e.rationale, "Run down today: one set fewer and an extra rep in reserve."].filter(Boolean).join(" "), recommendedKg: sets.find((s) => s.kind === "working")?.massKg ?? e.recommendedKg };
+  });
+  return { ...workout, readiness, exercises, updatedAt: opts.now ?? workout.updatedAt };
+}
+
+/**
+ * Replace one exercise in a workout with another: same prescription, fresh sets and new
+ * per-set targets. Sets logged for the replaced exercise are discarded.
  */
 export function swapExercise(
   workout: Workout,
@@ -296,70 +442,43 @@ export function swapExercise(
   const prefs = exercisePreferences(ctx.data, ctx.now);
   const oldName = getExercise(old.exerciseId, ctx.data.customExercises)?.name ?? old.exerciseId;
   const hadWarmups = old.sets.some((s) => s.kind === "warmup");
-  const def = getExercise(newExerciseId, ctx.data.customExercises);
-  const c: Ctx = {
-    data: ctx.data,
-    now: ctx.now,
-    unit: ctx.data.profile?.units.mass ?? "kg",
+  const c = ctxFor(ctx.data, ctx.now, ctx.newId, {
+    equipment: resolveEquipment(ctx.data),
     bodyMassKg: workout.bodyMassKg || currentBodyMassKg(ctx.data, ctx.now),
-    profile: ctx.data.profile ?? FALLBACK_PROFILE,
-    newId: ctx.newId,
-  };
-  const replacement = buildExercise(c, newExerciseId, { ...old.target }, {
-    warmup: hadWarmups && !!def?.compound && def.tracking === "weight_reps",
+    deload: workout.isDeload === true,
+    lowReadiness: workout.readiness === "low",
+  });
+  for (const e of workout.exercises) if (e.id !== old.id) c.used.add(e.exerciseId);
+  const role = old.role ?? (getExercise(newExerciseId, ctx.data.customExercises)?.compound ? "secondary" : "accessory");
+  const replacement = buildExercise(c, {
+    exerciseId: newExerciseId,
+    sets: old.target.sets,
+    repMin: old.target.repMin,
+    repMax: old.target.repMax,
+    restS: old.target.restS,
+    role,
+    progression: null,
+    targetRir: null,
+    warmup: hadWarmups,
     favorite: prefs.favorites.includes(newExerciseId),
     prefix: `Swapped in for ${oldName}.`,
     supersetGroup: old.supersetGroup ?? null,
     notes: old.notes,
   });
+  // A swap keeps the prescription shape.
+  replacement.target = { ...old.target, repMin: replacement.target.repMin, repMax: replacement.target.repMax, sets: replacement.target.sets };
+  if (replacement.target.repMin === old.target.repMin && replacement.target.repMax === old.target.repMax) replacement.target = { ...old.target, sets: replacement.target.sets };
   const exercises = [...workout.exercises];
   exercises[idx] = replacement;
   return { ...workout, exercises, updatedAt: ctx.now };
 }
 
-type Prescribed = Pick<ProgramExercise, "exerciseId" | "sets" | "repMin" | "repMax" | "restS" | "supersetGroup">;
-
-function isWorkoutExercise(e: Prescribed | WorkoutExercise): e is WorkoutExercise {
-  return "target" in e;
-}
+type Prescribed = Pick<ProgramExercise, "exerciseId" | "sets" | "repMin" | "repMax" | "restS" | "supersetGroup"> & Partial<ProgramExercise>;
 
 /**
- * Estimated session length in minutes: work time per set (≈ 4 s per rep, holds and carries at
- * their target), rest between sets (superset partners share one rest), and ~1 minute of setup
- * per exercise.
+ * Estimated session length in minutes for program exercises or a built workout — delegates to
+ * the time model (`estimateSessionMinutes`), so every screen shows the same number.
  */
-export function estimateDurationMin(
-  exercises: ReadonlyArray<Prescribed | WorkoutExercise>,
-  custom?: UserData["customExercises"],
-): number {
-  let seconds = 0;
-  const list = exercises.map((e) => {
-    if (isWorkoutExercise(e)) {
-      return {
-        exerciseId: e.exerciseId,
-        sets: Math.max(e.sets.length, 1),
-        repMin: e.target.repMin,
-        repMax: e.target.repMax,
-        restS: e.target.restS,
-        supersetGroup: e.supersetGroup ?? null,
-        skipped: e.skipped === true,
-      };
-    }
-    return { ...e, supersetGroup: e.supersetGroup ?? null, skipped: false };
-  });
-  for (let i = 0; i < list.length; i++) {
-    const e = list[i]!;
-    if (e.skipped) continue;
-    const def = getExercise(e.exerciseId, custom);
-    const mid = (e.repMin + e.repMax) / 2;
-    let work: number;
-    if (def?.tracking === "duration") work = mid;
-    else if (def?.tracking === "carry") work = mid * 1.2; // ~1.2 s per metre with load
-    else work = mid * 4;
-    if (def?.perSide) work *= 2;
-    const nextSameGroup = e.supersetGroup != null && list[i + 1]?.supersetGroup === e.supersetGroup;
-    const rest = nextSameGroup ? 15 : e.restS;
-    seconds += e.sets * work + Math.max(0, e.sets - (nextSameGroup ? 0 : 1)) * rest + 60;
-  }
-  return Math.max(1, Math.round(seconds / 60));
+export function estimateDurationMin(exercises: ReadonlyArray<Prescribed | WorkoutExercise>, custom?: UserData["customExercises"]): number {
+  return estimateSessionMinutes(exercises as ReadonlyArray<ProgramExercise | WorkoutExercise>, { custom });
 }

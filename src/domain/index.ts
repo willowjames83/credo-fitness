@@ -22,6 +22,12 @@ export * from "./engine/rotation";
 export * from "./engine/generator";
 export * from "./engine/session";
 export * from "./engine/insights";
+export * from "./engine/roles";
+export * from "./engine/time";
+export * from "./engine/volume";
+export * from "./engine/block";
+export * from "./engine/progression";
+export * from "./engine/supersets";
 
 // Cardio
 export * from "./cardio/zones";
@@ -50,3 +56,4 @@ export * from "./selectors/current";
 export * from "./selectors/exercises";
 export * from "./selectors/activity";
 export * from "./selectors/history";
+export * from "./selectors/volume";

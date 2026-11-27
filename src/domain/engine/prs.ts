@@ -2,11 +2,15 @@
  * Personal records: a PR is a new all-time best e1RM for an exercise that already had one.
  * The first time an exercise is logged sets a baseline, not a PR. Lift benchmark results
  * (e.g. onboarding 1RMs) count as baselines but are not themselves PRs.
+ *
+ * Honesty rule: PRs compare the *performed* e1RM (load × reps actually done, Epley, no RIR
+ * credit). Reporting more reps in reserve on the same set raises the RIR-aware estimate used
+ * for prescriptions, but never creates a PR.
  */
 import { BENCHMARK_BY_ID } from "../catalog/benchmarks";
 import { completedWorkingSetsAsOf, isLive, setTime, workoutsAsOf } from "../records";
 import type { BenchmarkResult, Id, PersonalRecord, Timestamp, Workout } from "../types";
-import { setE1rm } from "./e1rm";
+import { performedE1rm } from "./e1rm";
 
 /** Improvements smaller than this (kg) are float noise, not records. */
 const MIN_IMPROVEMENT_KG = 0.05;
@@ -41,7 +45,7 @@ export function personalRecords(
     const top = new Map<Id, { e: number; massKg: number; reps: number; at: Timestamp }>();
     for (const ex of w.exercises) {
       for (const s of completedWorkingSetsAsOf(ex, w, asOf)) {
-        const e = setE1rm(s);
+        const e = performedE1rm(s);
         if (e <= 0) continue;
         const cur = top.get(ex.exerciseId);
         if (!cur || e > cur.e) top.set(ex.exerciseId, { e, massKg: s.massKg, reps: s.reps ?? 0, at: setTime(s, w) });
