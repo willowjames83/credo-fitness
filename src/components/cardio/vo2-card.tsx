@@ -27,8 +27,19 @@ function who(sex: Sex | undefined, age: number | null): string {
   return `${sex === "male" ? "men" : "women"} aged ${age}`;
 }
 
+/** The latest VO₂ max and its percentile, for a one-line summary. */
+export function vo2Summary(data: Parameters<typeof currentVo2max>[0], now: number, age: number | null): { value: number | null; pct: number | null } {
+  const results = data.benchmarkResults
+    .filter((r) => r.benchmarkId === "vo2max" && r.testedAt <= now && r.value > 0)
+    .sort((a, b) => a.testedAt - b.testedAt);
+  const value = currentVo2max(data, now)?.value ?? results[results.length - 1]?.value ?? null;
+  const sex = data.profile?.sex;
+  const pct = value !== null && sex && age !== null ? Math.round(vo2maxPercentile(value, sex, age)) : null;
+  return { value, pct };
+}
+
 /** Latest VO₂ max with its percentile, trend, a link to log a test and two field estimators. */
-export function Vo2Card({ now, age, maxHr }: { now: number; age: number | null; maxHr: number }) {
+export function Vo2Card({ now, age, maxHr, bare = false }: { now: number; age: number | null; maxHr: number; /** Without the card surface (inside a sheet). */ bare?: boolean }) {
   const { data } = useUserData();
   const [estimating, setEstimating] = useState(false);
   const sex = data.profile?.sex;
@@ -45,7 +56,7 @@ export function Vo2Card({ now, age, maxHr }: { now: number; age: number | null; 
     reading?.source === "resting_hr" || (!!latest?.notes && latest.notes.startsWith("Estimated"));
 
   return (
-    <Card padding="lg" className="flex flex-col gap-5" data-testid="vo2-card">
+    <Card padding={bare ? "none" : "lg"} className={bare ? "flex flex-col gap-5 border-0 bg-transparent" : "flex flex-col gap-5"} data-testid="vo2-card">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="label-caps text-text-2">VO₂ max</h2>

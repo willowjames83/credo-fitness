@@ -59,6 +59,7 @@ test("program detail shows roles, effort, the block and the volume audit", async
   await expect(page.getByText("1–2 in reserve").first()).toBeVisible();
   await expect(page.getByText(/^Main lift/).first()).toBeVisible();
   await expect(page.getByText(/6 wk \+ deload/)).toBeVisible();
+  await page.getByRole("button", { name: /^Weekly volume and balance/ }).click();
   await expect(page.getByTestId("plan-volume").locator("li[data-muscle]").first()).toBeVisible();
   // Tap a muscle to see which exercises give it its sets.
   await page.getByTestId("plan-volume").locator('li[data-muscle="back"] button').click();

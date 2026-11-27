@@ -336,6 +336,7 @@ export function makeWorkoutExercise(
   const unit: MassUnit = data.profile?.units.mass ?? "kg";
   const target = opts.target ?? (def ? defaultTarget(def, goal) : { sets: 3, repMin: 8, repMax: 12, restS: 90 });
   let recommendedKg: number | null = null;
+  let brief: string | null = null;
   const parts: string[] = [];
   if (def) {
     const prefs = exercisePreferences(data, opts.now);
@@ -351,6 +352,7 @@ export function makeWorkoutExercise(
       custom: data.customExercises,
     });
     recommendedKg = rec.massKg;
+    brief = rec.brief;
     parts.push(rec.rationale);
   }
   const sets: WorkoutSet[] = [];
@@ -367,6 +369,7 @@ export function makeWorkoutExercise(
     target,
     recommendedKg,
     rationale: parts.join(" ") || null,
+    rationaleShort: brief,
     supersetGroup: opts.supersetGroup ?? null,
     sets,
     rir: null,

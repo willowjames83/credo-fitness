@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ExternalLink, Library, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ExternalLink, Library, Pencil, Plus } from "lucide-react";
 import { CoachEntry } from "@/components/coach";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -102,11 +102,11 @@ function Detail({ def }: { def: ExerciseDefinition }) {
     () =>
       personalRecords(
         data.workouts.filter((w) => w.status === "completed"),
-        { benchmarks: data.benchmarkResults },
+        { benchmarks: data.benchmarkResults, custom: data.customExercises },
       )
         .filter((p) => p.exerciseId === def.id)
         .reverse(),
-    [data.workouts, data.benchmarkResults, def.id],
+    [data.workouts, data.benchmarkResults, data.customExercises, def.id],
   );
   const similar = useMemo(
     () => similarExercises(def, 5, data.customExercises),
@@ -193,9 +193,6 @@ function Detail({ def }: { def: ExerciseDefinition }) {
             {active ? "Add to today’s session" : "Start a workout with it"}
           </Button>
           <NextTargetCard def={def} unit={unit} />
-          <div className="rounded-card border border-border bg-surface px-4 py-5">
-            <BodyMap primary={def.primaryMuscles} secondary={def.secondaryMuscles} />
-          </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-15">
             <Fact label="Main" value={def.primaryMuscles.map(muscleLabel).join(", ") || "—"} />
             <Fact label="Also" value={def.secondaryMuscles.map(muscleLabel).join(", ") || "—"} />
@@ -208,14 +205,16 @@ function Detail({ def }: { def: ExerciseDefinition }) {
               value={`${PATTERN_LABEL[def.pattern]}${def.compound ? " · compound" : ""}`}
             />
           </dl>
-          <div className="flex flex-col gap-1 rounded-card border border-border bg-surface px-4 py-2">
-            <Switch
-              checked={setting.favorite}
-              onCheckedChange={() => void setting.toggleFavorite()}
-              label="Favourite"
-              description="Wins its slot whenever Credo plans a session."
-            />
-            <div className="h-px bg-border" />
+          <details className="group rounded-card border border-border bg-surface">
+            <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2 px-4 text-15 font-medium text-text [&::-webkit-details-marker]:hidden">
+              <span className="flex-1">Muscle map</span>
+              <ChevronDown aria-hidden className="size-[18px] text-text-3 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="border-t border-border px-4 py-5">
+              <BodyMap primary={def.primaryMuscles} secondary={def.secondaryMuscles} />
+            </div>
+          </details>
+          <div className="rounded-card border border-border bg-surface px-4 py-2">
             <Switch
               checked={setting.avoid}
               onCheckedChange={(v) => void setting.setAvoid(v)}
@@ -278,8 +277,7 @@ function Detail({ def }: { def: ExerciseDefinition }) {
             </h2>
             {history.length === 0 ? (
               <p className="rounded-card border border-dashed border-border px-4 py-5 text-15 text-text-2">
-                Not logged yet. Your first session sets the baseline; from then on Credo suggests
-                the load.
+                Not logged yet. Your first session sets the baseline.
               </p>
             ) : (
               <div className="flex flex-col gap-5">
@@ -327,7 +325,7 @@ function Detail({ def }: { def: ExerciseDefinition }) {
                           <span className="font-mono text-15 text-text">
                             {massNumber(p.set.massKg, unit)} × {p.set.reps}
                             <span className="ml-2 text-13 text-ember-ink">
-                              {e1rmNumber(p.e1rmKg, unit)}
+                              {p.kind === "reps" ? "rep record" : e1rmNumber(p.e1rmKg, unit)}
                             </span>
                           </span>
                         </li>

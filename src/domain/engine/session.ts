@@ -32,7 +32,7 @@ import type {
 import { ageFrom, roundLoadKg } from "../units";
 import { DELOAD_SET_FACTOR, deloadStatus, isScheduledDeloadWeek, layoffState, positionFromWeek, type BlockPosition, type DeloadStatus, type LayoffState } from "./block";
 import { FAVORITE_RATIONALE } from "./generator";
-import { recommendSets, type SetsRecommendation } from "./progression";
+import { BRIEF_MAX, recommendSets, withNote, type SetsRecommendation } from "./progression";
 import { regionOf } from "./recovery";
 import { emphasisForGoal, inferRole, suitsRole } from "./roles";
 import { rotateExercises } from "./rotation";
@@ -81,7 +81,7 @@ export function lowReadinessTrim(exercises: readonly WorkoutExercise[], custom?:
     const w = working(e);
     const lastId = w[w.length - 1]!.id;
     const sets = e.sets.filter((s) => s.id !== lastId);
-    return { ...e, sets, target: { ...e.target, sets: w.length - 1 }, rationale: [e.rationale, LOW_READINESS_NOTE].filter(Boolean).join(" ") };
+    return { ...e, sets, target: { ...e.target, sets: w.length - 1 }, rationale: [e.rationale, LOW_READINESS_NOTE].filter(Boolean).join(" "), rationaleShort: withNote(e.rationaleShort, "one set fewer") };
   });
 }
 
@@ -230,6 +230,7 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
   if (spec.favorite) parts.push(`${FAVORITE_RATIONALE}.`);
   let warmups: Array<{ massKg: number; reps: number }> = [];
   let rec: SetsRecommendation | null = null;
+  let brief: string | null = null;
   const age = ageFrom(ctx.profile.birthYear, ctx.now);
   if (def) {
     const run = (d: ExerciseDefinition, progression: ProgressionMode | null) =>
@@ -260,6 +261,7 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
       const alt = getExercise(rec.stall.rotateTo, ctx.data.customExercises);
       if (alt) {
         parts.push(rec.stall.detail);
+        brief = `Rotated in: ${rec.stall.detail.split(" → ")[0]}`;
         ctx.used.add(alt.id);
         def = alt;
         rec = run(alt, null);
@@ -272,6 +274,7 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
       }
     }
     parts.push(rec.rationale);
+    brief = brief && brief.length <= BRIEF_MAX ? brief : rec.brief;
     const region = regionOf(def.primaryMuscles[0] ?? "core");
     const wantsWarmup = spec.warmup && def.compound && def.tracking === "weight_reps" && !ctx.warmedRegions.has(region) && (rec.massKg ?? 0) > 0;
     if (wantsWarmup) {
@@ -288,6 +291,7 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
     target,
     recommendedKg: rec?.massKg ?? null,
     rationale: parts.join(" ") || null,
+    rationaleShort: brief,
     supersetGroup: spec.supersetGroup ?? null,
     sets: rec
       ? makeSets(def, rec, warmups, ctx.newId)
@@ -457,7 +461,7 @@ export function applyReadiness(workout: Workout, readiness: Readiness, opts: { d
       const r = Math.max(1, reps - 1);
       return { ...s, reps: s.reps != null ? r : s.reps, targetReps: r, targetRir: rir };
     });
-    return { ...e, sets, rationale: [e.rationale, "Run down today: an extra rep in reserve."].filter(Boolean).join(" "), recommendedKg: sets.find((s) => s.kind === "working")?.massKg ?? e.recommendedKg };
+    return { ...e, sets, rationale: [e.rationale, "Run down today: an extra rep in reserve."].filter(Boolean).join(" "), rationaleShort: withNote(e.rationaleShort, "eased today"), recommendedKg: sets.find((s) => s.kind === "working")?.massKg ?? e.recommendedKg };
   });
   return { ...workout, readiness, exercises: workout.isDeload ? exercises : lowReadinessTrim(exercises, opts.data.customExercises), updatedAt: opts.now ?? workout.updatedAt };
 }

@@ -1,8 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { Heart, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { IconButton } from "@/components/ui/icon-button";
 import { TextField } from "@/components/ui/text-field";
@@ -22,12 +21,10 @@ import {
   avoidedIds,
   exerciseUsage,
   favoriteIds,
-  getExercise,
   searchExercises,
   sortByMostUsed,
   sortByRecentlyUsed,
   type Equipment,
-  type ExerciseDefinition,
   type MovementPattern,
   type MuscleGroup,
 } from "@/domain";
@@ -73,7 +70,6 @@ export function LibraryScreen() {
     return list;
   }, [q, muscle, uses, pattern, atGym, gymEquipment, data.customExercises, view, favs, avoided, sort, usage]);
 
-  const favDefs = favs.map((id) => getExercise(id, data.customExercises)).filter((d): d is ExerciseDefinition => !!d);
   const filterCount = [muscle, uses, pattern].filter(Boolean).length + (atGym ? 1 : 0);
   const browsing = !q && filterCount === 0 && view === "all";
 
@@ -132,53 +128,13 @@ export function LibraryScreen() {
       ) : (
         <div className="flex flex-col gap-8">
           {browsing ? (
-            <>
-              <section aria-labelledby="fav-shelf">
-                <h2 id="fav-shelf" className="mb-3 label-caps text-text-2">
-                  Favourites
-                </h2>
-                {favDefs.length === 0 ? (
-                  <p className="flex items-center gap-2 rounded-card border border-dashed border-border px-4 py-4 text-15 text-text-2">
-                    <Heart aria-hidden className="size-4 shrink-0" /> Tap the heart on any exercise. Favourites win their slot whenever Credo plans a session.
-                  </p>
-                ) : (
-                  <ul className="-mx-gutter flex snap-x scroll-px-5 gap-3 overflow-x-auto px-gutter pb-1 [scrollbar-width:none] lg:-mx-8 lg:px-8">
-                    {favDefs.map((d) => (
-                      <li key={d.id} className="snap-start">
-                        <Link
-                          href={`/app/train/exercises/${encodeURIComponent(d.id)}`}
-                          className="flex h-24 w-40 flex-col justify-between rounded-card border border-border bg-surface p-3 active:bg-surface-2"
-                        >
-                          <Heart aria-hidden className="size-4 fill-ember text-ember" strokeWidth={0} />
-                          <span>
-                            <span className="line-clamp-2 text-15 leading-tight font-medium text-text">{d.name}</span>
-                            <span className="mt-0.5 block truncate text-11 text-text-2">{exerciseMeta(d)}</span>
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-              <section aria-labelledby="by-muscle">
-                <h2 id="by-muscle" className="mb-3 label-caps text-text-2">
-                  Browse by muscle
-                </h2>
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {MUSCLE_GROUPS.map((m) => (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        onClick={() => setMuscle(m.id)}
-                        className="flex h-13 w-full items-center justify-center rounded-control border border-border bg-surface text-15 font-medium text-text active:bg-surface-2"
-                      >
-                        {m.label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </>
+            <nav aria-label="Browse by muscle" className="-mx-gutter -mb-3 flex gap-2 overflow-x-auto px-gutter py-0.5 [scrollbar-width:none] lg:-mx-8 lg:px-8">
+              {MUSCLE_GROUPS.map((m) => (
+                <Chip key={m.id} pressed={false} onPressedChange={() => setMuscle(m.id)}>
+                  {m.label}
+                </Chip>
+              ))}
+            </nav>
           ) : null}
 
           <section aria-labelledby="all-ex">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { ShareButton } from "@/components/share";
 import { Stat } from "@/components/ui/stat";
@@ -13,8 +13,10 @@ import {
   setE1rm,
   workoutVolumeKg,
   type MassUnit,
+  type TrackingMode,
   type UserData,
   type Workout,
+  type WorkoutSet,
 } from "@/domain";
 import { cn } from "@/lib/cn";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
@@ -99,7 +101,7 @@ export function WorkoutSummary({
       volumeKg: workoutVolumeKg(workout, custom),
       sets: exercises.reduce((a, e) => a + e.sets, 0),
       exercises,
-      prs: prsForWorkout(merged.workouts, workout.id, data.benchmarkResults),
+      prs: prsForWorkout(merged.workouts, workout.id, data.benchmarkResults, data.customExercises),
       strength: { before: before.pillars.strength.score, after: after.pillars.strength.score },
       credo: { before: before.credo, after: after.credo },
       next: celebrate ? nextSession(data, end) : null,
@@ -137,45 +139,50 @@ export function WorkoutSummary({
         <Stat label="Exercises" value={s.exercises.length} />
       </dl>
 
-      <SessionVolumeCard workout={workout} custom={data.customExercises} unit={unit} />
-
       {s.prs.length > 0 ? (
         <section aria-label="New records">
           <h2 className="mb-3 label-caps text-ember-ink">
             {s.prs.length === 1 ? "A new record" : `${s.prs.length} new records`}
           </h2>
-          <ul className="flex flex-col gap-2">
+          <ul className="overflow-hidden rounded-card border border-ember/40 bg-ember-tint [&>*+*]:border-t [&>*+*]:border-ember/20">
             {s.prs.map((pr, i) => {
               const name = getExercise(pr.exerciseId, data.customExercises)?.name ?? pr.exerciseId;
               const gain = pr.previousE1rmKg != null ? pr.e1rmKg - pr.previousE1rmKg : null;
+              const reps = pr.kind === "reps";
               return (
                 <motion.li
                   key={pr.exerciseId}
                   initial={celebrate && !reduced ? { opacity: 0, y: 8 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.15 + i * 0.06, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative overflow-hidden rounded-card border border-ember/40 bg-ember-tint px-4 py-4"
+                  className="flex items-center gap-2 py-2.5 pr-1.5 pl-4"
                 >
-                  <div className="flex items-baseline justify-between gap-3 pr-9">
-                    <span className="min-w-0 truncate text-17 font-semibold text-text">{name}</span>
-                    <span className="shrink-0 font-mono text-15 text-text">
-                      {massNumber(pr.set.massKg, unit)} × {pr.set.reps}
-                    </span>
-                  </div>
-                  <ShareButton
-                    target={{ kind: "pr", record: pr }}
-                    label={`Share ${name} record`}
-                    className="absolute top-2 right-1.5"
-                  />
-                  <p className="mt-1 font-mono text-13 text-text-2">
-                    e1RM {e1rmNumber(pr.e1rmKg, unit)} {unit}
-                    {gain != null && gain > 0 ? (
-                      <span className="text-ember-ink">
-                        {" "}
-                        · +{e1rmNumber(gain, unit)} {unit}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate text-15 font-semibold text-text">{name}</span>
+                      <span className="shrink-0 font-mono text-15 text-text">
+                        {massNumber(pr.set.massKg, unit)} × {pr.set.reps}
                       </span>
-                    ) : null}
-                  </p>
+                    </div>
+                    <p className="font-mono text-13 text-text-2">
+                      {reps ? (
+                        <>
+                          Rep record{pr.previousReps != null ? <span className="text-ember-ink"> · was {pr.previousReps}</span> : null}
+                        </>
+                      ) : (
+                        <>
+                          e1RM {e1rmNumber(pr.e1rmKg, unit)} {unit}
+                          {gain != null && gain > 0 ? (
+                            <span className="text-ember-ink">
+                              {" "}
+                              · +{e1rmNumber(gain, unit)} {unit}
+                            </span>
+                          ) : null}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />
                 </motion.li>
               );
             })}
@@ -183,72 +190,110 @@ export function WorkoutSummary({
         </section>
       ) : null}
 
-      <section aria-label="Scores">
-        <h2 className="mb-3 label-caps text-text-2">Your scores</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <ScoreChange label="Strength" before={s.strength.before} after={s.strength.after} />
-          <ScoreChange label="Credo" before={s.credo.before} after={s.credo.after} />
-        </div>
+      <section aria-label="Scores" className="grid grid-cols-2 gap-3">
+        <ScoreChange label="Strength" before={s.strength.before} after={s.strength.after} />
+        <ScoreChange label="Credo" before={s.credo.before} after={s.credo.after} />
       </section>
-
-      <section aria-label="Exercises">
-        <h2 className="mb-3 label-caps text-text-2">Exercises</h2>
-        {s.exercises.length === 0 ? (
-          <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">
-            No sets were checked off in this session.
-          </p>
-        ) : (
-          <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-            {s.exercises.map((e) => (
-              <li key={e.id} className="flex items-center gap-3 px-4 py-3.5">
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 truncate text-15 font-medium text-text">
-                    <span className="truncate">{e.name}</span>
-                    {prIds.has(e.exerciseId) ? (
-                      <span className="shrink-0 rounded-full bg-ember-tint px-1.5 py-0.5 text-11 font-semibold text-ember-ink">
-                        PR
-                      </span>
-                    ) : null}
-                  </p>
-                  <p className="text-13 text-text-2">
-                    {e.sets} {e.sets === 1 ? "set" : "sets"} · best{" "}
-                    <span className="font-mono">{setText(e.best, e.tracking, unit)}</span>
-                  </p>
-                </div>
-                {e.e1rm > 0 ? (
-                  <div className="shrink-0 text-right">
-                    <p className="font-mono text-15 text-text">{e1rmNumber(e.e1rm, unit)}</p>
-                    <p className="text-11 text-text-3">e1RM {unit}</p>
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {workout.notes ? (
-        <section aria-label="Notes">
-          <h2 className="mb-2 label-caps text-text-2">Notes</h2>
-          <p className="text-15 whitespace-pre-line text-text-2">{workout.notes}</p>
-        </section>
-      ) : null}
 
       {s.next ? (
-        <section aria-label="What's next" className="rounded-card bg-surface-2 px-4 py-4">
-          <p className="label-caps text-text-2">Next up</p>
-          <p className="mt-1 flex items-center gap-2 text-17 font-semibold text-text">
-            {s.next.day.label}
-            <ArrowRight aria-hidden className="size-4 text-text-3" />
-          </p>
-          <p className="mt-0.5 text-13 text-text-2">
-            {s.next.program.name} · week {s.next.week}
+        <p className="text-15 text-text-2" aria-label="What's next">
+          <span className="label-caps text-text-2">Next up</span>{" "}
+          <span className="font-semibold text-text">{s.next.day.label}</span>
+          <span className="text-13">
+            {" "}
+            · week {s.next.week}
             {s.next.isDeload ? " · deload" : ""}
-          </p>
-        </section>
+          </span>
+        </p>
       ) : null}
 
+      {celebrate ? (
+        <div className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
+          <Disclosure title="Exercises" value={`${s.exercises.length}`}>
+            <ExerciseList exercises={s.exercises} prIds={prIds} unit={unit} flush />
+          </Disclosure>
+          <Disclosure title="Hard sets by muscle">
+            <SessionVolumeCard workout={workout} custom={data.customExercises} unit={unit} />
+          </Disclosure>
+          {workout.notes ? (
+            <Disclosure title="Notes">
+              <p className="text-15 whitespace-pre-line text-text-2">{workout.notes}</p>
+            </Disclosure>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <SessionVolumeCard workout={workout} custom={data.customExercises} unit={unit} />
+          <section aria-label="Exercises">
+            <h2 className="mb-3 label-caps text-text-2">Exercises</h2>
+            <ExerciseList exercises={s.exercises} prIds={prIds} unit={unit} />
+          </section>
+          {workout.notes ? (
+            <section aria-label="Notes">
+              <h2 className="mb-2 label-caps text-text-2">Notes</h2>
+              <p className="text-15 whitespace-pre-line text-text-2">{workout.notes}</p>
+            </section>
+          ) : null}
+        </>
+      )}
+
       {actions ? <div className="flex flex-col gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+type SummaryExercise = {
+  id: string;
+  exerciseId: string;
+  name: string;
+  tracking: TrackingMode | undefined;
+  sets: number;
+  best: WorkoutSet;
+  e1rm: number;
+};
+
+function ExerciseList({ exercises, prIds, unit, flush }: { exercises: SummaryExercise[]; prIds: Set<string>; unit: MassUnit; flush?: boolean }) {
+  if (exercises.length === 0) {
+    return <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">No sets were checked off in this session.</p>;
+  }
+  return (
+    <ul className={cn("overflow-hidden [&>*+*]:border-t [&>*+*]:border-border", flush ? "-mx-4" : "rounded-card border border-border bg-surface")}>
+      {exercises.map((e) => (
+        <li key={e.id} className="flex items-center gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 truncate text-15 font-medium text-text">
+              <span className="truncate">{e.name}</span>
+              {prIds.has(e.exerciseId) ? (
+                <span className="shrink-0 rounded-full bg-ember-tint px-1.5 py-0.5 text-11 font-semibold text-ember-ink">PR</span>
+              ) : null}
+            </p>
+            <p className="text-13 text-text-2">
+              {e.sets} {e.sets === 1 ? "set" : "sets"} · best <span className="font-mono">{setText(e.best, e.tracking, unit)}</span>
+            </p>
+          </div>
+          {e.e1rm > 0 ? (
+            <div className="shrink-0 text-right">
+              <p className="font-mono text-15 text-text">{e1rmNumber(e.e1rm, unit)}</p>
+              <p className="text-11 text-text-3">e1RM {unit}</p>
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A row that opens its detail in place. */
+function Disclosure({ title, value, children }: { title: string; value?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
+        <span className="flex-1 text-15 font-medium text-text">{title}</span>
+        {value ? <span className="font-mono text-13 text-text-2">{value}</span> : null}
+        <ChevronDown aria-hidden className={cn("size-[18px] text-text-3 transition-transform duration-150", open && "rotate-180")} />
+      </button>
+      {open ? <div className="px-4 pb-4">{children}</div> : null}
     </div>
   );
 }

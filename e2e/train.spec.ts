@@ -79,6 +79,9 @@ test.describe("Train · Strength", () => {
     await page.getByRole("button", { name: "Refresh plan" }).click();
     const row = page.getByRole("listitem").filter({ hasText: "Lat Pulldown" }).last();
     await expect(row).toBeVisible();
+    await expect(row.getByLabel("Favourite")).toBeVisible();
+    // Why the engine chose it is one tap down.
+    await row.getByRole("button").first().click();
     await expect(row).toContainText("Because it's a favourite");
   });
 
@@ -123,6 +126,9 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
     await expect(page.getByTestId("effort-target")).toContainText("in reserve");
     await expect(page.getByTestId("set-target").first()).toContainText(/Aim \d+/);
+    // The reason is one short line; the full reasoning and the progression mode are one tap down.
+    await expect(page.getByTestId("reason-line")).toBeVisible();
+    await page.getByTestId("reason-line").click();
     await expect(page.getByTestId("progression-mode")).toBeVisible();
     await page.getByRole("button", { name: /^Set 1: / }).click();
     const reps = page.getByRole("button", { name: /^Reps: \d+/ });
@@ -153,6 +159,7 @@ test.describe("Train · the plan's intent", () => {
     await seed(page);
     await page.goto("/app/train/programs");
     await page.getByRole("button", { name: "Build my plan" }).first().click();
+    await openFineTune(page);
     await page.getByRole("radio", { name: /^Mostly/ }).click();
     await page.getByRole("button", { name: "Save and start this plan" }).click();
     await expect(page.getByText("Your new plan is active")).toBeVisible();
@@ -242,6 +249,7 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await page.getByRole("button", { name: /^Hard sets by muscle/ }).click();
     await expect(page.getByTestId("session-volume")).toContainText("hard set");
 
     await page.goto("/app/train");
@@ -256,6 +264,7 @@ test.describe("Train · the plan's intent", () => {
     const preview = page.getByTestId("plan-preview");
     await expect(preview).toBeVisible();
     await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
+    await openFineTune(page);
     await page.getByRole("radio", { name: /^Push \/ Pull \/ Legs/ }).click();
     await expect(preview.getByRole("heading", { name: "Legs", exact: true })).toBeVisible();
     await expect(page.getByTestId("plan-summary")).toContainText("Push/pull/legs");
@@ -264,3 +273,9 @@ test.describe("Train · the plan's intent", () => {
     await expect(preview.getByText(/× 4–6$/).first()).toBeVisible();
   });
 });
+
+/** Split, emphasis, rep range and supersets sit under "Fine-tune" (open when already customised). */
+async function openFineTune(page: Page) {
+  const toggle = page.getByRole("button", { name: /^Fine-tune/ });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}

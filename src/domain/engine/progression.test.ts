@@ -4,7 +4,7 @@ import { at, DAY, profile, workout } from "../testing/fixtures";
 import type { ExerciseDefinition, Workout } from "../types";
 import { lbToKg } from "../units";
 import { layoffState } from "./block";
-import { detectStall, linearTarget, recommendSets, type ProgressionContext } from "./progression";
+import { BRIEF_MAX, briefRationale, detectStall, linearTarget, recommendSets, withNote, type ProgressionContext } from "./progression";
 import { exerciseHistory } from "./e1rm";
 
 const ex = (id: string): ExerciseDefinition => getExercise(id)!;
@@ -169,5 +169,49 @@ describe("starting loads", () => {
     expect(fromBench.massKg).toBe(75);
     expect(fromBench.firstExposure).toBe(true);
     expect(fromBench.sets[0]!.rir).toBe(3);
+  });
+});
+
+describe("brief reasons", () => {
+  const t = { repMin: 8, repMax: 12 };
+  it("every prescription carries a one-line reason next to the full one", () => {
+    const cases = [
+      recommendSets(ex("bench_press"), ctx({ target: t, sets: 3, role: "secondary" })),
+      recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 9, 2], [80, 9, 2], [80, 9, 2]]], t), target: t, sets: 3, role: "secondary" })),
+      recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 12, 2], [80, 12, 2], [80, 12, 2]]], t), target: t, sets: 3, role: "secondary" })),
+      recommendSets(ex("lateral_raise"), ctx({ workouts: weekly("lateral_raise", [[[10, 12, 1], [10, 12, 1], [10, 12, 1]]], t), target: t, sets: 3, role: "accessory" })),
+      recommendSets(ex("back_squat"), ctx({ workouts: weekly("back_squat", [[[100, 5, 2], [90, 7, 2], [90, 7, 2]]], { repMin: 5, repMax: 5 }), target: { repMin: 5, repMax: 5 }, sets: 3, role: "main", progression: "top_set" })),
+      recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 9, 2], [80, 9, 2], [80, 9, 2]]], t), target: t, sets: 3, role: "secondary", deload: true })),
+    ];
+    for (const r of cases) {
+      expect(r.brief.length).toBeGreaterThan(0);
+      expect(r.brief.length).toBeLessThanOrEqual(BRIEF_MAX);
+      expect(r.rationale.length).toBeGreaterThan(r.brief.length);
+    }
+  });
+
+  it("says the decision, not the history", () => {
+    const hold = recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 9, 2], [80, 9, 2], [80, 9, 2]]], t), target: t, sets: 3, role: "secondary" }));
+    expect(hold.brief).toBe("Hold 80 kg, add reps to 12");
+    const top = recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 12, 2], [80, 12, 2], [80, 12, 2]]], t), target: t, sets: 3, role: "secondary" }));
+    expect(top.brief).toBe("Top of the range → 82.5 kg");
+    const easy = recommendSets(ex("bench_press"), ctx({ target: t, sets: 3, role: "secondary", lowReadiness: true }));
+    expect(easy.brief).toMatch(/eased today$/);
+  });
+
+  it("withNote keeps the reason when the note fits, else the note alone", () => {
+    expect(withNote("Hold 80 kg", "eased today")).toBe("Hold 80 kg · eased today");
+    expect(withNote(null, "one set fewer")).toBe("One set fewer");
+    expect(withNote("x".repeat(55), "eased today")).toBe("Eased today");
+  });
+
+  it("briefRationale reads stored short lines and shortens older records", () => {
+    expect(briefRationale({ rationale: "long", rationaleShort: "Hold 50 kg" })).toBe("Hold 50 kg");
+    expect(briefRationale({ rationale: "Start at 8–12 reps." })).toBe("Start at 8–12 reps");
+    expect(
+      briefRationale({ rationale: "Last time 110 lb × 12, 10, 10, 9 (2 in reserve) → hold 110 lb and add reps toward 12 (12, 11, 11, 10), 1–2 in reserve." }),
+    ).toBe("Hold 110 lb and add reps toward 12");
+    expect(briefRationale({ rationale: null })).toBeNull();
+    expect(briefRationale({ rationale: "A".repeat(80) })).toBeNull();
   });
 });

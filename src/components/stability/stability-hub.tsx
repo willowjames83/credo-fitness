@@ -4,28 +4,24 @@ import { useNow } from "@/lib/app-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, ChevronRight, Footprints, Play, Timer, Trash2 } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ChevronRight, Footprints, Play, Timer } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import {
   Badge,
   Button,
   Card,
   EmptyState,
-  IconButton,
   SectionHeader,
   SegmentedControl,
   Sheet,
   Skeleton,
-  toast,
 } from "@/components/ui";
-import { PercentileBar } from "@/components/charts";
 import { createLocalStore } from "@/components/cardio/local-store";
 import { formatClock, useTicker } from "@/components/cardio/player-hooks";
 import { formatMinutes, shortDate } from "@/components/cardio/format";
 import { useHydrated, useOpenKey } from "@/components/cardio/use-open-key";
 import { useUserData } from "@/data/hooks";
 import { computeScores } from "@/domain/scoring/credo";
-import { put, remove } from "@/data/repo";
 import { getBenchmark } from "@/domain/catalog/benchmarks";
 import { DRILL_BY_ID, ROUTINES, type MobilityRoutine } from "@/domain/catalog/mobility";
 import { nextSession } from "@/domain/engine/session";
@@ -39,7 +35,7 @@ import { ageFrom, dayKey } from "@/domain/units";
 
 import { cn } from "@/lib/cn";
 import { KIND_LABEL, PLAYER_PATH, doseText, playerStore, startRoutine } from "./player-state";
-import { ProGate } from "@/components/billing/pro-gate";
+import { ProGate, UpgradePrompt } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
 
 const LENGTHS = [
@@ -52,7 +48,7 @@ const warmupLength = createLocalStore<number>(
   (v): v is number => v === 4 || v === 6 || v === 10,
 );
 
-/** Train · Stability: today's warm-up, score, routines, markers and recent practice. */
+/** Train · Stability: "Do today's warm-up, or pick a routine." Score, markers and recent practice below. */
 export function StabilityHub() {
   const { loading } = useUserData();
   const hydrated = useHydrated();
@@ -92,30 +88,18 @@ function StabilityHubContent() {
         >
           <WarmupCard now={now} onPlay={(r) => play(r, "warmup")} />
         </ProGate>
-        <ProGate
-          feature="pillar_scores"
-          title="Your stability score"
-          description="See how warm-ups, core, single-leg work and mobility add up. Every session you log still counts."
-          minHeight={260}
-        >
-          <ScoreCard now={now} />
-        </ProGate>
+        <ScoreRow now={now} />
 
         <section aria-labelledby="routines">
           <SectionHeader
             title={<span id="routines">Routines</span>}
             action={
-              <Button
-                variant="ghost"
-                size="sm"
-                href="/app/train/stability/drills"
-                leadingIcon={<BookOpen />}
-              >
+              <Button variant="ghost" size="sm" href="/app/train/stability/drills" leadingIcon={<BookOpen />}>
                 Drill library
               </Button>
             }
           />
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
             {ROUTINES.map((r) => (
               <li key={r.id}>
                 <button
@@ -124,16 +108,13 @@ function StabilityHubContent() {
                     setRoutine(r);
                     setRoutineOpen(true);
                   }}
-                  className="flex h-full w-full flex-col gap-2 rounded-card border border-border bg-surface p-4 text-left transition-colors duration-150 hover:border-border-strong/50 active:bg-surface-2"
+                  className="flex min-h-12 w-full items-center gap-3 px-4 py-1.5 text-left active:bg-surface-2"
                 >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <span className="label-caps text-stability-ink">{KIND_LABEL[r.kind]}</span>
-                    <span className="font-mono text-13 text-text-2">
-                      {Math.max(1, Math.round(totalDurationS(buildSteps(r)) / 60))} min
-                    </span>
+                  <span className="min-w-0 flex-1 truncate text-15 font-medium text-text">{r.name}</span>
+                  <span className="shrink-0 text-11 font-semibold tracking-[0.06em] text-stability-ink uppercase">{KIND_LABEL[r.kind]}</span>
+                  <span className="w-12 shrink-0 text-right font-mono text-13 text-text-2">
+                    {Math.max(1, Math.round(totalDurationS(buildSteps(r)) / 60))} min
                   </span>
-                  <span className="font-display text-30 leading-tight">{r.name}</span>
-                  <span className="line-clamp-2 text-13 text-text-2">{r.summary}</span>
                 </button>
               </li>
             ))}
@@ -161,12 +142,11 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
   const minutes = warmupLength.useValue() ?? 6;
   const ref = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState(false);
+  const [showMoves, setShowMoves] = useState(false);
   const next = nextSession(data, now);
   const day = next?.day ?? null;
   const routine = useMemo(() => {
-    const input = day
-      ? warmupInputFor(day.exercises, data.customExercises)
-      : { patterns: [], regions: [] };
+    const input = day ? warmupInputFor(day.exercises, data.customExercises) : { patterns: [], regions: [] };
     const generated = generateWarmup({ ...input, minutes });
     return {
       ...generated,
@@ -176,9 +156,8 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
   }, [day, data.customExercises, minutes]);
   const totalS = totalDurationS(buildSteps(routine));
   const today = dayKey(now);
-  const doneToday = data.mobilitySessions.some(
-    (m) => m.kind === "warmup" && dayKey(m.startedAt) === today,
-  );
+  const doneToday = data.mobilitySessions.some((m) => m.kind === "warmup" && dayKey(m.startedAt) === today);
+  const moves = routine.items.filter((item) => DRILL_BY_ID[item.drillId]);
 
   // ?warmup=next (from Today or the workout screen): bring the warm-up into view.
   useEffect(() => {
@@ -195,27 +174,16 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
   return (
     <section ref={ref} id="warmup" aria-labelledby="warmup-title" className="scroll-mt-24">
       <Card
-        padding="lg"
-        className={cn(
-          "flex flex-col gap-5 transition-shadow duration-500",
-          highlight && "ring-2 ring-stability",
-        )}
+        padding="md"
+        className={cn("flex flex-col gap-4 transition-shadow duration-500", highlight && "ring-2 ring-stability")}
         data-testid="warmup-card"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="label-caps text-text-2">Today&apos;s warm-up</p>
-            <h2
-              id="warmup-title"
-              className="mt-1.5 font-display display-tight text-30 text-balance"
-            >
+            <h2 id="warmup-title" className="mt-1 font-display display-tight text-30 text-balance">
               {next ? `Before ${next.day.label}` : "General warm-up"}
             </h2>
-            <p className="mt-1 text-13 text-text-2">
-              {next
-                ? `${routine.focus.replace(/ warm-up$/, "")}: built from the movements in your next session.`
-                : "No session planned, so this prepares squat, hinge, push and pull."}
-            </p>
           </div>
           {doneToday ? (
             <Badge tone="stability" className="shrink-0">
@@ -232,118 +200,84 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
           options={LENGTHS}
         />
 
-        <ol className="flex flex-col" data-testid="warmup-drills">
-          {routine.items.map((item, i) => {
-            const drill = DRILL_BY_ID[item.drillId];
-            if (!drill) return null;
-            return (
-              <li
-                key={`${item.drillId}-${i}`}
-                className="flex min-h-11 items-center gap-3 border-b border-border py-2 last:border-b-0"
-              >
-                <span className="w-5 font-mono text-13 text-text-3">{i + 1}</span>
-                <span className="min-w-0 flex-1 text-15">{drill.name}</span>
-                <span className="shrink-0 font-mono text-13 text-text-2">
-                  {doseText(item, drill)}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <Button variant="ember" size="lg" block leadingIcon={<Play />} onClick={() => onPlay(routine)}>
+          {`Start warm-up · ${formatClock(totalS)}`}
+        </Button>
 
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ember"
-            size="lg"
-            leadingIcon={<Play />}
-            onClick={() => onPlay(routine)}
-            className="flex-1"
+        <div className="-mx-4 -mb-4 border-t border-border">
+          <button
+            type="button"
+            aria-expanded={showMoves}
+            onClick={() => setShowMoves((o) => !o)}
+            className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-15 text-text-2 active:bg-surface-2"
           >
-            Start warm-up
-          </Button>
-          <span className="font-mono text-15 text-text-2">{formatClock(totalS)}</span>
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-medium text-text">{moves.length} moves</span>
+              {" · "}
+              {next ? routine.focus.replace(/ warm-up$/, "") : "squat, hinge, push and pull"}
+            </span>
+            <ChevronDown aria-hidden className={cn("size-[18px] shrink-0 text-text-3 transition-transform duration-150", showMoves && "rotate-180")} />
+          </button>
+          {showMoves ? (
+            <ol className="flex flex-col px-4 pb-2" data-testid="warmup-drills">
+              {moves.map((item, i) => {
+                const drill = DRILL_BY_ID[item.drillId]!;
+                return (
+                  <li key={`${item.drillId}-${i}`} className="flex min-h-11 items-center gap-3 border-t border-border py-2">
+                    <span className="w-5 font-mono text-13 text-text-3">{i + 1}</span>
+                    <span className="min-w-0 flex-1 text-15">{drill.name}</span>
+                    <span className="shrink-0 font-mono text-13 text-text-2">{doseText(item, drill)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
         </div>
       </Card>
     </section>
   );
 }
 
-const COMPONENT_HELP: Record<string, string> = {
-  warmup: "Strength sessions that started with a warm-up.",
-  core: "Core and McGill sets in your workouts.",
-  unilateral: "Single-leg and balance sets.",
-  mobility: "Mobility, stretching, foam rolling and balance sessions.",
-};
-
-function ScoreCard({ now }: { now: number }) {
+/** The stability score in one row; the breakdown lives on its pillar page. */
+function ScoreRow({ now }: { now: number }) {
   const { data } = useUserData();
+  const allowed = useCan("pillar_scores");
   const scores = useMemo(() => computeScores(data, now), [data, now]);
   const s = scores?.pillars.stability;
   const week = stabilityWeek(data.mobilitySessions, now);
-  return (
-    <Card padding="lg" className="flex flex-col gap-5" data-testid="stability-score">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="label-caps text-text-2">Stability score</h2>
-          <p className="mt-2 flex items-baseline gap-3">
-            <span
-              className={cn(
-                "font-mono text-72 leading-none font-medium tracking-[-0.04em]",
-                s?.score == null && "text-text-3",
-              )}
-            >
-              {s?.score ?? "—"}
-            </span>
-            <span className="text-17 text-stability-ink">{s?.label}</span>
-          </p>
-        </div>
-        <Button variant="ghost" size="sm" href="/app/progress/stability">
-          Details
-        </Button>
-      </div>
-      {s && s.components.length > 0 ? (
-        <ul className="flex flex-col gap-4">
-          {s.components.map((c) => (
-            <li key={c.key} className="flex flex-col gap-1.5">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="text-15 font-medium">
-                  {c.label}{" "}
-                  <span className="font-normal text-text-3">· {Math.round(c.weight * 100)}%</span>
-                </span>
-                <span className="font-mono text-15">{c.score}</span>
-              </span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-stability-track" aria-hidden>
-                <span
-                  className="block h-full rounded-full bg-stability"
-                  style={{ width: `${c.score}%` }}
-                />
-              </span>
-              <span className="text-13 text-text-2">
-                {COMPONENT_HELP[c.key]}{" "}
-                {c.detail ? <span className="text-text-3">{c.detail}.</span> : null}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-15 text-text-2">
-          Built from warm-ups, core work, single-leg work and mobility practice. Do a warm-up or a
-          routine to get a score.
+  const weekLine = `${week.sessions} ${week.sessions === 1 ? "session" : "sessions"} · ${week.minutes} min · ${week.mcgillDays} McGill ${week.mcgillDays === 1 ? "day" : "days"} this week`;
+  if (!allowed) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-13 text-text-2" data-testid="stability-week">
+          {weekLine}
         </p>
-      )}
-      <dl className="grid grid-cols-3 gap-3 border-t border-border pt-4">
-        {[
-          ["Sessions", week.sessions, "this week"],
-          ["Minutes", week.minutes, "this week"],
-          ["McGill days", week.mcgillDays, "this week"],
-        ].map(([label, value]) => (
-          <div key={label as string} className="flex flex-col gap-1">
-            <dt className="label-caps text-text-2">{label}</dt>
-            <dd className="font-mono text-22 font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </Card>
+        <UpgradePrompt
+          feature="pillar_scores"
+          variant="inline"
+          title="Your stability score"
+          description="See how warm-ups, core, single-leg work and mobility add up."
+        />
+      </div>
+    );
+  }
+  return (
+    <Link
+      href="/app/progress/stability"
+      className="flex min-h-16 items-center gap-4 rounded-card border border-border bg-surface px-4 py-3 active:bg-surface-2"
+      data-testid="stability-score"
+    >
+      <span className={cn("font-mono text-30 leading-none font-medium tracking-tight", s?.score == null && "text-text-3")}>{s?.score ?? "—"}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-15 font-medium text-text">
+          Stability score{s?.label ? <span className="font-normal text-stability-ink"> · {s.label}</span> : null}
+        </span>
+        <span className="block text-13 text-text-2" data-testid="stability-week">
+          {s?.score == null ? "Do a warm-up or a routine to get a score" : weekLine}
+        </span>
+      </span>
+      <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
+    </Link>
   );
 }
 
@@ -357,31 +291,19 @@ function MarkersCard({ now }: { now: number }) {
   const percentiles = useCan("credo_ten");
   const who =
     profile && percentiles
-      ? {
-          sex: profile.sex,
-          age: ageFrom(profile.birthYear, now),
-          bodyMassKg: currentBodyMassKg(data, now),
-        }
+      ? { sex: profile.sex, age: ageFrom(profile.birthYear, now), bodyMassKg: currentBodyMassKg(data, now) }
       : null;
   return (
     <section aria-labelledby="markers">
       <SectionHeader
         title={<span id="markers">Tests and markers</span>}
         action={
-          <Button
-            variant="ghost"
-            size="sm"
-            leadingIcon={<Timer />}
-            onClick={() => setStopwatch(true)}
-          >
+          <Button variant="ghost" size="sm" leadingIcon={<Timer />} onClick={() => setStopwatch(true)}>
             Stopwatch
           </Button>
         }
       />
-      <ul
-        className="overflow-hidden rounded-card border border-border bg-surface"
-        data-testid="markers"
-      >
+      <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border" data-testid="markers">
         {MARKERS.map((id) => {
           const def = getBenchmark(id);
           const latest = data.benchmarkResults
@@ -389,44 +311,20 @@ function MarkersCard({ now }: { now: number }) {
             .sort((a, b) => b.testedAt - a.testedAt)[0];
           const pct = latest && who ? benchmarkPercentile(id, latest.value, who) : null;
           return (
-            <li key={id} className="border-b border-border last:border-b-0">
+            <li key={id}>
               <Link
                 href={`/app/progress/credo-ten?log=${id}`}
-                className="flex min-h-16 items-center gap-4 px-4 py-3 transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+                className="flex min-h-13 items-center gap-3 px-4 py-2 active:bg-surface-2"
               >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-15 font-medium">{def.name}</span>
-                  {latest ? (
-                    <span className="mt-2 block">
-                      {pct !== null ? (
-                        <PercentileBar
-                          value={Math.round(pct)}
-                          tone="stability"
-                          label={`${def.name} percentile`}
-                          showScale={false}
-                        />
-                      ) : null}
-                    </span>
-                  ) : (
-                    <span className="block text-13 text-text-2">Not tested yet</span>
-                  )}
-                </span>
-                <span className="flex shrink-0 flex-col items-end">
-                  {latest ? (
-                    <>
-                      <span className="font-mono text-22 font-medium">
-                        {formatClock(latest.value)}
-                      </span>
-                      <span className="text-11 text-text-2">
-                        {pct !== null
-                          ? `${Math.round(pct)}th pct`
-                          : shortDate(latest.testedAt, now)}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-13 font-medium text-stability-ink">Log</span>
-                  )}
-                </span>
+                <span className="min-w-0 flex-1 truncate text-15 font-medium">{def.name}</span>
+                {latest ? (
+                  <span className="flex shrink-0 items-baseline gap-2">
+                    {pct !== null ? <span className="text-13 text-text-2">{Math.round(pct)}th pct</span> : <span className="text-13 text-text-2">{shortDate(latest.testedAt, now)}</span>}
+                    <span className="font-mono text-15 font-medium">{formatClock(latest.value)}</span>
+                  </span>
+                ) : (
+                  <span className="text-13 font-medium text-stability-ink">Log</span>
+                )}
                 <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
               </Link>
             </li>
@@ -571,17 +469,7 @@ function RoutineSheet({
 }
 
 function RecentStability({ sessions, now }: { sessions: MobilitySession[]; now: number }) {
-  const sorted = [...sessions].sort((a, b) => b.startedAt - a.startedAt).slice(0, 8);
-  const del = async (s: MobilitySession) => {
-    await remove("mobilitySessions", s.id);
-    toast({
-      title: "Session deleted",
-      action: {
-        label: "Undo",
-        onClick: () => void put("mobilitySessions", { ...s, deletedAt: null }),
-      },
-    });
-  };
+  const sorted = [...sessions].sort((a, b) => b.startedAt - a.startedAt).slice(0, 3);
   return (
     <section aria-labelledby="recent-stability">
       <SectionHeader
@@ -595,39 +483,24 @@ function RecentStability({ sessions, now }: { sessions: MobilitySession[]; now: 
         }
       />
       {sorted.length === 0 ? (
-        <EmptyState
-          icon={<Footprints />}
-          title="No practice yet"
-          body="Do today's warm-up or a short routine. Ten minutes a few times a week is plenty."
-        />
+        <EmptyState icon={<Footprints />} title="No practice yet" body="Do today's warm-up or a short routine." />
       ) : (
-        <ul
-          className="overflow-hidden rounded-card border border-border bg-surface"
-          data-testid="recent-stability"
-        >
+        <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border" data-testid="recent-stability">
           {sorted.map((s) => (
-            <li
-              key={s.id}
-              className="flex min-h-16 items-center gap-3 border-b border-border py-2 pr-2 pl-4 last:border-b-0"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate text-15 font-medium">
-                    {s.routineName ?? KIND_LABEL[s.kind]}
+            <li key={s.id}>
+              <Link
+                href={`/app/progress/history/${encodeURIComponent(s.id)}`}
+                className="flex min-h-13 items-center gap-3 px-4 py-2 active:bg-surface-2"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-15 font-medium">{s.routineName ?? KIND_LABEL[s.kind]}</span>
+                  <span className="block text-13 text-text-2">
+                    {shortDate(s.startedAt, now)} · <span className="font-mono">{formatMinutes(s.durationS)}</span>
+                    {s.workoutId ? " · before workout" : ""}
                   </span>
-                  {s.workoutId ? <Badge tone="stability">Before workout</Badge> : null}
                 </span>
-                <span className="block text-13 text-text-2">
-                  {KIND_LABEL[s.kind]} · {shortDate(s.startedAt, now)} ·{" "}
-                  <span className="font-mono">{formatMinutes(s.durationS)}</span>
-                </span>
-              </span>
-              <IconButton
-                label={`Delete ${s.routineName ?? "session"}`}
-                icon={<Trash2 />}
-                onClick={() => void del(s)}
-                className="text-text-2"
-              />
+                <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
+              </Link>
             </li>
           ))}
         </ul>

@@ -20,6 +20,7 @@ async function playToEnd(page: Page) {
 test("start today's warm-up, complete it and see it in recent sessions", async ({ page }) => {
   await page.clock.install();
   await seed(page);
+  await page.getByRole("button", { name: /^\d+ moves/ }).click();
   await expect(page.getByTestId("warmup-drills").locator("li").first()).toBeVisible();
   await page.getByRole("button", { name: "Start warm-up" }).click();
   await expect(page.getByTestId("stability-player")).toBeVisible();
@@ -64,14 +65,15 @@ test("play a routine from its detail sheet", async ({ page }) => {
 
 test("delete a stability session and undo", async ({ page }) => {
   await seed(page);
+  // Deleting lives on the session's own page, one tap from the hub.
   const rows = page.getByTestId("recent-stability").locator("li");
   const first = await rows.first().textContent();
-  await rows
-    .first()
-    .getByRole("button", { name: /^Delete/ })
-    .click();
-  await expect(rows.first()).not.toHaveText(first!);
+  await rows.first().getByRole("link").click();
+  await page.getByRole("button", { name: "Delete session" }).click();
+  await expect(page).toHaveURL(/\/app\/progress\/history$/);
+  await expect(page.getByText(/^Deleted /)).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.goto("/app/train/stability");
   await expect(rows.first()).toHaveText(first!);
 });
 
