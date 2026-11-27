@@ -47,6 +47,44 @@ export function isDeloadWeek(week: number, blockWeeks: number): boolean {
 /** Deload volume: about half the sets (§3.5). */
 export const DELOAD_VOLUME = DELOAD_SET_FACTOR;
 
+/** Low readiness removes at most this share of the session's working sets (accessories first). */
+export const LOW_READINESS_MAX_SET_CUT = 0.25;
+/** Only exercises with at least this many working sets lose one on a low-readiness day. */
+export const LOW_READINESS_MIN_SETS = 3;
+const LOW_READINESS_ORDER: readonly ExerciseRole[] = ["accessory", "core", "carry", "secondary", "main"];
+const LOW_READINESS_NOTE = "One set fewer today.";
+
+/**
+ * The low-readiness set cut for a whole session: one working set off exercises with 3 or more
+ * still to do, accessories first (then core, carries, secondary, main lifts; later exercises
+ * first within a role), never more than ~25% of the session's working sets. Primers and power
+ * work keep their sets. Exercises already started are untouched. Returns the trimmed exercises.
+ */
+export function lowReadinessTrim(exercises: readonly WorkoutExercise[], custom?: UserData["customExercises"]): WorkoutExercise[] {
+  const roleOf = (e: WorkoutExercise, i: number): ExerciseRole =>
+    e.role ?? inferRole(exercises.map((x) => ({ exerciseId: x.exerciseId, sets: x.target.sets, repMin: x.target.repMin, repMax: x.target.repMax, restS: x.target.restS })), i, custom);
+  const working = (e: WorkoutExercise) => e.sets.filter((s) => s.kind === "working");
+  const live = exercises.map((e, i) => ({ e, i, role: roleOf(e, i) })).filter((x) => !x.e.skipped && x.role !== "primer" && x.role !== "power");
+  const total = live.reduce((a, x) => a + working(x.e).length, 0);
+  let budget = Math.floor(total * LOW_READINESS_MAX_SET_CUT);
+  const eligible = live
+    .filter((x) => working(x.e).length >= LOW_READINESS_MIN_SETS && !x.e.sets.some((s) => s.completedAt) && LOW_READINESS_ORDER.includes(x.role))
+    .sort((a, b) => LOW_READINESS_ORDER.indexOf(a.role) - LOW_READINESS_ORDER.indexOf(b.role) || b.i - a.i);
+  const drop = new Set<number>();
+  for (const x of eligible) {
+    if (budget <= 0) break;
+    drop.add(x.i);
+    budget--;
+  }
+  return exercises.map((e, i) => {
+    if (!drop.has(i)) return e;
+    const w = working(e);
+    const lastId = w[w.length - 1]!.id;
+    const sets = e.sets.filter((s) => s.id !== lastId);
+    return { ...e, sets, target: { ...e.target, sets: w.length - 1 }, rationale: [e.rationale, LOW_READINESS_NOTE].filter(Boolean).join(" ") };
+  });
+}
+
 /** Any available exercise for the same primary muscle when no same-pattern alternative exists. */
 function muscleFallback(
   def: ExerciseDefinition,
@@ -387,18 +425,19 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     bodyMassKg: ctx.bodyMassKg,
     warmupDone: false,
     isDeload: deload,
-    exercises,
+    exercises: ctx.lowReadiness && !deload ? lowReadinessTrim(exercises, data.customExercises) : exercises,
   };
   if (opts.readiness) w.readiness = opts.readiness;
   return w;
 }
 
 /**
- * Apply a readiness check-in to a freshly built (not yet started) workout. "low": one working
- * set fewer per exercise (never below one) and one more rep in reserve — the load drops by
- * one rep's worth of Epley (~3%), or the rep target drops by one when the plates cannot go
- * lighter. "great" and "normal" change nothing (never push load up on a feeling). Sets already
- * checked off are untouched. To undo "low", rebuild with `buildWorkout`.
+ * Apply a readiness check-in to a freshly built (not yet started) workout. "low": one more rep
+ * in reserve on every working set — the load drops by one rep's worth of Epley (~3%), or the
+ * rep target drops by one when the plates cannot go lighter — and the session-level set cut of
+ * `lowReadinessTrim` (one set off exercises with 3+ sets, accessories first, at most ~25% of
+ * the session's working sets). "great" and "normal" change nothing (never push load up on a
+ * feeling). Exercises already started are untouched. To undo "low", rebuild with `buildWorkout`.
  */
 export function applyReadiness(workout: Workout, readiness: Readiness, opts: { data: Pick<UserData, "customExercises" | "profile">; now?: Timestamp }): Workout {
   if (readiness !== "low" || workout.readiness === "low") return { ...workout, readiness, updatedAt: opts.now ?? workout.updatedAt };
@@ -406,26 +445,21 @@ export function applyReadiness(workout: Workout, readiness: Readiness, opts: { d
   const exercises = workout.exercises.map((e) => {
     if (e.skipped || e.sets.some((s) => s.completedAt)) return e;
     const def = getExercise(e.exerciseId, opts.data.customExercises);
-    const working = e.sets.filter((s) => s.kind === "working");
-    const dropId = working.length > 1 ? working[working.length - 1]!.id : null;
-    const sets = e.sets
-      .filter((s) => s.id !== dropId)
-      .map((s) => {
-        if (s.kind !== "working") return s;
-        const rir = (s.targetRir ?? 2) + 1;
-        const reps = s.targetReps ?? s.reps ?? e.target.repMin;
-        if (s.massKg > 0 && def) {
-          const lighter = roundLoadKg(s.massKg * ((1 + (reps + rir - 1) / 30) / (1 + (reps + rir) / 30)), def, unit, "down");
-          if (lighter < s.massKg - 1e-6 && lighter > 0) return { ...s, massKg: lighter, targetRir: rir };
-        }
-        if (def?.tracking === "duration" || def?.tracking === "carry") return { ...s, targetRir: rir };
-        const r = Math.max(1, reps - 1);
-        return { ...s, reps: s.reps != null ? r : s.reps, targetReps: r, targetRir: rir };
-      });
-    const n = sets.filter((s) => s.kind === "working").length;
-    return { ...e, sets, target: { ...e.target, sets: n }, rationale: [e.rationale, "Run down today: one set fewer and an extra rep in reserve."].filter(Boolean).join(" "), recommendedKg: sets.find((s) => s.kind === "working")?.massKg ?? e.recommendedKg };
+    const sets = e.sets.map((s) => {
+      if (s.kind !== "working") return s;
+      const rir = (s.targetRir ?? 2) + 1;
+      const reps = s.targetReps ?? s.reps ?? e.target.repMin;
+      if (s.massKg > 0 && def) {
+        const lighter = roundLoadKg(s.massKg * ((1 + (reps + rir - 1) / 30) / (1 + (reps + rir) / 30)), def, unit, "down");
+        if (lighter < s.massKg - 1e-6 && lighter > 0) return { ...s, massKg: lighter, targetRir: rir };
+      }
+      if (def?.tracking === "duration" || def?.tracking === "carry") return { ...s, targetRir: rir };
+      const r = Math.max(1, reps - 1);
+      return { ...s, reps: s.reps != null ? r : s.reps, targetReps: r, targetRir: rir };
+    });
+    return { ...e, sets, rationale: [e.rationale, "Run down today: an extra rep in reserve."].filter(Boolean).join(" "), recommendedKg: sets.find((s) => s.kind === "working")?.massKg ?? e.recommendedKg };
   });
-  return { ...workout, readiness, exercises, updatedAt: opts.now ?? workout.updatedAt };
+  return { ...workout, readiness, exercises: workout.isDeload ? exercises : lowReadinessTrim(exercises, opts.data.customExercises), updatedAt: opts.now ?? workout.updatedAt };
 }
 
 /**

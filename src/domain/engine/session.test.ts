@@ -3,7 +3,7 @@ import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, getExercise, isAvailable } from "../c
 import { getProgramTemplate, instantiateProgram } from "../catalog/programs";
 import { at, emptyData, gym, preferences, profile, setting, uid, workout } from "../testing/fixtures";
 import type { Program, ProgramState, UserData } from "../types";
-import { FAVORITE_RATIONALE } from "./generator";
+import { FAVORITE_RATIONALE, generateProgram } from "./generator";
 import { DELOAD_VOLUME, advanceProgramState, applyReadiness, buildWorkout, estimateDurationMin, isDeloadWeek, nextSession, swapExercise } from "./session";
 
 const NOW = at(2026, 3, 2, 18);
@@ -186,13 +186,65 @@ describe("estimateDurationMin", () => {
   });
 });
 
+describe("low readiness cuts sets at the session level", () => {
+  // The owner's configuration: full body, 3 days, hypertrophy, 7–12, mostly supersets (2-set exercises).
+  const owner = () => {
+    const program = generateProgram(
+      profile({ goal: "build_muscle", experience: "intermediate" }),
+      preferences({ daysPerWeek: 3, sessionMinutes: 60, split: "full_body", emphasis: "hypertrophy", repRange: "7-12", supersetStyle: "mostly" }),
+      ALL_EQUIPMENT,
+      { now: 0, id: "p1" },
+    );
+    const data = emptyData({ profile: profile({ goal: "build_muscle" }), preferences: preferences({ variety: "low" }), gymProfiles: [gym([...ALL_EQUIPMENT])], programs: [program], programState: { id: "me", createdAt: 0, updatedAt: 0, activeProgramId: "p1", startedAt: 0, week: 1, nextDayIndex: 0 } });
+    return { data, program };
+  };
+  const working = (w: { exercises: Array<{ sets: Array<{ kind: string }>; role?: string | null }> }) =>
+    w.exercises.filter((e) => e.role !== "primer" && e.role !== "power").reduce((a, e) => a + e.sets.filter((s) => s.kind === "working").length, 0);
+
+  it("removes at most ~25% of the working sets, only from exercises with 3+ sets, accessories first, and keeps +1 in reserve", () => {
+    for (const build of [owner, () => setup()]) {
+      const { data, program } = build();
+      for (const day of program.days) {
+        const normal = buildWorkout(data, { programDay: day, now: NOW, newId });
+        for (const low of [buildWorkout(data, { programDay: day, now: NOW, newId, readiness: "low" }), applyReadiness(normal, "low", { data })]) {
+          const before = working(normal);
+          const after = working(low);
+          expect(before - after, `${day.label}: ${before} → ${after}`).toBeLessThanOrEqual(Math.floor(before * 0.25));
+          low.exercises.forEach((e, i) => {
+            const n0 = normal.exercises[i]!.sets.filter((s) => s.kind === "working").length;
+            const n1 = e.sets.filter((s) => s.kind === "working").length;
+            if (n0 < 3) expect(n1, e.exerciseId).toBe(n0);
+            else expect(n0 - n1).toBeLessThanOrEqual(1);
+            const r0 = normal.exercises[i]!.sets.find((s) => s.kind === "working")?.targetRir;
+            const r1 = e.sets.find((s) => s.kind === "working")?.targetRir;
+            if (r0 != null && r1 != null) expect(r1, e.exerciseId).toBe(r0 + 1);
+          });
+          // Accessories lose a set before any main lift does.
+          const cut = (role: string) => low.exercises.some((e, i) => e.role === role && e.sets.filter((s) => s.kind === "working").length < normal.exercises[i]!.sets.filter((s) => s.kind === "working").length);
+          const accessoryLeft = low.exercises.some((e, i) => e.role === "accessory" && normal.exercises[i]!.sets.filter((s) => s.kind === "working").length >= 3 && !cut("accessory"));
+          if (cut("main")) expect(accessoryLeft).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("barely changes a session built from 2-set exercises", () => {
+    const { data, program } = owner();
+    for (const day of program.days) {
+      const normal = buildWorkout(data, { programDay: day, now: NOW, newId });
+      const low = buildWorkout(data, { programDay: day, now: NOW, newId, readiness: "low" });
+      expect(working(low) / working(normal), day.label).toBeGreaterThanOrEqual(0.75);
+    }
+  });
+});
+
 describe("readiness and layoffs", () => {
   it("applyReadiness('low') drops a set and adds a rep in reserve; 'great' changes nothing", () => {
     const { data, program } = setup();
     const w = buildWorkout(data, { programDay: program.days[0]!, now: NOW, newId });
     const low = applyReadiness(w, "low", { data });
     const bench = (x: typeof w) => x.exercises.find((e) => e.exerciseId === "bench_press")!;
-    expect(bench(low).sets.filter((s) => s.kind === "working")).toHaveLength(3);
+    expect(bench(low).sets.filter((s) => s.kind === "working").length).toBeLessThanOrEqual(4);
     expect(bench(low).sets.find((s) => s.kind === "working")!.targetRir).toBe((bench(w).sets.find((s) => s.kind === "working")!.targetRir ?? 0) + 1);
     expect(bench(low).recommendedKg!).toBeLessThanOrEqual(bench(w).recommendedKg!);
     expect(low.readiness).toBe("low");

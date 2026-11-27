@@ -267,10 +267,15 @@ performance is never a PR. Strength scores and prescriptions use the RIR-aware e
 
 ### 3.6 Reacting in the moment
 
-- **Readiness** (`Workout.readiness`: great / normal / low). "Low" drops one working set per
-  exercise (never below one) and adds a rep in reserve (the load drops one rep's worth, ~3%, or the
-  rep target drops by one when plates cannot go lighter); "great" changes nothing. Via
-  `buildWorkout({ readiness })` or `applyReadiness(workout, readiness, …)`.
+- **Readiness** (`Workout.readiness`: great / normal / low). "Low" adds a rep in reserve to every
+  working set (the load drops one rep's worth, ~3%, or the rep target drops by one when plates
+  cannot go lighter) and trims the session, not every exercise (`lowReadinessTrim`): one working
+  set comes off exercises with 3 or more sets, accessories first (then core, carries, secondary,
+  main lifts; later exercises first), never more than ~25% of the session's working sets
+  (`LOW_READINESS_MAX_SET_CUT`). Primers, power work and 2-set exercises keep their sets, so a
+  session built from 2-set supersets loses little (the owner's full-body day: 28 → 25 sets, not
+  16). Not applied in a deload week. "great" changes nothing. Via `buildWorkout({ readiness })` or
+  `applyReadiness(workout, readiness, …)`.
 - **Within a session** (`autoregulate`, `autoregulateExercise`): exactly 2 reps under the set's
   target → next set −5%, 3+ under → −10%; 2+ over at or above the target RIR → raise the next set
   by one increment (never more than 10%); a top set whose RIR-aware e1RM is more than 5% off plan
@@ -340,7 +345,8 @@ deadlifts so every major muscle gets the minimum dose.
   sets, lighter loads and RIR ≥ 4; working sets at 1–3 in reserve outside deloads; a three-week
   layoff produces a "Welcome back" ramp (> 10% lighter, then climbing); a capped lift triggers the
   stall response; dumbbell-only and bodyweight-only lifters progress (bodyweight climbs a ladder);
-  run-down readiness drops a set and lightens or eases every exercise; three run-down sessions
+  run-down readiness trims at most ~25% of the session's sets (3+-set exercises, accessories
+  first) and lightens or eases every exercise; three run-down sessions
   bring the deload forward.
 - **Deload calendar** (`block.test.ts`): weeks 7/14 with full adherence; a 50% week in week 4
   moves the deload to week 11; ~65% for three weeks cuts it and restarts the count; 70% and 75%

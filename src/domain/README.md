@@ -14,8 +14,9 @@ an `asOf` / `now` timestamp. Everything is re-exported from `@/domain` (`src/dom
   are e1RM sources exactly like logged sets.
 - Scores are integers 0–100 or `null` ("not enough data"). Show `—` for null.
 - Percentile functions return unrounded numbers; round for display.
-- Favourites dominate every automatic exercise choice; avoided exercises are never chosen
-  automatically (see `selectors/exercises.ts`, `engine/generator.ts`, `engine/rotation.ts`).
+- Favourites dominate every automatic exercise choice — in slots whose role suits them
+  (`suitsRole`: a heavy lift is never a power movement, a power movement never a strength slot);
+  avoided exercises are never chosen automatically (see `selectors/exercises.ts`, `engine/generator.ts`, `engine/rotation.ts`).
 
 ---
 
@@ -91,7 +92,7 @@ deload after six training weeks; everything below is pure and takes `asOf`/`now`
 ### `roles.ts`
 `ROLES`, `roleRank(role)`, `inferRole(exercises, index, custom?)` (role for plans that do not
 say), `progressionModeFor(def, role, experience, emphasis?)`, `emphasisForGoal(goal)`,
-`planeOf(def)` (push/pull × horizontal/vertical), `isBracingCore`, `isPower`,
+`planeOf(def)` (push/pull × horizontal/vertical), `isBracingCore`, `isPower`, `suitsRole(def, role)`,
 `isUnilateralLower`, `isAxiallyLoaded`, `isGripLimited`, `stationOf`, `bodyHalf`.
 
 ### `volume.ts` — volume model and plan audit
@@ -190,6 +191,7 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 | `nextSession(data, asOf) → {program, day, dayIndex, week, isDeload, deload: DeloadStatus, layoff: LayoffState} \| null` | The active program's next day; deload and layoff from the log and `asOf`. |
 | `buildWorkout(data, {programDay, program?, week?, isDeload?, readiness?, gym?, now, newId}) → Workout` | Ready-to-log workout: rotation + favourites, unavailable exercises swapped, per-set targets (`WorkoutSet.massKg/reps/targetReps/targetRir`), `WorkoutExercise.role/progression`, ladder moves and stall responses, scaled warm-ups, deload/layoff/readiness applied, `Workout.isDeload` and `readiness` stamped. |
 | `applyReadiness(workout, readiness, {data, now?})` | Readiness check-in on a built workout. |
+| `lowReadinessTrim(exercises, custom?)`, `LOW_READINESS_MAX_SET_CUT` (0.25), `LOW_READINESS_MIN_SETS` (3) | The low-readiness set cut for a whole session: one set off 3+-set exercises, accessories first, at most ~25% of the working sets. |
 | `advanceProgramState(state, program, now?)` | Next day; new week after a full cycle. |
 | `swapExercise(workout, workoutExerciseId, newExerciseId, {data, now, newId})` | Replace one exercise (fresh sets and targets). |
 | `estimateDurationMin(exercises, custom?)` | Delegates to `estimateSessionMinutes`. |
@@ -249,7 +251,7 @@ for the "why" breakdown.
 |---|---|
 | `current.ts` | `currentBodyMassKg(data, asOf)` (newest explicit weight entry; the profile weight is only the fallback), `latestBodyMetric(data, kind, asOf)`. |
 | `exercises.ts` | `favoriteIds(data)`, `avoidedIds(data)`, `isFavorite`, `isAvoided`, `exerciseNote`, `exerciseUsage(workouts, asOf?) → Map<id, {sessions, lastUsedAt}>`, `sortByMostUsed`, `sortByRecentlyUsed`, `lastUsedMap`, `exercisePreferences(data, asOf?)` (pass to the generator/rotation). |
-| `volume.ts` | Logged volume (PROGRAMMING.md §8): `sessionVolume(workout, custom?) → {workoutId, startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg, isDeload}`, `loggedVolume(data, {asOf, weeks}) → {asOf, weeks: [{week, start, end, sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{muscle, sets, min, max, status}], patterns, sessionsDetail}]}`, `plannedVsLogged(data, asOf) → {week, programId, planned, logged, remaining, projected, totals, remainingDayIds}`, `weekVolume`, `strengthSessionsBetween`, `HARD_SET_MAX_RIR` (4). Plain serialisable objects. |
+| `volume.ts` | Logged volume (PROGRAMMING.md §8): `sessionVolume(workout, custom?) → {workoutId, startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg, isDeload}`, `loggedVolume(data, {asOf, weeks}) → {asOf, weeks: [{week, start, end, sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{muscle, sets, min, max, status}], patterns, sessionsDetail}]}`, `plannedVsLogged(data, asOf) → {week, programId, planned, logged, remaining, projected, totals, remainingDayIds}` (logged = every strength session this week, any program; remaining = the next plan days for days-per-week minus sessions done, capped by calendar days left), `throughMinute(asOf)` (selectors are inclusive to the end of asOf's minute), `weekVolume`, `strengthSessionsBetween`, `HARD_SET_MAX_RIR` (4). Plain serialisable objects. |
 | `activity.ts` | `trainingStreakWeeks(data, asOf)`, `sessionsThisWeek(data, asOf)`, `weeklyTonnage(data, asOf, weeks?)` (renamed from `weeklyVolume`), `totalStats(data, asOf)`, `favouriteExercise(workouts, asOf?)`, `calendarActivity(data, {from, to})`, `proteinStreakDays(data, asOf)` (days at ≥ 90% of target), `workoutVolumeKg(workout)`. |
 | `history.ts` | `scoreHistory(data, {weeks, asOf}) → ScorePoint[]` (recomputed at each week end; 52 weeks over hundreds of workouts in well under a second), `weekOverWeekDelta(data, asOf)`. |
 

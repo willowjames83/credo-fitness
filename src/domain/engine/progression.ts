@@ -358,7 +358,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   let n = setsFor(def, ctx);
   if (ctx.deload) n = deloadSets(n);
   else if (ctx.layoff?.firstWeek && ctx.layoff.tier !== "none") n = Math.max(1, n - 1);
-  if (ctx.lowReadiness && !ctx.deload) n = Math.max(1, n - 1);
+  // Low readiness removes sets at the session level (`lowReadinessTrim` in session.ts), not here.
   const rir = (i: number) => rirFor(i, n, role, def, ctx, first);
   const step = stepKg(def, unit);
   const ladderWhy = rung.why ? `${rung.why} ` : "";
@@ -389,7 +389,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
         return lighter < s.massKg - 1e-6 ? { ...s, massKg: lighter } : { ...s, reps: Math.max(1, s.reps - 1) };
       });
       kg = sets[0]?.massKg ?? kg;
-      text += " Run down today: one set fewer and an extra rep in reserve.";
+      text += " Run down today: an extra rep in reserve.";
     }
     return { exerciseId: def.id, mode, massKg: sets[0]?.massKg ?? kg, sets, repRange: range, rationale: (ladderWhy + text).trim(), source, ladder: rung.move, stall, firstExposure: first };
   };

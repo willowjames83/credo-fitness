@@ -147,7 +147,7 @@ describe("equipment-limited lifters progress", () => {
 });
 
 describe("readiness", () => {
-  it("run down: one set fewer per exercise and lighter or easier targets", () => {
+  it("run down: at most one set fewer per exercise (3+ sets only, ~25% of the session) and lighter or easier targets", () => {
     const r = runSimulation({ profile: intermediate, preferences: preferences({ daysPerWeek: 3, sessionMinutes: 60 }), equipment: ALL_EQUIPMENT, start: START, weeks: 4 });
     const at = START + 4 * 7 * 86_400_000 + 10 * 3_600_000;
     const next = nextSession(r.data, at)!;
@@ -159,7 +159,8 @@ describe("readiness", () => {
       const l = low.exercises[i]!;
       const nw = e.sets.filter((s) => s.kind === "working");
       const lw = l.sets.filter((s) => s.kind === "working");
-      expect(lw.length).toBe(Math.max(1, nw.length - 1));
+      expect(lw.length).toBe(nw.length >= 3 ? lw.length : nw.length);
+      expect(nw.length - lw.length).toBeLessThanOrEqual(1);
       const easier = (lw[0]!.massKg < nw[0]!.massKg - 1e-6 || (lw[0]!.targetReps ?? 0) < (nw[0]!.targetReps ?? 0)) && (lw[0]!.targetRir ?? 0) >= (nw[0]!.targetRir ?? 0);
       const unloaded = nw[0]!.massKg === 0;
       expect(easier || unloaded || (lw[0]!.targetRir ?? 0) > (nw[0]!.targetRir ?? 0), e.exerciseId).toBe(true);
