@@ -59,8 +59,20 @@ this week's cardio minutes and protein; quick actions.
   same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry
   sets, live autoregulation hints, screen wake lock, resume after reload.
 - Summary: duration, volume, sets, PRs, e1RM changes, score impact, share card.
-- Exercise library (≥150 exercises): search, filter by muscle/equipment/pattern, cues, common
-  mistakes, personal history chart and best sets, custom exercises.
+- Exercise library (≥220 exercises), built to be browsed with a thumb:
+  - Favourites: a heart on every exercise row, on the detail page, in the logger and in the swap
+    sheet — one tap, no confirmation. A Favourites shelf sits at the top of the library.
+  - Favourites drive recommendations. Wherever Credo picks an exercise (plan generation, weekly
+    rotation, swap suggestions, AI plans), an eligible favourite wins the slot over any
+    non-favourite; the only limits are equipment, the slot's movement pattern and muscles, and
+    not repeating the same exercise within a session. Plans show why ("Because it's a favourite").
+  - "Don't recommend": the opposite switch. Avoided exercises are never chosen automatically.
+  - Finding things: instant search across names and aliases, filter chips for muscle, equipment
+    and movement pattern, an "At my gym" toggle, browse by muscle group, and sorting by
+    most used and recently used.
+  - Detail page: muscles worked on a front/back body map, cues, common mistakes, a personal
+    note, your history chart, best sets and PRs, similar exercises, and "Add to today's session".
+  - Custom exercises, created in one sheet and treated like any other.
 - Programs: library, custom builder, gym profiles.
 
 **Train · Cardio** — log sessions manually or with a live timer; Zone 2 weekly minutes against
@@ -203,6 +215,10 @@ These settle the places where the old copies disagreed or were unfinished.
 - **Progression**: Epley e1RM. After an exercise: RIR 0 → hold, RIR 1–2 → +2.5%, RIR 3+ → +5%,
   rounded to the exercise increment. Miss the rep floor by 2+ → −10% next set. Insights and
   deload/plateau rules as in `OverloadEngine.swift`.
+- **Favourites**: stored per exercise (`exerciseSettings`). In the generator and in rotation, a
+  favourite that fits the slot is always chosen before a non-favourite; among favourites, prefer
+  the one used least recently so they share the work. Swap suggestions list favourites first.
+  Avoided exercises are excluded from every automatic choice but stay loggable by hand.
 - **Starting loads**: from onboarding 1RMs when given (70% × derived ratios), else bodyweight ×
   exercise multiplier × experience (0.65 / 1.0 / 1.25) × sex factor, deliberately conservative.
 - **Recovery**: six regions with base recovery 24–72 h scaled by volume, as in

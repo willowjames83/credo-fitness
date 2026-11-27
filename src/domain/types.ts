@@ -339,6 +339,20 @@ export interface CustomExercise extends SyncMeta {
   definition: ExerciseDefinition;
 }
 
+/**
+ * The user's stance on one exercise. `id` is the exercise id (catalogue slug or custom UUID), so
+ * there is at most one record per exercise.
+ *
+ * Favourites are strongly preferred everywhere the engine chooses an exercise (plan generation,
+ * rotation, swap suggestions, AI plans). Avoided exercises are never chosen automatically.
+ */
+export interface ExerciseSetting extends SyncMeta {
+  favorite: boolean;
+  avoid: boolean;
+  /** Personal note shown on the exercise and in the logger ("narrow grip", "left knee: keep it light"). */
+  note?: string | null;
+}
+
 export type CardioType =
   | "run"
   | "walk"
@@ -448,6 +462,7 @@ export interface Collections {
   programState: ProgramState;
   workouts: Workout;
   customExercises: CustomExercise;
+  exerciseSettings: ExerciseSetting;
   cardioSessions: CardioSession;
   mobilitySessions: MobilitySession;
   benchmarkResults: BenchmarkResult;
@@ -467,6 +482,7 @@ export const COLLECTION_NAMES = [
   "programState",
   "workouts",
   "customExercises",
+  "exerciseSettings",
   "cardioSessions",
   "mobilitySessions",
   "benchmarkResults",
@@ -491,6 +507,7 @@ export interface UserData {
   programState: ProgramState | null;
   workouts: Workout[];
   customExercises: CustomExercise[];
+  exerciseSettings: ExerciseSetting[];
   cardioSessions: CardioSession[];
   mobilitySessions: MobilitySession[];
   benchmarkResults: BenchmarkResult[];
