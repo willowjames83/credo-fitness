@@ -86,6 +86,9 @@ test("after the trial: Free with previews, and logging still works", async ({ pa
 test("Free with an account: server-enforced Pro features show the upgrade prompt, not errors", async ({ page }) => {
   await seed(page, { plan: "free" });
   await signUp(page, "billing-free");
+  // The account's plan, stated explicitly: its trial ended 30 days ago.
+  await control(page, { action: "trial", daysAgo: 30 });
+  await page.evaluate(() => localStorage.removeItem("credo-billing-status"));
 
   await page.goto("/app/coach");
   await expect(page.locator('[data-locked="coach"]')).toBeVisible({ timeout: 20_000 });

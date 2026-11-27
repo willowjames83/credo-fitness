@@ -134,7 +134,8 @@ export function CoachScreen() {
       </>
     );
   }
-  if (!canCoach || refused) {
+  // The server's answer wins over this device's cached plan.
+  if ((status.entitlement ? !status.entitlement.coach : !canCoach) || refused) {
     return (
       <>
         {header()}
@@ -340,7 +341,7 @@ function Conversation({
     : remaining !== null && remaining <= 10
       ? remaining === 0
         ? "You've used today's coach messages. They reset within 24 hours."
-        : `${remaining} ${remaining === 1 ? "message" : "messages"} left today`
+        : `${remaining} ${remaining === 1 ? "message" : "messages"} left today · stopping an answer before it starts still uses one`
       : null;
 
   return (

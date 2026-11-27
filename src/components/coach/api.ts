@@ -21,11 +21,22 @@ export interface CoachStatus {
   accounts: boolean;
   signedIn: boolean;
   quota: { coach: QuotaState; plan: QuotaState } | null;
+  /** The signed-in user's plan as the server sees it (null when signed out). */
+  entitlement?: {
+    plan: "free" | "trial" | "pro";
+    billingEnabled: boolean;
+    coach: boolean;
+    aiPlans: boolean;
+    upgradeUrl: string;
+  } | null;
 }
 
 export type CoachFailure = {
   ok: false;
-  /** `offline`, `unauthorized`, `ai_unavailable`, `quota_exceeded`, `network`, or a stream error code. */
+  /**
+   * `offline`, `unauthorized`, `payment_required` (a Pro feature on Free: show the upgrade prompt,
+   * never an error), `ai_unavailable`, `quota_exceeded`, `network`, or a stream error code.
+   */
   code: string;
   message: string;
   retryable: boolean;
@@ -34,7 +45,11 @@ export type CoachFailure = {
 
 export async function fetchCoachStatus(signal?: AbortSignal): Promise<CoachStatus | null> {
   try {
-    const res = await fetch("/api/coach", { credentials: "same-origin", cache: "no-store", signal });
+    const res = await fetch("/api/coach", {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal,
+    });
     if (!res.ok) return null;
     return (await res.json()) as CoachStatus;
   } catch {
@@ -49,14 +64,16 @@ async function failureFrom(res: Response): Promise<CoachFailure> {
   } catch {
     // not JSON
   }
-  const code = body.error ?? `http_${res.status}`;
+  const code = res.status === 402 ? "payment_required" : (body.error ?? `http_${res.status}`);
   const message =
     code === "unauthorized"
       ? "Sign in again to keep talking to the coach."
       : code === "rate_limited"
         ? "Slow down a little — try again in a moment."
         : (body.message ?? "Something went wrong. Try again.");
-  return { ok: false, code, message, retryable: code !== "quota_exceeded" && code !== "ai_unavailable", quota: body.quota };
+  const retryable =
+    code !== "quota_exceeded" && code !== "ai_unavailable" && code !== "payment_required";
+  return { ok: false, code, message, retryable, quota: body.quota };
 }
 
 const remainingFrom = (res: Response): number | null => {
@@ -75,7 +92,12 @@ export async function streamCoach(input: {
   onRemaining?: (remaining: number | null) => void;
 }): Promise<StreamResult> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return { ok: false, code: "offline", message: "You're offline. The coach needs a connection.", retryable: true };
+    return {
+      ok: false,
+      code: "offline",
+      message: "You're offline. The coach needs a connection.",
+      retryable: true,
+    };
   }
   let res: Response;
   try {
@@ -87,8 +109,14 @@ export async function streamCoach(input: {
       signal: input.signal,
     });
   } catch {
-    if (input.signal.aborted) return { ok: false, code: "aborted", message: "Stopped.", retryable: true };
-    return { ok: false, code: "network", message: "Couldn't reach the coach. Check your connection and try again.", retryable: true };
+    if (input.signal.aborted)
+      return { ok: false, code: "aborted", message: "Stopped.", retryable: true };
+    return {
+      ok: false,
+      code: "network",
+      message: "Couldn't reach the coach. Check your connection and try again.",
+      retryable: true,
+    };
   }
   if (!res.ok || !res.body) return failureFrom(res);
   const remaining = remainingFrom(res);
@@ -113,15 +141,33 @@ export async function streamCoach(input: {
           | { t: "error"; code: string; message: string; retryable: boolean };
         if (event.t === "delta") input.onDelta(event.text);
         else if (event.t === "done") return { ok: true, remaining };
-        else return { ok: false, code: event.code, message: event.message, retryable: event.retryable };
+        else
+          return {
+            ok: false,
+            code: event.code,
+            message: event.message,
+            retryable: event.retryable,
+          };
       }
     }
   } catch {
-    if (input.signal.aborted) return { ok: false, code: "aborted", message: "Stopped.", retryable: true };
-    return { ok: false, code: "network", message: "The connection dropped mid-answer. Try again.", retryable: true };
+    if (input.signal.aborted)
+      return { ok: false, code: "aborted", message: "Stopped.", retryable: true };
+    return {
+      ok: false,
+      code: "network",
+      message: "The connection dropped mid-answer. Try again.",
+      retryable: true,
+    };
   }
-  if (input.signal.aborted) return { ok: false, code: "aborted", message: "Stopped.", retryable: true };
-  return { ok: false, code: "network", message: "The answer stopped early. Try again.", retryable: true };
+  if (input.signal.aborted)
+    return { ok: false, code: "aborted", message: "Stopped.", retryable: true };
+  return {
+    ok: false,
+    code: "network",
+    message: "The answer stopped early. Try again.",
+    retryable: true,
+  };
 }
 
 export type PlanResponse =
@@ -135,9 +181,18 @@ export type PlanResponse =
     }
   | CoachFailure;
 
-export async function requestPlan(request: PlanRequest, context: CoachContext | null, signal: AbortSignal): Promise<PlanResponse> {
+export async function requestPlan(
+  request: PlanRequest,
+  context: CoachContext | null,
+  signal: AbortSignal,
+): Promise<PlanResponse> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return { ok: false, code: "offline", message: "You're offline. Plan generation needs a connection.", retryable: true };
+    return {
+      ok: false,
+      code: "offline",
+      message: "You're offline. Plan generation needs a connection.",
+      retryable: true,
+    };
   }
   try {
     const res = await fetch("/api/programs/generate", {
@@ -151,7 +206,13 @@ export async function requestPlan(request: PlanRequest, context: CoachContext | 
     const body = (await res.json()) as Omit<Extract<PlanResponse, { ok: true }>, "ok">;
     return { ok: true, ...body };
   } catch {
-    if (signal.aborted) return { ok: false, code: "aborted", message: "Cancelled.", retryable: true };
-    return { ok: false, code: "network", message: "Couldn't reach Credo. Check your connection and try again.", retryable: true };
+    if (signal.aborted)
+      return { ok: false, code: "aborted", message: "Cancelled.", retryable: true };
+    return {
+      ok: false,
+      code: "network",
+      message: "Couldn't reach Credo. Check your connection and try again.",
+      retryable: true,
+    };
   }
 }

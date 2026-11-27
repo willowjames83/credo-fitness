@@ -35,12 +35,14 @@ test("open a past workout, edit a set, delete it and undo", async ({ page }) => 
   await page.waitForURL(/\/history\/.+/);
   const url = page.url();
 
-  const set = page.getByRole("button", { name: /^Edit set 1 of Trap Bar Deadlift/ });
+  // The first loaded set of the session (the demo's exercises vary with the plan).
+  const set = page.getByRole("button", { name: /^Edit set 1 of .* × \d+$/ }).filter({ hasNotText: "Bodyweight" }).first();
+  const exercise = (await set.getAttribute("aria-label"))!.match(/^Edit set 1 of (.*): /)![1]!;
   await set.click();
   await page.getByLabel("Reps").fill("12");
   await page.getByRole("button", { name: "Save set" }).click();
   await expect(
-    page.getByRole("button", { name: /^Edit set 1 of Trap Bar Deadlift: .* × 12$/ }),
+    page.getByRole("button", { name: new RegExp(`^Edit set 1 of ${exercise.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: .* × 12$`) }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Delete session" }).click();

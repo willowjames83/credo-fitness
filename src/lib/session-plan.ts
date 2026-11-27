@@ -8,7 +8,7 @@
  */
 import {
   buildWorkout,
-  estimateDurationMin,
+  estimateSessionMinutes,
   type NextSession,
   type UserData,
   type Workout,
@@ -32,7 +32,10 @@ export function plannedSession(data: UserData, next: NextSession, now: number): 
     now,
     newId: () => `preview-${++n}`,
   });
-  return { workout, minutes: estimateDurationMin(workout.exercises, data.customExercises) };
+  return {
+    workout,
+    minutes: estimateSessionMinutes(workout.exercises, { custom: data.customExercises }),
+  };
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { UpgradePrompt, refreshBillingStatus, useCan } from "@/components/billing";
+import { UpgradePrompt, refreshBillingStatus } from "@/components/billing";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   CircleAlert,
@@ -54,7 +54,7 @@ type State =
   | { kind: "loading" }
   | { kind: "signed_out" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; tokens: TokenSummary[]; connections: OauthConnection[] };
+  | { kind: "ready"; tokens: TokenSummary[]; connections: OauthConnection[]; mcpAllowed: boolean };
 
 export function ConnectionsScreen() {
   const features = useFeatures();
@@ -71,7 +71,12 @@ export function ConnectionsScreen() {
       return setState(
         r.status === 401 ? { kind: "signed_out" } : { kind: "error", message: r.error },
       );
-    setState({ kind: "ready", tokens: r.tokens, connections: r.connections });
+    setState({
+      kind: "ready",
+      tokens: r.tokens,
+      connections: r.connections,
+      mcpAllowed: r.mcpAllowed,
+    });
   }, []);
 
   useEffect(() => {
@@ -88,7 +93,12 @@ export function ConnectionsScreen() {
         return setState(
           r.status === 401 ? { kind: "signed_out" } : { kind: "error", message: r.error },
         );
-      setState({ kind: "ready", tokens: r.tokens, connections: r.connections });
+      setState({
+        kind: "ready",
+        tokens: r.tokens,
+        connections: r.connections,
+        mcpAllowed: r.mcpAllowed,
+      });
     })();
     return () => {
       live = false;
@@ -110,13 +120,17 @@ export function ConnectionsScreen() {
         <ErrorState message={state.message} onRetry={() => void load()} />
       ) : (
         <>
-          <UpgradePrompt
-            feature="mcp"
-            title="Connect Claude with Pro"
-            description="Claude reads your scores and training and logs sessions for you. Tokens you already made stay listed here."
-          />
+          {!state.mcpAllowed ? (
+            <UpgradePrompt
+              feature="mcp"
+              locked
+              title="Connect Claude with Pro"
+              description="Claude reads your scores and training and logs sessions for you. Tokens you already made stay listed here."
+            />
+          ) : null}
           <TokensSection
             tokens={state.tokens}
+            canCreate={state.mcpAllowed}
             onCreated={(summary, token) => {
               setFresh({ id: summary.id, token });
               setState({ ...state, tokens: [summary, ...state.tokens] });
@@ -223,17 +237,19 @@ function tokenStatus(t: TokenSummary, now: number): { label: string; live: boole
 
 function TokensSection({
   tokens,
+  canCreate,
   onCreated,
   onRevoked,
 }: {
   tokens: TokenSummary[];
+  /** Free (after the trial) keeps its tokens listed and revocable, but cannot make new ones. */
+  canCreate: boolean;
   onCreated: (summary: TokenSummary, token: string) => void;
   onRevoked: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState<TokenSummary | null>(null);
   const now = useNow();
-  const canCreate = useCan("mcp");
 
   return (
     <section>
