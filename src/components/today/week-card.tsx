@@ -80,7 +80,7 @@ export function WeekCard({
         <Link href="/app/train" className="group -m-1 flex flex-col gap-2 rounded-control p-1">
           <span className="flex items-baseline justify-between gap-3 text-15">
             <span className="font-medium text-text">Strength sessions</span>
-            <span className="font-mono text-13 text-text-2">
+            <span className="font-mono text-13 text-text-2" data-testid="today-strength-sessions">
               {sessions.strength} / {planned}
             </span>
           </span>

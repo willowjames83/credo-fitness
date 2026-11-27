@@ -221,7 +221,7 @@ test.describe("Train · the plan's intent", () => {
     await expect(page.getByText("Active", { exact: true }).first()).toBeVisible();
 
     await page.goto("/app");
-    const today = (await page.getByText(/\d+ of \d+ sessions this week/).first().textContent())!.match(/(\d+) of/)![1];
+    const today = (await page.getByTestId("today-strength-sessions").textContent())!.match(/(\d+) \//)![1];
     expect(Number(today)).toBeGreaterThan(0);
     await page.goto("/app/train");
     await expect(page.getByRole("region", { name: "This week", exact: true })).toContainText(new RegExp(`${today} of \\d`));
