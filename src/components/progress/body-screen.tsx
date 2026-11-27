@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { LineChart } from "@/components/charts/line-chart";
 import { Sparkline } from "@/components/charts/sparkline";
@@ -98,7 +98,6 @@ export function BodyScreen() {
       <PageHeader
         title="Body"
         back="/app/progress"
-        description="Bodyweight drives your starting loads, relative strength and protein target. The rest is optional."
       />
 
       <section
@@ -143,7 +142,7 @@ export function BodyScreen() {
         {recent.length >= 2 ? (
           <LineChart
             className="mt-4"
-            height={180}
+            height={150}
             series={{
               label: "Weight",
               points: recent.map((w) => ({
@@ -203,12 +202,9 @@ export function BodyScreen() {
         </button>
       </section>
 
-      <section aria-labelledby="more-heading" className="mt-10">
-        <SectionHeader
-          title={<span id="more-heading">Health metrics</span>}
-          description="Optional. Enter what your watch, ring or scale tells you."
-        />
-        <ul className="grid grid-cols-2 gap-3">
+      <section aria-labelledby="more-heading" className="mt-8">
+        <SectionHeader title={<span id="more-heading">Health metrics</span>} />
+        <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
           {SECONDARY_METRICS.map((k) => (
             <MetricCard
               key={k}
@@ -245,29 +241,35 @@ function MetricCard({
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-full min-h-32 w-full flex-col rounded-card border border-border bg-surface p-4 text-left transition-[border-color,transform] duration-150 hover:border-border-strong active:scale-[0.98]"
+        className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-100 hover:bg-surface-2/60 active:bg-surface-2"
       >
-        <span className="text-13 font-medium text-text-2">{spec.label}</span>
-        <span className="mt-1 flex items-baseline gap-1">
-          <span className={cn("font-mono text-22", latest ? "text-text" : "text-text-3")}>
-            {latest ? formatMetric(spec, latest.value, units) : "—"}
-          </span>
-          {latest ? <span className="text-13 text-text-2">{spec.unit(units)}</span> : null}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-15 font-medium text-text">{spec.label}</span>
+          {latest ? (
+            <span className="block text-13 text-text-2">{fmtDate(parseDayKey(latest.day), now)}</span>
+          ) : null}
         </span>
-        <span className="mt-auto pt-2">
-          {series.length >= 2 ? (
+        {series.length >= 2 ? (
+          <span className="w-16 shrink-0">
             <Sparkline
               data={series}
               height={24}
               showLast={false}
               label={`${spec.label}, last ${series.length} entries`}
             />
+          </span>
+        ) : null}
+        <span className="flex shrink-0 items-baseline gap-1">
+          {latest ? (
+            <>
+              <span className="font-mono text-17 text-text">{formatMetric(spec, latest.value, units)}</span>
+              <span className="text-13 text-text-2">{spec.unit(units)}</span>
+            </>
           ) : (
-            <span className="text-13 text-text-3">
-              {latest ? fmtDate(parseDayKey(latest.day), now) : "Tap to add"}
-            </span>
+            <span className="text-15 text-text-3">Add</span>
           )}
         </span>
+        <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
       </button>
     </li>
   );

@@ -10,9 +10,22 @@ test("Progress → Volume shows weekly hard sets per muscle, patterns and the bl
   const muscles = page.getByRole("list", { name: "Hard sets per muscle" });
   await expect(muscles.locator("li[data-muscle]")).toHaveCount(12);
   await expect(muscles.locator('li[data-muscle="back"]')).toContainText(/\d/);
-  await expect(page.getByRole("heading", { name: "Sets per movement pattern" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Current block" })).toBeVisible();
-  await expect(page.getByText(/is a working set taken within about 4 reps of failure/)).toBeVisible();
+  await expect(page.getByRole("list", { name: "Sets per movement pattern" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Current block" })).toBeVisible();
+  // Sets and load share the trends panel.
+  await page.getByRole("radio", { name: "Load" }).click();
+  await expect(page.getByRole("img", { name: /^Volume load per week/ })).toBeVisible();
+  // The hard-set definition sits behind the info button.
+  await page.getByRole("button", { name: "What counts as a hard set" }).click();
+  await expect(page.getByRole("dialog", { name: "Hard sets" })).toContainText(/is a working set taken within about 4 reps of failure/);
+  await page.keyboard.press("Escape");
+
+  // Tap a muscle: what fed it this week and its 12-week trend.
+  await muscles.locator('li[data-muscle="back"] button').click();
+  const sheet = page.getByRole("dialog", { name: /^Back ·/ });
+  await expect(sheet.getByRole("list", { name: "What fed it" })).toContainText(/main muscle|helper/);
+  await expect(sheet.getByRole("img", { name: /^Back hard sets per week/ })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // Week picker: the previous week has its own numbers.
   await page.getByRole("button", { name: "Previous week" }).click();

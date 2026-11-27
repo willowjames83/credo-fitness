@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Info, Plus, Trash2 } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { PercentileBar } from "@/components/charts/percentile-bar";
 import { Sparkline } from "@/components/charts/sparkline";
@@ -70,6 +70,7 @@ export function CredoTen() {
   );
   const [detailId, setDetailId] = useState<BenchmarkId | null>(null);
   const [handedValue, setHandedValue] = useState<number | null>(requestedValue);
+  const [about, setAbout] = useState(false);
 
   // Follow ?log= when it changes while the screen is open (links from Today or a pillar).
   const [seen, setSeen] = useState(requested);
@@ -96,11 +97,17 @@ export function CredoTen() {
       <PageHeader
         title="The Credo Ten"
         back="/app/progress"
-        description="Ten tests of a long, capable life, scored against people your age and sex. Retest every 8 to 12 weeks."
+        actions={<IconButton label="About the Credo Ten" icon={<Info />} onClick={() => setAbout(true)} />}
       />
-      <p className="-mt-2 mb-6 text-13 text-text-2">
-        <span className="font-mono text-text">{tested}</span> of 10 tested
-      </p>
+      <Sheet open={about} onOpenChange={setAbout} title="The Credo Ten">
+        <p className="text-15 text-text-2">
+          Ten tests of a long, capable life, scored against people your age and sex. Retest every 8
+          to 12 weeks.
+        </p>
+        <p className="mt-3 text-15 text-text-2">
+          Also tracked: longevity markers outside the Ten. VO₂ max feeds your cardio score.
+        </p>
+      </Sheet>
       <UpgradePrompt
         feature="credo_ten"
         variant="inline"
@@ -108,7 +115,15 @@ export function CredoTen() {
         className="mb-6"
       />
 
-      <ul className="flex flex-col gap-3">
+      <SectionHeader
+        title="The Ten"
+        action={
+          <span className="pr-2 text-13 text-text-2">
+            <span className="font-mono text-text">{tested}</span> of 10 tested
+          </span>
+        }
+      />
+      <ul className={LIST}>
         {CREDO_TEN.map((b) => (
           <BenchmarkCard
             key={b.id}
@@ -123,12 +138,9 @@ export function CredoTen() {
         ))}
       </ul>
 
-      <section aria-labelledby="supplementary" className="mt-10">
-        <SectionHeader
-          title={<span id="supplementary">Also tracked</span>}
-          description="Longevity markers outside the Ten. VO₂ max feeds your cardio score."
-        />
-        <ul className="flex flex-col gap-3">
+      <section aria-labelledby="supplementary" className="mt-8">
+        <SectionHeader title={<span id="supplementary">Also tracked</span>} />
+        <ul className={LIST}>
           {SUPPLEMENTARY.map((b) => (
             <BenchmarkCard
               key={b.id}
@@ -162,6 +174,10 @@ export function CredoTen() {
   );
 }
 
+const LIST =
+  "overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border";
+
+/** One benchmark as one row: name and when, the latest value and percentile, and a quiet Log. */
 function BenchmarkCard({
   def,
   results,
@@ -186,103 +202,49 @@ function BenchmarkCard({
   const pct = latest && !locked ? percentileOf(latest, profile) : null;
   const change = changeSincePrevious(list, def);
   const meta = PILLAR_META[def.pillar];
-  const estimate = benchmarkNormInfo(def.id).estimate;
-
-  if (!latest) {
-    return (
-      <li
-        className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-surface py-2 pr-2 pl-4"
-        data-benchmark={def.id}
-      >
-        <button
-          type="button"
-          onClick={onOpen}
-          className="min-w-0 flex-1 text-left"
-          aria-label={`${def.name}: how to test`}
-        >
-          <span className="flex items-center gap-2 text-15 font-semibold text-text">
-            <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
-            {def.name}
-          </span>
-          <span className="block pl-4 text-13 text-text-3">Not tested yet</span>
-        </button>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onLog}
-          leadingIcon={<Plus />}
-          aria-label={`Log ${def.name}`}
-        >
-          Log
-        </Button>
-      </li>
-    );
-  }
 
   return (
-    <li className="rounded-card border border-border bg-surface" data-benchmark={def.id}>
+    <li className="flex min-h-14 items-center gap-1 pr-1" data-benchmark={def.id}>
       <button
         type="button"
         onClick={onOpen}
-        className="block w-full rounded-t-card px-4 pt-4 pb-3 text-left transition-colors hover:bg-surface-2/50 active:bg-surface-2"
-        aria-label={`${def.name} history`}
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-4 text-left transition-colors hover:bg-surface-2/50 active:bg-surface-2"
+        aria-label={
+          latest
+            ? `${def.name}: ${formatBenchmarkValue(def, latest.value, unit)}${pct != null ? `, ${ordinal(pct)} percentile` : ""}. History`
+            : `${def.name}: how to test`
+        }
       >
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="flex items-center gap-2 text-15 font-semibold text-text">
-            <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
-            {def.name}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-15 font-medium text-text">
+            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", meta.dot)} />
+            <span className="truncate">{def.name}</span>
           </span>
-          <span className={cn("font-mono text-17", latest ? "text-text" : "text-text-3")}>
-            {latest ? formatBenchmarkValue(def, latest.value, unit) : "—"}
+          <span className="block truncate pl-4 text-13 text-text-2">
+            {latest ? `Tested ${fmtDate(latest.testedAt, now)}` : <span className="text-text-3">Not tested yet</span>}
+            {latest && change ? (
+              <span
+                className={cn(
+                  "font-mono",
+                  change.diff === 0 ? "text-text-3" : change.improved ? "text-success-ink" : "text-danger-ink",
+                )}
+              >
+                {" "}
+                {formatChange(def.id, change.diff, unit)}
+              </span>
+            ) : null}
           </span>
-        </span>
-        <span className="mt-1 flex items-baseline justify-between gap-3 text-13 text-text-2">
-          <span>{latest ? `Tested ${fmtDate(latest.testedAt, now)}` : "Not tested yet"}</span>
-          {change ? (
-            <span
-              className={cn(
-                "font-mono",
-                change.diff === 0
-                  ? "text-text-3"
-                  : change.improved
-                    ? "text-success-ink"
-                    : "text-danger-ink",
-              )}
-            >
-              {formatChange(def.id, change.diff, unit)}
-            </span>
-          ) : null}
         </span>
         {latest ? (
-          <PercentileBar
-            value={pct}
-            tone={meta.tone}
-            label={`${def.name} percentile`}
-            showScale={false}
-            className="mt-3"
-          />
+          <span className="flex shrink-0 flex-col items-end">
+            <span className="font-mono text-15 text-text">{formatBenchmarkValue(def, latest.value, unit)}</span>
+            <span className="text-13 text-text-2">
+              {locked ? "Percentile with Pro" : pct != null ? ordinal(pct) : ""}
+            </span>
+          </span>
         ) : null}
       </button>
-      <span className="flex items-center justify-between gap-3 border-t border-border py-1 pr-1 pl-4">
-        <span className="text-13 text-text-3">
-          {locked
-            ? "Percentile with Pro"
-            : estimate
-              ? "Estimated norms"
-              : pct == null
-                ? "Add your profile to see a percentile"
-                : "Against published norms"}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onLog}
-          leadingIcon={<Plus />}
-          aria-label={`Log ${def.name}`}
-        >
-          Log
-        </Button>
-      </span>
+      <IconButton label={`Log ${def.name}`} icon={<Plus />} onClick={onLog} />
     </li>
   );
 }
@@ -339,6 +301,14 @@ function HistorySheet({
     >
       {def ? (
         <div className="flex flex-col gap-6 pb-2">
+          {list[0] && !locked ? (
+            <PercentileBar
+              value={percentileOf(list[0], data.profile)}
+              tone={PILLAR_META[def.pillar].tone}
+              label={`${def.name} percentile`}
+              showScale={false}
+            />
+          ) : null}
           {series.length >= 2 ? (
             <Sparkline
               data={def.lowerIsBetter ? series.map((v) => -v) : series}

@@ -15,7 +15,41 @@ test("the seeded user sees a Credo Score, pillar cards and today's session", asy
   });
   await expect(session).toBeVisible();
   await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Muscle recovery" })).toBeVisible();
+  // Muscle recovery lives on Train only; the coach is a header button.
+  await expect(page.getByRole("heading", { name: "Muscle recovery" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ask your coach" })).toHaveAttribute("href", "/app/coach");
+});
+
+test("the first viewport holds the ring, the pillar scores and the next action", async ({ page }) => {
+  const viewport = page.viewportSize()!;
+  for (const target of [
+    page.getByRole("link", { name: /^Credo Score \d+/ }),
+    page.locator('a[href="/app/progress/nutrition"]').first(),
+    page.getByRole("region", { name: /Today's session|Done for today|Week complete/ }).getByRole("heading"),
+  ]) {
+    const box = (await target.boundingBox())!;
+    expect(box.y + box.height).toBeLessThan(viewport.height);
+  }
+});
+
+test("progression notes open in a sheet; history is one row", async ({ page }) => {
+  await page.getByRole("button", { name: /^Progression/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Progression" });
+  await expect(sheet.getByRole("link").first()).toHaveAttribute("href", /\/app\/train\/exercises\//);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await page.getByRole("link", { name: /^History/ }).click();
+  await page.waitForURL(/\/app\/progress\/history$/);
+});
+
+test("the nudge can be dismissed and stays dismissed", async ({ page }) => {
+  const dismiss = page.getByRole("button", { name: "Dismiss" });
+  await expect(dismiss).toBeVisible();
+  await dismiss.click();
+  await expect(dismiss).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("link", { name: /^Credo Score \d+/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dismiss" })).toHaveCount(0);
 });
 
 test.describe("a new user", () => {

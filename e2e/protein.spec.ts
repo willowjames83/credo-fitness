@@ -114,3 +114,14 @@ test.describe("Protein", () => {
     await expect(page.getByTestId("protein-eaten")).toHaveText(String(today));
   });
 });
+
+test("the nutrition score and the target are one row each", async ({ page }) => {
+  await seed(page);
+  await page.getByRole("button", { name: /^Target/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Your target" });
+  await expect(sheet).toContainText(/g a day/);
+  await expect(sheet.getByRole("link", { name: "Change target" })).toHaveAttribute("href", "/app/you/targets");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /^Nutrition score/ }).click();
+  await page.waitForURL(/\/app\/progress\/nutrition$/);
+});
