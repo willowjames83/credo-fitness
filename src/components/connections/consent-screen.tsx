@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { BookOpen, CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
+import { CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -259,14 +259,17 @@ function Decide({
       <h1 className="mt-2 font-display display-tight text-44 text-text">
         Allow {state.client.name}?
       </h1>
-      {!state.client.verified ? (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-13 text-text-2">
-          <Badge tone="warning">Unverified app</Badge>
+      <div className="mt-4 flex flex-col gap-2 text-13 text-text-2">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          {!state.client.verified ? <Badge tone="warning">Unverified app</Badge> : null}
           <span>
             Returns to <span className="font-mono break-all text-text">{state.redirectHost}</span>
           </span>
         </p>
-      ) : null}
+        {!state.client.verified ? (
+          <p>The app chose its own name. Only allow it if that is the app you are connecting.</p>
+        ) : null}
+      </div>
       <p className="mt-3 text-17 text-text-2">
         It wants to use the Credo account{" "}
         <span className="font-semibold break-all text-text">{state.user!.email}</span>.
@@ -310,14 +313,6 @@ function Decide({
         </div>
       ) : null}
 
-      <p className="mt-6 flex gap-2 text-13 text-text-2">
-        <BookOpen aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>
-          The app named itself &ldquo;{state.client.name}&rdquo;. After you choose, you&rsquo;ll go
-          back to <span className="font-mono break-all text-text">{state.redirectHost}</span> — only
-          allow it if that is the app you are connecting.
-        </span>
-      </p>
 
       {error ? (
         <p role="alert" className="mt-4 text-13 text-danger-ink">

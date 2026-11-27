@@ -190,6 +190,28 @@ test.describe("Train · the plan's intent", () => {
     });
   }
 
+  test("after switching program mid-week, the hub's week strip and Today count the same sessions", async ({ page }) => {
+    await seed(page);
+    // Log a session on the current plan so this week has at least one.
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+    await page.getByRole("button", { name: /^Finish/ }).last().click();
+    await expect(page).not.toHaveURL(/\/session$/);
+
+    await page.goto("/app/train/programs/attia_strength_4day");
+    await page.getByRole("button", { name: "Use this program" }).click();
+    await page.getByRole("button", { name: "Switch" }).click();
+    await expect(page.getByText("Active", { exact: true })).toBeVisible();
+
+    await page.goto("/app");
+    const today = (await page.getByText(/\d+ of \d+ sessions this week/).first().textContent())!.match(/(\d+) of/)![1];
+    expect(Number(today)).toBeGreaterThan(0);
+    await page.goto("/app/train");
+    await expect(page.getByRole("region", { name: "This week", exact: true })).toContainText(new RegExp(`${today} of \\d`));
+  });
+
   test("the hub shows the block position and planned vs logged volume that updates after a session", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train");

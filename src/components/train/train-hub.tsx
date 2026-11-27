@@ -31,10 +31,11 @@ import {
   favoriteIds,
   getExercise,
   isCompletedSession,
-  isLive,
   nextSession,
   regionRecovery,
   startOfIsoWeek,
+  throughMinute,
+  workoutsAsOf,
   type UserData,
   type Workout,
 } from "@/domain";
@@ -392,15 +393,9 @@ function WeekStrip({ data, now }: { data: UserData; now: number }) {
   const next = nextSession(data, now);
   if (!next) return null;
   const weekStart = startOfIsoWeek(now);
-  const done = data.workouts
-    .filter(
-      (w) =>
-        isLive(w) &&
-        isCompletedSession(w) &&
-        w.programId === next.program.id &&
-        w.startedAt >= weekStart &&
-        w.startedAt <= now,
-    )
+  // Every completed session this week, whichever program it came from — the same count as Today.
+  const done = workoutsAsOf(data.workouts, throughMinute(now) - 1)
+    .filter((w) => isCompletedSession(w) && w.startedAt >= weekStart)
     .sort((a, b) => a.startedAt - b.startedAt);
   const perWeek = plannedSessionsPerWeek(data, next);
   const remaining = Math.max(0, perWeek - done.length);
