@@ -39,6 +39,21 @@ describe("sessionVolume", () => {
   });
 });
 
+describe("sessionVolume patterns", () => {
+  it("counts power-role work under Power, not its lift pattern", () => {
+    const w = workout(at(2026, 3, 3), [
+      { id: "kettlebell_swing", sets: [[24, 10], [24, 10], [24, 10]] },
+      { id: "rdl", sets: [[80, 8]] },
+    ]);
+    w.exercises[0]!.role = "power";
+    const v = sessionVolume(w);
+    expect(v.patterns.power).toBe(3);
+    expect(v.patterns.hinge).toBe(1);
+    // Power work is still not a hard set.
+    expect(v.hardSets).toBe(1);
+  });
+});
+
 describe("loggedVolume", () => {
   it("groups by ISO week with bands and status", () => {
     const data = emptyData({

@@ -68,9 +68,11 @@ export function sessionVolume(workout: Workout, custom?: CustomLookup): SessionV
     const done = completedWorkingSets(e);
     const rirs = setRirs(done, e.rir);
     const role = roleOf(e, custom);
+    // Power work counts under Power whatever its lift pattern (a swing is a hinge done for power).
+    const pattern: MovementPattern = role === "power" ? "power" : def.pattern;
     done.forEach((s, i) => {
       workingSets++;
-      patterns[def.pattern]++;
+      patterns[pattern]++;
       if (def.tracking === "weight_reps" || def.tracking === "bodyweight_reps") volumeLoadKg += s.massKg * (s.reps ?? 0) * (def.perSide ? 2 : 1);
       if (role === "primer" || role === "power") return;
       const r = rirs[i];
