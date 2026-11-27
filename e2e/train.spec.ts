@@ -79,6 +79,9 @@ test.describe("Train · Strength", () => {
     await page.getByRole("button", { name: "Refresh plan" }).click();
     const row = page.getByRole("listitem").filter({ hasText: "Lat Pulldown" }).last();
     await expect(row).toBeVisible();
+    await expect(row.getByLabel("Favourite")).toBeVisible();
+    // Why the engine chose it is one tap down.
+    await row.getByRole("button").first().click();
     await expect(row).toContainText("Because it's a favourite");
   });
 
@@ -156,6 +159,7 @@ test.describe("Train · the plan's intent", () => {
     await seed(page);
     await page.goto("/app/train/programs");
     await page.getByRole("button", { name: "Build my plan" }).first().click();
+    await openFineTune(page);
     await page.getByRole("radio", { name: /^Mostly/ }).click();
     await page.getByRole("button", { name: "Save and start this plan" }).click();
     await expect(page.getByText("Your new plan is active")).toBeVisible();
@@ -260,6 +264,7 @@ test.describe("Train · the plan's intent", () => {
     const preview = page.getByTestId("plan-preview");
     await expect(preview).toBeVisible();
     await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
+    await openFineTune(page);
     await page.getByRole("radio", { name: /^Push \/ Pull \/ Legs/ }).click();
     await expect(preview.getByRole("heading", { name: "Legs", exact: true })).toBeVisible();
     await expect(page.getByTestId("plan-summary")).toContainText("Push/pull/legs");
@@ -268,3 +273,9 @@ test.describe("Train · the plan's intent", () => {
     await expect(preview.getByText(/× 4–6$/).first()).toBeVisible();
   });
 });
+
+/** Split, emphasis, rep range and supersets sit under "Fine-tune" (open when already customised). */
+async function openFineTune(page: Page) {
+  const toggle = page.getByRole("button", { name: /^Fine-tune/ });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}

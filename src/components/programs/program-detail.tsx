@@ -4,6 +4,7 @@ import { ShareButton } from "@/components/share";
 import { useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
+  ChevronDown,
   Copy,
   Ellipsis,
   LayoutList,
@@ -25,8 +26,9 @@ import { toast } from "@/components/ui/toast";
 import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
 import { put } from "@/data/repo";
-import { emphasisForGoal, favoriteIds, nextSession, type Program, type ProgramTemplate, auditContextFor, planChanges } from "@/domain";
+import { emphasisForGoal, favoriteIds, nextSession, weeklyVolume, type Program, type ProgramTemplate, auditContextFor, planChanges } from "@/domain";
 import { PlanVolume } from "@/components/volume/plan-volume";
+import { VolumeDisclosure } from "./plan-preview";
 import { BlockNote } from "@/components/workout/block-note";
 import { useNow } from "@/lib/app-hooks";
 import { ActionSheet } from "@/components/workout/logger-sheets";
@@ -240,7 +242,7 @@ Next: {next.day.label}
           ) : null}
           {isActive && next ? <BlockNote status={next.deload} layoff={next.layoff} /> : null}
           {template ? (
-            <Button variant="secondary" onClick={customise}>
+            <Button variant="ghost" onClick={customise}>
               Customise a copy
             </Button>
           ) : null}
@@ -265,11 +267,19 @@ Next: {next.day.label}
           sessionMinutes={program.source === "adaptive" ? (data.preferences?.sessionMinutes ?? null) : null}
         />
 
-        <PlanVolume program={program} ctx={ctx} custom={data.customExercises} />
+        <VolumeDisclosure hardSets={weeklyVolume(program, data.customExercises).hardSets}>
+          <PlanVolume program={program} ctx={ctx} custom={data.customExercises} />
+        </VolumeDisclosure>
         {program.blockWeeks > 0 ? (
-          <p className="text-13 text-text-2">
+          <details className="group text-13 text-text-2">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-text-2 [&::-webkit-details-marker]:hidden">
+              How blocks and deloads work
+              <ChevronDown aria-hidden className="size-4 text-text-3 transition-transform group-open:rotate-180" />
+            </summary>
+            <p>
             Six training weeks at 1–2 reps in reserve, then a deload week (about half the sets at ~90% loads). A light week resets the count, and a deload is skipped when the weeks before it were light — Credo says why whenever it moves one.
-          </p>
+            </p>
+          </details>
         ) : null}
       </div>
 

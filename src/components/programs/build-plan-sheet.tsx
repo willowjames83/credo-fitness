@@ -34,7 +34,7 @@ const PRESETS: Record<string, { label: string; equipment: readonly Equipment[] }
  */
 export function BuildPlanSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Build my plan" description="An adaptive plan from how you like to train, your equipment and favourites.">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Build my plan">
       {open ? <Builder onDone={() => onOpenChange(false)} /> : null}
     </Sheet>
   );
@@ -114,59 +114,68 @@ function Builder({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <PlanPreferencesForm value={plan} onChange={setPlan} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Select<TrainingGoal>
-          label="Goal"
-          value={setup.goal}
-          onValueChange={(v) => set("goal", v)}
-          options={(Object.keys(GOAL_LABEL) as TrainingGoal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] }))}
-        />
-        <Select
-          label="Where you train"
-          value={setup.where}
-          onValueChange={(v) => set("where", v)}
-          options={[...gyms.map((g) => ({ value: g.id, label: g.name })), ...Object.entries(PRESETS).map(([value, p]) => ({ value, label: p.label }))]}
-        />
-      </div>
-      <Field label="Variety" hint="How often accessories rotate: never, every 3 weeks, every 2 weeks.">
-        <SegmentedControl
-          label="Variety"
-          value={setup.variety}
-          onValueChange={(v) => set("variety", v as Setup["variety"])}
-          options={[
-            { value: "low", label: "Low" },
-            { value: "medium", label: "Medium" },
-            { value: "high", label: "High" },
-          ]}
-        />
-      </Field>
-      <Field label="Focus (up to 2)">
-        <ChipGroup label="Focus muscles" multiple value={setup.focusMuscles} onValueChange={(v) => set("focusMuscles", (v as MuscleGroup[]).slice(-2))}>
-          {MUSCLE_GROUPS.filter((m) => !setup.excludeMuscles.includes(m.id)).map((m) => (
-            <Chip key={m.id} value={m.id} tone="ember">
-              {m.label}
-            </Chip>
-          ))}
-        </ChipGroup>
-      </Field>
-      <Field label="Leave out" hint="For an injury or a muscle you train elsewhere.">
-        <ChipGroup label="Excluded muscles" multiple value={setup.excludeMuscles} onValueChange={(v) => set("excludeMuscles", v as MuscleGroup[])}>
-          {MUSCLE_GROUPS.filter((m) => !setup.focusMuscles.includes(m.id)).map((m) => (
-            <Chip key={m.id} value={m.id} tone="danger">
-              {m.label}
-            </Chip>
-          ))}
-        </ChipGroup>
-      </Field>
+      <PlanPreferencesForm
+        value={plan}
+        onChange={setPlan}
+        goal={goal0}
+        extra={
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select<TrainingGoal>
+              label="Goal"
+              value={setup.goal}
+              onValueChange={(v) => set("goal", v)}
+              options={(Object.keys(GOAL_LABEL) as TrainingGoal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] }))}
+            />
+            <Select
+              label="Where you train"
+              value={setup.where}
+              onValueChange={(v) => set("where", v)}
+              options={[...gyms.map((g) => ({ value: g.id, label: g.name })), ...Object.entries(PRESETS).map(([value, p]) => ({ value, label: p.label }))]}
+            />
+          </div>
+        }
+        fineTuneExtra={
+          <>
+            <Field label="Variety" hint="How often accessories rotate: never, every 3 weeks, every 2 weeks.">
+              <SegmentedControl
+                label="Variety"
+                value={setup.variety}
+                onValueChange={(v) => set("variety", v as Setup["variety"])}
+                options={[
+                  { value: "low", label: "Low" },
+                  { value: "medium", label: "Medium" },
+                  { value: "high", label: "High" },
+                ]}
+              />
+            </Field>
+            <Field label="Focus (up to 2)">
+              <ChipGroup label="Focus muscles" multiple value={setup.focusMuscles} onValueChange={(v) => set("focusMuscles", (v as MuscleGroup[]).slice(-2))}>
+                {MUSCLE_GROUPS.filter((m) => !setup.excludeMuscles.includes(m.id)).map((m) => (
+                  <Chip key={m.id} value={m.id} tone="ember">
+                    {m.label}
+                  </Chip>
+                ))}
+              </ChipGroup>
+            </Field>
+            <Field label="Leave out" hint="For an injury or a muscle you train elsewhere.">
+              <ChipGroup label="Excluded muscles" multiple value={setup.excludeMuscles} onValueChange={(v) => set("excludeMuscles", v as MuscleGroup[])}>
+                {MUSCLE_GROUPS.filter((m) => !setup.focusMuscles.includes(m.id)).map((m) => (
+                  <Chip key={m.id} value={m.id} tone="danger">
+                    {m.label}
+                  </Chip>
+                ))}
+              </ChipGroup>
+            </Field>
+          </>
+        }
+      />
 
       <section aria-label="Plan preview" className="flex flex-col gap-4 border-t border-border pt-6">
         <div>
           <p className="label-caps text-text-2">Preview</p>
           <h3 className="mt-1 font-display display-tight text-30 text-text">{report.program.name}</h3>
-          <p className="mt-1 text-15 text-text-2">{report.program.summary}</p>
         </div>
-        <PlanPreview report={report} sessionMinutes={inputs.plan.sessionMinutes} ctx={ctx} custom={data.customExercises} favorites={favs} lifter={{ experience, emphasis: inputs.plan.emphasis }} prefs={prefsPatch(inputs.plan)} goal={inputs.setup.goal} />
+        <PlanPreview report={report} sessionMinutes={inputs.plan.sessionMinutes} ctx={ctx} custom={data.customExercises} favorites={favs} lifter={{ experience, emphasis: inputs.plan.emphasis }} prefs={prefsPatch(inputs.plan)} goal={inputs.setup.goal} collapseVolume />
       </section>
       {active ? <p className="text-13 text-text-2">This replaces {active.name} as your active plan. Your history stays.</p> : null}
       <div className="sticky bottom-0 -mx-1 bg-surface/95 px-1 pt-2 pb-1 backdrop-blur">

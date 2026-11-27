@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Heart } from "lucide-react";
 import {
   SUPERSET_PARTNER_REST_S,
@@ -27,7 +28,8 @@ import { ROLE_LABEL, progressionName } from "@/lib/programming";
 /**
  * Read-only view of a program's days: each day with its estimated minutes (against the requested
  * length when given), exercises with sets × reps, target effort, role and progression in plain
- * words, superset letters with their rests, and why the engine chose each one.
+ * words, superset letters with their rests, and why the engine chose each one. Each exercise is
+ * a name, sets × reps, role and effort; progression, rest and the reason open on tap.
  */
 export function ProgramDays({
   program,
@@ -79,6 +81,7 @@ function DayCard({
   const labels = supersetLabels(day.exercises.map((e, i) => ({ id: String(i), supersetGroup: e.supersetGroup })));
   const minutes = estimateSessionMinutes(day, { custom, age });
   const over = sessionMinutes ? minutes > sessionMinutes * 1.1 : false;
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <li className="overflow-hidden rounded-card border border-border bg-surface" data-testid="program-day">
       <div className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-3">
@@ -125,24 +128,37 @@ function DayCard({
                 <span className={cn(tag && "rounded-[4px] bg-surface px-0.5")}>{tag ?? i + 1}</span>
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
-                    <span className="truncate">{def?.name ?? e.exerciseId}</span>
-                    {fav ? <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} /> : null}
-                  </p>
-                  <span className="shrink-0 font-mono text-13 text-text">
-                    {e.sets} × {formatRange(e.repMin, e.repMax)}
-                    {unit}
+                <button
+                  type="button"
+                  aria-expanded={open === i}
+                  onClick={() => setOpen(open === i ? null : i)}
+                  className="-my-1 block w-full py-1 text-left"
+                >
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
+                      <span className="truncate">{def?.name ?? e.exerciseId}</span>
+                      {fav ? <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} /> : null}
+                    </span>
+                    <span className="shrink-0 font-mono text-13 text-text">
+                      {e.sets} × {formatRange(e.repMin, e.repMax)}
+                      {unit}
+                    </span>
                   </span>
-                </div>
-                <p className="mt-0.5 text-13 text-text-2">
-                  {ROLE_LABEL[role]}
-                  {mode ? ` · ${progressionName(mode).toLowerCase()}` : ""} · <span className="whitespace-nowrap">{rirPhrase(rir)}</span> ·{" "}
-                  <span className="whitespace-nowrap">{rest}</span>
-                  {e.optional ? " · optional" : ""}
-                </p>
-                {why ? <p className={why.startsWith(FAVORITE_RATIONALE) ? "mt-0.5 text-13 text-ember-ink" : "mt-0.5 text-13 text-text-3"}>{why}</p> : null}
-                {e.notes ? <p className="mt-0.5 text-13 text-text-3">{e.notes}</p> : null}
+                  <span className="mt-0.5 block text-13 text-text-2">
+                    {ROLE_LABEL[role]} · <span className="whitespace-nowrap">{rirPhrase(rir)}</span>
+                    {e.optional ? " · optional" : ""}
+                  </span>
+                </button>
+                {open === i ? (
+                  <div className="mt-1 flex flex-col gap-0.5 text-13 text-text-2" data-testid="program-exercise-detail">
+                    <p>
+                      {mode ? `${progressionName(mode)} · ` : ""}
+                      <span className="whitespace-nowrap">{rest}</span>
+                    </p>
+                    {why ? <p className={why.startsWith(FAVORITE_RATIONALE) ? "text-ember-ink" : "text-text-3"}>{why}</p> : null}
+                    {e.notes ? <p className="text-text-3">{e.notes}</p> : null}
+                  </div>
+                ) : null}
               </div>
             </li>
           );
