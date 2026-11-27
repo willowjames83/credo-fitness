@@ -22,6 +22,8 @@ export const BASE_RECOVERY_HOURS: Readonly<Record<MuscleRegion, number>> = {
 /** Sets per region the base recovery time assumes. */
 export const BASELINE_SETS = 9;
 const WINDOW_HOURS = 168;
+/** Sets logged within this many hours of a region's last set count as that session's volume. */
+const SESSION_SPAN_HOURS = 12;
 
 export function regionOf(muscle: MuscleGroup): MuscleRegion {
   switch (muscle) {
@@ -59,7 +61,7 @@ export function regionRecovery(
   opts: { custom?: CustomLookup } = {},
 ): RegionRecovery[] {
   const last = new Map<MuscleRegion, Timestamp>();
-  const sets = new Map<MuscleRegion, number>();
+  const hits: Array<{ region: MuscleRegion; when: Timestamp; count: number }> = [];
   for (const w of workoutsAsOf(workouts, asOf)) {
     for (const ex of w.exercises) {
       const def = getExercise(ex.exerciseId, opts.custom);
@@ -79,9 +81,16 @@ export function regionRecovery(
         seen.add(region);
         last.set(region, Math.max(last.get(region) ?? 0, when));
         const count = primary ? done.length : Math.max(1, Math.floor(done.length / 2));
-        sets.set(region, (sets.get(region) ?? 0) + count);
+        hits.push({ region, when, count });
       }
     }
+  }
+  // Volume of the latest session that trained each region. (Summing the whole 7-day window,
+  // as the iOS original did, made a 3x/week lifter's legs read "fatigued for 10 days".)
+  const sets = new Map<MuscleRegion, number>();
+  for (const h of hits) {
+    const lastAt = last.get(h.region) ?? h.when;
+    if (lastAt - h.when <= SESSION_SPAN_HOURS * MS_PER_HOUR) sets.set(h.region, (sets.get(h.region) ?? 0) + h.count);
   }
   return REGIONS.map((region) => {
     const lastTrainedAt = last.get(region) ?? null;

@@ -32,6 +32,16 @@ describe("regionRecovery", () => {
     expect(r36.chest!.lastTrainedAt).toBeNull();
   });
 
+  it("scales by the latest session's volume, not the whole week's", () => {
+    const six = Array.from({ length: 6 }, () => [100, 5] as [number, number]);
+    const mon = workout(T - 96 * HOUR, [{ id: "back_squat", sets: six }]);
+    const wed = workout(T - 48 * HOUR, [{ id: "back_squat", sets: six }]);
+    const fri = workout(T, [{ id: "back_squat", sets: six }]);
+    const lastSet = fri.exercises[0]!.sets[5]!.completedAt!;
+    // 6 sets on Friday (< 9) → base 72 h, not 18 sets' worth (144 h).
+    expect(byRegion(regionRecovery([mon, wed, fri], lastSet)).legs!.readyAt).toBe(lastSet + 72 * HOUR);
+  });
+
   it("extends recovery with volume beyond 9 sets", () => {
     const heavy = workout(T, [
       { id: "back_squat", sets: Array.from({ length: 9 }, () => [100, 5] as [number, number]) },
