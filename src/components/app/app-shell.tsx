@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { UserDataProvider, useProfile } from "@/data/hooks";
+import { getProfile } from "@/data/repo";
 import { cn } from "@/lib/cn";
 import { onboardingHref } from "@/lib/safe-next";
 import { Wordmark } from "./credo-mark";
@@ -90,9 +91,18 @@ function OnboardingGate() {
   const needsOnboarding = profile !== undefined && !profile?.onboardedAt;
 
   useEffect(() => {
-    // A deep link (a shared program, a notification) survives onboarding as `?next=`.
-    if (!exempt && needsOnboarding)
-      router.replace(onboardingHref(`${pathname}${window.location.search}`));
+    if (exempt || !needsOnboarding) return;
+    // Confirm against the database before redirecting: a live query restored with a route kept
+    // alive by the router can report the profile as it was on an earlier visit (no profile yet)
+    // for a moment, which would bounce someone who just finished onboarding back into it.
+    let cancelled = false;
+    void getProfile().then((p) => {
+      // A deep link (a shared program, a notification) survives onboarding as `?next=`.
+      if (!cancelled && !p?.onboardedAt) router.replace(onboardingHref(`${pathname}${window.location.search}`));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [exempt, needsOnboarding, router, pathname]);
 
   const ready = exempt || (profile !== undefined && !needsOnboarding);

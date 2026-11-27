@@ -158,7 +158,8 @@ export async function finishWorkout(workout: Workout, data: UserData): Promise<W
   const done = await put("workouts", finalizeWorkout(workout, t));
   const state = data.programState;
   const program = data.programs.find((p) => p.id === state?.activeProgramId && isLive(p));
-  if (state && program && workout.programId === program.id) {
+  // Only a session with something logged moves the plan on to the next day.
+  if (state && program && workout.programId === program.id && done.exercises.some((e) => e.sets.some((x) => x.completedAt))) {
     const idx = program.days.findIndex((d) => d.id === workout.programDayId);
     const base = idx >= 0 ? { ...state, nextDayIndex: idx } : state;
     const next = advanceProgramState(base, program, t);

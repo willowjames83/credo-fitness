@@ -52,6 +52,21 @@ test.describe("Train · Strength", () => {
     await expect(title).not.toHaveText(dayBefore!);
   });
 
+  test("ending a session with nothing checked off saves nothing and keeps the plan on that day", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    const day = (await page.locator("#next-session-title").textContent())?.trim();
+    const before = (await readLocal(page, "workouts")).filter((w) => w.status === "completed" && !w.deletedAt).length;
+    await page.getByRole("button", { name: "Start workout" }).click();
+    await page.getByRole("button", { name: "Finish", exact: true }).click();
+    await expect(page.getByRole("alertdialog", { name: "End without saving?" }).or(page.getByRole("dialog", { name: "End without saving?" }))).toBeVisible();
+    await page.getByRole("button", { name: "End session" }).click();
+    await expect(page).toHaveURL(/\/app\/train$/);
+    await expect(page.getByText("Nothing was checked off, so nothing was saved")).toBeVisible();
+    await expect(page.locator("#next-session-title")).toHaveText(day!);
+    expect((await readLocal(page, "workouts")).filter((w) => w.status === "completed" && !w.deletedAt)).toHaveLength(before);
+  });
+
   test("a new favourite wins its slot when the adaptive plan is refreshed", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train/exercises");

@@ -258,6 +258,13 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
 
   async function doFinish() {
     setRest(null);
+    if (workoutProgress(latest.current).completedSets === 0) {
+      // Nothing logged: nothing to save, and the plan stays on this day.
+      await discardWorkout(latest.current);
+      toast("Nothing was checked off, so nothing was saved");
+      router.replace("/app/train");
+      return;
+    }
     try {
       const done = await finishWorkout(latest.current, data);
       onFinished(done);
@@ -628,15 +635,15 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       <ConfirmDialog
         open={confirm === "finish"}
         onOpenChange={(o) => setConfirm(o ? "finish" : null)}
-        title={progress.pendingSets > 0 ? `Finish with ${progress.pendingSets} ${progress.pendingSets === 1 ? "set" : "sets"} unchecked?` : "Finish workout?"}
+        title={progress.completedSets === 0 ? "End without saving?" : progress.pendingSets > 0 ? `Finish with ${progress.pendingSets} ${progress.pendingSets === 1 ? "set" : "sets"} unchecked?` : "Finish workout?"}
         description={
           progress.completedSets === 0
-            ? "Nothing is checked off yet, so this session won't count."
+            ? "Nothing is checked off yet, so nothing will be saved and your plan stays on this session."
             : progress.pendingSets > 0
               ? "Unchecked sets aren't saved. Everything you checked off is."
               : "Nice work. Your summary is next."
         }
-        confirmLabel="Finish"
+        confirmLabel={progress.completedSets === 0 ? "End session" : "Finish"}
         onConfirm={doFinish}
       />
       <ConfirmDialog

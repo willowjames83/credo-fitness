@@ -221,6 +221,9 @@ export function OnboardingFlow() {
         // Storage unavailable: nothing to clear.
       }
       router.replace(nextPath);
+      // The flow may be kept alive by the router: if it is ever shown again, it must send a
+      // finished profile on rather than stay on its last step.
+      finishing.current = false;
     } catch {
       finishing.current = false;
       setSaving(false);
