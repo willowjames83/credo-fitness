@@ -3,33 +3,29 @@
 import { useState } from "react";
 import { HeartPulse } from "lucide-react";
 import { Button, EmptyState, SectionHeader } from "@/components/ui";
-import { ZoneBar } from "@/components/charts";
 import { CARDIO_PROTOCOLS } from "@/domain/cardio/protocols";
-import { zoneSecondsFor } from "@/domain/cardio/zones";
 import type { CardioSession } from "@/domain/types";
 import { useUnits } from "@/lib/app-hooks";
 import { sessionDetail, shortDate } from "./format";
 import { ACTIVITY_BY_ID } from "./meta";
 import { CardioSessionSheet } from "./session-sheet";
 
-const PAGE = 6;
+/** The hub shows the latest few; History has them all. */
+const SHOWN = 3;
 
-/** Latest sessions, newest first; tap one to edit or delete it. */
+/** The latest three sessions, newest first; tap one to edit or delete it. History has the rest. */
 export function RecentCardio({
   sessions,
-  maxHr,
   now,
   onLog,
 }: {
   sessions: CardioSession[];
-  maxHr: number;
   now: number;
   onLog: () => void;
 }) {
   const units = useUnits();
   const [editing, setEditing] = useState<CardioSession | null>(null);
   const [open, setOpen] = useState(false);
-  const [limit, setLimit] = useState(PAGE);
   const sorted = [...sessions].sort((a, b) => b.startedAt - a.startedAt);
 
   return (
@@ -54,22 +50,21 @@ export function RecentCardio({
       ) : (
         <>
           <ul
-            className="overflow-hidden rounded-card border border-border bg-surface"
+            className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border"
             data-testid="recent-cardio"
           >
-            {sorted.slice(0, limit).map((s) => {
+            {sorted.slice(0, SHOWN).map((s) => {
               const a = ACTIVITY_BY_ID[s.type] ?? ACTIVITY_BY_ID.other;
               const Icon = a.icon;
-              const zones = zoneSecondsFor(s, { maxHr });
               return (
-                <li key={s.id} className="border-b border-border last:border-b-0">
+                <li key={s.id}>
                   <button
                     type="button"
                     onClick={() => {
                       setEditing(s);
                       setOpen(true);
                     }}
-                    className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+                    className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
                     aria-label={`${CARDIO_PROTOCOLS[s.protocol].name}, ${a.label}, ${shortDate(s.startedAt, now)}. Edit`}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cardio-tint text-cardio-ink">
@@ -87,33 +82,12 @@ export function RecentCardio({
                       <span className="mt-0.5 block truncate font-mono text-13 text-text-2">
                         {sessionDetail(s, units.distance)}
                       </span>
-                      <span className="mt-2 flex items-center gap-2">
-                        <ZoneBar
-                          seconds={zones.seconds}
-                          showLegend={false}
-                          className="max-w-[160px]"
-                          label="Time in zones"
-                        />
-                        {zones.source !== "recorded" ? (
-                          <span className="text-11 text-text-3">zones estimated</span>
-                        ) : null}
-                      </span>
                     </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          {sorted.length > limit ? (
-            <Button
-              variant="ghost"
-              block
-              className="mt-2"
-              onClick={() => setLimit((l) => l + PAGE * 2)}
-            >
-              Show more
-            </Button>
-          ) : null}
         </>
       )}
       <CardioSessionSheet
