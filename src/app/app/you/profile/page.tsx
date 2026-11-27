@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { UserRound } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Screen } from "@/components/app/screen";
+import { ProfileScreen } from "@/components/you/profile-form";
 
 export const metadata: Metadata = { title: "Profile" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Profile"
-      icon={<UserRound />}
-      summary="Name, age, sex, height, weight and units."
-      back="/app/you"
-    />
+    <Screen>
+      <ProfileScreen />
+    </Screen>
   );
 }

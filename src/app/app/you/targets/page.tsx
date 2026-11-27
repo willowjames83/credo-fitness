@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Target } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Screen } from "@/components/app/screen";
+import { TargetsScreen } from "@/components/you/targets";
 
 export const metadata: Metadata = { title: "Targets" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Targets"
-      icon={<Target />}
-      summary="Training days, Zone 2 minutes and protein target."
-      back="/app/you"
-    />
+    <Screen>
+      <TargetsScreen />
+    </Screen>
   );
 }

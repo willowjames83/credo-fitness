@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Warehouse } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Screen } from "@/components/app/screen";
+import { GymsScreen } from "@/components/you/gyms";
 
-export const metadata: Metadata = { title: "Gyms" };
+export const metadata: Metadata = { title: "Gyms and equipment" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Gyms"
-      icon={<Warehouse />}
-      summary="Gym profiles and the equipment each one has."
-      back="/app/you"
-    />
+    <Screen>
+      <GymsScreen />
+    </Screen>
   );
 }

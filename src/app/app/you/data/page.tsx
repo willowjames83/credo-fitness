@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Database } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Screen } from "@/components/app/screen";
+import { DataScreen } from "@/components/you/data-screen";
 
-export const metadata: Metadata = { title: "Your data" };
+export const metadata: Metadata = { title: "Data" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Your data"
-      icon={<Database />}
-      summary="Export, import or delete everything stored on this device."
-      back="/app/you"
-    />
+    <Screen>
+      <DataScreen />
+    </Screen>
   );
 }
