@@ -69,16 +69,27 @@ describe("simulated 8-week user", () => {
   it("trains every planned session and progresses loads", () => {
     expect(data.workouts).toHaveLength(24);
     expect(data.programState!.week).toBe(9);
-    // Intermediate plans deload after a 5-week block: week 6 is lighter.
+    // Every plan deloads after six training weeks (owner rule): week 7 is lighter.
+    const week7 = data.workouts.filter((w) => w.programWeek === 7);
     const week6 = data.workouts.filter((w) => w.programWeek === 6);
-    const week5 = data.workouts.filter((w) => w.programWeek === 5);
-    expect(week6.every((w) => w.name.includes("Deload"))).toBe(true);
+    expect(week7.every((w) => w.name.includes("Deload") && w.isDeload)).toBe(true);
+    expect(data.workouts.filter((w) => w.isDeload)).toHaveLength(3);
     const sets = (ws: Workout[]) => ws.flatMap((w) => w.exercises.map((e) => e.target.sets)).reduce((a, b) => a + b, 0);
-    expect(sets(week6)).toBeLessThan(sets(week5));
+    expect(sets(week7)).toBeLessThan(sets(week6));
+    // Bench loads climb outside the deload (per program day: heavy and volume days differ).
+    const benchByDay = new Map<string, number[]>();
+    // Weeks 1–6: before the deload (the new block then restarts just above the old start).
+    for (const w of data.workouts.filter((x) => (x.programWeek ?? 0) <= 6)) {
+      for (const e of w.exercises.filter((x) => x.exerciseId === "bench_press")) {
+        benchByDay.set(w.programDayId!, [...(benchByDay.get(w.programDayId!) ?? []), e.recommendedKg!]);
+      }
+    }
     const benchLoads = data.workouts.flatMap((w) => w.exercises.filter((e) => e.exerciseId === "bench_press").map((e) => e.recommendedKg!));
     expect(benchLoads.length).toBeGreaterThanOrEqual(4);
-    for (let i = 1; i < benchLoads.length; i++) expect(benchLoads[i]!).toBeGreaterThanOrEqual(benchLoads[i - 1]!);
-    expect(benchLoads[benchLoads.length - 1]!).toBeGreaterThan(benchLoads[0]!);
+    for (const loads of benchByDay.values()) {
+      for (let i = 1; i < loads.length; i++) expect(loads[i]!).toBeGreaterThanOrEqual(loads[i - 1]!);
+      expect(loads[loads.length - 1]!).toBeGreaterThan(loads[0]!);
+    }
     // Starting loads are conservative: the first bench is well under bodyweight.
     expect(benchLoads[0]!).toBeLessThan(0.75 * 84);
   });

@@ -5,11 +5,18 @@
  *
  * Kinds, in priority order: pr, increase, deload, plateau, milestone. Per exercise a deload
  * suppresses plateau and increase; a plateau suppresses increase.
+ *
+ * The engine now acts on its own (PROGRAMMING.md §3.6), so the messages report what it did or
+ * will do in the next session rather than suggesting it: an increase is already in the next
+ * session's targets, a stall (three sessions flat at 0–1 reps in reserve) has already reset the
+ * load, and a long plateau tells the lifter what happens next. PRs are judged on reps actually
+ * performed, never on reported reps in reserve.
  */
 import { getExercise } from "../catalog/exercises";
 import type { Id, MassUnit, ProgressionInsight, Timestamp, UserData } from "../types";
-import { MS_PER_DAY, formatMass, isBarbellLoaded, roundLoadKg } from "../units";
+import { MS_PER_DAY, formatMass, roundLoadKg } from "../units";
 import { bestE1rm, exerciseHistory, loggedExerciseIds, type ExerciseSession } from "./e1rm";
+import { recommendSets } from "./progression";
 
 const PRIORITY: Record<ProgressionInsight["kind"], number> = { pr: 0, increase: 1, deload: 2, plateau: 3, milestone: 4 };
 export const MILESTONES = [10, 25, 50, 100] as const;
@@ -70,15 +77,15 @@ export function progressionInsights(
     if (loaded.length > 0) {
       const latest = loaded[loaded.length - 1]!;
       // PR: the latest session beat every earlier session and any benchmark 1RM before it.
-      const earlier = loaded.slice(0, -1).map((s) => s.e1rmKg);
+      const earlier = loaded.slice(0, -1).map((s) => s.performedE1rmKg);
       const bench = bestE1rm([], exerciseId, { asOf: latest.at - 1, benchmarks: data.benchmarkResults })?.e1rmKg ?? 0;
       const prevBest = Math.max(0, bench, ...earlier);
-      if (prevBest > 0 && latest.e1rmKg > prevBest + 0.05 && asOf - latest.at <= RECENT_DAYS * MS_PER_DAY && latest.bestSet) {
+      if (prevBest > 0 && latest.performedE1rmKg > prevBest + 0.05 && asOf - latest.at <= RECENT_DAYS * MS_PER_DAY && latest.bestSet) {
         push({
           kind: "pr",
-          title: `New estimated 1RM: ${fmt(latest.e1rmKg)}`,
+          title: `New estimated 1RM: ${fmt(latest.performedE1rmKg)}`,
           detail: `Set during your last session with ${fmt(latest.bestSet.massKg)} × ${latest.bestSet.reps}.`,
-          currentKg: latest.e1rmKg,
+          currentKg: latest.performedE1rmKg,
         });
       }
 
@@ -86,8 +93,8 @@ export function progressionInsights(
         const suggested = roundLoadKg(latest.topMassKg * 0.9, def, unit);
         push({
           kind: "deload",
-          title: `Consider a deload to ${fmt(suggested)}`,
-          detail: "No 1RM improvement in 3+ sessions with low RIR. A short deload can help you push past this.",
+          title: `Load reset to ${fmt(suggested)}`,
+          detail: "Three sessions without progress at 0–1 reps in reserve, so Credo lowered the load for your next session and will build back up from there — usually past where you stalled.",
           currentKg: latest.topMassKg,
           suggestedKg: suggested,
         });
@@ -98,27 +105,36 @@ export function progressionInsights(
       if (detectPlateau(loaded, asOf, compound)) {
         push({
           kind: "plateau",
-          title: "1RM has been flat for 4+ weeks",
-          detail: "Try varying rep ranges, adding paused reps, or changing exercise selection to break through.",
+          title: "Flat for 4+ weeks",
+          detail: "Credo keeps adding reps and load from your logs; if it stalls at 1–2 reps in reserve the engine changes the load and rep range, and rotates to a close variation next block if it stalls again.",
           currentKg: Math.max(...loaded.map((s) => s.e1rmKg)),
         });
         continue;
       }
 
-      if (loaded.length >= 2) {
-        const recent = loaded.slice(-3);
-        const easy = recent.filter((s) => (s.rir ?? 0) >= 2).length;
-        if (easy >= 2 && latest.topMassKg > 0) {
-          const lower = ["squat", "hinge", "lunge"].includes(def.pattern);
-          const step = isBarbellLoaded(def) ? (lower ? 5 : 2.5) : Math.max(1, def.incrementKg);
-          const suggested = roundLoadKg(latest.topMassKg + step, def, unit);
-          const rirs = recent.map((s) => s.rir).filter((r): r is number => r != null);
+      // Increase: the engine's own next-session target is above the last load.
+      if (loaded.length >= 1 && latest.topMassKg > 0 && recentEnough) {
+        const lastWorkout = data.workouts.find((w) => w.id === latest.workoutId);
+        const we = lastWorkout?.exercises.find((e) => e.exerciseId === exerciseId);
+        const rec = recommendSets(def, {
+          workouts: data.workouts,
+          benchmarks: data.benchmarkResults,
+          profile: data.profile ?? { sex: "male", experience: "intermediate", goal: "general_fitness", birthYear: 1985 },
+          bodyMassKg: lastWorkout?.bodyMassKg ?? data.profile?.massKg ?? 80,
+          asOf,
+          unit,
+          target: latest.target ?? undefined,
+          custom: data.customExercises,
+          progression: we?.progression ?? null,
+          role: we?.role ?? null,
+        });
+        if (rec.exerciseId === exerciseId && rec.massKg > latest.topMassKg + 1e-6 && !rec.stall) {
           push({
             kind: "increase",
-            title: `Ready for ${fmt(suggested)}`,
-            detail: `Avg RIR of ${avg(rirs).toFixed(1)} across your last ${recent.length} sessions suggests you have room to grow. Increase by ${fmt(step)}.`,
+            title: `Up to ${fmt(rec.massKg)}`,
+            detail: `${rec.rationale} It's already in your next session.`,
             currentKg: latest.topMassKg,
-            suggestedKg: suggested,
+            suggestedKg: rec.massKg,
           });
         }
       }
@@ -128,7 +144,7 @@ export function progressionInsights(
       push({
         kind: "milestone",
         title: `${all.length} sessions tracked`,
-        detail: "Consistency is the foundation of progress. Keep it up!",
+        detail: "Consistency is the foundation of progress — every session also sharpens your targets.",
       });
     }
   }

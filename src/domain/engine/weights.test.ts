@@ -103,39 +103,42 @@ describe("recommendedLoad — history", () => {
     expect(recommendedLoad(ex("bench_press"), ctx({ workouts: [last(null, [7, 7, 6])], target: target68 })).massKg).toBe(80);
   });
 
-  it("uses e1RM × intensity with a detraining cut when history is stale", () => {
+  // Changed with PROGRAMMING.md §3.4: e1RMs credit reps in reserve, and re-based loads are the
+  // Epley load for the target reps + 2 in reserve (owner rule), not a fixed % band.
+  it("re-bases from the RIR-aware e1RM with a detraining cut when history is stale", () => {
     const old = last(2, [8, 8, 8], 80, at(2025, 12, 1));
     const r = recommendedLoad(ex("bench_press"), ctx({ workouts: [old], target: target68 }));
     expect(r.source).toBe("e1rm");
-    // Session e1RM 101.3 (outside the 90-day window, so the session's own) × 0.769 (6–8 reps) × 0.9 = 70.1 → 70
-    expect(r.massKg).toBe(70);
+    // Session e1RM 80 × (1 + (8 + 2)/30) = 106.7 → load for 6 reps at 2 RIR = 84.2 × 0.9 = 75.8 → 75
+    expect(r.massKg).toBe(75);
     expect(r.rationale).toContain("days since");
   });
 
   it("re-bases when the rep range changes", () => {
     const r = recommendedLoad(ex("bench_press"), ctx({ workouts: [last(2, [5, 5, 5], 90)], target: { repMin: 12, repMax: 15 } }));
     expect(r.source).toBe("e1rm");
-    // e1RM 105 × 0.65 (longevity floor) = 68.25 → 67.5
-    expect(r.massKg).toBe(67.5);
+    // e1RM 90 × (1 + (5 + 2)/30) = 111 → load for 12 reps at 2 RIR = 75.7 → 75
+    expect(r.massKg).toBe(75);
   });
 });
 
 describe("recommendedLoad — no history", () => {
-  it("uses an onboarding 1RM for the same lift at ≤70%", () => {
+  it("starts from an onboarding 1RM so the first set lands at ~2 RIR (never above 80%)", () => {
     const r = recommendedLoad(ex("bench_press"), ctx({ benchmarks: [benchmark("bench_press", 100, at(2026, 1, 1))], target: target68 }));
     expect(r.source).toBe("e1rm");
-    expect(r.massKg).toBe(70);
+    // 100 / (1 + (6 + 2)/30) = 78.9 → 77.5
+    expect(r.massKg).toBe(77.5);
   });
 
   it("derives related lifts from onboarding 1RMs", () => {
     const b = [benchmark("bench_press", 100, at(2026, 1, 1)), benchmark("hex_bar_deadlift", 160, at(2026, 1, 1))];
     const incline = recommendedLoad(ex("incline_db_press"), ctx({ benchmarks: b, target: { repMin: 8, repMax: 10 } }));
     expect(incline.source).toBe("derived");
-    // 100 × 0.35 × 0.70 = 24.5 → 24 kg per hand.
+    // 100 × 0.35 = 35, load for 8 reps + 3 in reserve = 25.6 → 24 kg per hand (2 kg steps, rounded down).
     expect(incline.massKg).toBe(24);
     const rdl = recommendedLoad(ex("rdl"), ctx({ benchmarks: b, target: { repMin: 8, repMax: 10 } }));
-    // 160 × 0.67 × 0.70 = 75.0
-    expect(rdl.massKg).toBe(75);
+    // 160 × 0.67 = 107.2, load for 8 reps + 3 in reserve (derived lifts get one more) = 78.4 → 77.5
+    expect(rdl.massKg).toBe(77.5);
   });
 
   it("estimates conservatively from bodyweight", () => {

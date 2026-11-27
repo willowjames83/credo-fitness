@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { getExercise } from "./exercises";
-import { PROGRAM_TEMPLATES, getProgramTemplate, instantiateProgram } from "./programs";
+import { auditProgram } from "../engine/volume";
+import { ALL_EQUIPMENT, getExercise } from "./exercises";
+import { PROGRAM_ALIASES, PROGRAM_TEMPLATES, getProgramTemplate, instantiateProgram } from "./programs";
 
 describe("library programs", () => {
-  it("ports all six iOS programs", () => {
+  it("keeps the six iOS template ids and adds the minimum-dose and upper/lower hypertrophy plans", () => {
     expect(PROGRAM_TEMPLATES.map((p) => p.id)).toEqual([
       "longevity_foundations_3day",
       "attia_strength_4day",
@@ -11,7 +12,29 @@ describe("library programs", () => {
       "starting_strength_3day",
       "simple_sinister_6day",
       "strength_4day",
+      "minimum_dose_2day",
+      "upper_lower_hypertrophy_4day",
     ]);
+    for (const [from, to] of Object.entries(PROGRAM_ALIASES)) expect(getProgramTemplate(from)!.id).toBe(to);
+  });
+
+  it("uses descriptive names, never people or products", () => {
+    for (const p of PROGRAM_TEMPLATES) {
+      expect(p.name, p.id).not.toMatch(/Attia|Huberman|Rippetoe|Starting Strength|Simple & Sinister|Pavel|Dan John|McGill Protocol/);
+      expect(`${p.summary} ${p.description}`, p.id).not.toMatch(/Attia|Huberman|Rippetoe|Pavel|Tsatsouline|Galpin|Dan John/);
+    }
+  });
+
+  it("passes the plan audit with roles and progression modes on every exercise", () => {
+    for (const p of PROGRAM_TEMPLATES) {
+      const audit = auditProgram(p, { goal: p.goal, experience: p.difficulty, equipment: ALL_EQUIPMENT });
+      expect(audit.errors.map((e) => e.message), p.id).toEqual([]);
+      expect(p.blockWeeks, p.id).toBe(6);
+      for (const d of p.days) for (const e of d.exercises) {
+        expect(e.role, `${d.id}/${e.exerciseId}`).toBeTruthy();
+        expect(e.progression, `${d.id}/${e.exerciseId}`).toBeTruthy();
+      }
+    }
   });
 
   it("is coherent: one day per training day, known exercises, sane targets", () => {
@@ -71,7 +94,7 @@ describe("instantiateProgram", () => {
     expect(p.createdAt).toBe(1000);
     expect(p.updatedAt).toBe(1000);
     expect(p.days[0]!.id).toBe("prog-1:attia_upper_a");
-    expect(p.blockWeeks).toBe(4);
+    expect(p.blockWeeks).toBe(6);
     // Deep copy: mutating the instance leaves the template untouched.
     p.days[0]!.exercises[0]!.sets = 99;
     expect(t.days[0]!.exercises[0]!.sets).toBe(2);

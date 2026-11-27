@@ -7,7 +7,7 @@ import {
   sessionsThisWeek,
   totalStats,
   trainingStreakWeeks,
-  weeklyVolume,
+  weeklyTonnage,
   workoutVolumeKg,
 } from "./activity";
 
@@ -48,7 +48,7 @@ describe("weekly views", () => {
 
   it("computes volume with per-side loads doubled", () => {
     expect(workoutVolumeKg(w1)).toBe(1000 + 200);
-    const v = weeklyVolume(data, ASOF, 2);
+    const v = weeklyTonnage(data, ASOF, 2);
     expect(v.map((x) => x.volumeKg)).toEqual([500, 1200]);
     expect(v[1]!.sets).toBe(3);
     expect(v[1]!.weekStart).toBe(at(2026, 11, 23, 0));
