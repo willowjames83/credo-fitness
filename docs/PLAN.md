@@ -1,0 +1,269 @@
+# Credo — rebuild plan
+
+Credo is a longevity fitness app: four pillars (strength, stability, cardio, nutrition) and one
+composite Credo Score. This document is the plan for rebuilding it from scratch as a mobile-first
+web app, and the brief every build agent works from.
+
+## 1. Why a rebuild
+
+The review of the existing code found a strong concept and no working product behind it.
+
+| Area | State before the rebuild |
+|---|---|
+| Web `/app` | Static mock screens inside a fake 393×852 iPhone frame. No persistence, no API calls, weights and reps not editable, timers are hard-coded strings. |
+| Backend | A separate Next 14 API the web app never calls. Unpatched for CVE-2025-29927, no rate limiting, non-transactional sync that overwrites 1RMs with lower values. |
+| iOS | The most complete piece, but half unwired: two program systems that do not talk to each other, 5 of the 10 Credo Ten benchmarks cannot be logged, HealthKit feeds no score, share cards are never shown, the coach cannot run (no way to enter a key, and the key would sit on the device). |
+| Scoring | Three diverging copies. Pillar weights are 35/35/15/15 on iOS and 30/30/20/20 on web and in the PRD. |
+| PRD engine | The adaptive training engine in `docs/PRD-adaptive-training-engine.md` was never built. |
+| Tests | None, anywhere. |
+
+The old code is parked in `legacy/` (web, backend, MCP server) and `ios/` as porting reference.
+`legacy/` is deleted at the end of the build. `ios/` is left untouched.
+
+## 2. What we are building
+
+One Next.js app that is the marketing site, the blog and the product. The product is a
+local-first, installable PWA: it works offline in a gym, every tap is instant, and an account adds
+sync across devices. No feature runs on mock data.
+
+### Principles
+
+1. **One engine.** All logic lives once, in `src/domain`, as pure TypeScript with tests.
+2. **Derived, never stored.** 1RMs, PRs, recovery, scores, trends, streaks and insights are pure
+   functions of the logged records and an `asOf` time. History can always be recomputed; there
+   are no snapshots to drift and no mock history to fake.
+3. **Local-first.** IndexedDB is the source of truth for the UI. The server is a sync target.
+4. **Honest empty states.** A score with no data shows "—" and tells the user what to log to
+   earn it. Never a placeholder number.
+5. **Thumb-first.** Designed at 375 px for one-handed use between sets, then scaled up.
+
+### Feature scope (v1)
+
+**Onboarding** — welcome; name, age, sex, height, weight, units; experience; goal; days per week
+and session length; equipment (creates the first gym profile); optional known 1RMs; plan choice
+(recommended adaptive plan, or pick from the library); first-week preview. Usable without an
+account.
+
+**Today** — Credo Score ring with week-over-week delta; four pillar cards with the weakest
+flagged; today's session with a single Start action; muscle recovery; top progression insights;
+this week's cardio minutes and protein; quick actions.
+
+**Train · Strength**
+- One program system: library programs, adaptive plans from the rule engine, AI-generated plans
+  and custom plans are all the same `Program` type, and the active one drives Today.
+- Session generation per PRD §3.1: exercise selection by equipment and difficulty, recommended
+  load from history (Epley e1RM, goal-based intensity, RIR-based progression), warm-up sets for
+  the first two compounds, supersets, rotation of accessories every 3 weeks, scheduled deloads.
+- Logger: large weight/reps steppers, previous-session values inline, tap to complete a set,
+  auto rest timer with haptics and sound, add/remove/reorder sets and exercises, swap for a
+  same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry
+  sets, live autoregulation hints, screen wake lock, resume after reload.
+- Summary: duration, volume, sets, PRs, e1RM changes, score impact, share card.
+- Exercise library (≥150 exercises): search, filter by muscle/equipment/pattern, cues, common
+  mistakes, personal history chart and best sets, custom exercises.
+- Programs: library, custom builder, gym profiles.
+
+**Train · Cardio** — log sessions manually or with a live timer; Zone 2 weekly minutes against
+target; guided Norwegian 4×4 and interval timers; heart-rate zones from age or measured max;
+VO₂ max entry and estimate with age/sex norms; weekly plan suggestion; history.
+
+**Train · Stability** — warm-up generated from today's session; McGill Big 3; mobility, stretch
+and balance routines with a guided player; balance and grip tests; session history.
+
+**Fuel** — protein-first quick add (the default mode: one number); optional full macro tracking;
+food search, recents, custom foods, saved meals; daily targets from the profile; weekly view.
+
+**Progress** — score trends (4/8/12 weeks/all) recomputed from history; pillar breakdowns that
+explain each score; Strength Score with 8 subscores and demographic percentile; the Credo Ten
+with all ten benchmarks loggable and scored; PR timeline; workout history and calendar; body
+weight and health metrics.
+
+**Coach** — streaming chat with Claude, grounded in the user's real data (profile, scores, 1RMs,
+recent sessions, cardio, nutrition, insights). Server-side key, rate limited. Reachable from
+Today and from inside a workout.
+
+**You** — profile, units (lb/kg, mi/km), theme, gym profiles, targets, account and sync status,
+export (JSON and CSV), import, delete all data.
+
+**Sharing** — share cards (PR, workout summary, Credo Score) rendered to PNG and sent through the
+Web Share API; public links `/s/[code]` for a workout summary or a program, with "Use this
+program".
+
+**Marketing and blog** — landing page keeping the existing positioning and copy; all 100 blog
+posts preserved with their URLs, metadata and JSON-LD; calls to action lead into the web app.
+
+**PWA** — manifest, icons, offline app shell, install prompt, wake lock, rest-timer notification.
+
+### Out of scope for v1 (and why)
+
+| Item | Reason |
+|---|---|
+| Apple Health / Watch live sync | Not reachable from a browser. Health metrics are entered manually; an Apple Health export import is the follow-up. |
+| Strava and Peloton | Need API credentials and app review. The data model already has `source: "import"`. |
+| Payments | The PRD rules pricing out of scope. Pricing copy stays on the landing page. |
+| MCP server | Depends on accounts and sync being live in production first. Follow-up. |
+| Hosted exercise videos | PRD decision 5: text cues first. Exercises link out to a demo where one exists. |
+| Server push notifications | Local notifications cover the rest timer. |
+
+## 3. Architecture
+
+```
+src/
+  app/                 Next.js App Router
+    (marketing)/       landing, blog, legal            server components, static
+    (auth)/            login, signup
+    app/               the product (client-heavy)      /app, /app/train, /app/fuel, …
+    s/[code]/          public share pages
+    api/               auth, sync, coach, programs/generate, share
+  domain/              pure TypeScript, no React, no DOM, no I/O — fully unit tested
+    types.ts           THE data model contract (already written; change only with a note)
+    units.ts           SI ⇄ display conversion, rounding to plates
+    catalog/           exercises, mobility drills, foods, benchmarks, program library
+    scoring/           strength standards, the four pillar scores, composite, tiers
+    engine/            e1RM, weights, session generator, progression, rotation, recovery,
+                       autoregulation, insights, PRs
+    cardio/            zones, VO₂ max estimate and norms, protocols
+    nutrition/         targets
+    stability/         warm-up generator, routines
+    selectors/         cross-cutting derived views (history, streaks, trends)
+  data/                Dexie database, repositories, live-query hooks, seed, export/import, sync client
+  server/              Drizzle schema, auth, sync handler, AI prompts (server only)
+  components/
+    ui/                design-system primitives
+    …                  feature components
+  content/blog/        the 100 posts
+e2e/                   Playwright
+```
+
+**Stack.** Next.js 16 (App Router, Turbopack, `cacheComponents`), React 19, TypeScript strict,
+Tailwind CSS 4. Dexie for IndexedDB with `useLiveQuery`. Zustand only for ephemeral UI state.
+Zod at every boundary. Base UI primitives and Vaul bottom sheets. Motion for animation. Lucide
+icons. Self-hosted fonts via Fontsource (no build-time network). Drizzle + Postgres on the server.
+Better Auth for email/password sessions. Anthropic SDK for the coach and plan generation.
+Vitest for units, Playwright for end-to-end on a phone viewport.
+
+**Data and sync.** Every record carries `id`, `createdAt`, `updatedAt`, `deletedAt`. The client
+keeps a dirty flag per record. Sync is push-then-pull over one endpoint: the client sends changed
+records; the server validates each against its Zod schema, applies last-write-wins by
+`updatedAt` inside a transaction, stamps a monotonically increasing sequence number, and returns
+everything after the client's cursor. The server stores records in one `sync_records` table
+(`user_id, collection, id, data jsonb, updated_at, deleted_at, seq`). Guest data is adopted by the
+account on first sign-in.
+
+**Runs with zero configuration.** With no environment variables the app works fully in local
+mode. `DATABASE_URL` + `BETTER_AUTH_SECRET` enable accounts and sync. `ANTHROPIC_API_KEY` enables
+the coach and AI plans; without it those surfaces explain that they are unavailable and the
+rule-based plan generator still works.
+
+**Units.** Stored in SI. Displayed in the user's units and rounded to real plates
+(nearest 5 lb / 2.5 kg for barbells, per-exercise increments otherwise).
+
+## 4. Domain decisions
+
+These settle the places where the old copies disagreed or were unfinished.
+
+- **Composite weights**: strength 35%, cardio 35%, stability 15%, nutrition 15% (the most recent
+  decision, commit `b7522e0`). Pillars with no data are excluded and the rest re-normalised.
+- **Tier labels**: as in `legacy/web/src/lib/constants.ts` (`SCORE_TIERS`).
+- **Strength Score**: 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
+  from `ios/Credo/Credo/Scoring/StrengthStandards.swift` (ratios of 1RM to bodyweight by sex and
+  age bracket). Fixes: Upper Pull counts bodyweight pull-ups; Core uses plank or hanging knee
+  raise; Grip uses dead hang; Carry uses farmer carry; Endurance uses push-ups and pull-ups.
+  Best result in the last 90 days.
+- **Cardio Score**: Zone 2 minutes vs target 40%, frequency 20%, 4-week consistency 20%, VO₂ max
+  percentile 20% (re-normalised over the first three when VO₂ max is unknown). `scoreFromTarget`
+  as in `CardioScoreCalculator.swift`.
+- **Stability Score**: warm-up adherence 30%, core work 30%, unilateral work 20%, mobility and
+  balance practice 20%. Recovery state is shown on Today but no longer part of this score.
+- **Nutrition Score**: as in `NutritionScoreCalculator.swift`, always against the user's real
+  targets. In protein-only mode: protein adherence 60%, logging consistency 40%.
+- **Targets**: protein 1 g/lb (2.2 g/kg) for muscle and strength goals, 0.8 g/lb otherwise;
+  calories from Mifflin-St Jeor × activity factor, adjusted by goal.
+- **Progression**: Epley e1RM. After an exercise: RIR 0 → hold, RIR 1–2 → +2.5%, RIR 3+ → +5%,
+  rounded to the exercise increment. Miss the rep floor by 2+ → −10% next set. Insights and
+  deload/plateau rules as in `OverloadEngine.swift`.
+- **Starting loads**: from onboarding 1RMs when given (70% × derived ratios), else bodyweight ×
+  exercise multiplier × experience (0.65 / 1.0 / 1.25) × sex factor, deliberately conservative.
+- **Recovery**: six regions with base recovery 24–72 h scaled by volume, as in
+  `MuscleRecovery.swift`.
+- **Benchmarks**: all ten Credo Ten tests plus VO₂ max, single-leg balance and wall sit get
+  age/sex norm tables. Tables without an authoritative source are marked as estimates in code.
+
+## 5. Design system
+
+**Idea.** Calm, editorial, precise — the opposite of neon gym apps. Warm neutrals, one brand
+colour, and one signature: the **Credo Score set as a large serif numeral inside a four-arc ring**
+(one arc per pillar, sized by weight, filled by score). That motif repeats on Today, on share
+cards, on the landing hero and on the app icon. Everything around it stays quiet.
+
+**Colour.** Neutral dominant. Ember is the only brand colour and is spent sparingly: the score,
+strength data, and the single primary action of a screen. Pillar colours are data colours and
+appear only on data (arcs, charts, small markers), never as chrome.
+
+| Token | Light "Paper" | Dark "Ink" |
+|---|---|---|
+| `bg` | `#FAF8F4` | `#0D0C0B` |
+| `surface` | `#FFFFFF` | `#171614` |
+| `surface-2` | `#F3F0EA` | `#211F1C` |
+| `border` | `#E7E2D9` | `#2D2A26` |
+| `text` | `#17161A` | `#F4F1EA` |
+| `text-2` | `#5F5C57` | `#A8A39A` |
+| `text-3` | `#8F8B84` | `#77726A` |
+| `ember` (strength, brand) | `#E8501A` | `#FF6B35` |
+| `stability` | `#1A7A6D` | `#45BBA9` |
+| `cardio` | `#2563EB` | `#6E9DFF` |
+| `nutrition` | `#7C3AED` | `#AA8CFF` |
+| `success` / `warning` / `danger` | `#2D8A4E` / `#B86E12` / `#C43B3B` | `#4CB978` / `#E0A04A` / `#F0706A` |
+
+Both themes are first-class; the default follows the system and the user can override it. Text on
+ember uses near-black `#1B0D06` so filled ember buttons pass 4.5:1. Every text/background pair
+must pass WCAG AA.
+
+**Type.** Instrument Serif for the score, screen titles and marketing headlines. Instrument Sans
+for interface text. Geist Mono, tabular, for every logged number and timer. Scale (px):
+11 · 13 · 15 · 17 · 22 · 30 · 44 · 72 · 112. Sizes jump decisively; display type is tracked tight
+with line-height 1.0–1.1; labels are 11 px uppercase with +0.08em tracking. Inputs are never below
+16 px (prevents iOS zoom).
+
+**Space and shape.** 4 px base; rhythm 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64. Screen gutter 20 px on
+phones. Radii: 10 controls, 18 cards, 28 sheets, full for pills. Cards are flat with hairline
+borders; elevation is reserved for sheets and floating controls.
+
+**Interaction.** Touch targets ≥ 44 px, logging controls ≥ 52 px. Bottom tab bar on phones
+(Today · Train · Fuel · Progress · You) with safe-area insets; a left rail from 1024 px with
+content in a centred column and two-column layouts where they help. Bottom sheets for every
+create/edit flow. `100dvh`, no hover-only affordances, visible focus rings, full keyboard support.
+
+**Motion.** 150–250 ms ease-out for entrances, springs for sheets and the ring, staggered reveals
+of 40–60 ms on first load, number tick-ups on score changes. Honour `prefers-reduced-motion`.
+
+**Data graphics.** Hand-built SVG: score ring, sparkline, line/area chart, bar chart, percentile
+bar, zone bar, calendar heat-strip, recovery body list. Direct labels over legends, minimal
+gridlines, one highlighted series with the rest in neutral.
+
+## 6. Quality bar
+
+- `npm run check` (typecheck, lint, unit tests) and `npm run build` pass on every merge.
+- Domain logic has unit tests for every scoring function, engine rule and unit conversion.
+- Playwright covers, at 390×844: onboarding → start workout → log sets → finish → score updates;
+  log cardio; log protein; log a benchmark; reload mid-workout and resume; export data.
+- No horizontal scroll at 320 px. Lighthouse accessibility ≥ 95 on the main screens.
+- No mock data, no dead buttons, no "coming soon".
+
+## 7. Build sequence
+
+Planned by Fable, built by Opus agents working in isolated worktrees, merged and reviewed between
+waves.
+
+| Wave | Workstream | Delivers |
+|---|---|---|
+| 0 | Bootstrap (done) | Legacy parked, fresh Next 16 project, dependencies, test tooling, the data model contract in `src/domain/types.ts`, this plan. |
+| 1 | A · Foundation | Design tokens, fonts, themes, UI primitives, data graphics, app shell and navigation, route stubs, Dexie database, repositories, live-query hooks. |
+| 1 | B · Domain engine | Catalogues (exercises, drills, foods, benchmarks, programs), scoring, training engine, cardio, nutrition and stability logic, selectors, with tests. |
+| 2 | C · Today, onboarding, Progress | Onboarding flow, Today, trends, score breakdowns, Credo Ten, history, PRs, body metrics. |
+| 2 | D · Strength | Programs, session generation wiring, the workout logger, summary, exercise library. |
+| 2 | E · Cardio and Stability | Cardio logging, timers and protocols, VO₂ max; warm-ups, routines, guided player. |
+| 2 | F · Fuel and You | Nutrition tracking, targets, foods and meals; profile, settings, gym profiles, export/import. |
+| 2 | G · Server | Postgres schema, auth, sync endpoint and client, coach, AI plan generation, share links and share cards. |
+| 2 | H · Marketing and PWA | Landing page, blog, SEO, manifest, icons, service worker, install prompt. |
+| 3 | I · Integration and QA | Cross-feature wiring, end-to-end tests, accessibility, performance, design polish from screenshots, README, CI, removal of `legacy/`. |
