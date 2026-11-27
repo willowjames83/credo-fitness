@@ -1,47 +1,7 @@
 /**
- * PROGRAMMING.md §4 proof: every generated plan across the matrix passes its own audit with no
- * errors, and every day is within ±10% of the session length or the plan says why (minimum
- * dose when time is short, short days when more sets would exceed the volume bands).
+ * PROGRAMMING.md §4 proof, 2–3 days (4 days: generator.audit-4day.test.ts; 5–6: generator.audit-frequent.test.ts — split
+ * so the files run in parallel). See `auditMatrix` for what is asserted.
  */
-import { describe, expect, it } from "vitest";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS } from "../catalog/exercises";
-import { preferences, profile } from "../testing/fixtures";
-import type { Equipment, ExperienceLevel, TrainingGoal } from "../types";
-import { generateProgramWithReport } from "./generator";
+import { auditMatrix } from "../testing/plan-checks";
 
-const NOW = new Date(2026, 10, 2).getTime();
-const GOALS: TrainingGoal[] = ["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness"];
-const LEVELS: ExperienceLevel[] = ["beginner", "intermediate", "advanced"];
-const GYMS: Record<string, readonly Equipment[]> = { full: ALL_EQUIPMENT, dumbbells: EQUIPMENT_PRESETS.dumbbells_home, bodyweight: EQUIPMENT_PRESETS.bodyweight_only };
-const AGES = [30, 55, 65];
-
-function check(label: string, r: ReturnType<typeof generateProgramWithReport>, minutes: number) {
-  expect(r.audit.errors.map((e) => e.message), label).toEqual([]);
-  const inBand = r.dayMinutes.every((m) => m >= minutes * 0.9 && m <= minutes * 1.1);
-  expect(inBand || r.minimumDose || r.shortDays, `${label}: ${r.dayMinutes.join(",")}`).toBe(true);
-  if (r.dayMinutes.some((m) => m > minutes * 1.1)) expect(r.minimumDose, label).toBe(true);
-  if (r.minimumDose) expect(r.program.summary).toContain("minimum-dose");
-  for (const d of r.program.days) for (const e of d.exercises) {
-    expect(e.role, `${label} ${e.exerciseId}`).toBeTruthy();
-    expect(e.progression, `${label} ${e.exerciseId}`).toBeTruthy();
-  }
-}
-
-describe("audit matrix: days × minutes × goals × experience × equipment × age", () => {
-  for (const days of [2, 3, 4, 5, 6] as const) {
-    for (const [gymName, equipment] of Object.entries(GYMS)) {
-      it(`${days} days · ${gymName}`, () => {
-        for (const minutes of [30, 45, 60, 75, 90] as const) {
-          for (const goal of GOALS) {
-            for (const experience of LEVELS) {
-              for (const age of AGES) {
-                const r = generateProgramWithReport(profile({ goal, experience, birthYear: 2026 - age }), preferences({ daysPerWeek: days, sessionMinutes: minutes }), equipment, { now: NOW, id: "m" });
-                check(`${days}d ${minutes}m ${goal} ${experience} ${age}y ${gymName}`, r, minutes);
-              }
-            }
-          }
-        }
-      });
-    }
-  }
-});
+auditMatrix([2, 3]);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS } from "../catalog/exercises";
+import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, getExercise } from "../catalog/exercises";
 import type { Program, ProgramExercise } from "../types";
-import { MIN_EFFECTIVE_SETS, VOLUME_BANDS, auditProgram, volumeTargets, weeklyVolume } from "./volume";
+import { CORE_TOP_FACTOR, INDIRECT_MUSCLES, MIN_EFFECTIVE_SETS, VOLUME_BANDS, auditProgram, glutesAssist, muscleCredit, volumeTargets, weeklyVolume } from "./volume";
 
 const pe = (exerciseId: string, sets: number, extra: Partial<ProgramExercise> = {}): ProgramExercise => ({ exerciseId, sets, repMin: 8, repMax: 12, restS: 90, ...extra });
 const plan = (...days: ProgramExercise[][]): Pick<Program, "days"> => ({ days: days.map((exercises, i) => ({ id: `d${i}`, label: `Day ${i + 1}`, focus: ["chest"], exercises })) });
@@ -32,6 +32,49 @@ describe("weeklyVolume", () => {
 
   it("hinges count the back as secondary work", () => {
     expect(weeklyVolume(plan([pe("deadlift", 4)])).muscles.back).toBe(2);
+  });
+
+  it("glutes assist in bilateral squats and hamstring- or back-led hinges, lead in lunges and glute work", () => {
+    const g = (id: string) => weeklyVolume(plan([pe(id, 2)])).muscles.glutes;
+    expect(g("back_squat")).toBe(1);
+    expect(g("rdl")).toBe(1);
+    expect(g("trap_bar_deadlift")).toBe(1);
+    expect(g("reverse_lunge")).toBe(2);
+    expect(g("pistol_squat")).toBe(2);
+    expect(g("hip_thrust")).toBe(2);
+    expect(g("kettlebell_swing")).toBe(2);
+    expect(glutesAssist(getExercise("goblet_squat")!)).toBe(true);
+    expect(glutesAssist(getExercise("bulgarian_split_squat")!)).toBe(false);
+  });
+
+  it("rows train the traps as secondary work; pulldowns do not", () => {
+    expect(weeklyVolume(plan([pe("barbell_row", 4)])).muscles.traps).toBe(2);
+    expect(weeklyVolume(plan([pe("lat_pulldown", 4)])).muscles.traps).toBe(0);
+    expect(weeklyVolume(plan([pe("face_pull", 4)])).muscles.traps).toBe(2);
+    expect(muscleCredit(getExercise("cable_row")!, "traps")).toBe(0.5);
+  });
+
+  it("counts rear-delt and scapular isolation as pulling for the balance rule", () => {
+    const v = weeklyVolume(plan([pe("bench_press", 4), pe("barbell_row", 2), pe("rear_delt_fly", 2)]));
+    expect(v.patterns.pull).toBe(2);
+    expect(v.pullForBalance).toBe(4);
+    const a = auditProgram(plan([pe("bench_press", 4), pe("barbell_row", 2), pe("rear_delt_fly", 2), pe("goblet_squat", 3), pe("rdl", 3)]), { goal: "build_muscle", experience: "beginner" });
+    expect(a.balance.find((b) => b.key === "pull_vs_push")!.status).toBe("pass");
+  });
+});
+
+describe("band rules for indirectly trained muscles", () => {
+  const t = volumeTargets({ goal: "build_muscle", experience: "intermediate" });
+  it("traps and forearms run from the minimum dose to the band top and aim at the bottom", () => {
+    expect(t.traps).toMatchObject({ min: MIN_EFFECTIVE_SETS, max: 18, target: MIN_EFFECTIVE_SETS });
+    expect(t.forearms).toMatchObject({ min: MIN_EFFECTIVE_SETS, max: 18 });
+    expect(INDIRECT_MUSCLES.has("traps")).toBe(true);
+  });
+  it("the core band top is 25% higher", () => {
+    expect(t.core).toMatchObject({ min: 12, max: Math.round(18 * CORE_TOP_FACTOR) });
+  });
+  it("a small muscle in focus gets the whole band", () => {
+    expect(volumeTargets({ goal: "build_muscle", experience: "intermediate", focusMuscles: ["biceps"] }).biceps).toMatchObject({ min: 12, max: 18, target: 18 });
   });
 });
 

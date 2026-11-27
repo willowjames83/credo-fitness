@@ -28,6 +28,8 @@ export * from "./engine/volume";
 export * from "./engine/block";
 export * from "./engine/progression";
 export * from "./engine/supersets";
+export * from "./engine/format";
+export * from "./engine/describe";
 
 // Cardio
 export * from "./cardio/zones";

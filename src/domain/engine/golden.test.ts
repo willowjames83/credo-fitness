@@ -4,11 +4,12 @@
  * diff makes coaching sense.
  */
 import { describe, expect, it } from "vitest";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS } from "../catalog/exercises";
+import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, getExercise } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import { renderPlan } from "../testing/render-plan";
 import type { Equipment, Preferences, Profile } from "../types";
 import { generateProgramWithReport } from "./generator";
+import { goodPair, needsBrace } from "./supersets";
 
 const NOW = new Date(2026, 10, 2).getTime();
 
@@ -56,8 +57,35 @@ describe("golden plans", () => {
       expect(r.dayMinutes[i]!, d.label).toBeLessThanOrEqual(66);
       expect(r.dayMinutes[i]!, d.label).toBeGreaterThanOrEqual(54);
     }
-    for (const row of r.audit.volume.filter((x) => ["chest", "back", "shoulders", "quads", "hamstrings", "glutes"].includes(x.muscle))) {
-      expect(row.sets, row.muscle).toBeGreaterThanOrEqual(row.min);
+    // Every muscle inside its band (the review found back, glutes, hamstrings and shoulders over, traps under).
+    for (const row of r.audit.volume) expect(row.status, `${row.muscle} ${row.sets} (${row.min}–${row.max})`).toBe("in");
+    expect(r.audit.balance.filter((b) => b.status !== "pass").map((b) => b.key)).toEqual([]);
+  });
+
+  it("the owner's pairs follow the coaching rules", () => {
+    const g = GOLDEN[3]!;
+    const r = generateProgramWithReport(profile(g.profile), preferences(g.prefs), g.equipment, { now: NOW, id: "golden" });
+    let pairs = 0;
+    let equal = 0;
+    for (const d of r.program.days) {
+      const groups = [...new Set(d.exercises.map((e) => e.supersetGroup).filter(Boolean))];
+      for (const gid of groups) {
+        const members = d.exercises.filter((e) => e.supersetGroup === gid);
+        const defs = members.map((e) => getExercise(e.exerciseId)!);
+        pairs++;
+        if (new Set(members.map((e) => e.sets)).size === 1) equal++;
+        for (let a = 0; a < defs.length; a++) for (let b = a + 1; b < defs.length; b++) expect(goodPair(defs[a]!, defs[b]!), `${d.label} ${gid}`).toBe(true);
+        // No compound + two isolations.
+        if (members.length === 3) expect(defs.filter((x) => x.compound).length, `${d.label} ${gid}`).toBe(0);
+      }
+      const last = d.exercises[d.exercises.length - 1]!;
+      const lastBlock = last.supersetGroup ? d.exercises.filter((e) => e.supersetGroup === last.supersetGroup) : [last];
+      for (const e of lastBlock) {
+        expect(e.role, `${d.label} ends with ${e.exerciseId}`).not.toBe("main");
+        expect(needsBrace(getExercise(e.exerciseId)!), `${d.label} ends with ${e.exerciseId}`).toBe(false);
+      }
     }
+    // Partners share a set count wherever one more set keeps the muscle in band.
+    expect(equal / pairs).toBeGreaterThanOrEqual(0.75);
   });
 });

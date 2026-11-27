@@ -15,7 +15,13 @@ import { bestE1rm, loggedExerciseIds, setE1rm } from "../engine/e1rm";
 import { progressionInsights } from "../engine/insights";
 import { personalRecords } from "../engine/prs";
 import { regionRecovery } from "../engine/recovery";
+import { blockStatus, type DeloadReason } from "../engine/block";
+import { describePlanPreferences } from "../engine/describe";
+import { formatRange } from "../engine/format";
+import { emphasisForGoal } from "../engine/roles";
 import { nextSession } from "../engine/session";
+import { supersetStyleOf } from "../engine/supersets";
+import { defaultRepRange } from "../engine/weights";
 import { currentProteinTargetG, proteinByDay } from "../nutrition/targets";
 import { isLive, completedWorkingSets } from "../records";
 import { computeScores, weakestPillar } from "../scoring/credo";
@@ -24,6 +30,7 @@ import { strengthBreakdown } from "../scoring/strength";
 import { currentBodyMassKg } from "../selectors/current";
 import { avoidedIds, favoriteIds } from "../selectors/exercises";
 import { workoutVolumeKg } from "../selectors/activity";
+import { plannedVsLogged, weekVolume, type VolumeStatus } from "../selectors/volume";
 import type {
   BenchmarkId,
   CardioProtocol,
@@ -34,11 +41,16 @@ import type {
   InsightKind,
   MassUnit,
   MobilitySession,
+  MuscleGroup,
   MuscleRegion,
   Pillar,
   Program,
+  RepRangePreference,
   Sex,
+  SplitPreference,
+  SupersetStyle,
   Timestamp,
+  TrainingEmphasis,
   TrainingGoal,
   UserData,
   Workout,
@@ -76,6 +88,8 @@ export const COACH_CONTEXT_LIMITS = {
   insights: 5,
   benchmarks: 13,
   workoutDays: 28,
+  /** One row per muscle group in the training-volume section. */
+  muscles: 12,
 } as const;
 
 const L = COACH_CONTEXT_LIMITS;
@@ -174,6 +188,44 @@ export interface CoachContext {
   recovery: Array<{ region: MuscleRegion; status: "fresh" | "recovering" | "fatigued"; fatigue: number }>;
   insights: Array<{ kind: InsightKind; exercise: string; title: string; detail: string }>;
   benchmarks: Array<{ id: BenchmarkId; name: string; value: number; unit: string; percentile: number | null; at: Timestamp }>;
+  /**
+   * This week's training volume against the plan and the bands, the block position and the
+   * lifter's programming preferences. Optional (additive): present when built with
+   * `{ training: true }`.
+   */
+  training?: CoachTraining;
+}
+
+/** The effort standard every working set is prescribed at (PROGRAMMING.md §3.5). */
+export const EFFORT_STANDARD = "1–2 reps in reserve on every working set (deload weeks 4+)";
+
+export interface CoachTraining {
+  /** ISO week, e.g. "2026-W48". */
+  week: string;
+  effort: string;
+  preferences: {
+    summary: string;
+    split: SplitPreference;
+    daysPerWeek: number;
+    sessionMinutes: number;
+    emphasis: TrainingEmphasis;
+    repRange: RepRangePreference;
+    supersetStyle: SupersetStyle;
+  };
+  block: {
+    weekInBlock: number | "deload";
+    blockNumber: number;
+    blockWeeks: number;
+    weeksUntilDeload: number;
+    isDeload: boolean;
+    reason: DeloadReason | null;
+    skipped: null | "light_week" | "low_volume" | "layoff";
+    detail: string;
+  } | null;
+  /** Hard sets this week: the plan's full week, logged so far, still to come, logged + to come. */
+  totals: { planned: number; logged: number; remaining: number; projected: number };
+  /** Hard sets per muscle this week against the weekly band. */
+  muscles: Array<{ muscle: MuscleGroup; min: number; max: number; planned: number; logged: number; projected: number; status: VolumeStatus; projectedStatus: VolumeStatus }>;
 }
 
 const clip = (s: string, n: number = L.text) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -229,8 +281,65 @@ function summarizeWorkout(w: Workout, data: Pick<UserData, "customExercises">) {
   };
 }
 
-/** Build the coach snapshot from the full local data at `asOf`. Pure. */
-export function buildCoachContext(data: UserData, asOf: Timestamp): CoachContext {
+const statusOf = (sets: number, min: number, max: number, excluded: boolean): VolumeStatus => (excluded ? "excluded" : sets < min ? "below" : sets <= max ? "in" : "above");
+
+/**
+ * The training-volume section: this week's hard sets per muscle (planned for the full week,
+ * logged so far, projected with the sessions still to come) against the bands, the block position
+ * and deload status with its reason, the programming preferences and the effort standard. Bounded:
+ * one row per muscle group, clipped text.
+ */
+export function buildCoachTraining(data: UserData, asOf: Timestamp): CoachTraining {
+  const prefs = data.preferences;
+  const goal = data.profile?.goal ?? "general_fitness";
+  const emphasis = prefs?.emphasis ?? emphasisForGoal(goal);
+  const pvl = plannedVsLogged(data, asOf);
+  const wk = weekVolume(data, startOfIsoWeek(asOf), asOf);
+  const status = blockStatus(data, asOf);
+  const r1 = (n: number) => roundTo(n, 1);
+  return {
+    week: pvl.week,
+    effort: EFFORT_STANDARD,
+    preferences: {
+      summary: clip(describePlanPreferences(prefs ?? {}, { goal, withMinutes: true })),
+      split: prefs?.split ?? "auto",
+      daysPerWeek: prefs?.daysPerWeek ?? 3,
+      sessionMinutes: prefs?.sessionMinutes ?? 60,
+      emphasis,
+      repRange: prefs?.repRange ?? defaultRepRange(emphasis),
+      supersetStyle: supersetStyleOf(prefs ?? {}),
+    },
+    block: status
+      ? {
+          weekInBlock: status.weekInBlock,
+          blockNumber: status.blockNumber,
+          blockWeeks: status.blockWeeks,
+          weeksUntilDeload: status.weeksUntilDeload,
+          isDeload: status.isDeload,
+          reason: status.reason,
+          skipped: status.skipped,
+          detail: clip(status.detail),
+        }
+      : null,
+    totals: { planned: r1(pvl.totals.planned), logged: r1(pvl.totals.logged), remaining: r1(pvl.totals.remaining), projected: r1(pvl.totals.projected) },
+    muscles: wk.muscles.slice(0, L.muscles).map((row) => ({
+      muscle: row.muscle,
+      min: row.min,
+      max: row.max,
+      planned: r1(pvl.planned[row.muscle]),
+      logged: r1(pvl.logged[row.muscle]),
+      projected: r1(pvl.projected[row.muscle]),
+      status: row.status,
+      projectedStatus: statusOf(pvl.projected[row.muscle], row.min, row.max, row.status === "excluded"),
+    })),
+  };
+}
+
+/**
+ * Build the coach snapshot from the full local data at `asOf`. Pure. `{ training: true }` adds the
+ * training-volume section (`buildCoachTraining`).
+ */
+export function buildCoachContext(data: UserData, asOf: Timestamp, opts: { training?: boolean } = {}): CoachContext {
   const profile = data.profile;
   const units = profile?.units ?? { mass: "lb", distance: "mi" };
   const age = profile ? ageFrom(profile.birthYear, asOf) : null;
@@ -456,6 +565,7 @@ export function buildCoachContext(data: UserData, asOf: Timestamp): CoachContext
       .slice(0, L.insights)
       .map((i) => ({ kind: i.kind, exercise: exerciseName(i.exerciseId, data), title: clip(i.title), detail: clip(i.detail) })),
     benchmarks,
+    ...(opts.training ? { training: buildCoachTraining(data, asOf) } : {}),
   };
 }
 
@@ -508,6 +618,23 @@ function fmtBenchmark(value: number, unit: string, mass: MassUnit): string {
 }
 
 const score = (s: number | null) => (s === null ? "— (not enough data)" : `${s}/100`);
+
+/** The training-volume section of the context block. */
+function renderTraining(t: CoachTraining, lines: string[]): void {
+  lines.push("", `## Training volume this week (${t.week})`);
+  lines.push(`Preferences: ${t.preferences.summary}. Effort standard: ${t.effort}.`);
+  if (t.block) {
+    const pos = t.block.isDeload ? `deload week (${t.block.reason ?? "scheduled"})` : `week ${t.block.weekInBlock} of ${t.block.blockWeeks}, block ${t.block.blockNumber}, next deload in ${t.block.weeksUntilDeload} week${t.block.weeksUntilDeload === 1 ? "" : "s"}`;
+    lines.push(`Block: ${pos}${t.block.skipped ? ` (deload skipped: ${t.block.skipped.replace("_", " ")})` : ""}. ${t.block.detail}`.trim());
+  }
+  lines.push(`Hard sets: ${t.totals.logged} logged of ${t.totals.planned} planned; ${t.totals.remaining} still to come (projected ${t.totals.projected}).`);
+  lines.push(
+    `Per muscle (logged / planned, band): ${t.muscles
+      .filter((m) => m.status !== "excluded")
+      .map((m) => `${m.muscle} ${m.logged}/${m.planned} (${formatRange(m.min, m.max)}${m.projectedStatus === "in" ? "" : `, on course to be ${m.projectedStatus}`})`)
+      .join("; ")}.`,
+  );
+}
 
 /** The context block the model reads, in the user's units. Deterministic for a given snapshot. */
 export function renderCoachContext(ctx: CoachContext): string {
@@ -566,13 +693,15 @@ export function renderCoachContext(ctx: CoachContext): string {
     if (p.nextDay) {
       lines.push(
         `Next session: ${p.nextDay.label} — ${p.nextDay.exercises
-          .map((e) => `${e.name} ${e.sets}×${e.repMin === e.repMax ? e.repMin : `${e.repMin}–${e.repMax}`}`)
+          .map((e) => `${e.name} ${e.sets}×${formatRange(e.repMin, e.repMax)}`)
           .join(", ")}.`,
       );
     }
   } else {
     lines.push("No active program.");
   }
+
+  if (ctx.training) renderTraining(ctx.training, lines);
 
   section(`Strength sessions, last ${L.workoutDays} days (newest first)`);
   if (ctx.workouts.length === 0) lines.push("None logged.");

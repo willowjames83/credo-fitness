@@ -224,3 +224,88 @@ describe("favourites and avoided exercises", () => {
     expect(curlDays).toEqual(["hammer_curl", "db_curl"]);
   });
 });
+
+describe("short sessions: elastic anchors (PROGRAMMING.md §3.2)", () => {
+  const sixtyTwo = () =>
+    generateProgramWithReport(profile({ goal: "longevity", experience: "beginner", birthYear: 1964 }), preferences({ daysPerWeek: 2, sessionMinutes: 30 }), EQUIPMENT_PRESETS.dumbbells_home, { now: new Date(2026, 10, 2).getTime(), id: "s" });
+
+  it("fits a 62-year-old's 2 × 30 minutes", () => {
+    const r = sixtyTwo();
+    for (const m of r.dayMinutes) {
+      expect(m).toBeGreaterThanOrEqual(27);
+      expect(m).toBeLessThanOrEqual(33);
+    }
+    expect(r.audit.errors).toEqual([]);
+  });
+
+  it("rotates the longevity work across the week instead of stacking it", () => {
+    const r = sixtyTwo();
+    const primers = r.program.days.map((d) => d.exercises.filter((e) => e.role === "primer").length);
+    expect(primers.filter((n) => n === 3)).toHaveLength(1);
+    expect(primers.every((n) => n >= 1)).toBe(true);
+    const carryDay = r.program.days.findIndex((d) => d.exercises.some((e) => e.role === "carry"));
+    const powerDay = r.program.days.findIndex((d) => d.exercises.some((e) => e.role === "power"));
+    expect(carryDay).toBeGreaterThanOrEqual(0);
+    expect(powerDay).toBeGreaterThanOrEqual(0);
+    expect(carryDay).not.toBe(powerDay);
+    expect(r.fullPrimerDays).toHaveLength(1);
+    expect(r.program.summary).toContain("the full McGill primer runs on");
+  });
+
+  it("keeps one main and one secondary anchor a day, at the minimum effective dose", () => {
+    const r = sixtyTwo();
+    for (const d of r.program.days) {
+      expect(d.exercises.filter((e) => e.role === "main").length, d.label).toBeLessThanOrEqual(1);
+      for (const e of d.exercises.filter((x) => x.role !== "primer")) expect(e.sets, `${d.label} ${e.exerciseId}`).toBeGreaterThanOrEqual(2);
+      for (const e of d.exercises.filter((x) => x.role === "main")) expect(e.sets).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("says it is a minimum-dose plan and names what is short", () => {
+    const r = sixtyTwo();
+    expect(r.belowBand!.length).toBeGreaterThan(0);
+    expect(r.minimumDose).toBe(true);
+    expect(r.program.summary).toContain("minimum-dose plan");
+    for (const m of r.belowBand!) expect(r.program.summary.toLowerCase()).toContain(m);
+  });
+
+  it("respects straight sets at 30 minutes and still fits", () => {
+    for (const goal of ["longevity", "build_muscle", "increase_strength"] as const) {
+      const r = generateProgramWithReport(profile({ goal, experience: "intermediate" }), preferences({ daysPerWeek: 3, sessionMinutes: 30, supersetStyle: "none" }), ALL_EQUIPMENT, { now: 1000, id: "s" });
+      expect(r.program.days.flatMap((d) => d.exercises).every((e) => !e.supersetGroup), goal).toBe(true);
+      for (const m of r.dayMinutes) expect(m, goal).toBeLessThanOrEqual(33);
+    }
+  });
+
+  it("alternates the full primer and the carry at 45 minutes", () => {
+    const r = generateProgramWithReport(profile({ goal: "longevity", experience: "beginner" }), preferences({ daysPerWeek: 3, sessionMinutes: 45 }), EQUIPMENT_PRESETS.bodyweight_only, { now: 1000, id: "s" });
+    const full = r.program.days.map((d) => d.exercises.filter((e) => e.role === "primer").length === 3);
+    expect(full).toEqual([true, false, true]);
+    const carries = r.program.days.map((d) => d.exercises.some((e) => e.role === "carry"));
+    expect(carries.filter(Boolean).length).toBeLessThan(3);
+  });
+
+  it("keeps the full primer every day from 60 minutes", () => {
+    const r = generateProgramWithReport(profile({ goal: "longevity" }), preferences({ daysPerWeek: 3, sessionMinutes: 60 }), ALL_EQUIPMENT, { now: 1000, id: "s" });
+    for (const d of r.program.days) expect(d.exercises.filter((e) => e.role === "primer")).toHaveLength(3);
+    expect(r.fullPrimerDays).toBeUndefined();
+  });
+});
+
+describe("volume rebalancing (PROGRAMMING.md §3.3)", () => {
+  it("keeps back and shoulders inside their bands despite the indirect work they collect", () => {
+    const r = generateProgramWithReport(profile({ goal: "build_muscle", experience: "intermediate" }), preferences({ daysPerWeek: 3, sessionMinutes: 60 }), ALL_EQUIPMENT, { now: 1000, id: "v" });
+    for (const m of ["back", "shoulders", "glutes", "hamstrings"] as const) {
+      const row = r.audit.volume.find((x) => x.muscle === m)!;
+      expect(row.sets, m).toBeLessThanOrEqual(row.max);
+      expect(row.sets, m).toBeGreaterThanOrEqual(row.min);
+    }
+  });
+
+  it("never fills a short day with wrist curls", () => {
+    const r = generateProgramWithReport(profile({ goal: "build_muscle", experience: "beginner" }), preferences({ daysPerWeek: 4, sessionMinutes: 90 }), ALL_EQUIPMENT, { now: 1000, id: "v" });
+    const ids = r.program.days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
+    for (const id of ["wrist_curl", "reverse_curl", "reverse_wrist_curl", "towel_wring", "plate_pinch"]) expect(ids).not.toContain(id);
+    expect(r.shortDays).toBe(true);
+  });
+});
