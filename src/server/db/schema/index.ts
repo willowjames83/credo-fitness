@@ -1,0 +1,17 @@
+/**
+ * The whole server schema. drizzle-kit reads this file (see `drizzle.config.ts`) and the Drizzle
+ * client is typed by it.
+ *
+ * Add a domain to the server by creating one file per area next to these and re-exporting it
+ * here, then run `npm run db:generate` and commit the migration under `drizzle/`:
+ *
+ *   billing.ts   — entitlements (Stripe customer, plan, status, period end)      → wave 3 · I
+ *   tokens.ts    — personal access tokens for the MCP endpoint (hashed)          → wave 3 · J
+ *   shares.ts    — public share links (`/s/[code]`)                              → wave 2 · G
+ *   coach.ts     — coach usage counters for rate limiting / quotas
+ *
+ * Reference users with `text("user_id").notNull().references(() => user.id, { onDelete: "cascade" })`
+ * so deleting an account removes everything (see `deleteAllUserData`).
+ */
+export * from "./auth";
+export * from "./sync";
