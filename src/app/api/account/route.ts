@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { verifyUserPassword } from "@/server/account";
+import { cancelBillingForUser } from "@/server/billing";
 import { getAuth } from "@/server/auth";
 import { getFeatures } from "@/server/env";
 import { HttpError, accountsDisabled, assertSameOrigin, handle, json, readJson } from "@/server/http";
@@ -29,6 +30,16 @@ export async function DELETE(request: Request) {
     }
     if (!(await verifyUserPassword(user.id, parsed.data.password))) {
       throw new HttpError(403, "invalid_request", { message: "That password is not correct." });
+    }
+
+    // Stop any subscription first, so a deleted account is never billed again.
+    try {
+      await cancelBillingForUser(user.id);
+    } catch (error) {
+      console.error("[credo] Could not cancel billing before account deletion", error);
+      throw new HttpError(502, "billing_unavailable", {
+        message: "We could not cancel your subscription just now, so your account was not deleted. Try again in a minute.",
+      });
     }
 
     // Sign out first (expires the cookie), then remove the user and everything that cascades.

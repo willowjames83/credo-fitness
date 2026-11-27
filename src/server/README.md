@@ -14,6 +14,7 @@ logged by name and treated as unset). See `.env.example`.
 | `NEXT_PUBLIC_APP_URL` | Canonical origin: trusted origin for auth + CSRF checks; `https` ⇒ Secure cookies |
 | `ANTHROPIC_API_KEY` | `ai`: coach, AI plans |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_{MONTHLY,YEARLY,LIFETIME}` | `billing` (off ⇒ everything unlocked) |
+| `CREDO_BILLING_FAKE=1` | Development/tests only: the fake Stripe in `billing/fake.ts` (see `docs/BILLING.md`) |
 | `DATABASE_POOL_MAX` | Pool size per instance (default 5) |
 
 ```ts
@@ -68,6 +69,33 @@ last-write-wins on `updatedAt` (ties keep the server row), and a fresh global `s
 stored row, so devices pick the change up on their next sync. **Stamp `updatedAt: Date.now()`**
 (and keep `createdAt`) on records you create or change server-side, or they lose to the devices'
 copies. Soft-delete by writing the record with `deletedAt` set; never hard-delete one record.
+
+## Billing and entitlements (`billing/`)
+
+Who has Pro, for any route that serves a Pro feature (coach, AI plans, share links, MCP). Full
+model, Stripe setup and testing: `docs/BILLING.md`.
+
+```ts
+import { assertCan, getEntitlement, userCan } from "@/server/billing";
+
+const user = await requireUser(request);
+await assertCan(user.id, "coach");        // throws HttpError 402 payment_required
+const ent = await getEntitlement(user.id); // { plan: "free"|"trial"|"pro", source, interval, currentPeriodEnd, … }
+if (await userCan(user.id, "share_links")) { … }
+```
+
+- Features: `"adaptive_plans" | "ai_plans" | "coach" | "credo_score" | "pillar_scores" |
+  "generated_warmups" | "guided_cardio" | "credo_ten" | "long_trends" | "unlimited_programs" |
+  "share_links" | "mcp"` (`Feature` in `src/lib/entitlements.ts`).
+- The 402 body is `{ error: "payment_required", feature, message, upgradeUrl: "/app/you/plan" }`.
+- Billing off (no Stripe env and no `CREDO_BILLING_FAKE=1`, or no accounts) ⇒ every check passes
+  and nothing touches the database.
+- `getEntitlement` creates the user's `billing_accounts` row on first sight, which starts their
+  14-day trial. Pass `{ now }` in tests.
+- `cancelBillingForUser(userId)` cancels live subscriptions (called by `DELETE /api/account`).
+- Tables: `billing_accounts`, `billing_events` (`schema/billing.ts`, migration `0001_billing`).
+- Error codes added for billing: `payment_required` (402), `already_subscribed` (409),
+  `billing_unavailable` (503/502).
 
 ## Schema (`src/server/db/`)
 

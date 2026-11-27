@@ -33,6 +33,9 @@ import {
   refreshPlan,
   resolveProgram,
 } from "./program-store";
+import { UpgradePrompt } from "@/components/billing/pro-gate";
+import { useProgramLimit } from "@/components/billing/program-limit";
+import { useCan } from "@/components/billing/use-entitlement";
 
 export function ProgramDetailSkeleton() {
   return (
@@ -77,8 +80,11 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(program.name);
   const [busy, setBusy] = useState(false);
+  const adaptive = useCan("adaptive_plans");
+  const limit = useProgramLimit();
 
   async function use() {
+    if (template && !limit.guard()) return;
     setBusy(true);
     try {
       const target = template ? await copyTemplate(template) : program;
@@ -92,6 +98,7 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
 
   async function customise() {
     if (!template) return router.replace(`${path}?edit=1`);
+    if (!limit.guard()) return;
     const copy = await copyTemplate(template);
     router.replace(`/app/train/programs/${encodeURIComponent(copy.id)}?edit=1`);
   }
@@ -140,7 +147,13 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
               Use this program
             </Button>
           )}
-          {program.source === "adaptive" && !template ? (
+          {program.source === "adaptive" && !template && !adaptive ? (
+            <UpgradePrompt
+              feature="adaptive_plans"
+              variant="inline"
+              description="Rebuilding an adaptive plan from your favourites is part of Pro. This plan keeps working as it is."
+            />
+          ) : program.source === "adaptive" && !template ? (
             <div className="flex items-center justify-between gap-3 rounded-card bg-surface-2 px-4 py-3">
               <p className="text-13 text-text-2">
                 {stale ? "Your favourites or preferences changed. Refresh to rebuild the plan around them." : "Rebuild this plan from your current favourites and preferences."}
@@ -188,6 +201,7 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
             label: "Duplicate",
             icon: <Copy />,
             onSelect: async () => {
+              if (!limit.guard()) return;
               const copy = await duplicateProgram(program);
               toast({ title: "Duplicated", type: "success" });
               router.push(`/app/train/programs/${encodeURIComponent(copy.id)}`);

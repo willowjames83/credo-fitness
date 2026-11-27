@@ -39,6 +39,8 @@ import { ageFrom, dayKey } from "@/domain/units";
 
 import { cn } from "@/lib/cn";
 import { KIND_LABEL, PLAYER_PATH, doseText, playerStore, startRoutine } from "./player-state";
+import { ProGate } from "@/components/billing/pro-gate";
+import { useCan } from "@/components/billing/use-entitlement";
 
 const LENGTHS = [
   { value: "4", label: "Short" },
@@ -83,8 +85,21 @@ function StabilityHubContent() {
     <Screen>
       <div className="flex flex-col gap-8">
         <ResumeBanner />
-        <WarmupCard now={now} onPlay={(r) => play(r, "warmup")} />
-        <ScoreCard now={now} />
+        <ProGate
+          feature="generated_warmups"
+          title="A warm-up built for today"
+          description="Pro builds a warm-up from the movements in your next session. The routines below are free."
+        >
+          <WarmupCard now={now} onPlay={(r) => play(r, "warmup")} />
+        </ProGate>
+        <ProGate
+          feature="pillar_scores"
+          title="Your stability score"
+          description="See how warm-ups, core, single-leg work and mobility add up. Every session you log still counts."
+          minHeight={260}
+        >
+          <ScoreCard now={now} />
+        </ProGate>
 
         <section aria-labelledby="routines">
           <SectionHeader
@@ -338,7 +353,9 @@ function MarkersCard({ now }: { now: number }) {
   const { data } = useUserData();
   const [stopwatch, setStopwatch] = useState(false);
   const profile = data.profile;
-  const who = profile
+  // Free shows each result; percentiles come with the Credo Ten in Pro.
+  const percentiles = useCan("credo_ten");
+  const who = profile && percentiles
     ? {
         sex: profile.sex,
         age: ageFrom(profile.birthYear, now),

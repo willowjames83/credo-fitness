@@ -17,6 +17,9 @@ import { newId, now, put } from "@/data/repo";
 import { PROGRAM_TEMPLATES, isLive, nextSession, type Program } from "@/domain";
 import { BuildPlanSheet } from "./build-plan-sheet";
 import { GOAL_LABEL, LEVEL_LABEL, SOURCE_LABEL, activeProgramOf, isPlanStale, refreshPlan } from "./program-store";
+import { ProBadge, UpgradePrompt, planHref } from "@/components/billing/pro-gate";
+import { useProgramLimit } from "@/components/billing/program-limit";
+import { useCan } from "@/components/billing/use-entitlement";
 
 /** `/app/train/programs`: the active program, the user's programs and the library. */
 export function ProgramsScreen() {
@@ -27,8 +30,12 @@ export function ProgramsScreen() {
   const active = activeProgramOf(data);
   const mine = data.programs.filter((p) => isLive(p)).sort((a, b) => b.updatedAt - a.updatedAt);
   const next = active ? nextSession(data, 0) : null;
+  const adaptive = useCan("adaptive_plans");
+  const aiPlans = useCan("ai_plans");
+  const limit = useProgramLimit();
 
   async function newCustom() {
+    if (!limit.guard()) return;
     const t = now();
     const id = newId();
     const p = await put("programs", {
@@ -77,7 +84,14 @@ export function ProgramsScreen() {
                   {next.isDeload ? " · deload week" : ""}
                 </p>
               ) : null}
-              {isPlanStale(active, data) ? (
+              {isPlanStale(active, data) && !adaptive ? (
+                <UpgradePrompt
+                  feature="adaptive_plans"
+                  variant="inline"
+                  description="Your favourites changed. Rebuilding an adaptive plan around them is part of Pro; your plan keeps working as it is."
+                  className="mt-4"
+                />
+              ) : isPlanStale(active, data) ? (
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-control bg-surface-2 px-3 py-2.5">
                   <p className="text-13 text-text-2">Your favourites or preferences changed since this plan was built.</p>
                   <Button
@@ -107,16 +121,40 @@ export function ProgramsScreen() {
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button variant="ember" size="lg" leadingIcon={<Wand2 />} onClick={() => setBuilding(true)}>
-              Build my plan
+            {adaptive ? (
+              <Button variant="ember" size="lg" leadingIcon={<Wand2 />} onClick={() => setBuilding(true)}>
+                Build my plan
+              </Button>
+            ) : (
+              <Button variant="secondary" size="lg" leadingIcon={<Wand2 />} href={planHref({ feature: "adaptive_plans" })}>
+                Build my plan <ProBadge feature="adaptive_plans" />
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="lg"
+              leadingIcon={<Sparkles />}
+              href={aiPlans ? "/app/coach?intent=plan" : planHref({ feature: "ai_plans" })}
+            >
+              Generate with AI {aiPlans ? null : <ProBadge feature="ai_plans" />}
             </Button>
-            <Button variant="secondary" size="lg" leadingIcon={<Sparkles />} href="/app/coach?intent=plan">
-              Generate with AI
-            </Button>
+            {!adaptive ? (
+              <p className="pt-1 text-13 text-text-2 sm:col-span-2">
+                Adaptive and AI plans are part of Pro. On Free, keep up to {limit.limit} programs from the library or your own.
+              </p>
+            ) : null}
           </div>
 
           <section aria-labelledby="mine">
             <SectionHeader title={<span id="mine">Your programs</span>} action={<Button variant="ghost" size="sm" leadingIcon={<Plus />} onClick={newCustom}>Custom</Button>} />
+            {!limit.canAdd ? (
+              <UpgradePrompt
+                feature="unlimited_programs"
+                variant="inline"
+                description={`Free keeps ${limit.limit} programs. Delete one to add another, or go Pro for unlimited.`}
+                className="mb-3"
+              />
+            ) : null}
             {mine.length === 0 ? (
               <p className="rounded-card border border-dashed border-border px-4 py-5 text-15 text-text-2">Programs you build, generate or copy from the library appear here.</p>
             ) : (

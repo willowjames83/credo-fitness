@@ -5,7 +5,6 @@ import {
   BookOpen,
   CalendarRange,
   Cloud,
-  CreditCard,
   Database,
   Dumbbell,
   FileText,
@@ -18,6 +17,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { ListGroup, ListRow, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
+import { PlanRow } from "@/components/billing/plan-row";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { currentProteinTargetG, totalStats } from "@/domain";
@@ -139,7 +139,7 @@ function Hub({ version }: { version: string }) {
 
       <Group title="Account">
         <ListRow href="/app/you/account" leading={<Cloud />} title="Account and sync" />
-        <ListRow href="/app/you/plan" leading={<CreditCard />} title="Plan and billing" />
+        <PlanRow />
         <ListRow
           href="/app/you/connections"
           leading={<Plug />}

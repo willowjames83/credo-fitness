@@ -31,6 +31,9 @@ import { cn } from "@/lib/cn";
 import { fmtDate, fmtSigned } from "./format";
 import { ordinal, pillarLever, type Lever } from "./levers";
 import { PILLAR_META } from "./pillar-meta";
+import { ProGate } from "@/components/billing/pro-gate";
+import { useCan } from "@/components/billing/use-entitlement";
+import { FREE_TREND_WEEKS } from "@/lib/entitlements";
 
 export function PillarDetail({ pillar }: { pillar: Pillar }) {
   const { data } = useUserData();
@@ -38,8 +41,11 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
   const now = useNow();
   const units = useUnits();
   const meta = PILLAR_META[pillar];
+  // Free keeps the Strength pillar; the others' scores and breakdowns are Pro. Trends: 4 weeks.
+  const gateFeature = pillar === "strength" ? null : "pillar_scores";
+  const trendWeeks = useCan("long_trends") ? 12 : FREE_TREND_WEEKS;
 
-  const history = useMemo(() => scoreHistory(data, { weeks: 12, asOf: now }), [data, now]);
+  const history = useMemo(() => scoreHistory(data, { weeks: trendWeeks, asOf: now }), [data, now, trendWeeks]);
   const delta = useMemo(() => weekOverWeekDelta(data, now)[pillar], [data, now, pillar]);
   const strength = useMemo(
     () => (pillar === "strength" ? strengthBreakdown(data, now, { unit: units.mass }) : null),
@@ -62,6 +68,11 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
       />
       {!score ? null : (
         <div className="flex flex-col gap-10">
+          <ProGate
+            feature={gateFeature}
+            title={`Your ${meta.name.toLowerCase()} score`}
+            description={`See what builds your ${meta.name.toLowerCase()} score and what would move it most. Everything you log here still counts.`}
+          >
           <section
             aria-label={`${meta.name} score`}
             className="rounded-card border border-border bg-surface p-5"
@@ -111,17 +122,20 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
                 formatX={(x) => fmtDate(x, now)}
                 formatY={(y) => String(Math.round(y))}
                 yDomain={[0, 100]}
-                label={`${meta.name} score over 12 weeks, from ${points[0]!.y} to ${points.at(-1)!.y}`}
+                label={`${meta.name} score over ${trendWeeks} weeks, from ${points[0]!.y} to ${points.at(-1)!.y}`}
               />
             ) : null}
           </section>
+          </ProGate>
 
           {lever ? <LeverCard lever={lever} scored={score.score != null} /> : null}
 
           {pillar === "strength" && strength ? (
             <StrengthSubscores breakdown={strength} unit={units.mass} now={now} />
           ) : score.components.length > 0 ? (
-            <Components score={score} tone={meta.tone} />
+            <ProGate feature={gateFeature} quiet>
+              <Components score={score} tone={meta.tone} />
+            </ProGate>
           ) : null}
 
           {pillar === "nutrition" ? <ProteinWeek /> : null}

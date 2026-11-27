@@ -38,12 +38,17 @@ import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
 import { RecoveryCard } from "./recovery-card";
 import { InsightsList, RecentActivity, CoachEntry } from "./lists";
+import { TrialBanner, UpgradePrompt, useCan } from "@/components/billing";
 
 export function TodayScreen() {
   const { data, loading } = useUserData();
   const scores = useScores();
   const now = useNow();
   const units = useUnits();
+  // Free: the ring shows the Strength Score; other pillars keep their logged numbers.
+  const fullScore = useCan("credo_score");
+  const pillarScores = useCan("pillar_scores");
+  const warmups = useCan("generated_warmups");
 
   const model = useMemo(() => {
     if (loading || !scores) return null;
@@ -150,45 +155,64 @@ export function TodayScreen() {
         <TodaySkeleton />
       ) : (
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-10">
+          <TrialBanner className="-mb-4 lg:col-span-2" />
           <section
             aria-label="Credo Score"
             className="flex flex-col items-center lg:col-span-2 lg:flex-row lg:items-center lg:gap-10"
           >
             <Link
               href="/app/progress"
-              aria-label={`Credo Score ${scores.credo ?? "not scored yet"}, ${scores.label}. Open progress`}
+              aria-label={
+                fullScore
+                  ? `Credo Score ${scores.credo ?? "not scored yet"}, ${scores.label}. Open progress`
+                  : `Strength Score ${scores.pillars.strength.score ?? "not scored yet"}. Open progress`
+              }
               className="group flex flex-col items-center rounded-card p-2 transition-transform duration-150 active:scale-[0.98]"
             >
               <ScoreRing
-                score={scores.credo}
-                tier={scores.label}
+                score={fullScore ? scores.credo : scores.pillars.strength.score}
+                tier={fullScore ? scores.label : "Strength Score"}
                 size={236}
                 pillars={{
                   strength: {
                     score: scores.pillars.strength.score,
                     weight: PILLAR_WEIGHTS.strength,
                   },
-                  cardio: { score: scores.pillars.cardio.score, weight: PILLAR_WEIGHTS.cardio },
+                  cardio: { score: fullScore ? scores.pillars.cardio.score : null, weight: PILLAR_WEIGHTS.cardio },
                   stability: {
-                    score: scores.pillars.stability.score,
+                    score: fullScore ? scores.pillars.stability.score : null,
                     weight: PILLAR_WEIGHTS.stability,
                   },
                   nutrition: {
-                    score: scores.pillars.nutrition.score,
+                    score: fullScore ? scores.pillars.nutrition.score : null,
                     weight: PILLAR_WEIGHTS.nutrition,
                   },
                 }}
               />
-              <ScoreDelta credo={scores.credo} delta={model.delta.credo} />
+              <ScoreDelta
+                credo={fullScore ? scores.credo : scores.pillars.strength.score}
+                delta={fullScore ? model.delta.credo : model.delta.strength}
+              />
             </Link>
+            {!fullScore ? (
+              <UpgradePrompt
+                feature="credo_score"
+                variant="inline"
+                description="Your full Credo Score adds cardio, stability and nutrition to your strength."
+                className="mt-3 w-full lg:mt-0 lg:max-w-xs"
+              />
+            ) : null}
             {scores.credo == null ? (
               <p className="mt-2 max-w-xs text-center text-15 text-text-2 lg:hidden">
                 Your score appears as you train. Every pillar you log adds to it.
               </p>
             ) : null}
             <div className="mt-8 w-full lg:mt-0 lg:flex-1">
-              <PillarCards pillars={model.pillars} />
-              {model.weakestLever && scores.credo != null ? (
+              <PillarCards
+                pillars={pillarScores ? model.pillars : model.pillars.map((p) => ({ ...p, weakest: false }))}
+                locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
+              />
+              {model.weakestLever && scores.credo != null && pillarScores ? (
                 <WeakestCallout
                   pillar={model.pillars.find((p) => p.weakest)?.pillar ?? null}
                   lever={model.weakestLever}
@@ -203,7 +227,7 @@ export function TodayScreen() {
             doneToday={model.doneToday}
             sessionsDone={model.week.strength}
             planned={model.planned}
-            warmupPrompt={model.warmupPrompt}
+            warmupPrompt={model.warmupPrompt && warmups}
           />
 
           <WeekCard
