@@ -51,6 +51,17 @@ this week's cardio minutes and protein; quick actions.
 **Train · Strength**
 - One program system: library programs, adaptive plans from the rule engine, AI-generated plans
   and custom plans are all the same `Program` type, and the active one drives Today.
+- The lifter chooses how they train, in onboarding and any time in "Build my plan":
+  - days per week: 2, 3 or 4;
+  - split: full body, upper/lower, push/pull, push/pull/legs, or let Credo choose;
+  - emphasis: strength, hypertrophy or balanced;
+  - preferred rep range: 4–6, 7–12 or 8–15 (accessories sit one band higher);
+  - superset style: none, some, or mostly supersets (the session is built as A1/A2, B1/B2 pairs).
+- Volume is a first-class number. The plan shows weekly hard sets per muscle against the target
+  band; the Train hub shows this week's sets per muscle, planned versus logged; Progress has a
+  Volume page with weekly sets per muscle, sets per movement pattern and volume load over time;
+  each session summary shows what it added. The full programming design is in
+  `docs/PROGRAMMING.md`.
 - Session generation per PRD §3.1: exercise selection by equipment and difficulty, recommended
   load from history (Epley e1RM, goal-based intensity, RIR-based progression), warm-up sets for
   the first two compounds, supersets, rotation of accessories every 3 weeks, scheduled deloads.
