@@ -1,10 +1,13 @@
 "use client";
 
-import { useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { BlogCategory } from "@/content/blog/types";
 
 type Filter = BlogCategory | "all";
+
+/** Posts the "All" view shows before "Show all" (marketing.css hides the rest). */
+const SHOWN = 12;
 
 const EVENT = "credo:blog-filter";
 
@@ -50,6 +53,8 @@ export function BlogFilter({
     () => "all" as Filter,
   );
   const active = options.find((o) => o.key === filter) ?? options[0]!;
+  // "All" shows the latest posts first; the rest are one tap away (still in the page for links).
+  const [more, setMore] = useState(false);
 
   function select(e: MouseEvent<HTMLAnchorElement>, key: Filter) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -60,7 +65,7 @@ export function BlogFilter({
   }
 
   return (
-    <div data-blog-filter={filter}>
+    <div data-blog-filter={filter} data-blog-more={more ? "" : undefined}>
       <nav
         aria-label="Filter by category"
         className="-mx-gutter overflow-x-auto px-gutter [scrollbar-width:none] md:mx-0 md:px-0"
@@ -98,6 +103,17 @@ export function BlogFilter({
         Showing {active.count} {active.key === "all" ? "articles" : `${active.label} articles`}
       </p>
       {children}
+      {filter === "all" && !more && active.count > SHOWN ? (
+        <div className="mt-10 flex justify-center">
+          <button
+            type="button"
+            onClick={() => setMore(true)}
+            className="inline-flex h-11 items-center rounded-full border border-border bg-surface px-5 text-15 text-text transition-colors duration-150 hover:border-border-strong/60"
+          >
+            Show all {active.count} articles
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

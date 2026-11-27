@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
+import { ChevronDown, CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -283,8 +283,9 @@ function Decide({
       </ul>
 
       <details className="group mt-4 text-13 text-text-2">
-        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-text-2 marker:content-none hover:text-text">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
           Details
+          <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
         </summary>
         <div className="flex flex-col gap-1.5 pb-2">
           <p>

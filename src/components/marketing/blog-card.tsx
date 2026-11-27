@@ -36,8 +36,15 @@ export function BlogCard({
       data-category={post.category}
       className={cn("group relative flex flex-col border-t border-border pt-5", className)}
     >
-      <CategoryTag category={post.category} />
-      <Heading className="mt-4 font-display display-tight text-22 leading-[1.15] text-text text-balance sm:text-30 sm:leading-[1.1]">
+      <p className="flex flex-wrap items-center gap-x-3 text-13 text-text-3">
+        <CategoryTag category={post.category} />
+        <span>
+          <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, true)}</time>
+          <span aria-hidden> · </span>
+          {post.readTime} min read
+        </span>
+      </p>
+      <Heading className="mt-3 font-display display-tight text-22 leading-[1.15] text-text text-balance sm:text-30 sm:leading-[1.1]">
         <Link
           href={`/blog/${post.slug}`}
           className="underline-offset-4 decoration-1 group-hover:underline after:absolute after:inset-0 after:content-['']"
@@ -45,11 +52,6 @@ export function BlogCard({
           {post.title}
         </Link>
       </Heading>
-      <p className="mt-auto pt-3 text-13 text-text-3">
-        <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, true)}</time>
-        <span aria-hidden> · </span>
-        {post.readTime} min read
-      </p>
     </article>
   );
 }

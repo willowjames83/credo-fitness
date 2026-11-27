@@ -257,7 +257,7 @@ function TokensSection({
         title="Access tokens"
         description="For Claude Code and other clients."
         action={
-          canCreate ? (
+          canCreate && tokens.length > 0 ? (
             <Button
               variant="secondary"
               size="sm"

@@ -14,12 +14,20 @@ test.describe("You", () => {
       "Units and appearance",
       "Gyms and equipment",
       "Targets",
-      "Data",
+      "Training plan",
+      "Body metrics",
       "Account and sync",
+      "Plan and billing",
+      "Connect Claude",
+      "Data",
     ]) {
       await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
     }
-    await expect(page.getByText(/Member since/)).toBeVisible();
+    // The header is just the name; About is a footer line of links with the version.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Alex");
+    await expect(page.getByText(/^Credo v\d/)).toBeVisible();
+    for (const name of ["Blog", "Privacy", "Terms"])
+      await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   });
 
   test("switch units to kg and see weights change", async ({ page }) => {
