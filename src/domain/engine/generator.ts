@@ -644,6 +644,17 @@ export function generateProgramWithReport(
   };
   const backOk = !exclude.has("back");
   const lowerOk = !["quads", "hamstrings", "glutes"].every((m) => exclude.has(m as MuscleGroup));
+  /** Add a face pull / rear-delt row to the day with the most time left, if it fits. */
+  const addRearPull = (): boolean => {
+    for (const day of [...days].sort((x, y) => minutesOf(x) - minutesOf(y))) {
+      const c = pickFor(REAR, day.used);
+      if (!c || c.def.pattern !== "pull") continue;
+      const p = add(day, c.def, "accessory", "rear_fix", 2, c.favorite);
+      if (minutesOf(day) <= minutes * 1.08) return true;
+      remove(day, p);
+    }
+    return false;
+  };
   /** Push ≤ pull and hinge within 30% of squat + lunge, by moving sets (and adding a slot if allowed). */
   const repairBalance = (allowAdd: boolean) => {
     const roomy = (p: PickItem) => {
@@ -659,6 +670,7 @@ export function generateProgramWithReport(
       const spare = allPicks().filter((p) => p.def.pattern === "push" && p.role !== "main" && p.sets <= 2).sort((a, b) => b.order - a.order)[0];
       if (up && (!down || g % 2 === 0)) up.sets++;
       else if (down) down.sets--;
+      else if (addRearPull()) continue;
       else if (spare && patternSets().push - spare.sets >= 1 && tryChange(() => remove(days.find((d) => d.picks.includes(spare))!, spare), () => restore(spare))) continue;
       else if (allowAdd) {
         const day = [...days].sort((x, y) => minutesOf(x) - minutesOf(y))[0]!;
@@ -677,7 +689,9 @@ export function generateProgramWithReport(
       if (up && (!down || g % 2 === 0)) up.sets++;
       else if (down) down.sets--;
       else if (allowAdd) {
-        const day = [...days].filter((d) => d.tpl.lower).sort((x, y) => minutesOf(x) - minutesOf(y))[0] ?? days[0]!;
+        const pat = hingeLow ? "hinge" : "lunge";
+        const has = (d: DayState) => Number(d.picks.some((p) => p.def.pattern === pat));
+        const day = [...days].filter((d) => d.tpl.lower).sort((x, y) => has(x) - has(y) || minutesOf(x) - minutesOf(y))[0] ?? days[0]!;
         const c = pickFor(hingeLow ? HINGE_SEC : LUNGE, day.used);
         if (!c) break;
         add(day, c.def, "secondary", "balance_fix", 2, c.favorite);
@@ -871,7 +885,30 @@ export function generateProgramWithReport(
   // ── short days: add sets inside the bands, then fuller rests ──
   for (const day of days) {
     let guard = 0;
-    while (minutesOf(day) < minutes * 0.9 && guard++ < 40) {
+    const skip = new Set<PickItem>();
+    /** A pull that can take one more set (back may run to 1.2× its band top to keep pull ≥ push). */
+    const pullPartner = () => {
+      const { week } = credit();
+      return allPicks()
+        .filter((x) => x.def.pattern === "pull" && x.role !== "primer" && x.sets < roleMax[x.role] && x.def.primaryMuscles.every((m) => week[m] + 1 <= max(m) * 1.2))
+        .sort((a, b) => a.sets - b.sets)[0];
+    };
+    /** One more set of p keeps pull ≥ push and hinge within 30% of squat + lunge. */
+    const keepsBalance = (p: PickItem) => {
+      const ps = patternSets();
+      if (p.def.pattern === "push") {
+        return ps.pull >= ps.push + 1 || !!pullPartner();
+      }
+      const knee = p.def.pattern === "squat" || p.def.pattern === "lunge";
+      if (knee || p.def.pattern === "hinge") {
+        const k = ps.knee + (knee ? 1 : 0);
+        const h = ps.hinge + (knee ? 0 : 1);
+        return Math.abs(k - h) / Math.max(1, k, h) <= 0.3;
+      }
+      return true;
+    };
+    // Time left in the session goes to volume (sets inside the bands) before longer rests.
+    while (minutesOf(day) < minutes && guard++ < 40) {
       const { week, perDay } = credit();
       const dayC = perDay[days.indexOf(day)]!;
       const cand = day.picks
@@ -881,18 +918,34 @@ export function generateProgramWithReport(
             p.def.primaryMuscles.every((m) => week[m] + 1 <= max(m) && dayC[m] + 1 <= SESSION_SET_SOFT_CAP) &&
             p.def.secondaryMuscles.every((m) => week[m] + 0.5 <= max(m) * 1.1),
         )
+        .filter((p) => !skip.has(p) && keepsBalance(p))
+        // Inside the ±10% window only muscles still below their target get more; a short day may fill to the band top.
+        .filter((p) => minutesOf(day) < minutes * 0.9 || p.def.primaryMuscles.some((m) => week[m] + 0.5 <= target(m)))
         .sort((a, b) => {
-          const def = (p: PickItem) => Math.max(...p.def.primaryMuscles.map((m) => target(m) - week[m]));
+          const def = (p: PickItem) => Math.max(...p.def.primaryMuscles.map((m) => (target(m) - week[m]) * WEIGHT[m]));
           return def(b) - def(a) || a.sets - b.sets;
         })[0];
       if (cand) {
-        if (tryChange(() => cand.sets++, () => cand.sets--)) {
-          if (minutesOf(day) > minutes * 1.1) {
-            cand.sets--;
-            break;
+        const ps = patternSets();
+        const partner = cand.def.pattern === "push" && ps.pull < ps.push + 1 ? pullPartner() : undefined;
+        const up = () => {
+          cand.sets++;
+          if (partner) partner.sets++;
+        };
+        const down = () => {
+          cand.sets--;
+          if (partner) partner.sets--;
+        };
+        if (tryChange(up, down)) {
+          const partnerDay = partner ? days.find((d) => d.picks.includes(partner))! : day;
+          if (minutesOf(day) > minutes * 1.08 || minutesOf(partnerDay) > minutes * 1.1) {
+            down();
+            skip.add(cand);
           }
           continue;
         }
+        skip.add(cand);
+        continue;
       }
       // A new slot that still has a deficit.
       let placed = false;
@@ -902,7 +955,7 @@ export function generateProgramWithReport(
         if (scoreCandidate(c.def, 2, week, dayC, c.favorite) <= 0.5) continue;
         if (c.def.primaryMuscles.some((m) => week[m] + 2 > max(m)) || c.def.secondaryMuscles.some((m) => week[m] + 1 > max(m) * 1.1)) continue;
         const p = add(day, c.def, slot.role, slot.key, 2, c.favorite);
-        if (minutesOf(day) > minutes * 1.1 || errorCount() > baseErrors) remove(day, p);
+        if (minutesOf(day) > minutes * 1.08 || errorCount() > baseErrors) remove(day, p);
         else {
           day.slots.splice(day.slots.indexOf(slot), 1);
           placed = true;
@@ -910,6 +963,7 @@ export function generateProgramWithReport(
         }
       }
       if (placed) continue;
+      if (minutesOf(day) >= minutes * 0.9) break;
       const restable = day.picks.filter((p) => p.restS < restCap[p.role] && p.role !== "primer").sort((a, b) => roleRank(a.role) - roleRank(b.role));
       if (restable.length === 0) break;
       for (const p of restable) p.restS = Math.min(restCap[p.role], p.restS + 15);

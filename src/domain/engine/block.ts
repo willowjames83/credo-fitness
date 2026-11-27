@@ -395,7 +395,11 @@ export function deloadStatus(
     if (h.length < 2) continue;
     const last = h[h.length - 1]!;
     const prev = h[h.length - 2]!;
-    if (last.at >= asOf - 7 * MS_PER_DAY && last.performedE1rmKg < prev.performedE1rmKg * (1 - REGRESSION_DROP)) regressions++;
+    // A regression is a worse performance that also missed its targets — a lighter session the
+    // engine prescribed on purpose (stall response, new block) is not one.
+    const w = fresh.find((x) => x.id === last.workoutId);
+    const missed = w?.exercises.some((e) => e.exerciseId === id && e.sets.some((st) => st.kind === "working" && st.completedAt && st.targetReps != null && (st.reps ?? 0) < st.targetReps)) ?? true;
+    if (last.at >= asOf - 7 * MS_PER_DAY && missed && last.performedE1rmKg < prev.performedE1rmKg * (1 - REGRESSION_DROP)) regressions++;
   }
   if (regressions >= 2) {
     return make(true, "regression", null, `${regressions} main lifts went backwards this week — a sign of accumulated fatigue, so Credo brought the deload forward.`);

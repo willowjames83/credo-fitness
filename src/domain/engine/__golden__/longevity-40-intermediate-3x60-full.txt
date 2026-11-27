@@ -1,0 +1,65 @@
+Full Body · 3 days
+A 3-day full body plan for longevity, 60-minute sessions, built for your equipment.
+progression: double · deload after 6 training weeks
+minimum dose: false · short days: false
+
+Full Body A — about 62 min
+    Bird Dog                        2 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  2 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      2 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Kettlebell Swing                3 × 10      RIR 3    rest  90 s  power     double
+    Back Squat                      4 × 7–12    RIR 2    rest 150 s  main      double
+    Bench Press                     4 × 7–12    RIR 2    rest 150 s  main      double
+    Barbell Row                     2 × 7–10    RIR 2    rest 120 s  secondary double
+    Incline Bench Press             2 × 7–12    RIR 2    rest 120 s  secondary double
+    Slider Leg Curl                 2 × 10–12   RIR 1    rest  60 s  accessory reps_to_load
+    Farmer Carry                    2 × 40 m    RIR 2    rest  90 s  carry     time_distance
+
+Full Body B — about 61 min
+    Bird Dog                        2 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  2 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      2 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Trap Bar Deadlift               4 × 7–12    RIR 2    rest 150 s  main      double
+    Pull-up                         4 × 6–8     RIR 2    rest 150 s  main      reps_to_load
+    Dumbbell Bench Press            2 × 7–12    RIR 2    rest 120 s  secondary double
+    Overhead Press                  2 × 7–12    RIR 2    rest 120 s  secondary double
+    Tricep Pushdown                 2 × 10–15   RIR 1    rest  60 s  accessory double
+    Calf Raise                      3 × 10–15   RIR 1    rest  60 s  accessory double
+    Kettlebell Farmer Carry         2 × 40 m    RIR 2    rest  90 s  carry     time_distance
+
+Full Body C — about 58 min
+    Bird Dog                        2 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  2 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      2 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Leg Press                       4 × 7–12    RIR 2    rest 150 s  main      double
+    Barbell Row                     4 × 9–12    RIR 2    rest 150 s  main      double
+    Bulgarian Split Squat           2 × 7–12    RIR 2    rest 120 s  secondary double
+    Incline DB Press                2 × 7–12    RIR 2    rest 120 s  secondary double
+    Leg Curl                        2 × 10–15   RIR 1    rest  60 s  accessory double
+    Trap Bar Carry                  2 × 30–40 m RIR 2    rest  90 s  carry     time_distance
+
+Weekly hard sets (band) status
+  chest          10  (8–12)  in  max/session 6
+  back           12  (8–12)  in  max/session 6
+  shoulders       9  (8–12)  in  max/session 4
+  biceps          5  (8–10)  below  max/session 2
+  triceps         8  (8–10)  in  max/session 4
+  forearms       13  (8–10)  above  max/session 6
+  traps           8  (8–10)  in  max/session 4
+  core            8  (8–12)  in  max/session 4
+  quads          14  (8–12)  above  max/session 6
+  hamstrings     11  (8–12)  in  max/session 5
+  glutes         14  (8–12)  above  max/session 5
+  calves          3  (8–10)  below_floor  max/session 3
+Patterns: push 12, pull 10, hinge 4, squat 8, lunge 2, carry 6, power 3, isolation 9
+Planes: push_horizontal 10, push_vertical 2, pull_horizontal 6, pull_vertical 4
+Balance: Pull ≥ push: note; Hinge ≈ squat + lunge: note; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
+Errors: none
+Notes: 
+  - Biceps: 5 sets a week, under the 8–10 band.
+  - Forearms: 13 sets a week, above the 8–10 band.
+  - Quads: 14 sets a week, above the 8–12 band.
+  - Glutes: 14 sets a week, above the 8–12 band.
+  - Calves gets 3 hard sets a week (below 4); fine if it is not a priority.
+  - Only 10 pulling sets against 12 pushing — pull at least as much as you push.
+  - 4 hinge sets against 10 squat and lunge sets — keep them within 30% of each other.

@@ -151,6 +151,8 @@ export interface ExerciseSession {
   rir: number | null;
   /** Reps of every completed working set, in order. */
   reps: number[];
+  /** Per-set RIR as logged (null where the set has none), in order. */
+  setRirs: Array<number | null>;
   /** Reps of the sets performed at `topMassKg`, in order. */
   topSetReps: number[];
   /** Target the session was prescribed, when known. */
@@ -216,6 +218,7 @@ export function exerciseHistory(
       maxDistanceM: Math.max(0, ...sets.map((s) => s.distanceM ?? 0)),
       rir: exRir ?? (loggedRirs.length > 0 ? Math.min(...loggedRirs) : null),
       reps: sets.map((s) => s.reps ?? 0),
+      setRirs: sets.map((s) => s.rir ?? null),
       topSetReps: (() => {
         const top = Math.max(0, ...sets.map((s) => s.massKg));
         return sets.filter((s) => Math.abs(s.massKg - top) < 1e-6).map((s) => s.reps ?? 0);

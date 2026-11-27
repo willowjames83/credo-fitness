@@ -320,6 +320,12 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     exercisePrefs: prefs,
   });
 
+  // Main lifts never rotate (only accessories and secondary work do): progression needs continuity.
+  opts.programDay.exercises.forEach((pe, i) => {
+    const slot = slots[i]!;
+    const role = pe.role ?? inferRole(opts.programDay.exercises, i, data.customExercises);
+    if (role === "main" && slot.rotated && !slot.favorite) slots[i] = { ...slot, exerciseId: slot.originalExerciseId, rotated: false };
+  });
   for (const s of slots) ctx.used.add(s.exerciseId);
   const exercises = opts.programDay.exercises.map((pe: ProgramExercise, i) => {
     const slot = slots[i]!;

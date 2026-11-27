@@ -116,7 +116,12 @@ function zeroMuscles(): Record<MuscleGroup, number> {
 
 /** Credit `sets` hard sets of `def` into `into`. */
 export function creditSets(into: Record<MuscleGroup, number>, def: ExerciseDefinition, sets: number): void {
-  for (const m of def.primaryMuscles) into[m] += sets * PRIMARY_CREDIT;
+  for (const m of def.primaryMuscles) {
+    // Hinges load the back (erectors) isometrically; lat and upper-back growth comes from pulling,
+    // so a hinge's "back" counts as secondary work.
+    const credit = m === "back" && def.pattern === "hinge" ? SECONDARY_CREDIT : PRIMARY_CREDIT;
+    into[m] += sets * credit;
+  }
   for (const m of def.secondaryMuscles) if (!def.primaryMuscles.includes(m)) into[m] += sets * SECONDARY_CREDIT;
 }
 
