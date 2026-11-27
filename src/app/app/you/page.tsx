@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { CircleUserRound } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Screen } from "@/components/app/screen";
+import { YouHub } from "@/components/you/you-hub";
+import pkg from "../../../../package.json";
 
 export const metadata: Metadata = { title: "You" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="You"
-      icon={<CircleUserRound />}
-      summary="Profile, units, theme, gyms, targets, data and account."
-    />
+    <Screen>
+      <YouHub version={pkg.version} />
+    </Screen>
   );
 }

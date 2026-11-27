@@ -429,6 +429,8 @@ export interface ProteinEntry extends SyncMeta {
 export interface ProteinPreset extends SyncMeta {
   name: string;
   grams: number;
+  /** Position in the user's preset list (ascending). Absent on older presets: they sort by `createdAt`. */
+  sortOrder?: number | null;
 }
 
 export type BodyMetricKind =
