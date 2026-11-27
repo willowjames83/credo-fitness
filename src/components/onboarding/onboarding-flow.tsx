@@ -67,6 +67,18 @@ function writeStored(d: OnboardingDraft | null) {
   }
 }
 
+/** How many onboarding entries this tab has pushed onto the history stack (survives reloads). */
+const DEPTH_KEY = "credo.onboarding.depth";
+function depth(delta = 0): number {
+  try {
+    const n = Math.max(0, Number(window.sessionStorage.getItem(DEPTH_KEY) ?? 0) + delta);
+    window.sessionStorage.setItem(DEPTH_KEY, String(n));
+    return n;
+  } catch {
+    return 0;
+  }
+}
+
 function isStep(s: string | null): s is StepId {
   return s !== null && (STEPS as readonly string[]).includes(s);
 }
@@ -81,7 +93,6 @@ export function OnboardingFlow() {
   const [draft, setDraft] = useState<OnboardingDraft>(() => restoreDraft(readStored(), navigator.language));
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
-  const pushed = useRef(0);
   const finishing = useRef(false);
 
   const patch = useCallback((p: Partial<OnboardingDraft>) => {
@@ -107,7 +118,7 @@ export function OnboardingFlow() {
     const url = next === "welcome" ? "/app/onboarding" : `/app/onboarding?step=${next}`;
     if (mode === "push") {
       window.history.pushState(null, "", url);
-      pushed.current++;
+      depth(1);
     } else window.history.replaceState(null, "", url);
     setErrors({});
     window.scrollTo({ top: 0 });
@@ -142,8 +153,8 @@ export function OnboardingFlow() {
   function back() {
     const i = STEPS.indexOf(step);
     const prev = STEPS[Math.max(0, i - 1)]!;
-    if (pushed.current > 0) {
-      pushed.current--;
+    if (depth() > 0) {
+      depth(-1);
       window.history.back();
     } else go(prev, "replace");
   }
@@ -167,6 +178,11 @@ export function OnboardingFlow() {
       await updateProgramState({ activeProgramId: records.program.id, startedAt: now, week: 1, nextDayIndex: 0 });
       await saveProfile(records.profile);
       writeStored(null);
+      try {
+        window.sessionStorage.removeItem(DEPTH_KEY);
+      } catch {
+        // Storage unavailable: nothing to clear.
+      }
       router.replace("/app");
     } catch {
       finishing.current = false;
