@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { CalendarDays } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Suspense } from "react";
+import { BrowserOnly } from "@/components/progress/browser-only";
+import { SessionDetail } from "@/components/progress/session-detail";
+import { ScreenSkeleton } from "@/components/progress/screen-skeleton";
 
 export const metadata: Metadata = { title: "Session" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Session"
-      icon={<CalendarDays />}
-      summary="One logged session in detail."
-      back="/app/progress/history"
-      size="md"
-    />
+    <Suspense fallback={<ScreenSkeleton variant="detail" />}>
+      <BrowserOnly>
+        <SessionDetail />
+      </BrowserOnly>
+    </Suspense>
   );
 }

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { ChartLine } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Suspense } from "react";
+import { BrowserOnly } from "@/components/progress/browser-only";
+import { ProgressOverview } from "@/components/progress/progress-overview";
+import { ScreenSkeleton } from "@/components/progress/screen-skeleton";
 
 export const metadata: Metadata = { title: "Progress" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Progress"
-      icon={<ChartLine />}
-      summary="Score trends, pillar breakdowns, PRs and history."
-    />
+    <Suspense fallback={<ScreenSkeleton />}>
+      <BrowserOnly>
+        <ProgressOverview />
+      </BrowserOnly>
+    </Suspense>
   );
 }

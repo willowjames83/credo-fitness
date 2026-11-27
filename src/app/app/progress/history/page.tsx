@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { CalendarDays } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Suspense } from "react";
+import { BrowserOnly } from "@/components/progress/browser-only";
+import { HistoryScreen } from "@/components/progress/history-screen";
+import { ScreenSkeleton } from "@/components/progress/screen-skeleton";
 
 export const metadata: Metadata = { title: "History" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="History"
-      icon={<CalendarDays />}
-      summary="Every workout, cardio and stability session."
-      back="/app/progress"
-    />
+    <Suspense fallback={<ScreenSkeleton variant="list" />}>
+      <BrowserOnly>
+        <HistoryScreen />
+      </BrowserOnly>
+    </Suspense>
   );
 }
