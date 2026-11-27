@@ -97,10 +97,11 @@ say), `progressionModeFor(def, role, experience, emphasis?)`, `emphasisForGoal(g
 ### `volume.ts` — volume model and plan audit
 | Export | Description |
 |---|---|
-| `VOLUME_BANDS`, `SMALL_MUSCLES`, `MAJOR_MUSCLES`, `EMPHASIS_TARGET`, `MIN_EFFECTIVE_SETS` (4), `SESSION_SET_SOFT_CAP` (10), `SESSION_SET_HARD_CAP` (14), `EXCESSIVE_FACTOR` (1.5) | Tuning constants with sources in the file. |
+| `VOLUME_BANDS`, `SMALL_MUSCLES` (biceps, triceps, calves), `INDIRECT_MUSCLES` (traps, forearms: floor-to-top band, target at the floor), `CORE_TOP_FACTOR` (1.25), `MAJOR_MUSCLES`, `EMPHASIS_TARGET`, `MIN_EFFECTIVE_SETS` (4), `SESSION_SET_SOFT_CAP` (10), `SESSION_SET_HARD_CAP` (14), `EXCESSIVE_FACTOR` (1.5) | Tuning constants with sources in the file. |
 | `volumeTargets({goal, experience, emphasis?, focusMuscles?, excludeMuscles?}) → Record<muscle, {min, max, target, focus, excluded}>` | Weekly bands. |
-| `weeklyVolume(program, custom?) → {muscles, patterns, planes, perDay, totalSets, hardSets}` | Hard sets (primary 1.0, secondary 0.5; primer and power excluded). |
+| `weeklyVolume(program, custom?) → {muscles, patterns, planes, perDay, totalSets, hardSets, pullForBalance?}` | Hard sets (primary 1.0, secondary 0.5; primer and power excluded; `pullForBalance` adds scapular isolation to the pull pattern for the pull ≥ push rule). |
 | `auditProgram(program, {goal, experience, emphasis?, focusMuscles?, excludeMuscles?, equipment?, sessionMinutes?, age?, custom?}) → ProgramAudit` | `{ok, volume: [{muscle, sets, min, max, target, status, maxPerSession}], patterns, planes, dayMinutes: [{dayId, label, minutes}], balance: [{key, label, status, detail}], errors: [{level, code, message}], notes, totalSets, hardSets}`. Use on generated, library, custom and AI plans. |
+| `muscleCredit(def, muscle)`, `glutesAssist(def)`, `rowsTrainTraps(def)` | The accounting rules: hinge back 0.5, glutes 0.5 in bilateral squats and hamstring/back-led hinges, rows give the traps 0.5. |
 | `creditSets`, `exerciseCredit`, `zeroMuscles` | Helpers. |
 
 ### `time.ts` — the time model
@@ -129,8 +130,14 @@ screen), `estimateSessionSeconds(...) → {totalS, blocks: [{exerciseIds, second
 (`EXPERIENCE_FACTOR`, `CONSERVATIVE_START`, `sexFactor`, `ageFactor`, `DERIVED_RATIOS`).
 
 ### `supersets.ts`
-`supersetStyleOf(prefs)`, `applySupersetStyle(exercises, style, {emphasis?})` (none / some /
-mostly pairing rules), `compatiblePartners(a, b)`, `pairScore(a, b)`, `groupSupersets`.
+`supersetStyleOf(prefs)`, `applySupersetStyle(exercises, style, {emphasis?, allowCompoundTriSets?, growPartners?})` (none / some /
+mostly pairing rules), `compatiblePartners(a, b)` (shared primaries, spine load, grip, pre-fatigue), `goodPair(a, b)` (plus one station),
+`degradesLift(lift, partner)`, `needsBrace`, `needsGrip`, `taxesGrip`, `taxesBrace`, `stationsCompatible(a, b)`, `pairScore(a, b)`, `groupSupersets`.
+
+### `format.ts`, `describe.ts` — wording
+`formatTarget(range | n, unit?)`, `formatRange(min, max)`, `targetUnitFor(def)` — the one
+formatter for rep / second / metre targets (never "8–8"). `describePlanPreferences(prefs, {goal?, withMinutes?})`
+→ "Full body, 3 days, hypertrophy, 7–12 reps, mostly supersets"; `describeProgression(mode)` → one plain line.
 
 ### `e1rm.ts`
 | Export | Description |
@@ -171,10 +178,11 @@ RIR alone is never a PR), `prsForWorkout(workouts, workoutId, benchmarks?)`.
 
 ### `generator.ts`
 `generateProgram(profile, preferences, gym | equipment[], {now?, id?, exercisePrefs?}) → Program`
-and `generateProgramWithReport(...) → {program, audit, dayMinutes, minimumDose, shortDays, notes}`.
+and `generateProgramWithReport(...) → {program, audit, dayMinutes, minimumDose, shortDays, notes, belowBand?, fullPrimerDays?}`
+(every day within ±10% of the session length unless a flagged short day; `belowBand` names the major muscles a minimum-dose plan leaves short; `fullPrimerDays` where the McGill primer runs in full when it rotates).
 `profile` takes `experience`, `goal` and optionally `birthYear` (age adjustments); `preferences`
 optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWeek, split?)`,
-`DEFAULT_BLOCK_WEEKS` (6), `exerciseCountFor(minutes)` (legacy), `FAVORITE_RATIONALE`.
+`DEFAULT_BLOCK_WEEKS` (6), `COMPACT_SESSION_MINUTES` (35), `BRIEF_SESSION_MINUTES` (50), `exerciseCountFor(minutes)` (legacy), `FAVORITE_RATIONALE`.
 
 ### `session.ts`
 | Export | Description |
@@ -239,8 +247,16 @@ for the "why" breakdown.
 
 | Module | Exports |
 |---|---|
-| `current.ts` | `currentBodyMassKg(data, asOf)`, `latestBodyMetric(data, kind, asOf)`. |
+| `current.ts` | `currentBodyMassKg(data, asOf)` (newest explicit weight entry; the profile weight is only the fallback), `latestBodyMetric(data, kind, asOf)`. |
 | `exercises.ts` | `favoriteIds(data)`, `avoidedIds(data)`, `isFavorite`, `isAvoided`, `exerciseNote`, `exerciseUsage(workouts, asOf?) → Map<id, {sessions, lastUsedAt}>`, `sortByMostUsed`, `sortByRecentlyUsed`, `lastUsedMap`, `exercisePreferences(data, asOf?)` (pass to the generator/rotation). |
 | `volume.ts` | Logged volume (PROGRAMMING.md §8): `sessionVolume(workout, custom?) → {workoutId, startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg, isDeload}`, `loggedVolume(data, {asOf, weeks}) → {asOf, weeks: [{week, start, end, sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{muscle, sets, min, max, status}], patterns, sessionsDetail}]}`, `plannedVsLogged(data, asOf) → {week, programId, planned, logged, remaining, projected, totals, remainingDayIds}`, `weekVolume`, `strengthSessionsBetween`, `HARD_SET_MAX_RIR` (4). Plain serialisable objects. |
 | `activity.ts` | `trainingStreakWeeks(data, asOf)`, `sessionsThisWeek(data, asOf)`, `weeklyTonnage(data, asOf, weeks?)` (renamed from `weeklyVolume`), `totalStats(data, asOf)`, `favouriteExercise(workouts, asOf?)`, `calendarActivity(data, {from, to})`, `proteinStreakDays(data, asOf)` (days at ≥ 90% of target), `workoutVolumeKg(workout)`. |
 | `history.ts` | `scoreHistory(data, {weeks, asOf}) → ScorePoint[]` (recomputed at each week end; 52 weeks over hundreds of workouts in well under a second), `weekOverWeekDelta(data, asOf)`. |
+
+## `coach/` (import from `@/domain/coach`)
+
+`buildCoachContext(data, asOf, {training?})` → the bounded snapshot the coach reads; with
+`{training: true}` it adds `training` (`buildCoachTraining(data, asOf)`): this week's hard sets per
+muscle (planned / logged / projected against the band), totals, block position and deload status
+with its reason, programming preferences and a summary line, and `EFFORT_STANDARD`. Opt-in until
+the server schema accepts the field. `renderCoachContext(ctx)` renders it in the user's units.

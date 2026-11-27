@@ -40,6 +40,16 @@ describe("double progression", () => {
     expect(widened.sets.every((s) => s.reps >= t.repMin)).toBe(true);
   });
 
+  it("keeps a widened range until every set completes it (one short last set does not reset it)", () => {
+    const wide = { repMin: 8, repMax: 15 };
+    // Last session was prescribed in the widened range; the fourth set fell short.
+    const rec = recommendSets(ex("lateral_raise"), ctx({ workouts: weekly("lateral_raise", [[[10, 16, 1], [10, 14, 1], [10, 14, 1], [10, 10, 1]]], wide), target: t, sets: 4, role: "accessory" }));
+    expect(rec.massKg).toBe(10);
+    expect(rec.repRange.repMax).toBe(15);
+    expect(rec.sets.slice(0, 3).every((s) => s.reps >= 14)).toBe(true);
+    expect(rec.rationale).toMatch(/toward 15/);
+  });
+
   it("never jumps more than 10% when the increment allows it, and speeds up when too easy", () => {
     const easy = recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[40, 9, 3], [40, 9, 3], [40, 9, 3]]], t), target: t, sets: 3, role: "secondary" }));
     expect(easy.massKg).toBe(42.5);

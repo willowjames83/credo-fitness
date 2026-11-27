@@ -24,6 +24,7 @@ import type {
 import { defaultBarKg, displayIncrement, formatMass, fromDisplayMass, isBarbellLoaded, roundLoadKg, toDisplayMass } from "../units";
 import { effectiveReps, epley, loadForReps } from "./e1rm";
 import { START_CAP, recommendSets, type LoadSource, type ProgressionContext } from "./progression";
+import { formatTarget } from "./format";
 import { rampCount } from "./time";
 
 // ───────────────────────────── goal schemes ─────────────────────────────
@@ -206,7 +207,7 @@ export function autoregulate(
     return {
       action: "reduce",
       suggestedKg: kg,
-      message: `${reps} reps is well under ${goal}. Drop to ${formatMass(kg, unit)} for the next set.`,
+      message: `${formatTarget(reps)} is well under ${goal}. Drop to ${formatMass(kg, unit)} for the next set.`,
     };
   }
   if (opts.targetReps != null && reps >= opts.targetReps + 2 && set.massKg > 0) {
@@ -214,12 +215,12 @@ export function autoregulate(
     if (easyEnough) {
       const kg = set.massKg + stepOf(ex, unit);
       if (kg <= set.massKg * 1.1 + 1e-6 || stepOf(ex, unit) / set.massKg <= 0.1) {
-        return { action: "increase", suggestedKg: kg, message: `${reps} reps against a target of ${opts.targetReps} — go up to ${formatMass(kg, unit)} for the next set.` };
+        return { action: "increase", suggestedKg: kg, message: `${formatTarget(reps)} against a target of ${opts.targetReps} — go up to ${formatMass(kg, unit)} for the next set.` };
       }
     }
   }
   if (reps >= target.repMax + 2) {
-    return { action: "increase_next_session", message: `${reps} reps beats the top of the range — the load goes up next session.` };
+    return { action: "increase_next_session", message: `${formatTarget(reps)} beats the top of the range — the load goes up next session.` };
   }
   return { action: "hold", message: "On target. Keep the load." };
 }

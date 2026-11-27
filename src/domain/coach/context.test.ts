@@ -49,6 +49,31 @@ describe("buildCoachContext", () => {
     for (const w of ctx.workouts) expect(w.date >= cutoff).toBe(true);
   });
 
+  it("adds this week's training volume, block and preferences on request", () => {
+    const data = heavyUser();
+    expect(buildCoachContext(data, ASOF).training).toBeUndefined();
+    const ctx = buildCoachContext(data, ASOF, { training: true });
+    const t = ctx.training!;
+    expect(t.week).toMatch(/^\d{4}-W\d{2}$/);
+    expect(t.effort).toMatch(/1–2 reps in reserve/);
+    expect(t.preferences.summary).toMatch(/^[A-Z][a-z/ +]+, \d × \d+ min, (strength|balanced|hypertrophy), [\d–]+ reps, /);
+    expect(t.muscles.length).toBeLessThanOrEqual(L.muscles);
+    expect(t.muscles.map((m) => m.muscle)).toContain("chest");
+    for (const m of t.muscles) {
+      expect(m.projected).toBeGreaterThanOrEqual(m.logged - 1e-9);
+      expect(["excluded", "below", "in", "above"]).toContain(m.status);
+    }
+    expect(t.totals.projected).toBeCloseTo(t.totals.logged + t.totals.remaining, 5);
+    if (data.programState?.activeProgramId) expect(t.block?.detail).toBeTruthy();
+    // Bounded: the section stays small.
+    expect(JSON.stringify(t).length).toBeLessThan(4_000);
+    const text = renderCoachContext(ctx);
+    expect(text).toContain("## Training volume this week");
+    expect(text).toContain("Effort standard: 1–2 reps in reserve");
+    expect(text).toMatch(/chest [\d.]+\/[\d.]+ \(/);
+    expect(text).not.toMatch(/(\d+)–\1\b/);
+  });
+
   it("is honest with no data", () => {
     const ctx = buildCoachContext(emptyData(), ASOF);
     expect(ctx.profile).toBeNull();

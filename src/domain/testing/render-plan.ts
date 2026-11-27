@@ -3,6 +3,7 @@
  */
 import { getExercise } from "../catalog/exercises";
 import { targetRirForSet } from "../engine/block";
+import { formatRange } from "../engine/format";
 import type { GenerationReport } from "../engine/generator";
 import type { ExperienceLevel, Program } from "../types";
 import type { ProgramAudit } from "../engine/volume";
@@ -28,7 +29,7 @@ export function renderPlan(program: Program, audit: ProgramAudit, opts: { experi
     for (const e of d.exercises) {
       const def = getExercise(e.exerciseId);
       const unit = def?.tracking === "duration" ? " s" : def?.tracking === "carry" ? " m" : "";
-      const reps = e.repMin === e.repMax ? `${e.repMin}` : `${e.repMin}–${e.repMax}`;
+      const reps = formatRange(e.repMin, e.repMax);
       const ss = e.supersetGroup ? `${e.supersetGroup} ` : "  ";
       out.push(`  ${ss}${(def?.name ?? e.exerciseId).padEnd(30)} ${String(e.sets).padStart(2)} × ${(reps + unit).padEnd(7)} RIR ${rirText(e, opts.experience, opts.age).padEnd(4)} rest ${String(e.restS).padStart(3)} s  ${(e.role ?? "").padEnd(9)} ${e.progression ?? ""}`);
     }

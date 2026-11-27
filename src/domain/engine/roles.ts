@@ -52,6 +52,19 @@ export function planeOf(def: ExerciseDefinition): Plane | null {
   return null;
 }
 
+/**
+ * Isolation work that pulls the shoulder blades back or the arm down — rear-delt flies, Y raises,
+ * snow angels, straight-arm pulldowns. The catalogue files them as isolation, but they are exactly
+ * what the "pull ≥ push" rule is for (the posterior shoulder against pressing), so they count as
+ * pulling sets for that rule.
+ */
+const SCAPULAR_PULLS = new Set<Id>(["rear_delt_fly", "cable_rear_delt_fly", "reverse_snow_angel", "prone_y_raise", "incline_y_raise", "straight_arm_pulldown", "band_straight_arm_pulldown"]);
+
+/** Counts as a pulling set for the pull ≥ push balance rule. */
+export function countsAsPull(def: ExerciseDefinition): boolean {
+  return def.pattern === "pull" || SCAPULAR_PULLS.has(def.id);
+}
+
 /** Core work that resists extension (planks, dead bugs, rollouts, McGill curl-up). */
 const ANTI_EXTENSION = new Set<Id>([
   "plank",
