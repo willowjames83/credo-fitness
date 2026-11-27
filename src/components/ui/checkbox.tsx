@@ -53,7 +53,7 @@ export function Checkbox({
   if (!label) return <span className={className}>{box}</span>;
 
   return (
-    <div className={cn("flex min-h-11 items-start gap-3 py-2.5", className)}>
+    <div className={cn("flex min-h-14 items-start gap-3 py-3.5", className)}>
       <span className="pt-px">{box}</span>
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="block text-15 font-medium text-text">

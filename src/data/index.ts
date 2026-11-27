@@ -8,6 +8,7 @@ export {
   create,
   update,
   put,
+  upsert,
   remove,
   get,
   list,

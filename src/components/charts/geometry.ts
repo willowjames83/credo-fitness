@@ -13,6 +13,23 @@ export function arcPath(cx: number, cy: number, r: number, startDeg: number, end
   return `M ${x1.toFixed(3)} ${y1.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
 }
 
+/**
+ * Split a full circle into arcs proportional to `weights`, separated by `gapDeg`, starting half a
+ * gap clockwise of 12 o'clock. Returns [startDeg, endDeg] per weight.
+ */
+export function layoutArcs(weights: number[], gapDeg: number): Array<[number, number]> {
+  const total = weights.reduce((s, w) => s + Math.max(0, w), 0) || 1;
+  const available = 360 - gapDeg * weights.length;
+  const out: Array<[number, number]> = [];
+  let cursor = gapDeg / 2;
+  for (const w of weights) {
+    const sweep = (Math.max(0, w) / total) * available;
+    out.push([cursor, cursor + sweep]);
+    cursor += sweep + gapDeg;
+  }
+  return out;
+}
+
 export function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
 }

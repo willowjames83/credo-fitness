@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { Pillar } from "@/domain/types";
 import { cn } from "@/lib/cn";
-import { arcPath, clamp01 } from "./geometry";
+import { arcPath, clamp01, layoutArcs } from "./geometry";
 
 /** Draw order around the ring, clockwise from the top. */
 export const SCORE_RING_ORDER: Pillar[] = ["strength", "cardio", "stability", "nutrition"];
@@ -81,15 +81,14 @@ export function ScoreRing({
   const gapPx = Math.max(3, size * 0.022);
   const gapDeg = ((gapPx + stroke) / r) * (180 / Math.PI);
 
-  const totalWeight = SCORE_RING_ORDER.reduce((sum, p) => sum + Math.max(0, pillars[p].weight), 0) || 1;
-  const available = 360 - gapDeg * SCORE_RING_ORDER.length;
-  let cursor = gapDeg / 2;
-  const arcs = SCORE_RING_ORDER.map((pillar) => {
-    const sweep = (Math.max(0, pillars[pillar].weight) / totalWeight) * available;
-    const start = cursor;
-    cursor += sweep + gapDeg;
+  const spans = layoutArcs(
+    SCORE_RING_ORDER.map((p) => pillars[p].weight),
+    gapDeg,
+  );
+  const arcs = SCORE_RING_ORDER.map((pillar, i) => {
+    const [start, end] = spans[i]!;
     const s = pillars[pillar].score;
-    return { pillar, start, end: start + sweep, fraction: s === null ? null : clamp01(s / 100) };
+    return { pillar, start, end, fraction: s === null ? null : clamp01(s / 100) };
   });
 
   const value = useMotionValue(shouldAnimate ? 0 : (score ?? 0));

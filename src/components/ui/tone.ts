@@ -74,6 +74,19 @@ export const toneVar: Record<Tone, string> = {
   danger: "var(--danger)",
 };
 
+/** CSS variable for text-safe ink (SVG text labels). */
+export const toneInkVar: Record<Tone, string> = {
+  neutral: "var(--text)",
+  ember: "var(--ember-ink)",
+  strength: "var(--ember-ink)",
+  stability: "var(--stability-ink)",
+  cardio: "var(--cardio-ink)",
+  nutrition: "var(--nutrition-ink)",
+  success: "var(--success-ink)",
+  warning: "var(--warning-ink)",
+  danger: "var(--danger-ink)",
+};
+
 /** Muted track colour for a tone (rings, progress tracks). */
 export const toneTrackVar: Record<Tone, string> = {
   neutral: "var(--surface-2)",

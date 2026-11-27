@@ -49,6 +49,8 @@ export const SCHEMA: Record<CollectionName, string> = {
   programState: BASE,
   workouts: `${BASE}, startedAt, status, [status+startedAt]`,
   customExercises: BASE,
+  /** `id` is the exercise id. */
+  exerciseSettings: BASE,
   cardioSessions: `${BASE}, startedAt`,
   mobilitySessions: `${BASE}, startedAt, workoutId`,
   benchmarkResults: `${BASE}, benchmarkId, testedAt`,

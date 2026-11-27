@@ -67,6 +67,7 @@ const EMPTY: UserData = {
   programState: null,
   workouts: [],
   customExercises: [],
+  exerciseSettings: [],
   cardioSessions: [],
   mobilitySessions: [],
   benchmarkResults: [],
@@ -89,6 +90,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const programs = useAll("programs");
   const workouts = useAll("workouts");
   const customExercises = useAll("customExercises");
+  const exerciseSettings = useAll("exerciseSettings");
   const cardioSessions = useAll("cardioSessions");
   const mobilitySessions = useAll("mobilitySessions");
   const benchmarkResults = useAll("benchmarkResults");
@@ -105,6 +107,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       programs,
       workouts,
       customExercises,
+      exerciseSettings,
       cardioSessions,
       mobilitySessions,
       benchmarkResults,
@@ -123,6 +126,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         programs: programs ?? EMPTY.programs,
         workouts: workouts ?? EMPTY.workouts,
         customExercises: customExercises ?? EMPTY.customExercises,
+        exerciseSettings: exerciseSettings ?? EMPTY.exerciseSettings,
         cardioSessions: cardioSessions ?? EMPTY.cardioSessions,
         mobilitySessions: mobilitySessions ?? EMPTY.mobilitySessions,
         benchmarkResults: benchmarkResults ?? EMPTY.benchmarkResults,
@@ -139,6 +143,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     programs,
     workouts,
     customExercises,
+    exerciseSettings,
     cardioSessions,
     mobilitySessions,
     benchmarkResults,

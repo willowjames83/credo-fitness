@@ -42,14 +42,14 @@ export function Switch({
         "hit-area",
       )}
     >
-      <BaseSwitch.Thumb className="size-[22px] rounded-full bg-surface shadow-thumb transition-transform duration-200 ease-spring data-checked:translate-x-5 data-checked:bg-bg" />
+      <BaseSwitch.Thumb className="size-[22px] rounded-full bg-surface shadow-thumb dark:bg-text-2 transition-transform duration-200 ease-spring data-checked:translate-x-5 data-checked:bg-bg" />
     </BaseSwitch.Root>
   );
 
   if (!label) return <span className={className}>{control}</span>;
 
   return (
-    <div className={cn("flex min-h-11 items-center gap-4", className)}>
+    <div className={cn("flex min-h-14 items-center gap-4 py-3", className)}>
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="block text-15 font-medium text-text">
           {label}

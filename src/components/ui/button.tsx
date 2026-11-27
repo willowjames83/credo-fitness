@@ -11,7 +11,7 @@ export type ButtonSize = "sm" | "md" | "lg";
 const base =
   "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold " +
   "transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out " +
-  "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 " +
+  "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 aria-busy:opacity-75 " +
   "[&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {

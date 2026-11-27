@@ -176,8 +176,9 @@ export function Stepper({
                 setDraft(value === null ? "" : formatNumber(value, 3));
                 setEditing(true);
               }}
-              className="flex h-full w-full items-baseline justify-center gap-1.5 rounded-control px-2 focus-visible:outline-offset-0"
+              className="flex h-full w-full items-center justify-center rounded-control px-2 focus-visible:outline-offset-0"
             >
+              <span className="flex items-baseline gap-1.5">
               <span
                 className={cn(
                   "font-mono font-medium tracking-tight",
@@ -188,6 +189,7 @@ export function Stepper({
                 {display}
               </span>
               {unit ? <span className="text-13 text-text-2">{unit}</span> : null}
+              </span>
             </button>
           )}
           <span aria-live="polite" className="sr-only">

@@ -13,6 +13,7 @@ import {
   remove,
   saveProfile,
   update,
+  upsert,
   updatePreferences,
   updateProfile,
   updateProgramState,
@@ -118,6 +119,17 @@ describe("repo", () => {
 
     const ps = await updateProgramState({ activeProgramId: "p1" });
     expect(ps).toMatchObject({ activeProgramId: "p1", week: 1, nextDayIndex: 0 });
+  });
+
+  it("upserts records keyed by a caller-chosen id", async () => {
+    const defaults = { favorite: false, avoid: false, note: null };
+    const a = await upsert("exerciseSettings", "bench_press", { favorite: true }, defaults);
+    expect(a).toMatchObject({ id: "bench_press", favorite: true, avoid: false });
+    const b = await upsert("exerciseSettings", "bench_press", { note: "narrow grip" }, defaults);
+    expect(b).toMatchObject({ favorite: true, note: "narrow grip", createdAt: a.createdAt });
+    await remove("exerciseSettings", "bench_press");
+    const c = await upsert("exerciseSettings", "bench_press", { avoid: true }, defaults);
+    expect(c).toMatchObject({ favorite: false, avoid: true, deletedAt: null });
   });
 
   it("creates a stable device id", async () => {

@@ -132,6 +132,22 @@ export async function put<C extends CollectionName>(
   });
 }
 
+/**
+ * Patch the record with a caller-chosen `id`, creating it from `defaults` + `patch` when it does
+ * not exist (or was soft-deleted). For records keyed by something meaningful, e.g.
+ * `upsert("exerciseSettings", "bench_press", { favorite: true }, { favorite: false, avoid: false })`.
+ */
+export async function upsert<C extends CollectionName>(
+  collection: C,
+  id: string,
+  patch: RecordPatch<C>,
+  defaults: RecordData<C>,
+): Promise<RecordOf<C>> {
+  const updated = await update(collection, id, patch);
+  if (updated) return updated;
+  return put(collection, { ...defaults, ...patch, id } as RecordData<C> & Partial<SyncMeta>);
+}
+
 /** Soft delete: sets `deletedAt` (and `updatedAt`) so the deletion syncs. No-op if missing. */
 export async function remove<C extends CollectionName>(collection: C, id: string): Promise<void> {
   const db = getDb();

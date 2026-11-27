@@ -414,7 +414,8 @@
 ::view-transition-new(root) {
   animation: none;
 }
-::view-transition-group(app-chrome) {
+::view-transition-group(app-tabbar),
+::view-transition-group(app-rail) {
   animation: none;
 }
 ::view-transition-new(.screen-enter) {
