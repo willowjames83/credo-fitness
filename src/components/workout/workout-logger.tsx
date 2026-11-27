@@ -1,0 +1,675 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  Ellipsis,
+  ListOrdered,
+  NotebookPen,
+  Plus,
+  SkipForward,
+  Timer,
+  Trash2,
+  Weight,
+  ArrowUp,
+  ArrowDown,
+  X,
+  Check,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
+import { useUserData } from "@/data/hooks";
+import { newId, now, put } from "@/data/repo";
+import { useNow, useUnits } from "@/lib/app-hooks";
+import {
+  alternativesFor,
+  autoregulate,
+  exerciseNote,
+  exercisePreferences,
+  getExercise,
+  isBarbellLoaded,
+  swapExercise,
+  type AutoregulationHint,
+  type Id,
+  type Workout,
+} from "@/domain";
+import {
+  addSet,
+  completeSet,
+  elapsedSeconds,
+  firstOpenExercise,
+  focusAfterSet,
+  insertExercises,
+  makeWorkoutExercise,
+  moveExercise,
+  nextSetIndex,
+  previousPerformance,
+  removeExercise,
+  removeSet,
+  setExerciseNotes,
+  setExerciseRir,
+  setRemainingLoad,
+  setSkipped,
+  supersetBlock,
+  supersetLabels,
+  uncompleteSet,
+  updateSet,
+  workingSetsDone,
+  workoutProgress,
+  type SetPatch,
+} from "@/domain/engine/logging";
+import { adjustRest, formatClock, setRestLength, startRest } from "@/domain/engine/rest-timer";
+import { cn } from "@/lib/cn";
+import { ExerciseCard } from "./exercise-card";
+import { ExerciseInfoSheet } from "./exercise-info-sheet";
+import { primeAudio } from "./feedback";
+import { ActionSheet, NotesSheet, PickExerciseSheet, ReorderSheet } from "./logger-sheets";
+import { PlateSheet } from "./plate-sheet";
+import { RestBar, RestSettingsSheet, useRestTimer } from "./rest-timer";
+import { RirPrompt } from "./rir-prompt";
+import { discardWorkout, finishWorkout } from "./session-store";
+import { useKeyboardOpen } from "./use-keyboard-open";
+import { useWakeLock } from "./use-wake-lock";
+
+type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
+
+/**
+ * Persist every change: local state is the source of truth for the screen (instant), and the
+ * latest version is written to IndexedDB right behind it (coalesced, in order).
+ */
+function useWorkoutState(initial: Workout) {
+  const [workout, setWorkout] = useState(initial);
+  const latest = useRef(initial);
+  const pending = useRef<Workout | null>(null);
+  const writing = useRef(false);
+
+  const flush = useCallback(async () => {
+    if (writing.current) return;
+    writing.current = true;
+    try {
+      while (pending.current) {
+        const next = pending.current;
+        pending.current = null;
+        await put("workouts", next);
+      }
+    } catch {
+      toast({ title: "Could not save the last change", description: "It will be retried with your next edit.", type: "error" });
+    } finally {
+      writing.current = false;
+    }
+  }, []);
+
+  const commit = useCallback(
+    (fn: (w: Workout) => Workout) => {
+      const next = fn(latest.current);
+      if (next === latest.current) return;
+      latest.current = next;
+      setWorkout(next);
+      pending.current = next;
+      void flush();
+    },
+    [flush],
+  );
+
+  return { workout, commit, latest };
+}
+
+export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFinished: (w: Workout) => void }) {
+  const router = useRouter();
+  const { data } = useUserData();
+  const { mass: unit } = useUnits();
+  const { workout, commit, latest } = useWorkoutState(initial);
+  const clock = useNow(1000);
+  const keyboard = useKeyboardOpen();
+  useWakeLock(true);
+
+  const custom = data.customExercises;
+  const defOf = useCallback((id: Id) => getExercise(id, custom), [custom]);
+  const nameOf = (weId: Id | null | undefined) => {
+    const e = latest.current.exercises.find((x) => x.id === weId);
+    return e ? (getExercise(e.exerciseId, custom)?.name ?? "Next exercise") : null;
+  };
+
+  const [focusId, setFocusId] = useState<Id | null>(() => {
+    const i = firstOpenExercise(initial);
+    return initial.exercises[i >= 0 ? i : 0]?.id ?? null;
+  });
+  const [selectedSetId, setSelectedSetId] = useState<Id | null>(null);
+  const [hints, setHints] = useState<Record<Id, AutoregulationHint | null>>({});
+  const [rirFor, setRirFor] = useState<Id | null>(null);
+  const [sheet, setSheet] = useState<SheetName>(null);
+  const [plateKg, setPlateKg] = useState(0);
+  const [confirm, setConfirm] = useState<"finish" | "discard" | "remove" | null>(null);
+
+  const [rest, setRest] = useRestTimer(initial.id, (t) => {
+    const n = nameOf(t.nextExerciseId);
+    return n;
+  });
+
+  const list = workout.exercises;
+  const focusIndex = Math.max(0, list.findIndex((e) => e.id === focusId));
+  const focused = list[focusIndex] ?? null;
+  const focusedDef = focused ? defOf(focused.exerciseId) : undefined;
+  const labels = useMemo(() => supersetLabels(list), [list]);
+  const progress = workoutProgress(workout);
+  const allDone = list.length > 0 && progress.pendingSets === 0;
+
+  // The set being edited: an explicit choice, else the next one to do.
+  const autoSet = focused ? focused.sets[nextSetIndex(focused)] ?? null : null;
+  const selectedSet = (focused?.sets.find((s) => s.id === selectedSetId) ?? autoSet) || null;
+
+  const previous = useMemo(
+    () => (focused ? previousPerformance(data.workouts, focused.exerciseId, workout.id) : null),
+    [data.workouts, focused, workout.id],
+  );
+
+  const focusExercise = (id: Id | null) => {
+    setFocusId(id);
+    setSelectedSetId(null);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // ───────────── actions ─────────────
+
+  function completeSelected() {
+    if (!focused || !selectedSet) return;
+    primeAudio();
+    const ex = focused;
+    const set = selectedSet;
+    if (set.completedAt) {
+      setSelectedSetId(null);
+      return;
+    }
+    const t = now();
+    let next = completeSet(latest.current, ex.id, set.id, t);
+    commit(() => next);
+    next = latest.current;
+    const updated = next.exercises.find((e) => e.id === ex.id)!;
+    const tracking = focusedDef?.tracking;
+    if (set.kind === "working" && (tracking === "weight_reps" || tracking === "bodyweight_reps")) {
+      const hint = autoregulate(set, ex.target, { exercise: focusedDef, unit });
+      const hasMore = updated.sets.some((s) => !s.completedAt && s.kind === "working");
+      setHints((h) => ({ ...h, [ex.id]: hint.action === "reduce" && !hasMore ? null : hint }));
+    }
+    if (set.kind === "working" && workingSetsDone(updated) && updated.rir == null && tracking !== "duration") setRirFor(ex.id);
+    const f = focusAfterSet(next, ex.id, set.id);
+    setSelectedSetId(null);
+    if (f.exerciseId && f.exerciseId !== ex.id) {
+      setFocusId(f.exerciseId);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    const auto = data.preferences?.autoStartRestTimer ?? true;
+    if (auto && f.exerciseId && f.restS > 0) {
+      setRest(startRest(t, f.restS, { exerciseId: ex.id, nextExerciseId: f.exerciseId, partner: f.partner }));
+    } else if (!f.exerciseId) {
+      setRest(null);
+    }
+  }
+
+  function changeSet(setId: Id, patch: SetPatch, cascade: boolean) {
+    if (!focused) return;
+    commit((w) => updateSet(w, focused.id, setId, patch, { cascade }));
+  }
+
+  async function doFinish() {
+    setRest(null);
+    try {
+      const done = await finishWorkout(latest.current, data);
+      onFinished(done);
+    } catch {
+      toast({ title: "Could not finish the workout", type: "error" });
+    }
+  }
+
+  async function doDiscard() {
+    setRest(null);
+    await discardWorkout(latest.current);
+    toast("Workout discarded");
+    router.replace("/app/train");
+  }
+
+  function swapTo(exerciseId: Id) {
+    if (!focused) return;
+    const t = now();
+    commit((w) => swapExercise(w, focused.id, exerciseId, { data, now: t, newId }));
+    setHints((h) => ({ ...h, [focused.id]: null }));
+    setSelectedSetId(null);
+    toast({ title: `Swapped to ${defOf(exerciseId)?.name ?? "new exercise"}`, type: "success" });
+  }
+
+  function addExercise(exerciseId: Id) {
+    const t = now();
+    const we = makeWorkoutExercise(data, exerciseId, { now: t, newId, bodyMassKg: workout.bodyMassKg });
+    commit((w) => insertExercises(w, [we]));
+    focusExercise(we.id);
+  }
+
+  // ───────────── derived UI bits ─────────────
+
+  const prefs = useMemo(() => exercisePreferences(data), [data]);
+  const inWorkout = useMemo(() => new Set(list.map((e) => e.exerciseId)), [list]);
+  const alternatives = useMemo(() => {
+    if (!focusedDef) return [];
+    const gym = data.gymProfiles.find((g) => g.id === (workout.gymProfileId ?? data.preferences?.activeGymProfileId));
+    return alternativesFor(focusedDef, {
+      equipment: gym?.equipment,
+      exclude: [...inWorkout],
+      favorites: prefs.favorites,
+      avoid: prefs.avoid,
+      excludeMuscles: data.preferences?.excludeMuscles,
+      custom,
+      limit: 8,
+    });
+  }, [focusedDef, data.gymProfiles, data.preferences, workout.gymProfileId, inWorkout, prefs, custom]);
+
+  const block = focused ? supersetBlock(list, focusIndex) : [];
+  const partners = block.length > 1 ? block.filter((i) => i !== focusIndex).map((i) => defOf(list[i]!.exerciseId)?.name ?? "") : [];
+
+  const restNext = rest ? nextSetText(rest.nextExerciseId) : null;
+  function nextSetText(weId: Id | null | undefined): string | null {
+    const e = list.find((x) => x.id === weId);
+    if (!e) return null;
+    const n = defOf(e.exerciseId)?.name ?? "Next exercise";
+    const i = nextSetIndex(e);
+    if (i < 0) return n;
+    const s = e.sets[i]!;
+    const workingIdx = e.sets.filter((x) => x.kind === "working").indexOf(s);
+    if (rest && e.id === rest.exerciseId) return s.kind === "warmup" ? "Warm-up next" : `Set ${workingIdx + 1} next`;
+    return `Next: ${n}`;
+  }
+
+  const selectedLabel = (() => {
+    if (!focused || !selectedSet) return null;
+    if (selectedSet.completedAt) return "Done editing";
+    if (selectedSet.kind === "warmup") return "Complete warm-up";
+    const working = focused.sets.filter((s) => s.kind === "working");
+    return `Complete set ${working.indexOf(selectedSet) + 1} of ${working.length}`;
+  })();
+
+  const rirExercise = list.find((e) => e.id === rirFor) ?? null;
+  const elapsed = elapsedSeconds(workout.startedAt, clock);
+
+  return (
+    <div className={cn(rest ?"pb-[calc(184px+var(--safe-bottom))]" : "pb-[calc(112px+var(--safe-bottom))]")}>
+      {/* Header */}
+      <header className="sticky top-0 z-30 -mx-gutter border-b border-border bg-bg/90 px-gutter pt-safe backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:px-8">
+        <div className="flex h-14 items-center gap-1">
+          <IconButton label="Minimise workout" icon={<ChevronDown />} href="/app/train" className="-ml-2.5" />
+          <div className="min-w-0 flex-1 px-1">
+            <p className="truncate text-15 font-semibold text-text">{workout.name}</p>
+            <p className="font-mono text-13 text-text-2" aria-label={`Elapsed ${formatClock(elapsed)}`}>
+              {formatClock(elapsed)}
+              <span className="text-text-3"> · {progress.completedSets}/{progress.totalSets} sets</span>
+            </p>
+          </div>
+          <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={() => setConfirm("finish")}>
+            Finish
+          </Button>
+          <IconButton label="Workout options" icon={<Ellipsis />} onClick={() => setSheet("menu")} className="-mr-2" />
+        </div>
+        {list.length > 0 ? (
+          <ExerciseRail
+            items={list.map((e, i) => ({
+              id: e.id,
+              name: defOf(e.exerciseId)?.name ?? "Exercise",
+              tag: labels.get(e.id) ?? String(i + 1),
+              done: e.sets.filter((s) => s.completedAt).length,
+              total: e.sets.length,
+              skipped: !!e.skipped,
+            }))}
+            activeId={focused?.id ?? null}
+            onSelect={focusExercise}
+            onAdd={() => setSheet("add")}
+          />
+        ) : null}
+      </header>
+
+      <div className="mx-auto max-w-[560px] pt-5">
+        {rirExercise ? (
+          <RirPrompt
+            name={defOf(rirExercise.exerciseId)?.name ?? "that"}
+            onAnswer={(rir) => {
+              commit((w) => setExerciseRir(w, rirExercise.id, rir));
+              setRirFor(null);
+            }}
+            onSkip={() => setRirFor(null)}
+          />
+        ) : null}
+
+        {focused ? (
+          <ExerciseCard
+            key={focused.id}
+            exercise={focused}
+            def={focusedDef}
+            unit={unit}
+            index={focusIndex}
+            total={list.length}
+            supersetLabel={labels.get(focused.id)}
+            supersetWith={partners}
+            previous={previous}
+            note={focusedDef ? exerciseNote(data, focusedDef.id) : null}
+            selectedSetId={selectedSet?.id ?? null}
+            hint={hints[focused.id] ?? null}
+            onSelectSet={(id) => setSelectedSetId(id)}
+            onChangeSet={changeSet}
+            onUncheck={(id) => {
+              commit((w) => uncompleteSet(w, focused.id, id));
+              setSelectedSetId(id);
+            }}
+            onRemoveSet={(id) => {
+              commit((w) => removeSet(w, focused.id, id));
+              setSelectedSetId(null);
+            }}
+            onAddSet={() => {
+              const id = newId();
+              let n = 0;
+              commit((w) => addSet(w, focused.id, () => (n++ === 0 ? id : newId())));
+              setSelectedSetId(id);
+            }}
+            onApplyHint={(kg) => {
+              commit((w) => setRemainingLoad(w, focused.id, kg));
+              setHints((h) => ({ ...h, [focused.id]: null }));
+            }}
+            onDismissHint={() => setHints((h) => ({ ...h, [focused.id]: null }))}
+            onOpenInfo={() => setSheet("info")}
+            onOpenActions={() => setSheet("actions")}
+            onOpenPlates={(kg) => {
+              setPlateKg(kg);
+              setSheet("plates");
+            }}
+            onUnskip={() => commit((w) => setSkipped(w, focused.id, false))}
+          />
+        ) : (
+          <EmptyWorkout onAdd={() => setSheet("add")} />
+        )}
+
+        {focused ? <UpNext list={list} focusIndex={focusIndex} defOf={defOf} labels={labels} onSelect={focusExercise} /> : null}
+      </div>
+
+      {/* Bottom dock: rest timer + the one primary action */}
+      {!keyboard && list.length > 0 ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg via-bg/85 to-transparent pt-8 pb-safe">
+          <div className="pointer-events-auto mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3">
+            {rest ? (
+              <RestBar
+                timer={rest}
+                nextText={restNext}
+                onAdjust={(d) => setRest(adjustRest(rest, d, Date.now()))}
+                onSkip={() => setRest(null)}
+                onPreset={(s) => setRest(setRestLength(rest, s, Date.now()))}
+              />
+            ) : null}
+            <div className="rounded-[14px] bg-bg/80 backdrop-blur-xl">
+              {allDone ? (
+                <Button variant="ember" size="lg" block className="h-15 text-17" leadingIcon={<Check />} onClick={() => setConfirm("finish")}>
+                  Finish workout
+                </Button>
+              ) : selectedSet && !focused?.skipped ? (
+                <Button variant="ember" size="lg" block className="h-15 text-17" leadingIcon={<Check />} onClick={completeSelected}>
+                  {selectedLabel}
+                </Button>
+              ) : (
+                <Button
+                  variant="ember"
+                  size="lg"
+                  block
+                  className="h-15 text-17"
+                  onClick={() => {
+                    const i = firstOpenExercise(workout, focusIndex + 1);
+                    if (i >= 0) focusExercise(list[i]!.id);
+                  }}
+                >
+                  Next exercise
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Sheets */}
+      <ActionSheet
+        open={sheet === "menu"}
+        onOpenChange={(o) => setSheet(o ? "menu" : null)}
+        title="Workout"
+        actions={[
+          { label: "Add exercise", icon: <Plus />, onSelect: () => setSheet("add") },
+          { label: "Reorder exercises", icon: <ListOrdered />, disabled: list.length < 2, onSelect: () => setSheet("reorder") },
+          { label: "Workout notes", icon: <NotebookPen />, description: workout.notes ? workout.notes.slice(0, 60) : undefined, onSelect: () => setSheet("notes") },
+          { label: "Rest timer", icon: <Timer />, description: "Sound and notifications", onSelect: () => setSheet("rest") },
+          { label: "Discard workout", icon: <Trash2 />, destructive: true, onSelect: () => setConfirm("discard") },
+        ]}
+      />
+      {focused && focusedDef ? (
+        <>
+          <ActionSheet
+            open={sheet === "actions"}
+            onOpenChange={(o) => setSheet(o ? "actions" : null)}
+            title={focusedDef.name}
+            actions={[
+              { label: "Swap exercise", icon: <ArrowLeftRight />, description: "Same movement, favourites first", onSelect: () => setSheet("swap") },
+              ...(isBarbellLoaded(focusedDef)
+                ? [{ label: "Plate calculator", icon: <Weight />, onSelect: () => (setPlateKg(selectedSet?.massKg ?? focused.recommendedKg ?? 0), setSheet("plates")) }]
+                : []),
+              { label: "Exercise notes", icon: <NotebookPen />, description: "For this session", onSelect: () => setSheet("exerciseNotes") },
+              { label: "Move up", icon: <ArrowUp />, disabled: focusIndex === 0, onSelect: () => commit((w) => moveExercise(w, focusIndex, focusIndex - 1)) },
+              { label: "Move down", icon: <ArrowDown />, disabled: focusIndex === list.length - 1, onSelect: () => commit((w) => moveExercise(w, focusIndex, focusIndex + 1)) },
+              focused.skipped
+                ? { label: "Un-skip", icon: <SkipForward />, onSelect: () => commit((w) => setSkipped(w, focused.id, false)) }
+                : {
+                    label: "Skip today",
+                    icon: <SkipForward />,
+                    onSelect: () => {
+                      commit((w) => setSkipped(w, focused.id, true));
+                      const i = firstOpenExercise(latest.current, focusIndex + 1);
+                      if (i >= 0) focusExercise(latest.current.exercises[i]!.id);
+                    },
+                  },
+              { label: "Remove from workout", icon: <X />, destructive: true, onSelect: () => setConfirm("remove") },
+            ]}
+          />
+          <PickExerciseSheet
+            open={sheet === "swap"}
+            onOpenChange={(o) => setSheet(o ? "swap" : null)}
+            title="Swap exercise"
+            description={focused.sets.some((s) => s.completedAt) ? `Sets logged for ${focusedDef.name} will be replaced.` : `Instead of ${focusedDef.name}`}
+            exclude={inWorkout}
+            suggestions={alternatives}
+            suggestionsTitle="Same movement"
+            pickLabel="Swap to"
+            onPick={(d) => swapTo(d.id)}
+          />
+          <ExerciseInfoSheet open={sheet === "info"} onOpenChange={(o) => setSheet(o ? "info" : null)} def={focusedDef} unit={unit} excludeWorkoutId={workout.id} />
+          <PlateSheet open={sheet === "plates"} onOpenChange={(o) => setSheet(o ? "plates" : null)} totalKg={plateKg} unit={unit} exerciseName={focusedDef.name} trapBar={focusedDef.equipment.includes("trap_bar")} />
+          <NotesSheet
+            open={sheet === "exerciseNotes"}
+            onOpenChange={(o) => setSheet(o ? "exerciseNotes" : null)}
+            title={`${focusedDef.name} notes`}
+            initial={focused.notes ?? ""}
+            onSave={(t) => commit((w) => setExerciseNotes(w, focused.id, t))}
+          />
+        </>
+      ) : null}
+      <PickExerciseSheet
+        open={sheet === "add"}
+        onOpenChange={(o) => setSheet(o ? "add" : null)}
+        title="Add exercise"
+        exclude={inWorkout}
+        pickLabel="Add"
+        onPick={(d) => addExercise(d.id)}
+      />
+      <ReorderSheet
+        open={sheet === "reorder"}
+        onOpenChange={(o) => setSheet(o ? "reorder" : null)}
+        exercises={list}
+        data={data}
+        onMove={(from, to) => commit((w) => moveExercise(w, from, to))}
+      />
+      <NotesSheet
+        open={sheet === "notes"}
+        onOpenChange={(o) => setSheet(o ? "notes" : null)}
+        title="Workout notes"
+        initial={workout.notes ?? ""}
+        onSave={(t) =>
+          commit((w) => {
+            const next = { ...w };
+            if (t.trim()) next.notes = t;
+            else delete next.notes;
+            return next;
+          })
+        }
+      />
+      <RestSettingsSheet open={sheet === "rest"} onOpenChange={(o) => setSheet(o ? "rest" : null)} />
+
+      <ConfirmDialog
+        open={confirm === "finish"}
+        onOpenChange={(o) => setConfirm(o ? "finish" : null)}
+        title={progress.pendingSets > 0 ? `Finish with ${progress.pendingSets} ${progress.pendingSets === 1 ? "set" : "sets"} unchecked?` : "Finish workout?"}
+        description={
+          progress.completedSets === 0
+            ? "Nothing is checked off yet, so this session won't count."
+            : progress.pendingSets > 0
+              ? "Unchecked sets aren't saved. Everything you checked off is."
+              : "Nice work. Your summary is next."
+        }
+        confirmLabel="Finish"
+        onConfirm={doFinish}
+      />
+      <ConfirmDialog
+        open={confirm === "discard"}
+        onOpenChange={(o) => setConfirm(o ? "discard" : null)}
+        title="Discard this workout?"
+        description="Every set logged in this session is deleted. This can't be undone."
+        confirmLabel="Discard"
+        destructive
+        onConfirm={doDiscard}
+      />
+      <ConfirmDialog
+        open={confirm === "remove"}
+        onOpenChange={(o) => setConfirm(o ? "remove" : null)}
+        title={`Remove ${focusedDef?.name ?? "this exercise"}?`}
+        description={focused?.sets.some((s) => s.completedAt) ? "Its logged sets are removed from this session." : undefined}
+        confirmLabel="Remove"
+        destructive
+        onConfirm={() => {
+          if (!focused) return;
+          const i = focusIndex;
+          commit((w) => removeExercise(w, focused.id));
+          const rest = latest.current.exercises;
+          setFocusId(rest[Math.min(i, rest.length - 1)]?.id ?? null);
+          setSelectedSetId(null);
+        }}
+      />
+    </div>
+  );
+}
+
+function ExerciseRail({
+  items,
+  activeId,
+  onSelect,
+  onAdd,
+}: {
+  items: Array<{ id: Id; name: string; tag: string; done: number; total: number; skipped: boolean }>;
+  activeId: Id | null;
+  onSelect: (id: Id) => void;
+  onAdd: () => void;
+}) {
+  const activeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [activeId]);
+  return (
+    <nav aria-label="Exercises" className="-mx-gutter overflow-x-auto px-gutter pb-3 [scrollbar-width:none] lg:-mx-8 lg:px-8">
+      <ol className="flex w-max gap-2">
+        {items.map((it) => {
+          const active = it.id === activeId;
+          const complete = it.total > 0 && it.done === it.total;
+          return (
+            <li key={it.id}>
+              <button
+                ref={active ? activeRef : undefined}
+                type="button"
+                onClick={() => onSelect(it.id)}
+                aria-current={active ? "step" : undefined}
+                aria-label={`${it.tag}. ${it.name}, ${it.skipped ? "skipped" : `${it.done} of ${it.total} sets`}`}
+                className={cn(
+                  "flex h-11 max-w-[176px] items-center gap-2 rounded-full border pr-3.5 pl-1.5 text-13 font-semibold transition-colors duration-150",
+                  active ? "border-text bg-text text-bg" : "border-border bg-surface text-text-2 active:bg-surface-2",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-8 min-w-8 items-center justify-center rounded-full px-1 font-mono text-11",
+                    active ? "bg-bg/15 text-bg" : complete ? "bg-text text-bg" : "bg-surface-2 text-text-2",
+                  )}
+                >
+                  {complete ? <Check aria-hidden className="size-3.5" strokeWidth={3} /> : it.tag}
+                </span>
+                <span className={cn("truncate", it.skipped && "line-through opacity-60")}>{it.name}</span>
+              </button>
+            </li>
+          );
+        })}
+        <li>
+          <button
+            type="button"
+            onClick={onAdd}
+            className="flex h-11 items-center gap-1.5 rounded-full border border-dashed border-border px-3.5 text-13 font-semibold text-text-2 active:bg-surface-2"
+          >
+            <Plus aria-hidden className="size-4" /> Add
+          </button>
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
+function UpNext({
+  list,
+  focusIndex,
+  defOf,
+  labels,
+  onSelect,
+}: {
+  list: Workout["exercises"];
+  focusIndex: number;
+  defOf: (id: Id) => { name: string } | undefined;
+  labels: Map<Id, string>;
+  onSelect: (id: Id) => void;
+}) {
+  const rest = list.slice(focusIndex + 1).filter((e) => !e.skipped && e.sets.some((s) => !s.completedAt));
+  if (rest.length === 0) return null;
+  return (
+    <section aria-label="Up next" className="mt-8">
+      <h3 className="mb-2 label-caps text-text-2">Up next</h3>
+      <ul className="overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
+        {rest.slice(0, 4).map((e) => (
+          <li key={e.id}>
+            <button type="button" onClick={() => onSelect(e.id)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
+              <span className="w-6 shrink-0 font-mono text-13 text-text-3">{labels.get(e.id) ?? list.indexOf(e) + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-15 text-text">{defOf(e.exerciseId)?.name ?? "Exercise"}</span>
+              <span className="font-mono text-13 text-text-2">{e.sets.filter((s) => s.kind === "working").length} sets</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function EmptyWorkout({ onAdd }: { onAdd: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-4 rounded-card border border-dashed border-border px-5 py-8">
+      <h2 className="font-display display-tight text-30 text-text">An empty bar</h2>
+      <p className="text-15 text-text-2">Add the exercises you want to do. Credo suggests a load for each from your history.</p>
+      <Button variant="ember" size="lg" leadingIcon={<Plus />} onClick={onAdd}>
+        Add exercise
+      </Button>
+    </div>
+  );
+}

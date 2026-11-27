@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Timer } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Screen } from "@/components/app/screen";
+import { SessionScreen } from "@/components/workout/session-screen";
 
 export const metadata: Metadata = { title: "Workout" };
 
 export default function Page() {
   return (
-    <RouteStub
-      title="Workout"
-      icon={<Timer />}
-      summary="The live workout logger."
-      back="/app/train"
-    />
+    <Screen>
+      <SessionScreen />
+    </Screen>
   );
 }

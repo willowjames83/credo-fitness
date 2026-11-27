@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
-import { Library } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Suspense } from "react";
+import { DetailSkeleton, ExerciseDetail } from "@/components/exercises/exercise-detail";
 
 export const metadata: Metadata = { title: "Exercise" };
 
+/** The id is read on the client (built-in slugs and custom UUIDs), so the page streams behind Suspense. */
 export default function Page() {
   return (
-    <RouteStub
-      title="Exercise"
-      icon={<Library />}
-      summary="Cues, common mistakes, your history and best sets."
-      back="/app/train/exercises"
-      size="md"
-    />
+    <Suspense fallback={<DetailSkeleton />}>
+      <ExerciseDetail />
+    </Suspense>
   );
 }

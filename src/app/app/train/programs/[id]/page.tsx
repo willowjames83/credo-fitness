@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
-import { LayoutList } from "lucide-react";
-import { RouteStub } from "@/components/app/route-stub";
+import { Suspense } from "react";
+import { ProgramDetail, ProgramDetailSkeleton } from "@/components/programs/program-detail";
 
 export const metadata: Metadata = { title: "Program" };
 
+/** Saved programs have client-side ids, so the page reads its params behind Suspense. */
 export default function Page() {
   return (
-    <RouteStub
-      title="Program"
-      icon={<LayoutList />}
-      summary="One program: its days, exercises and progression."
-      back="/app/train/programs"
-      size="md"
-    />
+    <Suspense fallback={<ProgramDetailSkeleton />}>
+      <ProgramDetail />
+    </Suspense>
   );
 }
