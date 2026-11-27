@@ -1,0 +1,197 @@
+"use client";
+
+import type { ReactElement, ReactNode } from "react";
+import { Drawer } from "vaul";
+import { Dialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { MEDIA_TABLET, useMediaQuery } from "@/lib/use-media-query";
+import { IconButton } from "./icon-button";
+
+export interface SheetProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Header title (also the accessible name). */
+  title: ReactNode;
+  /** Optional line under the title. */
+  description?: ReactNode;
+  /** Extra control in the header, left of the close button. */
+  headerAction?: ReactNode;
+  /** Body content; scrolls when tall. */
+  children?: ReactNode;
+  /** Sticky footer, typically the sheet's primary action(s). Pads for the home indicator. */
+  footer?: ReactNode;
+  /** Optional element that opens the sheet (otherwise control `open` yourself). */
+  trigger?: ReactElement;
+  /** Hide the close button (e.g. for a flow with explicit buttons). */
+  hideClose?: boolean;
+  /** Disable drag/backdrop/escape dismissal while something is in progress. */
+  dismissible?: boolean;
+  className?: string;
+}
+
+/**
+ * The create/edit surface: a draggable bottom sheet on phones (Vaul) and a centred dialog from
+ * 768 px (Base UI Dialog). Both trap focus, restore it on close and close on Escape.
+ */
+export function Sheet(props: SheetProps) {
+  const isTablet = useMediaQuery(MEDIA_TABLET);
+  return isTablet ? <DialogSheet {...props} /> : <DrawerSheet {...props} />;
+}
+
+function Header({
+  title,
+  description,
+  headerAction,
+  hideClose,
+  onClose,
+  Title,
+  Description,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  headerAction?: ReactNode;
+  hideClose?: boolean;
+  onClose: () => void;
+  Title: (p: { className: string; children: ReactNode }) => ReactNode;
+  Description: (p: { className: string; children: ReactNode }) => ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-3 px-gutter pt-2 pb-4 md:px-6 md:pt-6">
+      <div className="min-w-0 flex-1 pt-1">
+        <Title className="font-display display-tight text-30 text-text">{title}</Title>
+        {description ? (
+          <Description className="mt-1.5 text-15 text-text-2">{description}</Description>
+        ) : null}
+      </div>
+      {headerAction}
+      {hideClose ? null : (
+        <IconButton
+          label="Close"
+          icon={<X />}
+          variant="ghost"
+          round
+          onClick={onClose}
+          className="-mr-2 bg-surface-2 hover:bg-border"
+          size="sm"
+        />
+      )}
+    </div>
+  );
+}
+
+function Body({ children }: { children?: ReactNode }) {
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-gutter pb-5 md:px-6">
+      {children}
+    </div>
+  );
+}
+
+function Footer({ children }: { children?: ReactNode }) {
+  if (!children) return <div className="pb-safe" />;
+  return (
+    <div className="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-gutter pt-3 pb-[calc(12px+var(--safe-bottom))] md:flex-row md:justify-end md:px-6 md:pb-5">
+      {children}
+    </div>
+  );
+}
+
+function DrawerSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  headerAction,
+  children,
+  footer,
+  trigger,
+  hideClose,
+  dismissible = true,
+  className,
+}: SheetProps) {
+  return (
+    <Drawer.Root open={open} onOpenChange={onOpenChange} dismissible={dismissible} repositionInputs>
+      {trigger ? <Drawer.Trigger asChild>{trigger}</Drawer.Trigger> : null}
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-scrim" />
+        <Drawer.Content
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-sheet border-t border-border bg-surface text-text shadow-sheet outline-none",
+            className,
+          )}
+          {...(description ? {} : { "aria-describedby": undefined })}
+        >
+          <div className="flex justify-center pt-2.5 pb-1">
+            <Drawer.Handle className="!h-1.5 !w-10 !rounded-full !bg-border !opacity-100" />
+          </div>
+          <Header
+            title={title}
+            description={description}
+            headerAction={headerAction}
+            hideClose={hideClose}
+            onClose={() => onOpenChange(false)}
+            Title={({ className: c, children: t }) => <Drawer.Title className={c}>{t}</Drawer.Title>}
+            Description={({ className: c, children: d }) => (
+              <Drawer.Description className={c}>{d}</Drawer.Description>
+            )}
+          />
+          <Body>{children}</Body>
+          <Footer>{footer}</Footer>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
+
+function DialogSheet({
+  open,
+  onOpenChange,
+  title,
+  description,
+  headerAction,
+  children,
+  footer,
+  trigger,
+  hideClose,
+  dismissible = true,
+  className,
+}: SheetProps) {
+  return (
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !dismissible) return;
+        onOpenChange(next);
+      }}
+    >
+      {trigger ? <Dialog.Trigger render={trigger} /> : null}
+      <Dialog.Portal>
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-6">
+          <Dialog.Popup
+            className={cn(
+              "flex max-h-[min(85dvh,760px)] w-full max-w-[560px] flex-col overflow-hidden rounded-sheet border border-border bg-surface text-text shadow-float outline-none",
+              "transition-[transform,opacity] duration-200 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0",
+              className,
+            )}
+          >
+            <Header
+              title={title}
+              description={description}
+              headerAction={headerAction}
+              hideClose={hideClose}
+              onClose={() => onOpenChange(false)}
+              Title={({ className: c, children: t }) => <Dialog.Title className={c}>{t}</Dialog.Title>}
+              Description={({ className: c, children: d }) => (
+                <Dialog.Description className={c}>{d}</Dialog.Description>
+              )}
+            />
+            <Body>{children}</Body>
+            {footer ? <Footer>{footer}</Footer> : <div className="h-2" />}
+          </Dialog.Popup>
+        </Dialog.Viewport>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

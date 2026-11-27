@@ -1,26 +1,443 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Credo design tokens — see docs/PLAN.md §5 and src/components/README.md.
+ *
+ * Raw values live here and only here. Components use the Tailwind utilities generated from the
+ * @theme block below (bg-surface, text-text-2, border-border, text-ember-ink, bg-cardio-tint, …).
+ *
+ * Theme selection: <html data-theme="light|dark"> is set before first paint by the inline script
+ * in src/app/layout.tsx. The prefers-color-scheme block is a no-JS fallback only.
+ *
+ * Contrast (WCAG 2.x, checked for text on bg, surface and surface-2 in both themes):
+ *  - text, text-2, text-3 and every *-ink token pass 4.5:1 on bg / surface / surface-2.
+ *  - text-3 was darkened from the plan (light #8F8B84 → #6E6A63, dark #77726A → #8E8980)
+ *    because the plan values measured 2.98–3.39 (light) and 3.44–4.09 (dark).
+ *  - Raw pillar/status colours are for graphics (≥3:1). Light ember is 3.3–3.75 as text, so text
+ *    uses the *-ink tokens (in dark, ink = the raw colour, which already passes).
+ *  - *-tint backgrounds: text, text-2 and *-ink pass on them; text-3 is not for tinted surfaces.
+ *  - on-ember (#1B0D06) on ember: 5.05 light / 6.69 dark. on-danger on danger: 5.20 / 6.53.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --surface-2: #f3f0ea;
+  --border: #e7e2d9;
+  --border-strong: #918b82;
+  --text: #17161a;
+  --text-2: #5f5c57;
+  --text-3: #6e6a63;
+
+  --ember: #e8501a;
+  --ember-ink: #b83d0e;
+  --on-ember: #1b0d06;
+  --stability: #1a7a6d;
+  --stability-ink: #14665b;
+  --cardio: #2563eb;
+  --cardio-ink: #1d4fd0;
+  --nutrition: #7c3aed;
+  --nutrition-ink: #6a2bd9;
+  --success: #2d8a4e;
+  --success-ink: #1f6e3b;
+  --warning: #b86e12;
+  --warning-ink: #8a5208;
+  --danger: #c43b3b;
+  --danger-ink: #a83030;
+  --on-danger: #ffffff;
+
+  --scrim: rgb(23 22 26 / 0.32);
+  --shadow-color: 30 24 16;
+  --tint-amount: 10%;
+  --track-amount: 16%;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d0c0b;
+  --surface: #171614;
+  --surface-2: #211f1c;
+  --border: #2d2a26;
+  --border-strong: #736e66;
+  --text: #f4f1ea;
+  --text-2: #a8a39a;
+  --text-3: #8e8980;
+
+  --ember: #ff6b35;
+  --ember-ink: #ff6b35;
+  --on-ember: #1b0d06;
+  --stability: #45bba9;
+  --stability-ink: #45bba9;
+  --cardio: #6e9dff;
+  --cardio-ink: #6e9dff;
+  --nutrition: #aa8cff;
+  --nutrition-ink: #aa8cff;
+  --success: #4cb978;
+  --success-ink: #4cb978;
+  --warning: #e0a04a;
+  --warning-ink: #e0a04a;
+  --danger: #f0706a;
+  --danger-ink: #f0706a;
+  --on-danger: #1b0d06;
+
+  --scrim: rgb(0 0 0 / 0.62);
+  --shadow-color: 0 0 0;
+  --tint-amount: 16%;
+  --track-amount: 22%;
 }
 
+/* No-JS fallback: follow the system when the inline script could not run. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #0d0c0b;
+    --surface: #171614;
+    --surface-2: #211f1c;
+    --border: #2d2a26;
+    --border-strong: #736e66;
+    --text: #f4f1ea;
+    --text-2: #a8a39a;
+    --text-3: #8e8980;
+    --ember: #ff6b35;
+    --ember-ink: #ff6b35;
+    --stability: #45bba9;
+    --stability-ink: #45bba9;
+    --cardio: #6e9dff;
+    --cardio-ink: #6e9dff;
+    --nutrition: #aa8cff;
+    --nutrition-ink: #aa8cff;
+    --success: #4cb978;
+    --success-ink: #4cb978;
+    --warning: #e0a04a;
+    --warning-ink: #e0a04a;
+    --danger: #f0706a;
+    --danger-ink: #f0706a;
+    --on-danger: #1b0d06;
+    --scrim: rgb(0 0 0 / 0.62);
+    --shadow-color: 0 0 0;
+    --tint-amount: 16%;
+    --track-amount: 22%;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Derived tokens: soft tints (chips, badges, backgrounds) and ring tracks, per theme. */
+:root,
+[data-theme] {
+  --ember-tint: color-mix(in srgb, var(--ember) var(--tint-amount), var(--surface));
+  --stability-tint: color-mix(in srgb, var(--stability) var(--tint-amount), var(--surface));
+  --cardio-tint: color-mix(in srgb, var(--cardio) var(--tint-amount), var(--surface));
+  --nutrition-tint: color-mix(in srgb, var(--nutrition) var(--tint-amount), var(--surface));
+  --success-tint: color-mix(in srgb, var(--success) var(--tint-amount), var(--surface));
+  --warning-tint: color-mix(in srgb, var(--warning) var(--tint-amount), var(--surface));
+  --danger-tint: color-mix(in srgb, var(--danger) var(--tint-amount), var(--surface));
+
+  --ember-track: color-mix(in srgb, var(--ember) var(--track-amount), var(--surface-2));
+  --stability-track: color-mix(in srgb, var(--stability) var(--track-amount), var(--surface-2));
+  --cardio-track: color-mix(in srgb, var(--cardio) var(--track-amount), var(--surface-2));
+  --nutrition-track: color-mix(in srgb, var(--nutrition) var(--track-amount), var(--surface-2));
+
+  /* Heart-rate zones 1–5 (data only). */
+  --zone-1: color-mix(in srgb, var(--text-3) 55%, var(--surface-2));
+  --zone-2: var(--cardio);
+  --zone-3: var(--success);
+  --zone-4: var(--warning);
+  --zone-5: var(--danger);
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* Height of the phone tab bar, excluding the safe area. Feature UI that floats above it uses this. */
+  --tabbar-h: 64px;
+}
+
+@theme inline {
+  /* Only Credo colours exist; Tailwind's default palette is removed on purpose. */
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-scrim: var(--scrim);
+
+  --color-ember: var(--ember);
+  --color-ember-ink: var(--ember-ink);
+  --color-ember-tint: var(--ember-tint);
+  --color-ember-track: var(--ember-track);
+  --color-on-ember: var(--on-ember);
+  /* Strength is the ember pillar. */
+  --color-strength: var(--ember);
+  --color-strength-ink: var(--ember-ink);
+  --color-strength-tint: var(--ember-tint);
+  --color-strength-track: var(--ember-track);
+  --color-stability: var(--stability);
+  --color-stability-ink: var(--stability-ink);
+  --color-stability-tint: var(--stability-tint);
+  --color-stability-track: var(--stability-track);
+  --color-cardio: var(--cardio);
+  --color-cardio-ink: var(--cardio-ink);
+  --color-cardio-tint: var(--cardio-tint);
+  --color-cardio-track: var(--cardio-track);
+  --color-nutrition: var(--nutrition);
+  --color-nutrition-ink: var(--nutrition-ink);
+  --color-nutrition-tint: var(--nutrition-tint);
+  --color-nutrition-track: var(--nutrition-track);
+
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-tint: var(--success-tint);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-tint: var(--danger-tint);
+  --color-on-danger: var(--on-danger);
+
+  --color-zone-1: var(--zone-1);
+  --color-zone-2: var(--zone-2);
+  --color-zone-3: var(--zone-3);
+  --color-zone-4: var(--zone-4);
+  --color-zone-5: var(--zone-5);
+
+  /* Type families. Mono numerals are tabular everywhere. */
+  --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans:
+    "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono--font-feature-settings: "tnum" 1;
+  --font-mono--font-variation-settings: normal;
+
+  /* Type scale (px): 11 · 13 · 15 · 17 · 22 · 30 · 44 · 72 · 112, plus 16 for inputs. */
+  --text-*: initial;
+  --text-11: 11px;
+  --text-11--line-height: 14px;
+  --text-11--letter-spacing: 0.08em;
+  --text-13: 13px;
+  --text-13--line-height: 18px;
+  --text-15: 15px;
+  --text-15--line-height: 22px;
+  --text-16: 16px;
+  --text-16--line-height: 22px;
+  --text-17: 17px;
+  --text-17--line-height: 24px;
+  --text-22: 22px;
+  --text-22--line-height: 28px;
+  --text-30: 30px;
+  --text-30--line-height: 34px;
+  --text-44: 44px;
+  --text-44--line-height: 46px;
+  --text-72: 72px;
+  --text-72--line-height: 72px;
+  --text-112: 112px;
+  --text-112--line-height: 104px;
+
+  /* Radii: 10 controls, 18 cards, 28 sheets, full pills (rounded-full is built in). */
+  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-sheet: 28px;
+
+  /* 4 px base spacing is Tailwind's default; the phone screen gutter is 20 px. */
+  --spacing-gutter: 20px;
+
+  --shadow-float:
+    0 1px 2px rgb(var(--shadow-color) / 0.06), 0 8px 24px -8px rgb(var(--shadow-color) / 0.18);
+  --shadow-sheet:
+    0 -1px 0 rgb(var(--shadow-color) / 0.04), 0 -12px 40px -12px rgb(var(--shadow-color) / 0.28);
+  --shadow-thumb: 0 1px 2px rgb(var(--shadow-color) / 0.2), 0 2px 6px rgb(var(--shadow-color) / 0.12);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  --animate-shimmer: shimmer 1.6s var(--ease-out) infinite;
+  --animate-spin: spin 0.8s linear infinite;
+  --animate-rise: rise 220ms var(--ease-out) both;
+
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Safe-area insets. Combine with calc() via the --safe-* variables when you need an offset. */
+@utility pt-safe {
+  padding-top: var(--safe-top);
+}
+@utility pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+@utility pl-safe {
+  padding-left: var(--safe-left);
+}
+@utility pr-safe {
+  padding-right: var(--safe-right);
+}
+@utility px-safe {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+/* Bottom padding that clears the phone tab bar (and nothing from 1024 px, where the rail is used). */
+@utility pb-tabbar {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 24px);
+  @media (width >= 64rem) {
+    padding-bottom: 48px;
+  }
+}
+/* 11 px label: uppercase, +0.08em tracking. */
+@utility label-caps {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+/* Display type is tracked tight. */
+@utility display-tight {
+  letter-spacing: -0.02em;
+  font-feature-settings: "lnum" 1;
+}
+/* Expand a small control's hit area to at least 44 px without changing its layout. */
+@utility hit-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: var(--bg);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+
+  ::selection {
+    background-color: var(--ember-tint);
+    color: var(--text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  /* iOS zooms into inputs below 16 px. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  /* Hide number spinners; Credo uses its own steppers. */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ───────────── Page transitions (React <ViewTransition>, see components/app/screen.tsx) ───────────── */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(app-chrome) {
+  animation: none;
+}
+::view-transition-new(.screen-enter) {
+  animation: screen-enter 240ms var(--ease-out) both;
+}
+::view-transition-old(.screen-exit) {
+  animation: screen-exit 120ms var(--ease-in) both;
+}
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes screen-exit {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
