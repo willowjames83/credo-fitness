@@ -18,7 +18,7 @@ export function CategoryTag({
   );
 }
 
-/** A post in a list: category, serif title, summary, date and read time. Server component. */
+/** A post in a list: category, serif title, date and read time (the summary is on the post). */
 export function BlogCard({
   post,
   className,
@@ -34,7 +34,7 @@ export function BlogCard({
     <article
       {...data}
       data-category={post.category}
-      className={cn("group relative flex flex-col border-t border-border pt-6", className)}
+      className={cn("group relative flex flex-col border-t border-border pt-5", className)}
     >
       <CategoryTag category={post.category} />
       <Heading className="mt-4 font-display display-tight text-22 leading-[1.15] text-text text-balance sm:text-30 sm:leading-[1.1]">
@@ -45,8 +45,7 @@ export function BlogCard({
           {post.title}
         </Link>
       </Heading>
-      <p className="mt-3 line-clamp-3 text-15 text-text-2">{post.description}</p>
-      <p className="mt-auto pt-5 text-13 text-text-3">
+      <p className="mt-auto pt-3 text-13 text-text-3">
         <time dateTime={post.publishedAt}>{formatDate(post.publishedAt, true)}</time>
         <span aria-hidden> · </span>
         {post.readTime} min read

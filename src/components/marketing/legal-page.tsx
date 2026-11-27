@@ -20,9 +20,8 @@ export function LegalPage({
           role="note"
           className="rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-15 text-text"
         >
-          <span className="font-semibold">Draft, pending legal review.</span> This page describes
-          how Credo works today in plain language. It has not yet been reviewed by a lawyer and may
-          change before it is final.
+          <span className="font-semibold">Draft, pending legal review.</span> It may change before
+          it is final.
         </div>
         <h1 className="mt-10 font-display display-tight text-44 text-text md:text-72">{title}</h1>
         <p className="mt-4 text-13 text-text-3">Last updated {updated}</p>

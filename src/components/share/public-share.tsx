@@ -169,8 +169,7 @@ export function StartFreeCard() {
     <aside className="rounded-card bg-surface-2 px-5 py-6">
       <p className="font-display display-tight text-30 text-balance text-text">Train for the body you need at 80.</p>
       <p className="mt-2 max-w-prose text-15 text-text-2">
-        Credo turns strength, cardio, stability and protein into one score, and plans your training around it. Free to start,
-        works offline, no account needed.
+        Strength, cardio, stability and protein, planned and scored in one place.
       </p>
       <Button href="/app" variant="primary" size="lg" className="mt-5">
         Start free
