@@ -95,6 +95,18 @@ describe("buildWorkout", () => {
     expect(w.exercises.find((e) => e.exerciseId === "bench_press")!.recommendedKg).toBe(82.5);
   });
 
+  it("gives every exercise a one-line reason beside the full rationale", () => {
+    const { data, program } = setup();
+    const past = workout(at(2026, 2, 27), [{ id: "bench_press", sets: [[80, 8], [80, 8], [80, 8], [80, 8]], rir: 2, target: { repMin: 5, repMax: 8 } }]);
+    const w = buildWorkout({ ...data, workouts: [past] }, { programDay: program.days[0]!, now: NOW, newId });
+    for (const e of w.exercises) {
+      expect(e.rationaleShort).toBeTruthy();
+      expect(e.rationaleShort!.length).toBeLessThanOrEqual(60);
+    }
+    const low = applyReadiness(w, "low", { data });
+    expect(low.exercises.some((e) => /eased today|Eased today|one set fewer|One set fewer/.test(e.rationaleShort ?? ""))).toBe(true);
+  });
+
   it("halves the sets, lightens loads and adds reserve in a deload", () => {
     const { data, program } = setup();
     const normal = buildWorkout(data, { programDay: program.days[0]!, now: NOW, newId });

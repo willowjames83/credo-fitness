@@ -247,6 +247,7 @@ const workoutExerciseSchema = z.strictObject({
   target: prescription,
   recommendedKg: kg.nullish(),
   rationale: z.string().max(1_000).nullish(),
+  rationaleShort: z.string().max(200).nullish(),
   supersetGroup: z.string().max(32).nullish(),
   sets: z.array(workoutSetSchema).max(100),
   rir: z.number().min(0).max(10).nullish(),

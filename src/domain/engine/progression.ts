@@ -74,7 +74,10 @@ export interface SetsRecommendation {
   sets: SetTarget[];
   /** Rep range in force (widened, shifted or the rung's own). */
   repRange: { repMin: number; repMax: number };
+  /** The full reasoning, in the lifter's units. */
   rationale: string;
+  /** The same decision in one short line (about 60 characters), shown by default. */
+  brief: string;
   source: LoadSource;
   ladder: { from: Id; to: Id; direction: "up" | "down" } | null;
   stall: StallResponse | null;
@@ -205,6 +208,7 @@ interface RungChoice {
   def: ExerciseDefinition;
   move: SetsRecommendation["ladder"];
   why: string | null;
+  brief?: string;
 }
 
 /**
@@ -243,6 +247,7 @@ function resolveRung(planned: ExerciseDefinition, range: { repMin: number; repMa
         def: next,
         move: { from: current.id, to: next.id, direction: "up" },
         why: `${current.name}: every set hit ${top} last time → moving up to ${next.name}.`,
+        brief: `Up a rung to ${next.name}`,
       };
     }
   }
@@ -250,7 +255,7 @@ function resolveRung(planned: ExerciseDefinition, range: { repMin: number; repMa
     for (let k = idx - 1; k >= 0; k--) {
       const prev = getExercise(ladder[k]!, ctx.custom);
       if (!prev || (ctx.equipment && !isAvailable(prev, ctx.equipment)) || ctx.usedIds?.has(prev.id)) continue;
-      return { def: prev, move: { from: current.id, to: prev.id, direction: "down" }, why: `${current.name} was a stretch last time (${formatTarget(minReps)}) → back to ${prev.name} to build up.` };
+      return { def: prev, move: { from: current.id, to: prev.id, direction: "down" }, why: `${current.name} was a stretch last time (${formatTarget(minReps)}) → back to ${prev.name} to build up.`, brief: `Back a rung to ${prev.name}` };
     }
   }
   void unit;
@@ -337,6 +342,49 @@ function rangeOf(def: ExerciseDefinition, ctx: ProgressionContext) {
   return ctx.target ?? { repMin: def.defaults.repMin, repMax: def.defaults.repMax };
 }
 
+/** A prescription's reason: one short line shown by default, and the full reasoning on tap. */
+interface Reason {
+  brief: string;
+  why: string;
+}
+
+function why(brief: string, full: string): Reason {
+  return { brief, why: full };
+}
+
+/** "12, 11, 11" for up to three sets, else the best and worst ("12 to 9"). */
+function repsShort(reps: readonly number[]): string {
+  if (reps.length <= 3) return reps.join(", ");
+  return `${Math.max(...reps)} to ${Math.min(...reps)}`;
+}
+
+/** Length a brief reason aims to stay under. */
+export const BRIEF_MAX = 60;
+
+/** Adds a short note to a brief reason when it still fits, else the note alone. */
+export function withNote(brief: string | null | undefined, note: string): string {
+  const joined = `${brief} · ${note}`;
+  return brief && joined.length <= BRIEF_MAX ? joined : note.charAt(0).toUpperCase() + note.slice(1);
+}
+
+/**
+ * The one-line reason to show for a prescription: the stored short line, else (records made
+ * before it existed) the full rationale when it is short, or its conclusion after the last "→".
+ * Null when there is no reason or no short form of it; the full rationale stays available.
+ */
+export function briefRationale(e: { rationale?: string | null; rationaleShort?: string | null }): string | null {
+  if (e.rationaleShort) return e.rationaleShort;
+  const full = e.rationale?.trim();
+  if (!full) return null;
+  const tidy = (t: string) => t.trim().replace(/\.$/, "");
+  if (full.length <= BRIEF_MAX) return tidy(full);
+  const arrow = full.lastIndexOf("→");
+  if (arrow < 0) return null;
+  const tail = tidy(full.slice(arrow + 1).split(/[.(]/)[0]!.replace(/,\s*$/, ""));
+  if (!tail || tail.length > BRIEF_MAX) return null;
+  return tail.charAt(0).toUpperCase() + tail.slice(1);
+}
+
 /**
  * Per-set targets for the next session of an exercise, with the reason in the lifter's units.
  * Pure: everything it needs comes in through `ctx` (history, block, layoff, readiness).
@@ -364,7 +412,9 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const ladderWhy = rung.why ? `${rung.why} ` : "";
   let stall: StallResponse | null = null;
 
-  const build = (massKg: number, reps: number | number[], why: string, source: LoadSource, kinds?: SetTarget["kind"][]): SetsRecommendation => {
+  const build = (massKg: number, reps: number | number[], reason: Reason, source: LoadSource, kinds?: SetTarget["kind"][]): SetsRecommendation => {
+    const { why } = reason;
+    let short = rung.brief ?? reason.brief;
     let kg = massKg;
     const repsArr = Array.isArray(reps) ? reps : Array.from({ length: n }, () => reps);
     let sets: SetTarget[] = Array.from({ length: n }, (_, i) => ({
@@ -378,9 +428,11 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       kg = floorLoad(kg * DELOAD_LOAD_FACTOR, def, unit);
       sets = sets.map((s) => ({ ...s, kind: "straight", massKg: kg }));
       text = `Deload week: ${n} easy set${n === 1 ? "" : "s"} at ${fmt(kg)} (about 90% of a normal session), stopping with 4+ in reserve.`;
+      short = `Deload: ${n} easy set${n === 1 ? "" : "s"} at ${fmt(kg)}`;
     } else if (ctx.deload) {
       sets = sets.map((s) => ({ ...s, kind: "straight", reps: Math.max(1, Math.round(s.reps * 0.8)) }));
       text += " Deload: fewer, easier sets.";
+      short = "Deload: fewer, easier sets";
     }
     if (ctx.lowReadiness && !ctx.deload) {
       sets = sets.map((s) => {
@@ -390,8 +442,9 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       });
       kg = sets[0]?.massKg ?? kg;
       text += " Run down today: an extra rep in reserve.";
+      short = withNote(short, "eased today");
     }
-    return { exerciseId: def.id, mode, massKg: sets[0]?.massKg ?? kg, sets, repRange: range, rationale: (ladderWhy + text).trim(), source, ladder: rung.move, stall, firstExposure: first };
+    return { exerciseId: def.id, mode, massKg: sets[0]?.massKg ?? kg, sets, repRange: range, rationale: (ladderWhy + text).trim(), brief: short, source, ladder: rung.move, stall, firstExposure: first };
   };
 
   const loaded = sessions.filter((s) => s.topMassKg > 0);
@@ -406,40 +459,40 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     const tt = (n: number | { repMin: number; repMax: number }) => formatTarget(n, u);
     if (!last) {
       const kg = isCarry || def.bodyweightMultiplier > 0 ? estimateStart(def, ctx, range.repMax).kg : 0;
-      return build(kg, range.repMin, kg > 0 ? `First time: ${fmt(kg)} for ${tt(range.repMin)} — a conservative start.` : `${def.tracking === "duration" ? "Hold" : "Cover"} ${tt(range)}.`, kg > 0 ? "estimate" : "bodyweight");
+      return build(kg, range.repMin, kg > 0 ? why(`First time: ${fmt(kg)}, an easy start`, `First time: ${fmt(kg)} for ${tt(range.repMin)} — a conservative start.`) : why(`${def.tracking === "duration" ? "Hold" : "Cover"} ${tt(range)}`, `${def.tracking === "duration" ? "Hold" : "Cover"} ${tt(range)}.`), kg > 0 ? "estimate" : "bodyweight");
     }
     const best = isCarry ? last.maxDistanceM : last.maxDurationS;
     let L = last.topMassKg;
     if (ctx.layoff && ctx.layoff.tier !== "none" && last.at < (ctx.layoff.returnedAt ?? Number.POSITIVE_INFINITY)) {
       L = L > 0 ? floorLoad(L * (1 - ctx.layoff.loadCut), def, unit) : 0;
       const t = Math.max(range.repMin, Math.round(best * (1 - ctx.layoff.loadCut)));
-      return build(L, Math.min(cap, t), `Welcome back — ${ctx.layoff.gapDays} days off, so this starts ${Math.round(ctx.layoff.loadCut * 100)}% easier.`, "history");
+      return build(L, Math.min(cap, t), why(`Back after ${ctx.layoff.gapDays} days: ${Math.round(ctx.layoff.loadCut * 100)}% easier`, `Welcome back — ${ctx.layoff.gapDays} days off, so this starts ${Math.round(ctx.layoff.loadCut * 100)}% easier.`), "history");
     }
     if (best >= cap) {
       if (canAddLoad(def, ctx.equipment) && (L > 0 || isCarry)) {
         const easy = (last.rir ?? 2) >= 1;
-        if (!easy) return build(L, cap, `Last time ${L > 0 ? fmt(L) + " for " : ""}${tt(best)} at 0 in reserve → hold the load.`, "history");
+        if (!easy) return build(L, cap, why(`Last was a grind → hold ${L > 0 ? fmt(L) : "the load"}`, `Last time ${L > 0 ? fmt(L) + " for " : ""}${tt(best)} at 0 in reserve → hold the load.`), "history");
         let kg = round(L * 1.05, def, unit);
         if (kg <= L + 1e-6) kg = L + step;
         if (kg > effectiveLoad(def, L, ctx.bodyMassKg) * (1 + MAX_JUMP) && L > 0) kg = Math.max(L + step, floorLoad(L * (1 + MAX_JUMP), def, unit));
-        return build(kg, range.repMin, `Last time ${fmt(L)} for the full ${tt(best)} → ${fmt(kg)}.`, "history");
+        return build(kg, range.repMin, why(`Full ${tt(best)} done → ${fmt(kg)}`, `Last time ${fmt(L)} for the full ${tt(best)} → ${fmt(kg)}.`), "history");
       }
-      return build(L, cap, `You hold the full ${tt(cap)} — keep it crisp; slow, controlled breathing makes it harder.`, L > 0 ? "history" : "bodyweight");
+      return build(L, cap, why(`Full ${tt(cap)} held → slow the breathing`, `You hold the full ${tt(cap)} — keep it crisp; slow, controlled breathing makes it harder.`), L > 0 ? "history" : "bodyweight");
     }
     const t = Math.min(cap, Math.max(range.repMin, best + (isCarry ? CARRY_STEP_M : HOLD_STEP_S)));
-    return build(L, t, `Last time ${tt(best)} → aim for ${tt(t)}.`, L > 0 ? "history" : "bodyweight");
+    return build(L, t, why(`Last ${tt(best)} → aim for ${tt(t)}`, `Last time ${tt(best)} → aim for ${tt(t)}.`), L > 0 ? "history" : "bodyweight");
   }
 
   // ── reps → load (bodyweight) ──
   if (mode === "reps_to_load" && (!lastLoaded || def.tracking === "bodyweight_reps")) {
     if (!last) {
-      return build(0, range.repMin, `Bodyweight — ${formatTarget(range)}, stopping with ${rirPhrase(rir(0))}.`, "bodyweight");
+      return build(0, range.repMin, why(`Bodyweight, ${formatTarget(range)}`, `Bodyweight — ${formatTarget(range)}, stopping with ${rirPhrase(rir(0))}.`), "bodyweight");
     }
     const reps = achieved(def, last);
     const minReps = Math.min(...reps);
     const L = last.topMassKg;
     const lastText = `Last time ${L > 0 ? fmt(L) + " added × " : ""}${reps.join(", ")}`;
-    if (rung.move) return build(0, range.repMin, `Start at ${formatTarget(range)}.`, "bodyweight");
+    if (rung.move) return build(0, range.repMin, why(`Start at ${formatTarget(range)}`, `Start at ${formatTarget(range)}.`), "bodyweight");
     const stallInfo = detectStall(def, sessions, byId, range.repMin);
     if (stallInfo.stalled && def.ladder) {
       const idx = def.ladder.indexOf(def.id);
@@ -447,32 +500,32 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       const prev = prevId ? getExercise(prevId, ctx.custom) : undefined;
       if (prev && rungEligible(prev, { ...ctx, profile: { ...ctx.profile, experience: "advanced" } })) {
         stall = { action: "step_down", detail: `No progress in three hard sessions → ${prev.name} for higher reps this block, then back up.` };
-        return { ...build(0, prev.defaults.repMax, stall.detail, "bodyweight"), exerciseId: prev.id, repRange: { repMin: prev.defaults.repMin, repMax: prev.defaults.repMax }, ladder: { from: def.id, to: prev.id, direction: "down" } };
+        return { ...build(0, prev.defaults.repMax, why(`Stalled → ${prev.name} this block`, stall.detail), "bodyweight"), exerciseId: prev.id, repRange: { repMin: prev.defaults.repMin, repMax: prev.defaults.repMax }, ladder: { from: def.id, to: prev.id, direction: "down" } };
       }
     }
     if (minReps >= range.repMax) {
       if (canAddLoad(def, ctx.equipment) && (L > 0 || (def.ladder ? def.ladder[def.ladder.length - 1] === def.id : true))) {
         const kg = L + step;
-        return build(kg, range.repMin, `${lastText} — the top of the range → add ${fmt(step)} (${fmt(kg)} total added), back to ${formatTarget(range.repMin)}.`, "history");
+        return build(kg, range.repMin, why(`Top of the range → add ${fmt(step)}`, `${lastText} — the top of the range → add ${fmt(step)} (${fmt(kg)} total added), back to ${formatTarget(range.repMin)}.`), "history");
       }
       const cap = range.repMax + BODYWEIGHT_EXTEND;
       const t = Math.min(cap, Math.max(...reps) + 1);
       range = { repMin: range.repMin, repMax: cap };
-      if (minReps >= cap) return build(L, cap, `${lastText}. Make every rep harder: 3-second lowering and a pause at the bottom.`, L > 0 ? "history" : "bodyweight");
-      return build(L, t, `${lastText} → extend to ${formatTarget(t)}.`, L > 0 ? "history" : "bodyweight");
+      if (minReps >= cap) return build(L, cap, why("Maxed out → slow lowering, pause at bottom", `${lastText}. Make every rep harder: 3-second lowering and a pause at the bottom.`), L > 0 ? "history" : "bodyweight");
+      return build(L, t, why(`Last ${repsShort(reps)} → aim for ${t}`, `${lastText} → extend to ${formatTarget(t)}.`), L > 0 ? "history" : "bodyweight");
     }
-    if (minReps <= range.repMin - 2) return build(L, range.repMin, `${lastText} → hold and work back up to ${range.repMin}.`, L > 0 ? "history" : "bodyweight");
+    if (minReps <= range.repMin - 2) return build(L, range.repMin, why(`Last ${repsShort(reps)} → work back up to ${range.repMin}`, `${lastText} → hold and work back up to ${range.repMin}.`), L > 0 ? "history" : "bodyweight");
     const perSet = reps.map((r) => Math.min(range.repMax, Math.max(range.repMin, r + ((last.rir ?? 1) === 0 ? 0 : 1))));
     while (perSet.length < n) perSet.push(perSet[perSet.length - 1] ?? range.repMin);
-    return build(L, perSet.slice(0, n), `${lastText} → one more rep a set (${perSet.slice(0, n).join(", ")}), ${rirPhrase(rir(0))}.`, L > 0 ? "history" : "bodyweight");
+    return build(L, perSet.slice(0, n), why(`Last ${repsShort(reps)} → one more rep a set`, `${lastText} → one more rep a set (${perSet.slice(0, n).join(", ")}), ${rirPhrase(rir(0))}.`), L > 0 ? "history" : "bodyweight");
   }
 
   // ── loaded modes ──
   const repTarget = mode === "linear" ? linearTarget(range) : range.repMin;
   if (!lastLoaded) {
     const start = estimateStart(def, ctx, repTarget);
-    if (mode === "top_set") return topSet(start.kg, repTarget, start.why, start.source);
-    return build(start.kg, repTarget, start.why, start.source);
+    if (mode === "top_set") return topSet(start.kg, repTarget, why(start.brief, start.why), start.source);
+    return build(start.kg, repTarget, why(start.brief, start.why), start.source);
   }
 
   const L = lastLoaded.topMassKg;
@@ -489,8 +542,8 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   if (ctx.layoff && ctx.layoff.tier !== "none" && lastLoaded.at < (ctx.layoff.returnedAt ?? Number.POSITIVE_INFINITY)) {
     const e = lastLoaded.e1rmKg;
     const kg = Math.min(floorLoad(loadForReps(e, repTarget + rir(0)) * (1 - ctx.layoff.loadCut), def, unit), floorLoad(L * (1 - ctx.layoff.loadCut), def, unit));
-    const why = `Welcome back — ${ctx.layoff.gapDays} days since you last trained, so we start ${Math.round(ctx.layoff.loadCut * 100)}% lighter (${fmt(kg)}) and build back up.`;
-    return mode === "top_set" ? topSet(kg, repTarget, why, "e1rm") : build(kg, repTarget, why, "e1rm");
+    const reason = why(`Back after ${ctx.layoff.gapDays} days: ${Math.round(ctx.layoff.loadCut * 100)}% lighter`, `Welcome back — ${ctx.layoff.gapDays} days since you last trained, so we start ${Math.round(ctx.layoff.loadCut * 100)}% lighter (${fmt(kg)}) and build back up.`);
+    return mode === "top_set" ? topSet(kg, repTarget, reason, "e1rm") : build(kg, repTarget, reason, "e1rm");
   }
 
   // After a deload: the new block starts just above where the last one started, never more than
@@ -504,11 +557,11 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       const start = loaded[k]!;
       const lo = floorLoad(peak.topMassKg * RESTART_FLOOR, def, unit);
       const kg = Math.min(peak.topMassKg, Math.max(lo, start.topMassKg + step));
-      const why = `New block after the deload: ${fmt(kg)} — a step back from your peak of ${fmt(peak.topMassKg)} (last block started at ${fmt(start.topMassKg)}), so you build past it rather than grind from it.`;
-      if (mode === "top_set") return topSet(kg, repTarget, why, "history");
+      const reason = why(`New block: ${fmt(kg)}, a step under your peak`, `New block after the deload: ${fmt(kg)} — a step back from your peak of ${fmt(peak.topMassKg)} (last block started at ${fmt(start.topMassKg)}), so you build past it rather than grind from it.`);
+      if (mode === "top_set") return topSet(kg, repTarget, reason, "history");
       const ePeak = peak.e1rmKg;
       const reps = Array.from({ length: n }, (_, i) => Math.max(range.repMin, Math.min(range.repMax, Math.floor(30 * (ePeak / kg - 1) - rir(i) - 0.5 * i))));
-      return build(kg, mode === "linear" ? repTarget : reps, why, "history");
+      return build(kg, mode === "linear" ? repTarget : reps, reason, "history");
     }
   }
 
@@ -525,8 +578,8 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     let kg = floorLoad(loadForReps(e, repTarget + rir(0)) * detrain, def, unit);
     if (kg > L * (1 + MAX_JUMP)) kg = floorLoad(L * (1 + MAX_JUMP), def, unit);
     const reason = days > STALE_DAYS ? `${Math.round(days)} days since you last trained it, so −10%` : "new rep range";
-    const why = `From your estimated 1RM of ${fmt(e)}: ${fmt(kg)} for ${formatTarget(repTarget)} with ${rirPhrase(rir(0))} (${reason}).`;
-    return mode === "top_set" ? topSet(kg, repTarget, why, "e1rm") : build(kg, repTarget, why, "e1rm");
+    const full = why(days > STALE_DAYS ? `${Math.round(days)} days off → ${fmt(kg)}, 10% lighter` : `New rep range → ${fmt(kg)} from your 1RM`, `From your estimated 1RM of ${fmt(e)}: ${fmt(kg)} for ${formatTarget(repTarget)} with ${rirPhrase(rir(0))} (${reason}).`);
+    return mode === "top_set" ? topSet(kg, repTarget, full, "e1rm") : build(kg, repTarget, full, "e1rm");
   }
 
   // Stalls.
@@ -535,7 +588,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     if (mode === "linear") {
       const kg = floorLoad(L * LINEAR_RESET, def, unit);
       stall = { action: "reset", detail: `No progress in three hard sessions at ${fmt(L)} → reset 10% to ${fmt(kg)} and rebuild.` };
-      return build(kg, repTarget, stall.detail, "history");
+      return build(kg, repTarget, why(`Stalled at ${fmt(L)} → reset to ${fmt(kg)}`, stall.detail), "history");
     }
     if (stallInfo.shifted) {
       const alt = rotationFor(def, ctx);
@@ -546,13 +599,15 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       } else {
         stall = { action: "hold", detail: `Still stuck at ${fmt(L)} after the rep change → hold; ${alt ? `${alt.name} replaces it next block` : "a variation comes in next block"}.` };
         range = { repMin: range.repMin + STALL_SHIFT_REPS, repMax: range.repMax + STALL_SHIFT_REPS };
-        return mode === "top_set" ? topSet(L, range.repMin, stall.detail, "history") : build(L, range.repMin, stall.detail, "history");
+        const held = why(`Still stuck → hold ${fmt(L)}, ${formatTarget(range)}`, stall.detail);
+        return mode === "top_set" ? topSet(L, range.repMin, held, "history") : build(L, range.repMin, held, "history");
       }
     } else {
       const kg = floorLoad(L * STALL_DROP, def, unit);
       range = { repMin: range.repMin + STALL_SHIFT_REPS, repMax: range.repMax + STALL_SHIFT_REPS };
       stall = { action: "drop_and_shift", detail: `No progress in three hard sessions at ${fmt(L)} → ${fmt(kg)} and ${formatTarget(range)} for the rest of the block.` };
-      return mode === "top_set" ? topSet(kg, range.repMin, stall.detail, "history") : build(kg, range.repMin, stall.detail, "history");
+      const dropped = why(`Stalled → ${fmt(kg)} for ${formatTarget(range)}`, stall.detail);
+      return mode === "top_set" ? topSet(kg, range.repMin, dropped, "history") : build(kg, range.repMin, dropped, "history");
     }
   }
   // A shift from an earlier stall response holds for the rest of that block.
@@ -575,9 +630,9 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   if (mode === "linear") {
     const T = repTarget;
     if (minReps >= T) {
-      if (lastRir === 0) return build(L, T, `${base} — every rep, but a grind → repeat ${fmt(L)} and own it.`, "history");
+      if (lastRir === 0) return build(L, T, why(`Last was a grind → repeat ${fmt(L)}`, `${base} — every rep, but a grind → repeat ${fmt(L)} and own it.`), "history");
       const kg = progressed((lastRir ?? 1) >= 3 ? 1.05 : 1.0001);
-      return build(kg, T, `${base} — every set at ${T} → ${fmt(kg)} × ${T}, ${rirPhrase(rir(0))}.`, "history");
+      return build(kg, T, why(`Every set at ${T} → ${fmt(kg)}`, `${base} — every set at ${T} → ${fmt(kg)} × ${T}, ${rirPhrase(rir(0))}.`), "history");
     }
     let misses = 0;
     for (let i = loaded.length - 1; i >= 0; i--) {
@@ -588,9 +643,9 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     if (misses >= 3) {
       const kg = floorLoad(L * LINEAR_RESET, def, unit);
       stall = { action: "reset", detail: `Missed ${formatTarget(T)} at ${fmt(L)} three times → reset 10% to ${fmt(kg)} and rebuild.` };
-      return build(kg, T, stall.detail, "history");
+      return build(kg, T, why(`Missed ${T} three times → reset to ${fmt(kg)}`, stall.detail), "history");
     }
-    return build(L, T, `${base} — short of ${T} → repeat ${fmt(L)}${misses >= 2 ? " once more" : ""}.`, "history");
+    return build(L, T, why(`Short of ${T} → repeat ${fmt(L)}`, `${base} — short of ${T} → repeat ${fmt(L)}${misses >= 2 ? " once more" : ""}.`), "history");
   }
 
   if (mode === "top_set") {
@@ -605,8 +660,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     if ((lastRir ?? 2) >= 3 && T <= lastT && kg < L + 2 * step && L + 2 * step <= L * (1 + MAX_JUMP)) kg = L + 2 * step;
     if (kg > L * (1 + MAX_JUMP) + 1e-6) kg = Math.max(floorLoad(L * (1 + MAX_JUMP), def, unit), Math.min(kg, L + step));
     if (minReps <= range.repMin - 2 && T <= lastT) kg = Math.min(kg, floorLoad(L * 0.95, def, unit));
-    const why = `${base} → top set ${fmt(kg)} × ${T} with ${rirPhrase(rir(0))}, back-offs at 90%.`;
-    return topSet(kg, T, why, "history");
+    return topSet(kg, T, why(`Top set ${fmt(kg)} × ${T}, back-offs at 90%`, `${base} → top set ${fmt(kg)} × ${T} with ${rirPhrase(rir(0))}, back-offs at 90%.`), "history");
   }
 
   // double progression
@@ -619,27 +673,28 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const missedHard = minReps <= range.repMin - 2 && (lastRir == null || lastRir <= 1);
   if (missedHard) {
     const kg = Math.min(round(L * 0.9, def, unit), L - step);
-    return build(Math.max(minimumLoad(def, unit), kg), range.repMin, `${base}, 2+ reps under the floor of ${range.repMin} → −10%.`, "history");
+    const lighter = Math.max(minimumLoad(def, unit), kg);
+    return build(lighter, range.repMin, why(`Under ${range.repMin} reps → ${fmt(lighter)}, 10% lighter`, `${base}, 2+ reps under the floor of ${range.repMin} → −10%.`), "history");
   }
-  if (minReps < range.repMin) return build(L, range.repMin, `${base}, just under ${formatTarget(range.repMin)} → hold and own it.`, "history");
+  if (minReps < range.repMin) return build(L, range.repMin, why(`Just under ${range.repMin} → hold ${fmt(L)}`, `${base}, just under ${formatTarget(range.repMin)} → hold and own it.`), "history");
   const readyByEffort = lastRir != null && repsAt(L, 0) >= widenTop;
   if (minReps >= widenTop || readyByEffort || (lastRir == null && minReps >= range.repMax && widenTop === range.repMax)) {
-    if (lastRir === 0) return build(L, targetsAt(L, range.repMin, range.repMax), `${base} — the top of the range, but with nothing left → hold and own it before adding load.`, "history");
+    if (lastRir === 0) return build(L, targetsAt(L, range.repMin, range.repMax), why(`Top of the range, nothing left → hold ${fmt(L)}`, `${base} — the top of the range, but with nothing left → hold and own it before adding load.`), "history");
     const kg = progressed(lastRir != null && lastRir >= 3 ? 1.05 : 1.025);
     const reps = targetsAt(kg, range.repMin, range.repMax);
     const widened = widenTop > range.repMax ? ` (the ${fmt(step)} jump is big, so you earned it at ${formatTarget(widenTop)})` : "";
-    const why = minReps >= widenTop ? `every set at the top${widened}` : `the top of the range is there with ${rirPhrase(rir(0))}`;
-    return build(kg, reps, `${base} — ${why} → ${fmt(kg)}, aim for ${reps.join(", ")} with ${rirPhrase(rir(0))}.`, "history");
+    const because = minReps >= widenTop ? `every set at the top${widened}` : `the top of the range is there with ${rirPhrase(rir(0))}`;
+    return build(kg, reps, why(`Top of the range → ${fmt(kg)}`, `${base} — ${because} → ${fmt(kg)}, aim for ${reps.join(", ")} with ${rirPhrase(rir(0))}.`), "history");
   }
   if (minReps >= range.repMax && widenTop > range.repMax) {
     range = { repMin: range.repMin, repMax: widenTop };
     const perSet = targetsAt(L, range.repMin, widenTop, lastReps.map((r) => Math.min(widenTop, r + 1)));
-    return build(L, perSet, `${base} — the next step (${fmt(step)}) is a big jump, so first build to ${formatTarget(widenTop)} at ${fmt(L)}.`, "history");
+    return build(L, perSet, why(`Big jump next → build to ${widenTop} first`, `${base} — the next step (${fmt(step)}) is a big jump, so first build to ${formatTarget(widenTop)} at ${fmt(L)}.`), "history");
   }
   if (lastRir != null && lastRir >= 3 && L + step <= L * (1 + MAX_JUMP) + 1e-6) {
     const kg = L + step;
     const reps = targetsAt(kg, range.repMin, range.repMax, lastReps.map((r) => Math.max(range.repMin, r - 1)));
-    return build(kg, reps, `${base} — too easy → ${fmt(kg)} now, aim for ${reps.join(", ")} with ${rirPhrase(rir(0))}.`, "history");
+    return build(kg, reps, why(`Too easy last time → ${fmt(kg)}`, `${base} — too easy → ${fmt(kg)} now, aim for ${reps.join(", ")} with ${rirPhrase(rir(0))}.`), "history");
   }
   const add = lastRir === 0 ? 0 : 1;
   const perSet = Array.from({ length: n }, (_, i) => {
@@ -647,9 +702,9 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     const byEffort = lastRir != null && lastRir > 0 ? Math.min(last + 2, repsAt(L, i)) : 0;
     return Math.min(range.repMax, Math.max(range.repMin, last + add, byEffort));
   });
-  return build(L, perSet, `${base} → hold ${fmt(L)} and add reps toward ${range.repMax} (${perSet.join(", ")}), ${rirPhrase(rir(0))}.`, "history");
+  return build(L, perSet, why(`Hold ${fmt(L)}, add reps to ${range.repMax}`, `${base} → hold ${fmt(L)} and add reps toward ${range.repMax} (${perSet.join(", ")}), ${rirPhrase(rir(0))}.`), "history");
 
-  function topSet(kg: number, T: number, why: string, source: LoadSource): SetsRecommendation {
+  function topSet(kg: number, T: number, why: Reason, source: LoadSource): SetsRecommendation {
     const back = floorLoad(kg * BACKOFF_FACTOR, def, unit);
     const backReps = Math.min(range.repMax, T + 2);
     const kinds: SetTarget["kind"][] = Array.from({ length: n }, (_, i) => (i === 0 ? "top" : "backoff"));
@@ -731,13 +786,13 @@ export const START_RIR = 2;
 export const DERIVED_EXTRA_RIR = 1;
 
 /** Conservative first-session load: own 1RM → parent lift → bodyweight estimate. */
-export function estimateStart(def: ExerciseDefinition, ctx: ProgressionContext, reps: number): { kg: number; why: string; source: LoadSource } {
+export function estimateStart(def: ExerciseDefinition, ctx: ProgressionContext, reps: number): { kg: number; why: string; brief: string; source: LoadSource } {
   const unit = ctx.unit ?? "kg";
   const fmt = (kg: number) => formatMass(kg, unit);
   const direct = bestE1rm(ctx.workouts, def.id, { asOf: ctx.asOf, benchmarks: ctx.benchmarks });
   if (direct) {
     const kg = floorLoad(Math.min(loadForReps(direct.e1rmKg, reps + START_RIR), direct.e1rmKg * START_CAP), def, unit);
-    return { kg, why: `From your 1RM of ${fmt(direct.e1rmKg)}: ${fmt(kg)} for ${formatTarget(reps)} should leave 1–2 in reserve.`, source: "e1rm" };
+    return { kg, why: `From your 1RM of ${fmt(direct.e1rmKg)}: ${fmt(kg)} for ${formatTarget(reps)} should leave 1–2 in reserve.`, brief: `From your 1RM of ${fmt(direct.e1rmKg)}`, source: "e1rm" };
   }
   const derived = DERIVED_RATIOS[def.id];
   if (derived) {
@@ -746,7 +801,7 @@ export function estimateStart(def: ExerciseDefinition, ctx: ProgressionContext, 
       const est = parent.e1rmKg * derived.ratio;
       const kg = floorLoad(Math.min(loadForReps(est, reps + START_RIR + DERIVED_EXTRA_RIR), est * START_CAP), def, unit);
       const parentName = getExercise(derived.from)?.name ?? derived.from;
-      return { kg, why: `From your ${parentName} 1RM of ${fmt(parent.e1rmKg)}: ${fmt(kg)} for ${formatTarget(reps)}, a little in hand on a new lift.`, source: "derived" };
+      return { kg, why: `From your ${parentName} 1RM of ${fmt(parent.e1rmKg)}: ${fmt(kg)} for ${formatTarget(reps)}, a little in hand on a new lift.`, brief: `New lift: from your ${parentName} 1RM`, source: "derived" };
     }
   }
   const age = ageFrom(ctx.profile.birthYear, ctx.asOf);
@@ -756,5 +811,5 @@ export function estimateStart(def: ExerciseDefinition, ctx: ProgressionContext, 
   void reps;
   const repAdjust = loadForReps(1, top + 1) / loadForReps(1, def.defaults.repMax + 1);
   const raw = ctx.bodyMassKg * def.bodyweightMultiplier * EXPERIENCE_FACTOR[ctx.profile.experience] * sexFactor(ctx.profile.sex, def) * ageFactor(age) * CONSERVATIVE_START * Math.min(1.15, repAdjust);
-  return { kg: floorLoad(raw, def, unit), why: `A conservative start from your bodyweight and ${ctx.profile.experience} level — adjust after the first set.`, source: "estimate" };
+  return { kg: floorLoad(raw, def, unit), why: `A conservative start from your bodyweight and ${ctx.profile.experience} level — adjust after the first set.`, brief: "A careful first guess; adjust after set 1", source: "estimate" };
 }

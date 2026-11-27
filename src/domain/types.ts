@@ -350,6 +350,8 @@ export interface WorkoutExercise {
   /** Recommended working load when the session was generated (for "why this weight" and adherence). */
   recommendedKg?: number | null;
   rationale?: string | null;
+  /** The rationale in one short line (about 60 characters), shown by default. Optional: older records have none. */
+  rationaleShort?: string | null;
   supersetGroup?: string | null;
   sets: WorkoutSet[];
   /** Post-exercise effort: reps in reserve on the hardest set (0, 1, 2, 3 = "3 or more"). */
@@ -593,6 +595,13 @@ export interface PersonalRecord {
   e1rmKg: number;
   previousE1rmKg: number | null;
   set: { massKg: number; reps: number };
+  /**
+   * Optional (absent = "e1rm"). "e1rm": a new best estimated 1RM (main and secondary lifts).
+   * "reps": more reps than ever at this load or heavier (accessory lifts, where a 1RM is noise).
+   */
+  kind?: "e1rm" | "reps";
+  /** Rep records: the best reps at this load or heavier before this one. */
+  previousReps?: number | null;
 }
 
 export interface RegionRecovery {

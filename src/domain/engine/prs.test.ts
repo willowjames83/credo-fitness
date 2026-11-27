@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { at, benchmark, workout } from "../testing/fixtures";
-import { personalRecords, prsForWorkout } from "./prs";
+import { isAccessoryForRecords, personalRecords, prsForWorkout } from "./prs";
 
 describe("personalRecords", () => {
   const w1 = workout(at(2026, 1, 5), [{ id: "bench_press", sets: [[80, 5]] }, { id: "back_squat", sets: [[100, 5]] }]);
@@ -52,5 +52,28 @@ describe("PR honesty", () => {
     expect(personalRecords([a, b])).toEqual([]);
     const c = workout(at(2026, 1, 12), [{ id: "bench_press", sets: [[100, 6, 0]] }]);
     expect(personalRecords([a, b, c]).map((p) => p.workoutId)).toEqual([c.id]);
+  });
+});
+
+describe("accessory records", () => {
+  it("an accessory lift gets rep records, never estimated-1RM records", () => {
+    const a = workout(at(2026, 1, 5), [{ id: "hammer_curl", sets: [[14, 10], [14, 9]] }]);
+    // Heavier for fewer reps: a higher e1RM, but no rep record at 16 kg yet (no baseline there).
+    const b = workout(at(2026, 1, 8), [{ id: "hammer_curl", sets: [[16, 8]] }]);
+    // More reps at 14 kg than ever: a rep record.
+    const c = workout(at(2026, 1, 12), [{ id: "hammer_curl", sets: [[14, 12], [14, 10]] }]);
+    const prs = personalRecords([a, b, c]);
+    expect(prs).toHaveLength(1);
+    expect(prs[0]).toMatchObject({ workoutId: c.id, kind: "reps", previousReps: 10, set: { massKg: 14, reps: 12 } });
+  });
+
+  it("main and secondary lifts keep estimated-1RM records; the role on the session decides", () => {
+    const a = workout(at(2026, 1, 5), [{ id: "hammer_curl", sets: [[14, 10]] }]);
+    const b = workout(at(2026, 1, 8), [{ id: "hammer_curl", sets: [[16, 10]] }]);
+    b.exercises[0]!.role = "secondary";
+    expect(personalRecords([a, b]).map((p) => p.kind ?? "e1rm")).toEqual(["e1rm"]);
+    expect(isAccessoryForRecords({ exerciseId: "bench_press" })).toBe(false);
+    expect(isAccessoryForRecords({ exerciseId: "hammer_curl" })).toBe(true);
+    expect(isAccessoryForRecords({ exerciseId: "bench_press", role: "accessory" })).toBe(true);
   });
 });

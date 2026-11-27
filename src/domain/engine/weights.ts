@@ -143,6 +143,8 @@ export interface LoadRecommendation {
   massKg: number;
   /** One sentence explaining "why this weight". */
   rationale: string;
+  /** The same reason in one short line. */
+  brief: string;
   source: LoadSource;
 }
 
@@ -153,7 +155,7 @@ export interface LoadRecommendation {
  */
 export function recommendedLoad(exercise: ExerciseDefinition, ctx: LoadContext): LoadRecommendation {
   const r = recommendSets(exercise, ctx);
-  return { massKg: r.massKg, rationale: r.rationale, source: r.source };
+  return { massKg: r.massKg, rationale: r.rationale, brief: r.brief, source: r.source };
 }
 
 // ───────────────────────────── autoregulation ─────────────────────────────

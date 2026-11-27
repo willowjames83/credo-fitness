@@ -123,7 +123,11 @@ screen), `estimateSessionSeconds(...) → {totalS, blocks: [{exerciseIds, second
 | `deloadSets`, `DELOAD_SET_FACTOR`, `DELOAD_LOAD_FACTOR`, `LIGHT_WEEK_FRACTION` (0.6), `LOW_VOLUME_FRACTION` (0.7), `REGRESSION_DROP`, `LOW_READINESS_RUN`, `positionFromWeek`, `isScheduledDeloadWeek` | Constants and helpers. |
 
 ### `progression.ts` — per-set targets
-`recommendSets(exercise, ctx) → {exerciseId, mode, massKg, sets: [{kind: "top"|"backoff"|"straight", massKg, reps, rir}], repRange, rationale, source, ladder, stall, firstExposure}`.
+`recommendSets(exercise, ctx) → {exerciseId, mode, massKg, sets: [{kind: "top"|"backoff"|"straight", massKg, reps, rir}], repRange, rationale, brief, source, ladder, stall, firstExposure}`.
+`brief` is the decision in one line (≤ `BRIEF_MAX` = 60 characters, e.g. "Hold 80 kg, add reps to 12"),
+shown by default; `rationale` is the full reasoning, shown on tap. Sessions store it as
+`WorkoutExercise.rationaleShort`; `briefRationale(e)` reads it (or shortens an older record's
+rationale), `withNote(brief, note)` appends "eased today" and the like.
 `ctx` extends the load context with `role`, `progression`, `emphasis`, `sets`, `position`,
 `deload`, `layoff`, `lowReadiness`, `targetRir`, `equipment`, `usedIds`, `avoid`. Also
 `detectStall`, `estimateStart`, `linearTarget`, `stepKg`, `MAX_JUMP` (10%), `LARGE_JUMP` (7.5%),
@@ -165,12 +169,15 @@ give a muscle its hard sets), `auditContextFor(data, now, equipment?)`, `planCha
 ### `prs.ts`
 `personalRecords(workouts, {asOf, benchmarks}) → PersonalRecord[]` (new all-time best
 *performed* e1RM of an exercise that already had one; benchmarks are baselines; a higher reported
-RIR alone is never a PR), `prsForWorkout(workouts, workoutId, benchmarks?)`.
+RIR alone is never a PR), `prsForWorkout(workouts, workoutId, benchmarks?, custom?)`. Accessory
+lifts (`isAccessoryForRecords`: the accessory role, or isolation work without a role) get no e1RM
+records; they get rep records instead (`kind: "reps"`, `previousReps`): more reps than ever at
+that load or heavier.
 
 ### `weights.ts`
 | Export | Description |
 |---|---|
-| `recommendedLoad(exercise, ctx) → {massKg, rationale, source}` | The first working set of `recommendSets` (double progression when the context has no role or mode). |
+| `recommendedLoad(exercise, ctx) → {massKg, rationale, brief, source}` | The first working set of `recommendSets` (double progression when the context has no role or mode). |
 | `repRangeFor(exercise, {repRange, role, age?})`, `REP_RANGES`, `defaultRepRange(emphasis)`, `ageRepFloor(age, kind)` | Preferred rep ranges and age floors. |
 | `goalRepRange(goal, exercise)`, `targetIntensity(goal, repMax)`, `GOAL_SCHEMES` | Goal defaults (hand-added exercises). |
 | `autoregulate(set, target, {exercise?, unit?, rir?, targetReps?, targetRir?}) → {action: "reduce"\|"increase"\|"increase_next_session"\|"hold", suggestedKg?, message}` | Live hint after a set. |
