@@ -209,7 +209,7 @@ export function TodayScreen() {
             ) : null}
             <div className="mt-8 w-full lg:mt-0 lg:flex-1">
               <PillarCards
-                pillars={model.pillars}
+                pillars={pillarScores ? model.pillars : model.pillars.map((p) => ({ ...p, weakest: false }))}
                 locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
               />
               {model.weakestLever && scores.credo != null && pillarScores ? (

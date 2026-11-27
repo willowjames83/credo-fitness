@@ -212,7 +212,7 @@ export function PlanScreen() {
         </section>
       ) : null}
 
-      <Included />
+      <Included paid={paid} />
 
       {e.signedIn ? (
         <div className="flex flex-col items-center gap-1 pb-2">
@@ -249,7 +249,9 @@ function CurrentPlan({
     title = "Pro";
     const period = e.interval === "year" ? "Yearly" : "Monthly";
     const end = e.currentPeriodEnd ? longDate.format(e.currentPeriodEnd) : null;
-    line = e.cancelAtPeriodEnd
+    line = e.paymentProblem
+      ? `${period} · renewal payment pending`
+      : e.cancelAtPeriodEnd
       ? `${period} · cancels on ${end ?? "the period end"}`
       : `${period} · renews ${end ?? "automatically"}`;
     if (e.cancelAtPeriodEnd) note = `You keep Pro until ${end ?? "then"}, then move to Free. Your data stays.`;
@@ -336,12 +338,12 @@ function CheckoutReturn({ state, onRefresh, busy }: { state: "waiting" | "done" 
   );
 }
 
-function Included() {
+function Included({ paid = false }: { paid?: boolean }) {
   return (
     <section aria-labelledby="included" className="flex flex-col gap-6">
       <div>
         <h2 id="included" className="text-17 font-semibold text-text">
-          What Pro adds
+          {paid ? "Your Pro includes" : "What Pro adds"}
         </h2>
         <ul className="mt-3 flex flex-col gap-2.5">
           {PRO_INCLUDES.map((f) => (

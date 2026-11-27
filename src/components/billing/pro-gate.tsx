@@ -40,7 +40,7 @@ export function ProBadge({ className, feature = "credo_score" }: { className?: s
         className,
       )}
     >
-      <Lock aria-hidden className="size-2.5" />
+      <Lock aria-hidden className="!size-2.5" />
       Pro
     </span>
   );
@@ -137,7 +137,7 @@ export function ProGate({
   const prompt = { ...rest, feature };
   if (quiet) {
     return (
-      <div aria-hidden inert data-locked={prompt.feature} className={cn("pointer-events-none select-none opacity-45 blur-[4px] saturate-50 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]", className)}>
+      <div aria-hidden inert data-locked={prompt.feature} className={cn("pointer-events-none select-none opacity-65 blur-[3px] saturate-75 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]", className)}>
         {preview ?? children}
       </div>
     );
@@ -151,7 +151,7 @@ export function ProGate({
       <div
         aria-hidden
         inert
-        className="pointer-events-none select-none opacity-55 blur-[5px] saturate-50 [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+        className="pointer-events-none select-none opacity-75 blur-[4px] saturate-75 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
       >
         {preview ?? children}
       </div>

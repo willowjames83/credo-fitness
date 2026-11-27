@@ -61,6 +61,8 @@ describe("trialInfo", () => {
     expect(t.endsAt).toBe(NOW + 14 * DAY);
     expect(trialInfo(NOW, NOW + 5 * DAY + 1, 14)!.daysLeft).toBe(9);
     expect(trialInfo(NOW, NOW + 14 * DAY - 1, 14)!.daysLeft).toBe(1);
+    // A clock a moment behind the trial start never shows more than the trial length.
+    expect(trialInfo(NOW, NOW - 2_000, 14)!.daysLeft).toBe(14);
   });
 
   it("ends exactly at start + days", () => {

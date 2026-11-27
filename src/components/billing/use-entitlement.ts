@@ -59,6 +59,9 @@ const FOCUS_REFRESH_AFTER_MS = 30_000;
 
 let state: StoreState = { status: null, fetchedAt: null, offline: false, loading: true };
 let started = false;
+/** A status request has succeeded since the page loaded. */
+let networkAnswered = false;
+const FIRST_FETCH_WAIT_MS = 1_200;
 let inflight: Promise<BillingStatus | null> | null = null;
 let onboardedAtHint: number | null = null;
 /** The account id the last sign-in/out check saw (`undefined` before the first check). */
@@ -102,6 +105,7 @@ export function refreshBillingStatus(options: { fromStripe?: boolean } = {}): Pr
       if (!res.ok) throw new Error(String(res.status));
       const status = (await res.json()) as BillingStatus;
       const fetchedAt = Date.now();
+      networkAnswered = true;
       writeCache(status, fetchedAt);
       emit({ status, fetchedAt, offline: false, loading: false });
       return status;
@@ -122,7 +126,11 @@ function start() {
   started = true;
   const cached = readCache();
   if (cached) state = { ...state, status: cached.status, fetchedAt: cached.fetchedAt };
-  void refreshBillingStatus();
+  // The first request waits briefly for the device's onboarding time (see useEntitlement), so a
+  // new account's trial starts at onboarding rather than at this request.
+  window.setTimeout(() => {
+    if (!networkAnswered) void refreshBillingStatus();
+  }, FIRST_FETCH_WAIT_MS);
   const onFocus = () => {
     if (document.visibilityState !== "visible") return;
     if (!state.fetchedAt || Date.now() - state.fetchedAt > FOCUS_REFRESH_AFTER_MS) void refreshBillingStatus();
@@ -205,12 +213,11 @@ export function useEntitlement(): ClientEntitlement {
 
   // Hand the onboarding time to the server (it only ever starts a trial earlier than now).
   useEffect(() => {
-    if (onboardedAt && onboardedAtHint !== onboardedAt) {
-      const first = onboardedAtHint == null;
-      onboardedAtHint = onboardedAt;
-      if (first && store.status?.signedIn && !store.status.account) void refreshBillingStatus();
-    }
-  }, [onboardedAt, store.status]);
+    if (onboardedAt === undefined) return;
+    if (onboardedAt) onboardedAtHint = onboardedAt;
+    // The profile is known: the first request can go now, with the hint.
+    if (!networkAnswered && !inflight) void refreshBillingStatus();
+  }, [onboardedAt]);
 
   // Signing in or out changes the answer.
   const accountId = sync.state === "signed_out" || sync.state === "disabled" ? null : (sync.account?.userId ?? null);
@@ -250,6 +257,7 @@ export function useShowUpgrades(): boolean {
 /** Test hook. */
 export function resetBillingStoreForTests(next?: BillingStatus | null): void {
   started = false;
+  networkAnswered = false;
   inflight = null;
   onboardedAtHint = null;
   lastAccountId = undefined;

@@ -228,7 +228,8 @@ export function trialInfo(
   if (startedAt == null || !Number.isFinite(startedAt) || days <= 0) return null;
   const endsAt = startedAt + days * DAY_MS;
   const active = now < endsAt;
-  return { startedAt, endsAt, active, daysLeft: active ? Math.ceil((endsAt - now) / DAY_MS) : 0 };
+  // Clamped to `days`: a device clock slightly behind the server's must not read "15 days left".
+  return { startedAt, endsAt, active, daysLeft: active ? Math.min(days, Math.ceil((endsAt - now) / DAY_MS)) : 0 };
 }
 
 /** True when the subscription grants Pro right now. */
