@@ -212,7 +212,7 @@ export function WorkoutSummary({
           <Disclosure title="Exercises" value={`${s.exercises.length}`}>
             <ExerciseList exercises={s.exercises} prIds={prIds} unit={unit} flush />
           </Disclosure>
-          <Disclosure title="Volume" value={volumeText(s.volumeKg, unit)}>
+          <Disclosure title="Hard sets by muscle">
             <SessionVolumeCard workout={workout} custom={data.customExercises} unit={unit} />
           </Disclosure>
           {workout.notes ? (

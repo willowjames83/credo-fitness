@@ -249,7 +249,7 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
-    await page.getByRole("button", { name: /^Volume/ }).click();
+    await page.getByRole("button", { name: /^Hard sets by muscle/ }).click();
     await expect(page.getByTestId("session-volume")).toContainText("hard set");
 
     await page.goto("/app/train");
