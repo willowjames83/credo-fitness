@@ -65,7 +65,7 @@ export function PageHeader({
           collapsed && "border-border bg-bg/88 backdrop-blur-xl backdrop-saturate-150",
         )}
       >
-        <div className={cn("flex h-13 items-center gap-1", !hasBar && !collapsed && "h-4 lg:h-8")}>
+        <div className={cn("flex h-13 items-center gap-1", !hasBar && !collapsed && "h-4 lg:h-14")}>
           {back !== undefined ? (
             <IconButton
               label={backLabel}

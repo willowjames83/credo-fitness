@@ -1,0 +1,89 @@
+# Components
+
+`@/components/ui` — design-system primitives. `@/components/charts` — hand-built SVG data
+graphics. `@/components/app` — the shell (`AppShell`, `Screen`, `RouteStub`, `CredoMark`).
+See them all with sample values at `/app/dev/ui` (dev only).
+
+## Rules
+
+- Tokens only: no hex values in components. Colours, type, radii and shadows come from the
+  Tailwind theme generated in `src/app/globals.css` (see "Tokens" below). Both themes must work.
+- Ember (`bg-ember`, `Button variant="ember"`) is for the one screen-level action and strength
+  data. Pillar colours are for data, never chrome.
+- Text on colour: use `text-*-ink` (passes AA in both themes); raw `text-ember` etc. are for
+  graphics. `text-3` is not for tinted backgrounds.
+- Wrap each page's content in `<Screen>` (from `@/components/app/screen`) for the page transition.
+- Class merging: `cn()` from `@/lib/cn` (clsx + tailwind-merge, aware of the custom scale).
+
+## Tokens
+
+| Group | Utilities |
+|---|---|
+| Surfaces | `bg-bg` `bg-surface` `bg-surface-2` `border-border` `border-border-strong` `bg-scrim` |
+| Text | `text-text` `text-text-2` `text-text-3` |
+| Pillars | `{bg,text,border,stroke,fill}-{ember\|strength\|cardio\|stability\|nutrition}`, plus `-ink` (text), `-tint` (soft bg), `-track` (ring track) |
+| Status | `success` `warning` `danger` with `-ink` and `-tint`; `text-on-ember`, `text-on-danger` |
+| Zones | `bg-zone-1` … `bg-zone-5` |
+| Type | `font-display` (Instrument Serif) `font-sans` (Instrument Sans) `font-mono` (Geist Mono, tabular) · sizes `text-11 13 15 16 17 22 30 44 72 112` · `label-caps` (11 px caps +0.08em) · `display-tight` |
+| Shape | `rounded-control` (10) `rounded-card` (18) `rounded-sheet` (28) `rounded-full` · `shadow-float` `shadow-sheet` |
+| Space | 4 px Tailwind scale · `px-gutter` (20) |
+| Safe area | `pt-safe` `pb-safe` `pl-safe` `pr-safe` `px-safe` `pb-tabbar` (clears the tab bar) · CSS vars `--safe-*`, `--tabbar-h` |
+| Other | `hit-area` (≥44 px hit box on small controls) · `animate-rise` `animate-shimmer` · `ease-out` `ease-spring` |
+| Theme | `dark:` variant follows `data-theme`. `useTheme()` from `@/components/providers/theme-provider` → `{ preference, resolved, setPreference("system"\|"light"\|"dark") }` |
+
+`Tone` = `"neutral" | "ember" | "strength" | "cardio" | "stability" | "nutrition" | "success" | "warning" | "danger"`.
+
+## UI primitives (`@/components/ui`)
+
+- **Button** `{ variant?: "primary"|"ember"|"secondary"|"ghost"|"danger"; size?: "sm"|"md"|"lg"; block?; loading?; leadingIcon?; trailingIcon?; href? }` + button/Link props. `buttonStyles({variant,size,block})` for custom elements.
+- **IconButton** `{ label (required); icon; variant?: "ghost"|"secondary"|"primary"|"ember"; size?: "sm"|"md"|"lg"; round?; loading?; href? }`
+- **FavoriteButton** `{ pressed; onPressedChange; itemName; size?: "sm"|"md"; disabled? }` — heart toggle, ember when on, spring pop, `aria-pressed`.
+- **Card** `{ padding?: "none"|"sm"|"md"|"lg"; muted?; href? }` + div/Link props.
+- **Sheet** `{ open; onOpenChange; title; description?; headerAction?; children (body); footer?; trigger?; hideClose?; dismissible? }` — bottom sheet < 768 px, centred dialog ≥ 768 px.
+- **ConfirmDialog** `{ open; onOpenChange; title; description?; confirmLabel?; cancelLabel?; destructive?; onConfirm: () => void|Promise<void> }`
+- **SegmentedControl** `{ options: {value,label,href?,disabled?}[]; value; onValueChange?; label; size?: "sm"|"md" }` — radio group, or nav links when options have `href`.
+- **Tabs / TabList / Tab / TabPanel** — Base UI tabs (`defaultValue` or `value` + `onValueChange` on `Tabs`; `value` on `Tab` and `TabPanel`).
+- **TextField** `{ label; hint?; error?; hideLabel?; leading?; trailing? }` + input props.
+- **TextArea** `{ label; hint?; error?; hideLabel? }` + textarea props (grows with content).
+- **NumberField** `{ label; value: number|null; onValueChange; min?; max?; maxDecimals?; unit?; integer?; hint?; error?; hideLabel? }` — decimal keypad, accepts `,`.
+- **Stepper** `{ label; value: number|null; onValueChange; step?; min?; max?; unit?; format?; placeholder?; size?: "md"|"lg"; integer?; hideLabel?; disabled? }` — 52/60 px −/value/+, tap value to type, hold to repeat.
+- **Select** `{ label; options: {value,label,disabled?}[]; value: V|null; onValueChange; placeholder?; hint?; error?; hideLabel? }` — styled native select.
+- **Switch** `{ checked; onCheckedChange; label?; description?; "aria-label"?; disabled? }`
+- **Checkbox** `{ checked; onCheckedChange; label?; description?; indeterminate?; "aria-label"?; disabled? }`
+- **Chip** `{ children; value? (in a group); pressed?; onPressedChange?; tone?: Tone; icon?; disabled? }`
+- **ChipGroup** `{ label; multiple?; value: string|null | string[]; onValueChange; layout?: "wrap"|"scroll" }` — wraps `<Chip value>`s.
+- **Badge** `{ tone?: Tone; variant?: "soft"|"outline" }` + span props.
+- **ProgressBar** `{ value; max?; tone?; label; valueLabel?; hideLabel?; size?: "sm"|"md" }`
+- **Skeleton** — div; size it with classes.
+- **Toast** — `<ToastProvider>` (mounted by the shell); `toast("Saved")` or `toast({ title, description?, type?: "info"|"success"|"error", timeout?, action?: {label,onClick} })` → id; `dismissToast(id)`.
+- **EmptyState** `{ icon?; title; body?; action?; variant?: "card"|"plain" }`
+- **ListRow** `{ title; description?; leading?; trailing?; chevron?; destructive?; href? | onClick? }` · **ListGroup** (card of rows with hairline dividers).
+- **SectionHeader** `{ title; description?; action?; as?: "h2"|"h3" }`
+- **PageHeader** `{ title; eyebrow?; description?; back?: string|true; backLabel?; actions?; children?; size?: "lg"|"md" }` — 44 px serif title, compact sticky bar on scroll.
+- **Stat** `{ label; value: number|string|null; unit?; delta?: {value,label?,goodWhen?: "up"|"down"|"neutral",context?}; size?: "sm"|"md"|"lg" }`
+- **Divider** `{ label?; vertical? }` · **Spinner** `{ size?; label?: string|null }`
+- Tone maps for custom UI: `toneSoft`, `toneInk`, `toneFill`, `toneBorder`, `toneVar`, `toneInkVar`, `toneTrackVar`.
+
+## Charts (`@/components/charts`)
+
+All take plain numbers, need an accessible `label` (ScoreRing builds its own), follow the theme and
+respect reduced motion.
+
+- **ScoreRing** `{ score: number|null; tier?; pillars: Record<Pillar,{score: number|null; weight: number}>; size?: 96–280; showLabel?; animate?; label? }` — four arcs (strength, cardio, stability, nutrition) sized by weight, filled by score; serif numeral, tier in caps.
+- **Ring** `{ value; max?; size?; thickness?; tone?; label; children? (centre) }`
+- **Sparkline** `{ data: (number|null)[]; height?; tone?; area?; showLast?; label }`
+- **LineChart** `{ series: {label, points: {x,y}[]}; comparison?; target?: {value,label?}; height?; tone?; formatX?; formatY?; yDomain?; label }` — direct end label, pointer/touch/arrow-key scrubbing.
+- **BarChart** `{ data: {label, value: number|null}[]; target?; highlightIndex?; height?; tone?; formatValue?; max?; label }`
+- **PercentileBar** `{ value: number|null; tone?; label; showScale? }`
+- **ZoneBar** `{ seconds: [z1..z5]; highlightZone?; showLegend?; label? }`
+- **HeatStrip** `{ cells: {key, value: 0–1|null, label?, current?}[]; variant?: "strip"|"grid"; tone?; cellSize?; axisLabels?; label }`
+
+## Shell (`@/components/app`)
+
+- `AppShell` — used by `src/app/app/layout.tsx`. Providers (theme, toast, user data), onboarding
+  gate (no profile or no `onboardedAt` → `/app/onboarding`; `/app/onboarding` and `/app/dev/*`
+  are exempt), phone tab bar, desktop rail (≥1024 px). `/app/onboarding` and `/app/train/session`
+  render without chrome (`isChromeless` in `nav.ts`).
+- `Screen` — page-transition wrapper (`<ViewTransition>`), one per page.
+- `RouteStub` — temporary placeholder; replace your route's page and stop importing it.
+- `CredoMark`, `Wordmark` — the four-arc logo.
