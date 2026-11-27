@@ -22,7 +22,9 @@ export const DESTINATIONS: Destination[] = [
 /** Routes that render full-screen, without the tab bar or rail. */
 export function isChromeless(pathname: string): boolean {
   return (
-    under("/app/train/session")(pathname) || under("/app/onboarding")(pathname)
+    under("/app/train/session")(pathname) ||
+    under("/app/onboarding")(pathname) ||
+    ["/app/train/cardio/live", "/app/train/stability/play"].includes(pathname)
   );
 }
 
