@@ -16,7 +16,7 @@ import {
   type Workout,
 } from "@/domain";
 import { cn } from "@/lib/cn";
-import { durationText, e1rmNumber, massNumber, setText, volumeText } from "./format";
+import { e1rmNumber, massNumber, setText, volumeText } from "./format";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -92,7 +92,11 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-card border border-border bg-surface p-5 sm:grid-cols-4">
-        <Stat label="Duration" value={durationText(s.durationS)} />
+        <Stat
+          label="Duration"
+          value={s.durationS < 3600 ? Math.round(s.durationS / 60) : `${Math.floor(s.durationS / 3600)}:${String(Math.round((s.durationS % 3600) / 60)).padStart(2, "0")}`}
+          unit={s.durationS < 3600 ? "min" : "h"}
+        />
         <Stat label="Volume" value={volumeText(s.volumeKg, unit).replace(` ${unit}`, "")} unit={unit} />
         <Stat label="Sets" value={s.sets} />
         <Stat label="Exercises" value={s.exercises.length} />
@@ -123,7 +127,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
                   </div>
                   <p className="mt-1 font-mono text-13 text-text-2">
                     e1RM {e1rmNumber(pr.e1rmKg, unit)} {unit}
-                    {gain != null && gain > 0 ? <span className="text-ember-ink"> · +{massNumber(gain, unit)} {unit}</span> : null}
+                    {gain != null && gain > 0 ? <span className="text-ember-ink"> · +{e1rmNumber(gain, unit)} {unit}</span> : null}
                   </p>
                 </motion.li>
               );
@@ -182,12 +186,11 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
           <p className="mt-1 flex items-center gap-2 text-17 font-semibold text-text">
             {s.next.day.label}
             <ArrowRight aria-hidden className="size-4 text-text-3" />
-            <span className="font-normal text-text-2">
-              Week {s.next.week}
-              {s.next.isDeload ? " · deload" : ""}
-            </span>
           </p>
-          <p className="mt-1 text-13 text-text-2">{s.next.program.name}</p>
+          <p className="mt-0.5 text-13 text-text-2">
+            {s.next.program.name} · week {s.next.week}
+            {s.next.isDeload ? " · deload" : ""}
+          </p>
         </section>
       ) : null}
 

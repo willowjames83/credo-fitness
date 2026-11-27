@@ -167,7 +167,7 @@ export function RestBar({
               {done ? "Go" : formatClock(left)}
             </span>
             <span className="mt-1 truncate text-13 text-text-2">
-              {done ? (nextText ?? "Rest over") : timer.partner ? (nextText ?? "Superset") : `Rest · ${nextText ?? restText(restDurationS(timer))}`}
+              {done ? (nextText ?? "Rest over") : timer.partner ? (nextText ?? "Superset") : (nextText ?? `Rest ${restText(restDurationS(timer))}`)}
             </span>
           </span>
         </button>

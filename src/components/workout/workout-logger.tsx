@@ -278,7 +278,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     if (i < 0) return n;
     const s = e.sets[i]!;
     const workingIdx = e.sets.filter((x) => x.kind === "working").indexOf(s);
-    if (rest && e.id === rest.exerciseId) return s.kind === "warmup" ? "warm-up next" : `set ${workingIdx + 1} next`;
+    if (rest && e.id === rest.exerciseId) return s.kind === "warmup" ? "Warm-up next" : `Set ${workingIdx + 1} next`;
     return `Next: ${n}`;
   }
 
@@ -392,8 +392,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
 
       {/* Bottom dock: rest timer + the one primary action */}
       {!keyboard && list.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 pb-safe">
-          <div className="mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg via-bg/85 to-transparent pt-8 pb-safe">
+          <div className="pointer-events-auto mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3">
             {rest ? (
               <RestBar
                 timer={rest}
@@ -484,7 +484,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             onPick={(d) => swapTo(d.id)}
           />
           <ExerciseInfoSheet open={sheet === "info"} onOpenChange={(o) => setSheet(o ? "info" : null)} def={focusedDef} unit={unit} excludeWorkoutId={workout.id} />
-          <PlateSheet open={sheet === "plates"} onOpenChange={(o) => setSheet(o ? "plates" : null)} totalKg={plateKg} unit={unit} exerciseName={focusedDef.name} />
+          <PlateSheet open={sheet === "plates"} onOpenChange={(o) => setSheet(o ? "plates" : null)} totalKg={plateKg} unit={unit} exerciseName={focusedDef.name} trapBar={focusedDef.equipment.includes("trap_bar")} />
           <NotesSheet
             open={sheet === "exerciseNotes"}
             onOpenChange={(o) => setSheet(o ? "exerciseNotes" : null)}

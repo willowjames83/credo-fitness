@@ -6,6 +6,7 @@ import { fromDisplayMass, platesFor, PLATES, type MassUnit, type PlateBreakdown 
 import { cn } from "@/lib/cn";
 
 const BARS: Record<MassUnit, number[]> = { lb: [45, 35, 15], kg: [20, 15, 10] };
+const TRAP_BARS: Record<MassUnit, number[]> = { lb: [55, 45, 60], kg: [25, 20, 27.5] };
 
 /** Plate calculator: what to put on each side of the bar for a target load. */
 export function PlateSheet({
@@ -14,15 +15,19 @@ export function PlateSheet({
   totalKg,
   unit,
   exerciseName,
+  trapBar,
 }: {
+  /** Trap/hex bars are heavier than a standard bar. */
+  trapBar?: boolean;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   totalKg: number;
   unit: MassUnit;
   exerciseName?: string;
 }) {
-  const [bar, setBar] = useState(() => BARS[unit][0]!);
-  const barValue = BARS[unit].includes(bar) ? bar : BARS[unit][0]!;
+  const bars = (trapBar ? TRAP_BARS : BARS)[unit];
+  const [bar, setBar] = useState(() => bars[0]!);
+  const barValue = bars.includes(bar) ? bar : bars[0]!;
   const breakdown = platesFor(totalKg, unit, fromDisplayMass(barValue, unit));
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Plates" description={exerciseName}>
@@ -57,7 +62,7 @@ export function PlateSheet({
         <div>
           <p className="mb-2 label-caps text-text-2">Bar</p>
           <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Bar weight">
-            {BARS[unit].map((b) => (
+            {bars.map((b) => (
               <button
                 key={b}
                 type="button"
@@ -85,9 +90,9 @@ function BarGraphic({ breakdown }: { breakdown: PlateBreakdown }) {
   const plates = breakdown.perSide.flatMap((p) => Array.from({ length: p.count }, () => p.plate));
   return (
     <div aria-hidden className="flex h-28 items-center rounded-card bg-surface-2 px-4">
-      <div className="h-2.5 w-10 shrink-0 rounded-l-full bg-border-strong/60" />
+      <div className="h-2.5 flex-1 rounded-l-full bg-border-strong/60" />
       <div className="h-6 w-2 shrink-0 rounded-[2px] bg-border-strong" />
-      <div className="flex items-center gap-[3px] pl-1">
+      <div className="flex items-center gap-[3px] px-1">
         {plates.map((p, i) => (
           <div
             key={i}
@@ -96,7 +101,7 @@ function BarGraphic({ breakdown }: { breakdown: PlateBreakdown }) {
           />
         ))}
       </div>
-      <div className="h-2.5 flex-1 rounded-r-full bg-border-strong/60" />
+      <div className="h-3.5 w-12 shrink-0 rounded-r-[3px] bg-border-strong/60" />
     </div>
   );
 }
