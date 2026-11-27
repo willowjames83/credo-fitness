@@ -1,0 +1,67 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, seed, test, type Page } from "./fixtures";
+
+/**
+ * Automated accessibility checks (axe-core, WCAG 2.1 A/AA rules) across the main routes in both
+ * themes. Violations are fixed, not suppressed: the only rules left out are ones axe cannot judge
+ * reliably here (colour contrast over gradients and translucent layers is checked by the
+ * contrast unit test on the real token pairs instead).
+ *
+ * Plan: trial (every Pro screen renders its full content).
+ */
+
+const PUBLIC = ["/", "/blog", "/login", "/signup", "/privacy", "/terms"];
+const APP = [
+  "/app",
+  "/app/train",
+  "/app/train/programs",
+  "/app/train/exercises",
+  "/app/train/cardio",
+  "/app/train/stability",
+  "/app/progress",
+  "/app/progress/volume",
+  "/app/progress/credo-ten",
+  "/app/progress/history",
+  "/app/protein",
+  "/app/coach",
+  "/app/you",
+  "/app/you/plan",
+  "/app/you/data",
+];
+
+async function audit(page: Page, path: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    // Gradient/translucent backgrounds make axe's contrast check unreliable; see
+    // src/app/contrast.test.ts for the computed token pairs.
+    .disableRules(["color-contrast"])
+    .analyze();
+  const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+  expect(summary, `${path}\n${summary.join("\n")}`).toEqual([]);
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`accessibility · ${scheme}`, () => {
+    test.use({ colorScheme: scheme });
+
+    test("public pages", async ({ page }) => {
+      for (const path of PUBLIC) {
+        await page.goto(path);
+        await expect(page.locator("main").first()).toBeVisible();
+        await audit(page, path);
+      }
+    });
+
+    test("app screens", async ({ page }) => {
+      test.setTimeout(180_000);
+      await seed(page, { plan: "trial" });
+      for (const path of APP) {
+        await page.goto(path);
+        await expect(page.locator("[data-gate-pending]")).toHaveCount(0);
+        await expect(page.locator("main").first()).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        await audit(page, path);
+      }
+    });
+  });
+}
