@@ -328,6 +328,7 @@ export const proteinPresetSchema = z.strictObject({
   ...syncMeta,
   name: z.string().max(100),
   grams: z.number().min(0).max(1_000),
+  sortOrder: z.number().min(-1_000_000).max(1_000_000).nullish(),
 });
 
 export const bodyMetricSchema = z.strictObject({
