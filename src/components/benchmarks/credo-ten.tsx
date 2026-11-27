@@ -63,16 +63,22 @@ export function CredoTen() {
   const now = useNow();
   const params = useSearchParams();
   const requested = params.get("log");
+  // The stability stopwatch hands over its time: ?log=dead_hang&value=95.
+  const requestedValue = Number(params.get("value")) || null;
   const [logId, setLogId] = useState<BenchmarkId | null>(
     isBenchmarkId(requested) ? requested : null,
   );
   const [detailId, setDetailId] = useState<BenchmarkId | null>(null);
+  const [handedValue, setHandedValue] = useState<number | null>(requestedValue);
 
   // Follow ?log= when it changes while the screen is open (links from Today or a pillar).
   const [seen, setSeen] = useState(requested);
   if (requested !== seen) {
     setSeen(requested);
-    if (isBenchmarkId(requested)) setLogId(requested);
+    if (isBenchmarkId(requested)) {
+      setLogId(requested);
+      setHandedValue(requestedValue);
+    }
   }
 
   function closeLog(open: boolean) {
@@ -80,6 +86,7 @@ export function CredoTen() {
     setLogId(null);
     if (new URLSearchParams(window.location.search).has("log"))
       window.history.replaceState(null, "", "/app/progress/credo-ten");
+    setHandedValue(null);
   }
 
   const tested = CREDO_TEN.filter((b) => resultsFor(data.benchmarkResults, b.id).length > 0).length;
@@ -137,7 +144,12 @@ export function CredoTen() {
         </ul>
       </section>
 
-      <LogBenchmarkSheet benchmarkId={logId} open={logId != null} onOpenChange={closeLog} />
+      <LogBenchmarkSheet
+        benchmarkId={logId}
+        initialValue={handedValue}
+        open={logId != null}
+        onOpenChange={closeLog}
+      />
       <HistorySheet
         id={detailId}
         onOpenChange={(o) => !o && setDetailId(null)}
@@ -256,10 +268,10 @@ function BenchmarkCard({
           {locked
             ? "Percentile with Pro"
             : estimate
-            ? "Estimated norms"
-            : pct == null
-              ? "Add your profile to see a percentile"
-              : "Against published norms"}
+              ? "Estimated norms"
+              : pct == null
+                ? "Add your profile to see a percentile"
+                : "Against published norms"}
         </span>
         <Button
           variant="ghost"

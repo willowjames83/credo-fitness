@@ -1,8 +1,10 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
+import { expect, seed, signUp, test } from "./fixtures";
 
 /**
  * Connect Claude, end to end against the dev server and dev database: sign up → create a token
  * (shown once) → call the MCP endpoint with it and read the profile → revoke → 401.
+ * Plan: trial (MCP access is Pro).
  */
 
 async function mcp(request: APIRequestContext, token: string, method: string, params: Record<string, unknown> = {}) {
@@ -18,19 +20,11 @@ async function mcp(request: APIRequestContext, token: string, method: string, pa
 }
 
 test("create a token, use it from an MCP client, revoke it", async ({ page, request }) => {
-  const email = `e2e-mcp+${Date.now()}@example.com`;
-
   // Local data first (passes the onboarding gate), then an account that adopts it.
-  await page.goto("/app/dev/seed");
-  await page.waitForURL(/\/app$/);
-  await page.goto("/app/you/connections");
+  await seed(page, { plan: "trial", next: "/app/you/connections" });
   await expect(page.getByRole("heading", { name: "Sign in to connect Claude" })).toBeVisible();
 
-  await page.goto("/signup");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill("e2e-password-123");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/app$/);
+  await signUp(page, "mcp");
 
   await page.goto("/app/you/connections");
   await expect(page.getByText("No tokens yet")).toBeVisible();

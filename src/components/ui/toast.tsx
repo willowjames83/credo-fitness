@@ -32,9 +32,7 @@ export function toast(options: string | ToastOptions): string {
     type: o.type ?? "info",
     timeout: o.timeout ?? 4000,
     priority: o.type === "error" ? "high" : "low",
-    actionProps: o.action
-      ? { children: o.action.label, onClick: o.action.onClick }
-      : undefined,
+    actionProps: o.action ? { children: o.action.label, onClick: o.action.onClick } : undefined,
   });
 }
 
@@ -49,8 +47,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <Toast.Portal>
         <Toast.Viewport
+          data-toast-viewport
           className={cn(
-            "fixed inset-x-0 z-[60] mx-auto w-[calc(100%-32px)] max-w-[420px] outline-none",
+            "fixed inset-x-0 z-(--z-toast) mx-auto w-[calc(100%-32px)] max-w-[420px] outline-none",
             "bottom-[calc(var(--tabbar-h)+var(--safe-bottom)+12px)] lg:right-8 lg:bottom-8 lg:left-auto",
           )}
         >
@@ -67,7 +66,8 @@ function ToastList() {
     <Toast.Root
       key={t.id}
       toast={t}
-      swipeDirection={["down", "right"]}
+      data-toast-root
+      swipeDirection={["down", "up", "right"]}
       className={cn(
         "[--gap:8px] [--peek:8px] [--scale:calc(max(0,1-(var(--toast-index)*0.05)))] [--shrink:calc(1-var(--scale))] [--height:var(--toast-frontmost-height,var(--toast-height))]",
         "[--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))]",

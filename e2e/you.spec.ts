@@ -1,39 +1,9 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, onboard, seed as seedDemo, test, type Page } from "./fixtures";
 
+// Plan: free. Settings, export and import are free features.
 async function seed(page: Page, next: string) {
-  await page.goto(`/app/dev/seed?next=${next}`);
-  await page.waitForURL((u) => u.pathname === next);
-}
-
-/** Writes a bare profile straight into IndexedDB, standing in for onboarding after a wipe. */
-async function minimalProfile(page: Page) {
-  await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("credo");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const tx = db.transaction(["profile"], "readwrite");
-    const t = Date.now();
-    tx.objectStore("profile").put({
-      id: "me",
-      createdAt: t,
-      updatedAt: t,
-      deletedAt: null,
-      name: "New",
-      birthYear: 1990,
-      sex: "male",
-      heightCm: 180,
-      massKg: 80,
-      experience: "beginner",
-      goal: "longevity",
-      units: { mass: "lb", distance: "mi" },
-      onboardedAt: t,
-    });
-    await new Promise((resolve) => (tx.oncomplete = resolve));
-    db.close();
-  });
+  await seedDemo(page, { plan: "free", next });
 }
 
 test.describe("You", () => {
@@ -161,8 +131,9 @@ test.describe("You", () => {
     await wipe.getByRole("button", { name: "Delete everything" }).click();
     await page.waitForURL((u) => u.pathname === "/app/onboarding");
 
-    // Onboarding stands in: a bare profile, then the data screen is empty.
-    await minimalProfile(page);
+    // A fresh start: onboard again through the real screens, then the data screen is empty.
+    await onboard(page, { name: "New" });
+    await page.waitForURL((u) => u.pathname === "/app");
     await page.goto("/app/you/data");
     await expect(protein).toContainText("0 entries");
 

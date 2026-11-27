@@ -35,6 +35,11 @@ export interface LogBenchmarkSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved?: (result: BenchmarkResult) => void;
+  /**
+   * A measured value to start from, in the form's own unit: seconds for holds (the stability
+   * stopwatch hands its time over with `?log=<id>&value=<s>`), reps, watts or VO₂ max.
+   */
+  initialValue?: number | null;
 }
 
 /**
@@ -46,6 +51,7 @@ export function LogBenchmarkSheet({
   open,
   onOpenChange,
   onSaved,
+  initialValue,
 }: LogBenchmarkSheetProps) {
   return (
     <Sheet
@@ -55,8 +61,9 @@ export function LogBenchmarkSheet({
     >
       {benchmarkId ? (
         <LogForm
-          key={benchmarkId}
+          key={`${benchmarkId}:${initialValue ?? ""}`}
           id={benchmarkId}
+          initialValue={initialValue}
           onDone={() => onOpenChange(false)}
           onSaved={onSaved}
         />
@@ -69,20 +76,38 @@ function todayInputValue(): string {
   return dayKey(clock());
 }
 
+function initialInputs(id: BenchmarkId, value: number | null | undefined): BenchmarkInputs {
+  if (value == null || !Number.isFinite(value) || value <= 0) return {};
+  switch (inputKind(id)) {
+    case "hold":
+      return { seconds: Math.round(value) };
+    case "reps":
+      return { reps: Math.round(value) };
+    case "watts":
+      return { watts: value };
+    case "vo2":
+      return { vo2: value };
+    default:
+      return {};
+  }
+}
+
 function LogForm({
   id,
   onDone,
   onSaved,
+  initialValue,
 }: {
   id: BenchmarkId;
   onDone: () => void;
   onSaved?: (r: BenchmarkResult) => void;
+  initialValue?: number | null;
 }) {
   const def = getBenchmark(id);
   const kind = inputKind(id);
   const { data } = useUserData();
   const units = useUnits();
-  const [input, setInput] = useState<BenchmarkInputs>({});
+  const [input, setInput] = useState<BenchmarkInputs>(() => initialInputs(id, initialValue));
   const [vo2Mode, setVo2Mode] = useState<"value" | "cooper">("value");
   const [date, setDate] = useState(todayInputValue);
   const [error, setError] = useState<string | null>(null);

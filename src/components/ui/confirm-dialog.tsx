@@ -2,7 +2,15 @@
 
 import { useState, type ReactNode } from "react";
 import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { cn } from "@/lib/cn";
 import { Button } from "./button";
+
+/** The open phone sheet (Vaul drawer) on top, if any. */
+function topDrawer(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  const drawers = document.querySelectorAll<HTMLElement>('[data-sheet-layer="drawer"]');
+  return drawers.length ? drawers[drawers.length - 1]! : null;
+}
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -29,6 +37,14 @@ export function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false);
+  // Over an open phone sheet, render inside it: the sheet keeps focus trapping and outside-tap
+  // dismissal to its own DOM, so a dialog anywhere else would close it (or fight it for focus).
+  const [host, setHost] = useState<HTMLElement | null>(() => (open ? topDrawer() : null));
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setHost(topDrawer());
+  }
 
   async function confirm() {
     try {
@@ -42,12 +58,21 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <AlertDialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-6">
-          <AlertDialog.Popup
-            className="w-full max-w-[400px] rounded-sheet border border-border bg-surface p-6 text-text shadow-float outline-none transition-[transform,opacity] duration-200 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0"
-          >
+      <AlertDialog.Portal container={host ?? undefined}>
+        <AlertDialog.Backdrop
+          className={cn(
+            "inset-0 z-(--z-dialog) bg-scrim transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
+            host ? "absolute rounded-t-sheet" : "fixed",
+          )}
+        />
+        <AlertDialog.Viewport
+          data-nested-dialog={host ? "" : undefined}
+          className={cn(
+            "inset-0 z-(--z-dialog) flex items-center justify-center p-6",
+            host ? "absolute" : "fixed",
+          )}
+        >
+          <AlertDialog.Popup className="w-full max-w-[400px] rounded-sheet border border-border bg-surface p-6 text-text shadow-float outline-none transition-[transform,opacity] duration-200 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.96] data-starting-style:opacity-0">
             <AlertDialog.Title className="font-display display-tight text-30 text-text">
               {title}
             </AlertDialog.Title>

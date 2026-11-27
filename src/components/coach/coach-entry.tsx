@@ -17,6 +17,17 @@ export interface CoachEntryProps {
   className?: string;
 }
 
+/** The coach's URL: `/app/coach`, `?intent=plan` for the plan builder, `?q=` to prefill a question. */
+export function coachHref({
+  prompt,
+  intent,
+}: Pick<CoachEntryProps, "prompt" | "intent"> = {}): string {
+  const params = new URLSearchParams();
+  if (intent) params.set("intent", intent);
+  if (prompt) params.set("q", prompt.slice(0, 500));
+  return `/app/coach${params.size ? `?${params}` : ""}`;
+}
+
 /**
  * A small way into the coach from any screen (Today, the workout summary, Programs…). Pure link,
  * no data: safe to mount anywhere, including server components.
@@ -25,14 +36,23 @@ export interface CoachEntryProps {
  *   <CoachEntry prompt="Why did my bench stall?" description="Your bench has been flat for 4 weeks" />
  *   <CoachEntry intent="plan" />
  */
-export function CoachEntry({ prompt, intent, title, description, variant = "card", className }: CoachEntryProps) {
-  const params = new URLSearchParams();
-  if (intent) params.set("intent", intent);
-  if (prompt) params.set("q", prompt.slice(0, 500));
-  const href = `/app/coach${params.size ? `?${params}` : ""}`;
+export function CoachEntry({
+  prompt,
+  intent,
+  title,
+  description,
+  variant = "card",
+  className,
+}: CoachEntryProps) {
+  const href = coachHref({ prompt, intent });
   const heading = title ?? (intent === "plan" ? "Build a plan with the coach" : "Ask your coach");
   const line =
-    description ?? (intent === "plan" ? "A week around your days, gym and favourites." : prompt ? `“${prompt}”` : "Answers grounded in your own numbers.");
+    description ??
+    (intent === "plan"
+      ? "A week around your days, gym and favourites."
+      : prompt
+        ? `“${prompt}”`
+        : "Answers grounded in your own numbers.");
 
   if (variant === "row") {
     return (
@@ -65,7 +85,10 @@ export function CoachEntry({ prompt, intent, title, description, variant = "card
         <span className="block text-15 font-semibold text-text">{heading}</span>
         <span className="mt-0.5 block truncate text-13 text-text-2">{line}</span>
       </span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-text-3 transition-transform duration-150 group-hover:translate-x-0.5" />
+      <ChevronRight
+        aria-hidden
+        className="size-4 shrink-0 text-text-3 transition-transform duration-150 group-hover:translate-x-0.5"
+      />
     </Link>
   );
 }

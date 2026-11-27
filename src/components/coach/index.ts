@@ -1,1 +1,1 @@
-export { CoachEntry, type CoachEntryProps } from "./coach-entry";
+export { CoachEntry, coachHref, type CoachEntryProps } from "./coach-entry";

@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, seed as seedDemo, test, type Page } from "./fixtures";
 
+// Plan: trial (guided protocols are Pro).
 async function seed(page: Page) {
-  await page.goto("/app/dev/seed?next=/app/train/cardio");
-  await page.waitForURL("**/app/train/cardio", { timeout: 90_000 });
+  await seedDemo(page, { plan: "trial", next: "/app/train/cardio" });
   await expect(page.getByTestId("zone2-minutes")).toBeVisible();
 }
 

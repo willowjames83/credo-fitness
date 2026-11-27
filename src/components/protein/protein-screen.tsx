@@ -13,7 +13,7 @@ import {
   type ProteinEntry,
 } from "@/domain";
 import { loggedAtFor } from "@/domain/nutrition/pacing";
-import { ClientOnly } from "@/components/you/client-only";
+import { BrowserOnly } from "@/components/app/browser-only";
 import { addEntry, sortPresets } from "./actions";
 import { CustomAmountSheet } from "./custom-sheet";
 import { EntryList } from "./entry-list";
@@ -34,9 +34,9 @@ export interface AddRequest {
 /** The Protein tab: today's ring, one-tap adds, entries, the week and the target. */
 export function ProteinScreen() {
   return (
-    <ClientOnly fallback={<ProteinSkeleton />}>
+    <BrowserOnly fallback={<ProteinSkeleton />}>
       <ProteinScreenInner />
-    </ClientOnly>
+    </BrowserOnly>
   );
 }
 

@@ -8,6 +8,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
 import { UserDataProvider, useProfile } from "@/data/hooks";
 import { cn } from "@/lib/cn";
+import { onboardingHref } from "@/lib/safe-next";
 import { Wordmark } from "./credo-mark";
 import { DESTINATIONS, isChromeless, isGateExempt } from "./nav";
 
@@ -35,7 +36,7 @@ function Chrome({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-bg text-text">
       <a
         href="#main"
-        className="sr-only z-[70] rounded-control bg-text px-4 py-2 text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-(--z-skip-link) rounded-control bg-text px-4 py-2 text-bg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to content
       </a>
@@ -89,8 +90,10 @@ function OnboardingGate() {
   const needsOnboarding = profile !== undefined && !profile?.onboardedAt;
 
   useEffect(() => {
-    if (!exempt && needsOnboarding) router.replace("/app/onboarding");
-  }, [exempt, needsOnboarding, router]);
+    // A deep link (a shared program, a notification) survives onboarding as `?next=`.
+    if (!exempt && needsOnboarding)
+      router.replace(onboardingHref(`${pathname}${window.location.search}`));
+  }, [exempt, needsOnboarding, router, pathname]);
 
   const ready = exempt || (profile !== undefined && !needsOnboarding);
   return ready ? null : <GatePending />;
@@ -101,7 +104,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
     <nav
       aria-label="Main"
       style={{ viewTransitionName: "app-tabbar" }}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/92 pb-safe backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-(--z-chrome) border-t border-border bg-surface/92 pb-safe backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       <ul className="mx-auto flex h-(--tabbar-h) max-w-[560px] px-safe">
         {DESTINATIONS.map((d) => {
@@ -124,7 +127,12 @@ function TabBar({ pathname }: { pathname: string | null }) {
                     strokeWidth={active ? 2.1 : 1.7}
                   />
                 </span>
-                <span className={cn("text-[11px] leading-[14px]", active ? "font-semibold" : "font-medium")}>
+                <span
+                  className={cn(
+                    "text-[11px] leading-[14px]",
+                    active ? "font-semibold" : "font-medium",
+                  )}
+                >
                   {d.label}
                 </span>
               </Link>
@@ -140,9 +148,13 @@ function Rail({ pathname }: { pathname: string | null }) {
   return (
     <aside
       style={{ viewTransitionName: "app-rail" }}
-      className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border bg-bg px-5 pt-8 pb-6 lg:flex"
+      className="fixed inset-y-0 left-0 z-(--z-chrome) hidden w-64 flex-col border-r border-border bg-bg px-5 pt-8 pb-6 lg:flex"
     >
-      <Link href="/app" className="mb-10 self-start rounded-control px-2 py-1" aria-label="Credo, Today">
+      <Link
+        href="/app"
+        className="mb-10 self-start rounded-control px-2 py-1"
+        aria-label="Credo, Today"
+      >
         <Wordmark />
       </Link>
       <nav aria-label="Main">

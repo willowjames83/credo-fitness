@@ -1,6 +1,6 @@
 "use client";
 
-import { useFreshNow } from "./player-hooks";
+import { useNow } from "@/lib/app-hooks";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Compass, Pencil, Play } from "lucide-react";
@@ -49,7 +49,7 @@ export function CardioHub() {
 
 function CardioHubContent() {
   const { data } = useUserData();
-  const now = useFreshNow();
+  const now = useNow();
   const ctx = useCardioContext();
   const scores = useMemo(() => computeScores(data, now), [data, now]);
   const [startOpen, setStartOpen] = useState(false);
@@ -150,7 +150,11 @@ function CardioHubContent() {
                       <span className="text-13 text-text-2">{cardio?.label}</span>
                     </>
                   ) : (
-                    <Link href="/app/progress/cardio" aria-label="Cardio score: with Pro" className="flex min-h-8 items-center">
+                    <Link
+                      href="/app/progress/cardio"
+                      aria-label="Cardio score: with Pro"
+                      className="flex min-h-8 items-center"
+                    >
                       <LockedValue className="text-17" />
                     </Link>
                   )}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { BrowserOnly } from "@/components/progress/browser-only";
+import { BrowserOnly } from "@/components/app/browser-only";
 import { PillarDetail } from "@/components/progress/pillar-detail";
 import { PILLAR_META, PILLAR_ORDER, isPillar } from "@/components/progress/pillar-meta";
 import { ScreenSkeleton } from "@/components/progress/screen-skeleton";
@@ -29,7 +29,7 @@ async function Pillar({ params }: { params: PageProps<"/app/progress/[pillar]">[
   const { pillar } = await params;
   if (!isPillar(pillar)) notFound();
   return (
-    <BrowserOnly>
+    <BrowserOnly fallback={<ScreenSkeleton variant="detail" />}>
       <PillarDetail pillar={pillar} />
     </BrowserOnly>
   );

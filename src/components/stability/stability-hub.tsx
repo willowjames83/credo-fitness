@@ -1,6 +1,6 @@
 "use client";
 
-import { useFreshNow } from "@/components/cardio/player-hooks";
+import { useNow } from "@/lib/app-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,7 +71,7 @@ export function StabilityHub() {
 
 function StabilityHubContent() {
   const { data } = useUserData();
-  const now = useFreshNow();
+  const now = useNow();
   const router = useRouter();
   const [routine, setRoutine] = useState<MobilityRoutine | null>(null);
   const [routineOpen, setRoutineOpen] = useState(false);
@@ -355,13 +355,14 @@ function MarkersCard({ now }: { now: number }) {
   const profile = data.profile;
   // Free shows each result; percentiles come with the Credo Ten in Pro.
   const percentiles = useCan("credo_ten");
-  const who = profile && percentiles
-    ? {
-        sex: profile.sex,
-        age: ageFrom(profile.birthYear, now),
-        bodyMassKg: currentBodyMassKg(data, now),
-      }
-    : null;
+  const who =
+    profile && percentiles
+      ? {
+          sex: profile.sex,
+          age: ageFrom(profile.birthYear, now),
+          bodyMassKg: currentBodyMassKg(data, now),
+        }
+      : null;
   return (
     <section aria-labelledby="markers">
       <SectionHeader

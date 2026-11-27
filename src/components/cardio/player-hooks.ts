@@ -52,14 +52,6 @@ export function useTicker(running: boolean, intervalMs = 250): number {
   return now;
 }
 
-/**
- * The current time for hub screens, refreshed each minute. Unlike `useNow` it also refreshes when
- * the component (re)mounts, so a screen kept alive in the background by the router is not stale.
- */
-export function useFreshNow(intervalMs = 60_000): number {
-  return useTicker(true, intervalMs);
-}
-
 /** Large clock text: "43:00", "1:05:12". */
 export function formatClock(totalS: number): string {
   const s = Math.max(0, Math.floor(totalS));

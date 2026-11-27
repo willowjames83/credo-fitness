@@ -3,6 +3,8 @@
 import { useState, useSyncExternalStore } from "react";
 import { Download, Share, SquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ListRow } from "@/components/ui/list-row";
+import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/cn";
 import {
   getInstallState,
@@ -26,6 +28,8 @@ function detectPlatform(): Platform {
 }
 
 export interface InstallPromptProps {
+  /** `card` (default) is a standalone card; `row` is a settings row for a ListGroup (the You hub). */
+  variant?: "card" | "row";
   className?: string;
 }
 
@@ -36,7 +40,7 @@ export interface InstallPromptProps {
  * - iPhone and iPad: Safari has no install API, so it shows the Share → Add to Home Screen steps.
  * - Already installed, or a browser that can't install: renders nothing.
  */
-export function InstallPrompt({ className }: InstallPromptProps) {
+export function InstallPrompt({ className, variant = "card" }: InstallPromptProps) {
   const platform = useSyncExternalStore<Platform | null>(noop, detectPlatform, () => null);
   const { deferred, installed } = useSyncExternalStore(
     subscribeInstall,
@@ -44,9 +48,45 @@ export function InstallPrompt({ className }: InstallPromptProps) {
     getServerInstallState,
   );
   const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState(false);
 
   if (platform === null || platform === "standalone" || installed) return null;
   if (platform !== "ios" && !deferred) return null;
+
+  async function install() {
+    setBusy(true);
+    try {
+      await promptInstall();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (variant === "row") {
+    return (
+      <>
+        <ListRow
+          leading={<Download />}
+          title="Install Credo"
+          description="Open it from your home screen and log with no signal"
+          chevron
+          disabled={busy}
+          onClick={() => (platform === "ios" ? setSteps(true) : void install())}
+          className={className}
+        />
+        {platform === "ios" ? (
+          <Sheet
+            open={steps}
+            onOpenChange={setSteps}
+            title="Install Credo"
+            description="Safari adds it to your home screen in two taps."
+          >
+            <IosSteps />
+          </Sheet>
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <section
@@ -61,42 +101,41 @@ export function InstallPrompt({ className }: InstallPromptProps) {
       </p>
 
       {platform === "ios" ? (
-        <ol className="mt-4 space-y-3 text-15 text-text">
-          <li className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-2">
-              <Share aria-hidden className="size-[18px]" />
-            </span>
-            <span>
-              Tap <span className="font-semibold">Share</span> in the browser toolbar
-            </span>
-          </li>
-          <li className="flex items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-2">
-              <SquarePlus aria-hidden className="size-[18px]" />
-            </span>
-            <span>
-              Choose <span className="font-semibold">Add to Home Screen</span>
-            </span>
-          </li>
-        </ol>
+        <IosSteps className="mt-4" />
       ) : (
         <Button
           className="mt-4"
           variant="secondary"
           leadingIcon={<Download />}
           loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await promptInstall();
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onClick={() => void install()}
         >
           Install app
         </Button>
       )}
     </section>
+  );
+}
+
+function IosSteps({ className }: { className?: string }) {
+  return (
+    <ol className={cn("space-y-3 text-15 text-text", className)}>
+      <li className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-2">
+          <Share aria-hidden className="size-[18px]" />
+        </span>
+        <span>
+          Tap <span className="font-semibold">Share</span> in the browser toolbar
+        </span>
+      </li>
+      <li className="flex items-center gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-surface-2">
+          <SquarePlus aria-hidden className="size-[18px]" />
+        </span>
+        <span>
+          Choose <span className="font-semibold">Add to Home Screen</span>
+        </span>
+      </li>
+    </ol>
   );
 }

@@ -1,8 +1,19 @@
 "use client";
 
+import { ProGate, refreshBillingStatus, useCan } from "@/components/billing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUpRight, Check, ChevronLeft, ClipboardList, History, SquarePen, Trash2, WifiOff } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ClipboardList,
+  History,
+  SquarePen,
+  Trash2,
+  WifiOff,
+} from "lucide-react";
 import { CredoMark } from "@/components/app/credo-mark";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -42,7 +53,11 @@ function dayLabel(ts: number, now: number): string {
   const d = dayKey(ts);
   if (d === dayKey(now)) return "Today";
   if (d === dayKey(now - 86_400_000)) return "Yesterday";
-  return new Date(ts).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  return new Date(ts).toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
 }
 
 export function CoachScreen() {
@@ -53,6 +68,9 @@ export function CoachScreen() {
   const [planOpen, setPlanOpen] = useState(() => params.get("intent") === "plan");
   const [draft, setDraft] = useState(() => (params.get("q") ?? "").slice(0, 4000));
   const handled = useRef(false);
+  const canCoach = useCan("coach");
+  // The server refused a message as a Pro feature: this device's plan was stale.
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -116,8 +134,20 @@ export function CoachScreen() {
       </>
     );
   }
+  if (!canCoach || refused) {
+    return (
+      <>
+        {header()}
+        <CoachLockedState refused={refused} />
+      </>
+    );
+  }
   return (
     <Conversation
+      onRefused={() => {
+        setRefused(true);
+        void refreshBillingStatus();
+      }}
       status={status}
       header={header}
       draft={draft}
@@ -135,6 +165,7 @@ function Conversation({
   setDraft,
   planOpen,
   setPlanOpen,
+  onRefused,
 }: {
   status: CoachStatus;
   header: (actions?: React.ReactNode) => React.ReactNode;
@@ -142,6 +173,8 @@ function Conversation({
   setDraft: (v: string) => void;
   planOpen: boolean;
   setPlanOpen: (v: boolean) => void;
+  /** The server refused with 402 (the feature is Pro). */
+  onRefused: () => void;
 }) {
   const { data, loading } = useUserData();
   const threadId = useCurrentThreadId();
@@ -157,7 +190,10 @@ function Conversation({
   const frame = useRef<number | null>(null);
 
   const now = useNow();
-  const context = useMemo(() => (loading ? null : buildCoachContext(data, now)), [data, loading, now]);
+  const context = useMemo(
+    () => (loading ? null : buildCoachContext(data, now)),
+    [data, loading, now],
+  );
   const suggestions = useMemo(() => coachSuggestions(context), [context]);
   const firstName = data.profile?.name.trim().split(/\s+/)[0] ?? "";
 
@@ -166,7 +202,10 @@ function Conversation({
   const [showJump, setShowJump] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const scrollToEnd = useCallback((smooth = false) => {
-    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: smooth ? "smooth" : "auto",
+    });
   }, []);
   useEffect(() => {
     // Only the reader moving up unpins; content growing below never does.
@@ -182,7 +221,10 @@ function Conversation({
     window.addEventListener("scroll", onScroll, { passive: true });
     // Follow the conversation as it grows (streaming text, action rows), while pinned.
     const el = list.current;
-    const ro = el && typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => pinned.current && scrollToEnd()) : null;
+    const ro =
+      el && typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => pinned.current && scrollToEnd())
+        : null;
     if (el) ro?.observe(el);
     return () => {
       window.removeEventListener("scroll", onScroll);
@@ -235,16 +277,27 @@ function Conversation({
       frame.current = null;
       const text = buffer.current;
       if (result.ok || (result.code === "aborted" && text.trim())) {
-        if (text.trim()) await create("coachMessages", { threadId, role: "assistant", content: text });
+        if (text.trim())
+          await create("coachMessages", { threadId, role: "assistant", content: text });
         setLive(null);
       } else if (result.code === "aborted") {
         setLive(null);
       } else {
-        setLive({ threadId, status: "error", message: result.message, retryable: result.retryable });
+        if (result.code === "payment_required") {
+          setLive(null);
+          onRefused();
+          return;
+        }
+        setLive({
+          threadId,
+          status: "error",
+          message: result.message,
+          retryable: result.retryable,
+        });
         if (result.quota) setRemaining(result.quota.remaining);
       }
     },
-    [data, threadId],
+    [data, threadId, onRefused],
   );
 
   const streaming = live?.status === "streaming";
@@ -294,8 +347,16 @@ function Conversation({
     <>
       {header(
         <>
-          <IconButton label="Build a plan" icon={<ClipboardList />} onClick={() => setPlanOpen(true)} />
-          <IconButton label="Conversations" icon={<History />} onClick={() => setHistoryOpen(true)} />
+          <IconButton
+            label="Build a plan"
+            icon={<ClipboardList />}
+            onClick={() => setPlanOpen(true)}
+          />
+          <IconButton
+            label="Conversations"
+            icon={<History />}
+            onClick={() => setHistoryOpen(true)}
+          />
           <IconButton label="New conversation" icon={<SquarePen />} onClick={newConversation} />
         </>,
       )}
@@ -322,22 +383,35 @@ function Conversation({
                   {m.role === "user" ? (
                     <UserBubble text={m.content} />
                   ) : (
-                    <CoachReply text={m.content} onRetry={i === messages.length - 1 && !streaming ? retry : undefined} />
+                    <CoachReply
+                      text={m.content}
+                      onRetry={i === messages.length - 1 && !streaming ? retry : undefined}
+                    />
                   )}
                 </li>
               );
             })}
             {liveHere?.status === "streaming" ? (
-              <li>{liveHere.text ? <CoachReply text={liveHere.text} streaming /> : <Thinking />}</li>
+              <li>
+                {liveHere.text ? <CoachReply text={liveHere.text} streaming /> : <Thinking />}
+              </li>
             ) : null}
             {liveHere?.status === "error" ? (
               <li>
-                <ReplyError message={liveHere.message} retryable={liveHere.retryable && online} onRetry={retry} />
+                <ReplyError
+                  message={liveHere.message}
+                  retryable={liveHere.retryable && online}
+                  onRetry={retry}
+                />
               </li>
             ) : null}
             {unanswered ? (
               <li>
-                <ReplyError message="No answer to this one yet." retryable={online} onRetry={retry} />
+                <ReplyError
+                  message="No answer to this one yet."
+                  retryable={online}
+                  onRetry={retry}
+                />
               </li>
             ) : null}
           </ol>
@@ -353,7 +427,9 @@ function Conversation({
           }}
           aria-label="Jump to latest"
           className="fixed left-1/2 z-30 flex size-10 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-float lg:left-[calc(50%+8rem)]"
-          style={{ bottom: `calc(var(--tabbar-h) + var(--safe-bottom) + ${composerHeight + 12}px)` }}
+          style={{
+            bottom: `calc(var(--tabbar-h) + var(--safe-bottom) + ${composerHeight + 12}px)`,
+          }}
         >
           <ArrowDown aria-hidden className="size-[18px]" />
         </button>
@@ -408,11 +484,15 @@ function Welcome({
   return (
     <section className="flex flex-col gap-7 pt-2 animate-rise" aria-labelledby="coach-welcome">
       <div>
-        <h2 id="coach-welcome" className="font-display display-tight text-44 text-balance text-text">
+        <h2
+          id="coach-welcome"
+          className="font-display display-tight text-44 text-balance text-text"
+        >
           {name ? `What are we working on, ${name}?` : "What are we working on?"}
         </h2>
         <p className="mt-3 max-w-prose text-15 text-text-2">
-          Ask about your training. Every answer starts from your own numbers — scores, lifts, sessions, cardio and protein.
+          Ask about your training. Every answer starts from your own numbers — scores, lifts,
+          sessions, cardio and protein.
         </p>
       </div>
       <ul className="flex flex-col gap-2" aria-label="Suggestions">
@@ -425,7 +505,10 @@ function Welcome({
               className="group flex min-h-13 w-full items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2 disabled:opacity-50"
             >
               <span className="min-w-0 flex-1 text-15 text-text">{s.label}</span>
-              <ArrowUpRight aria-hidden className="size-4 shrink-0 text-text-3 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <ArrowUpRight
+                aria-hidden
+                className="size-4 shrink-0 text-text-3 transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
             </button>
           </li>
         ))}
@@ -441,7 +524,9 @@ function Welcome({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-15 font-semibold text-text">Build a plan with the coach</span>
-          <span className="mt-0.5 block text-13 text-text-2">A week around your days, gym and favourites.</span>
+          <span className="mt-0.5 block text-13 text-text-2">
+            A week around your days, gym and favourites.
+          </span>
         </span>
       </button>
     </section>
@@ -470,7 +555,13 @@ function HistorySheet({
         onOpenChange={onOpenChange}
         title="Conversations"
         footer={
-          <Button variant="secondary" size="lg" block leadingIcon={<SquarePen aria-hidden />} onClick={onNew}>
+          <Button
+            variant="secondary"
+            size="lg"
+            block
+            leadingIcon={<SquarePen aria-hidden />}
+            onClick={onNew}
+          >
             New conversation
           </Button>
         }
@@ -478,7 +569,9 @@ function HistorySheet({
         {threads === undefined ? (
           <Skeleton className="h-16 rounded-card" />
         ) : threads.length === 0 ? (
-          <p className="py-6 text-15 text-text-2">No conversations yet. Ask the coach anything to start one.</p>
+          <p className="py-6 text-15 text-text-2">
+            No conversations yet. Ask the coach anything to start one.
+          </p>
         ) : (
           <ul className="-mx-2 flex flex-col">
             {threads.map((t) => (
@@ -494,11 +587,20 @@ function HistorySheet({
                 >
                   <span className="truncate text-15 text-text">{t.title}</span>
                   <span className="mt-0.5 text-13 text-text-3">
-                    {new Date(t.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {t.count}{" "}
-                    {t.count === 1 ? "message" : "messages"}
+                    {new Date(t.updatedAt).toLocaleDateString(undefined, {
+                      day: "numeric",
+                      month: "short",
+                    })}{" "}
+                    · {t.count} {t.count === 1 ? "message" : "messages"}
                   </span>
                 </button>
-                <IconButton label={`Delete “${t.title}”`} icon={<Trash2 />} variant="ghost" className="text-text-3" onClick={() => setConfirm(t.id)} />
+                <IconButton
+                  label={`Delete “${t.title}”`}
+                  icon={<Trash2 />}
+                  variant="ghost"
+                  className="text-text-3"
+                  onClick={() => setConfirm(t.id)}
+                />
               </li>
             ))}
           </ul>
@@ -514,7 +616,10 @@ function HistorySheet({
         onConfirm={async () => {
           if (!confirm) return;
           await deleteThread(confirm);
-          if (confirm === current) setCurrentThreadId(DEFAULT_THREAD_ID === confirm ? crypto.randomUUID() : DEFAULT_THREAD_ID);
+          if (confirm === current)
+            setCurrentThreadId(
+              DEFAULT_THREAD_ID === confirm ? crypto.randomUUID() : DEFAULT_THREAD_ID,
+            );
           setConfirm(null);
         }}
       />
@@ -539,12 +644,16 @@ function CoachTopBar({ actions }: { actions?: React.ReactNode }) {
       className={cn(
         "sticky top-0 z-30 -mx-gutter mb-4 px-gutter pt-safe transition-[background-color,border-color] duration-200 lg:-mx-8 lg:px-8",
         "border-b",
-        scrolled ? "border-border bg-bg/88 backdrop-blur-xl backdrop-saturate-150" : "border-transparent",
+        scrolled
+          ? "border-border bg-bg/88 backdrop-blur-xl backdrop-saturate-150"
+          : "border-transparent",
       )}
     >
       <div className="flex h-14 items-center gap-1">
         <IconButton label="Today" icon={<ChevronLeft />} href="/app" className="-ml-2.5" />
-        <h1 className="min-w-0 flex-1 truncate font-display display-tight text-30 leading-none text-text">Coach</h1>
+        <h1 className="min-w-0 flex-1 truncate font-display display-tight text-30 leading-none text-text">
+          Coach
+        </h1>
         {actions ? <div className="-mr-2 flex shrink-0 items-center gap-0.5">{actions}</div> : null}
       </div>
     </header>
@@ -553,17 +662,53 @@ function CoachTopBar({ actions }: { actions?: React.ReactNode }) {
 
 // ───────────────────────────── states ─────────────────────────────
 
+/** Free (after the trial): what the coach does, softened, with one way to Pro. */
+function CoachLockedState({ refused }: { refused: boolean }) {
+  return (
+    <ProGate
+      feature="coach"
+      locked={refused}
+      align="top"
+      minHeight={420}
+      title="A coach that knows your numbers"
+      description="Ask why a lift stalled or how to fit Zone 2 around your sessions. Answers come from your own training data."
+      preview={<CoachValue />}
+    />
+  );
+}
+
+function CoachValue() {
+  return (
+    <ul className="flex flex-col gap-3 pt-40 text-15 text-text-2">
+      {[
+        "Specific answers from your own training history",
+        "Plans built around your days, gym and favourite exercises",
+        "Conversations saved and synced across your devices",
+      ].map((t) => (
+        <li key={t} className="flex gap-3">
+          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-text-3" />
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function SignedOutState() {
   return (
     <section className="flex flex-col gap-7 animate-rise" aria-labelledby="coach-signed-out">
       <div>
         <CredoMark size={40} />
-        <h2 id="coach-signed-out" className="mt-5 font-display display-tight text-44 text-balance text-text">
+        <h2
+          id="coach-signed-out"
+          className="mt-5 font-display display-tight text-44 text-balance text-text"
+        >
           A coach that knows your numbers
         </h2>
         <p className="mt-3 max-w-prose text-15 text-text-2">
-          Ask why a lift has stalled, how to fit Zone 2 around your sessions, or what to change this week. The coach reads
-          your scores, lifts, cardio and protein before it answers, and can build you a plan.
+          Ask why a lift has stalled, how to fit Zone 2 around your sessions, or what to change this
+          week. The coach reads your scores, lifts, cardio and protein before it answers, and can
+          build you a plan.
         </p>
       </div>
       <ul className="flex flex-col gap-3 text-15 text-text-2">
@@ -586,7 +731,9 @@ function SignedOutState() {
           Sign in
         </Button>
       </div>
-      <p className="text-13 text-text-3">The coach needs an account so your conversations stay private to you.</p>
+      <p className="text-13 text-text-3">
+        The coach needs an account so your conversations stay private to you.
+      </p>
     </section>
   );
 }
@@ -630,7 +777,8 @@ function OfflineState() {
       <WifiOff aria-hidden className="size-6 text-text-2" />
       <h2 className="mt-3 text-17 font-semibold text-text">You&rsquo;re offline</h2>
       <p className="mt-1.5 text-15 text-text-2">
-        The coach needs a connection. Your training log works offline as usual; come back when you&rsquo;re online.
+        The coach needs a connection. Your training log works offline as usual; come back when
+        you&rsquo;re online.
       </p>
     </Card>
   );

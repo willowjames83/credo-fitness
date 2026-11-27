@@ -4,12 +4,12 @@ import {
   ArrowUpRight,
   Dumbbell,
   Flower2,
-  MessageCircle,
   TrendingDown,
   Trophy,
   Minus,
   Award,
 } from "lucide-react";
+import { CoachEntry } from "@/components/coach";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
@@ -40,6 +40,9 @@ export function InsightsList({
   custom?: Parameters<typeof getExercise>[1];
 }) {
   if (insights.length === 0) return null;
+  // A stalled lift is the question people bring to a coach: offer it, already asked.
+  const stuck = insights.find((i) => i.kind === "plateau" || i.kind === "deload");
+  const stuckName = stuck ? (getExercise(stuck.exerciseId, custom)?.name ?? stuck.title) : null;
   return (
     <section aria-labelledby="insights-heading">
       <SectionHeader title={<span id="insights-heading">Progression</span>} />
@@ -59,6 +62,22 @@ export function InsightsList({
           />
         ))}
       </ListGroup>
+      {stuck && stuckName ? (
+        <CoachEntry
+          variant="row"
+          className="mt-2 px-1"
+          title={
+            stuck.kind === "plateau"
+              ? `Why has my ${stuckName} stalled?`
+              : `Do I need a deload on ${stuckName}?`
+          }
+          prompt={
+            stuck.kind === "plateau"
+              ? `My ${stuckName} has stalled (${stuck.detail}). What should I change?`
+              : `Credo suggests backing off on ${stuckName} (${stuck.detail}). Should I deload, and how?`
+          }
+        />
+      ) : null}
     </section>
   );
 }
@@ -132,21 +151,6 @@ export function RecentActivity({
           ))}
         </ListGroup>
       )}
-    </section>
-  );
-}
-
-export function CoachEntry() {
-  return (
-    <section aria-label="Coach" className="lg:col-span-2">
-      <ListGroup>
-        <ListRow
-          href="/app/coach"
-          leading={<MessageCircle />}
-          title="Ask your coach"
-          description="Questions about your plan, a sore knee, or what to do today."
-        />
-      </ListGroup>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
-import { LiveScoreRing } from "./live-score-ring";
+import { ScoreRing } from "@/components/charts/score-ring";
 import { layoutArcs, polar } from "@/components/charts/geometry";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -102,7 +102,7 @@ export function Hero() {
           </div>
 
           <div className="relative" style={{ width: RING, height: RING }}>
-            <LiveScoreRing
+            <ScoreRing
               score={EXAMPLE_COMPOSITE}
               tier={tier}
               pillars={EXAMPLE_PILLARS}

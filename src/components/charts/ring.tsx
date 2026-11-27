@@ -23,7 +23,16 @@ export interface RingProps {
 }
 
 /** Single-value progress ring, e.g. today's protein against target. */
-export function Ring({ value, max = 1, size = 72, thickness, tone = "nutrition", label, children, className }: RingProps) {
+export function Ring({
+  value,
+  max = 1,
+  size = 72,
+  thickness,
+  tone = "nutrition",
+  label,
+  children,
+  className,
+}: RingProps) {
   const reduced = useReducedMotion();
   const stroke = thickness ?? Math.max(4, size * 0.09);
   const r = size / 2 - stroke / 2;
@@ -35,8 +44,21 @@ export function Ring({ value, max = 1, size = 72, thickness, tone = "nutrition",
       className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
       style={{ width: size, height: size }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={toneTrackVar[tone]} strokeWidth={stroke} />
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        aria-hidden
+        className="absolute inset-0 -rotate-90"
+      >
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={toneTrackVar[tone]}
+          strokeWidth={stroke}
+        />
         {fraction > 0 ? (
           <motion.circle
             cx={size / 2}
@@ -46,7 +68,8 @@ export function Ring({ value, max = 1, size = 72, thickness, tone = "nutrition",
             stroke={toneVar[tone]}
             strokeWidth={stroke}
             strokeLinecap="round"
-            initial={reduced ? false : { pathLength: 0 }}
+            // Same first render on server and client; reduced motion only drops the transition.
+            initial={{ pathLength: 0 }}
             animate={{ pathLength: fraction }}
             transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 70, damping: 18 }}
           />

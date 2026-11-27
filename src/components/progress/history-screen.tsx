@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ShareButton } from "@/components/share";
 import { CalendarDays, Trophy } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { Button } from "@/components/ui/button";
@@ -139,28 +140,31 @@ function Records() {
               aria-hidden
               className="absolute top-5 left-0 size-[11px] rounded-full border-2 border-bg bg-ember"
             />
-            <Link
-              href={`/app/train/exercises/${pr.exerciseId}`}
-              className="block rounded-control py-3 pr-2 hover:bg-surface-2/60"
-            >
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="truncate text-15 font-medium text-text">{name}</span>
-                <span className="shrink-0 font-mono text-15 text-text">
-                  {formatMass(pr.e1rmKg, units.mass)}
-                </span>
-              </span>
-              <span className="flex items-baseline justify-between gap-3 text-13 text-text-2">
-                <span>
-                  {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} ×{" "}
-                  {pr.set.reps}
-                </span>
-                {gain != null ? (
-                  <span className="shrink-0 font-mono text-success-ink">
-                    +{formatMass(gain, units.mass)}
+            <div className="flex items-center gap-1">
+              <Link
+                href={`/app/train/exercises/${pr.exerciseId}`}
+                className="block min-w-0 flex-1 rounded-control py-3 pr-2 hover:bg-surface-2/60"
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-15 font-medium text-text">{name}</span>
+                  <span className="shrink-0 font-mono text-15 text-text">
+                    {formatMass(pr.e1rmKg, units.mass)}
                   </span>
-                ) : null}
-              </span>
-            </Link>
+                </span>
+                <span className="flex items-baseline justify-between gap-3 text-13 text-text-2">
+                  <span>
+                    {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} ×{" "}
+                    {pr.set.reps}
+                  </span>
+                  {gain != null ? (
+                    <span className="shrink-0 font-mono text-success-ink">
+                      +{formatMass(gain, units.mass)}
+                    </span>
+                  ) : null}
+                </span>
+              </Link>
+              <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />
+            </div>
           </li>
         );
       })}

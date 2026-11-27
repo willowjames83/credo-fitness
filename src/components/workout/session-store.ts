@@ -5,10 +5,24 @@
  * `Workout` record with `status: "active"`, written on every change, so a reload, a crash or a
  * locked phone loses nothing.
  */
+import { linkRecentWarmup } from "@/components/stability/warmup-link";
 import { getDb } from "@/data/db";
 import { newId, now, put, remove, updateProgramState } from "@/data/repo";
-import { advanceProgramState, buildWorkout, isLive, nextSession, type Id, type UserData, type Workout } from "@/domain";
-import { emptyWorkout, finalizeWorkout, insertExercises, makeWorkoutExercise } from "@/domain/engine/logging";
+import {
+  advanceProgramState,
+  buildWorkout,
+  isLive,
+  nextSession,
+  type Id,
+  type UserData,
+  type Workout,
+} from "@/domain";
+import {
+  emptyWorkout,
+  finalizeWorkout,
+  insertExercises,
+  makeWorkoutExercise,
+} from "@/domain/engine/logging";
 
 export const SESSION_PATH = "/app/train/session";
 
@@ -42,26 +56,41 @@ export function beginWorkout(build: () => Workout): Promise<Workout> {
   pending = (async () => {
     const existing = await activeFromDb();
     if (existing) return existing;
-    return put("workouts", build());
+    const w = await put("workouts", build());
+    // A warm-up finished in the last 45 minutes counts for this workout.
+    return (await linkRecentWarmup(w)) ? { ...w, warmupDone: true } : w;
   })().finally(() => {
     pending = null;
   });
   return pending;
 }
 
-export type StartRequest = { kind: "next" } | { kind: "empty" } | { kind: "day"; dayId: Id } | { kind: "exercise"; exerciseId: Id };
+export type StartRequest =
+  | { kind: "next" }
+  | { kind: "empty" }
+  | { kind: "day"; dayId: Id }
+  | { kind: "exercise"; exerciseId: Id };
 
 /** Build the workout a start request asks for. Null when it cannot be built (no program/day). */
 export function buildRequested(data: UserData, req: StartRequest, t: number): Workout | null {
   if (req.kind === "empty") return emptyWorkout(data, { now: t, newId });
   if (req.kind === "exercise") {
     const w = emptyWorkout(data, { now: t, newId });
-    return insertExercises(w, [makeWorkoutExercise(data, req.exerciseId, { now: t, newId, bodyMassKg: w.bodyMassKg })]);
+    return insertExercises(w, [
+      makeWorkoutExercise(data, req.exerciseId, { now: t, newId, bodyMassKg: w.bodyMassKg }),
+    ]);
   }
   const next = nextSession(data, t);
   if (req.kind === "next") {
     if (!next) return null;
-    return buildWorkout(data, { programDay: next.day, program: next.program, week: next.week, isDeload: next.isDeload, now: t, newId });
+    return buildWorkout(data, {
+      programDay: next.day,
+      program: next.program,
+      week: next.week,
+      isDeload: next.isDeload,
+      now: t,
+      newId,
+    });
   }
   for (const p of data.programs) {
     const day = p.days.find((d) => d.id === req.dayId);
@@ -102,14 +131,21 @@ export async function startWorkout(data: UserData, req: StartRequest): Promise<W
 }
 
 /** Add an exercise to the active workout, or start a new workout with it. */
-export async function addExerciseToToday(data: UserData, exerciseId: Id): Promise<{ workout: Workout; started: boolean }> {
+export async function addExerciseToToday(
+  data: UserData,
+  exerciseId: Id,
+): Promise<{ workout: Workout; started: boolean }> {
   const existing = await activeFromDb();
   if (existing) {
     const t = now();
-    const next = insertExercises(existing, [makeWorkoutExercise(data, exerciseId, { now: t, newId, bodyMassKg: existing.bodyMassKg })]);
+    const next = insertExercises(existing, [
+      makeWorkoutExercise(data, exerciseId, { now: t, newId, bodyMassKg: existing.bodyMassKg }),
+    ]);
     return { workout: await put("workouts", next), started: false };
   }
-  const w = await beginWorkout(() => buildRequested(data, { kind: "exercise", exerciseId }, now())!);
+  const w = await beginWorkout(() =>
+    buildRequested(data, { kind: "exercise", exerciseId }, now())!,
+  );
   return { workout: w, started: true };
 }
 

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ExternalLink, Library, Pencil, Plus } from "lucide-react";
+import { CoachEntry } from "@/components/coach";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -23,7 +24,11 @@ import {
   similarExercises,
   type ExerciseDefinition,
 } from "@/domain";
-import { activeWorkoutOf, addExerciseToToday, SESSION_PATH } from "@/components/workout/session-store";
+import {
+  activeWorkoutOf,
+  addExerciseToToday,
+  SESSION_PATH,
+} from "@/components/workout/session-store";
 import { e1rmNumber, massNumber, sessionBestText } from "@/components/workout/format";
 import { BodyMap } from "./body-map";
 import { CustomExerciseSheet } from "./custom-exercise-sheet";
@@ -33,7 +38,11 @@ import { FavoriteToggle } from "./favorite-toggle";
 import { EQUIPMENT_LABEL, PATTERN_LABEL, exerciseMeta, muscleLabel } from "./labels";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const longDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const longDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 /** `/app/train/exercises/[id]`. */
 export function ExerciseDetail() {
@@ -47,7 +56,12 @@ export function ExerciseDetail() {
     return (
       <Screen>
         <PageHeader title="Exercise" back="/app/train/exercises" size="md" />
-        <EmptyState icon={<Library />} title="Exercise not found" body="It may have been a custom exercise that was deleted." action={<Button href="/app/train/exercises">Open the library</Button>} />
+        <EmptyState
+          icon={<Library />}
+          title="Exercise not found"
+          body="It may have been a custom exercise that was deleted."
+          action={<Button href="/app/train/exercises">Open the library</Button>}
+        />
       </Screen>
     );
   }
@@ -75,31 +89,68 @@ function Detail({ def }: { def: ExerciseDefinition }) {
   const active = activeWorkoutOf(data);
 
   const history = useMemo(
-    () => exerciseHistory(data.workouts.filter((w) => w.status === "completed"), def.id, { custom: data.customExercises }),
+    () =>
+      exerciseHistory(
+        data.workouts.filter((w) => w.status === "completed"),
+        def.id,
+        { custom: data.customExercises },
+      ),
     [data.workouts, data.customExercises, def.id],
   );
   const prs = useMemo(
-    () => personalRecords(data.workouts.filter((w) => w.status === "completed"), { benchmarks: data.benchmarkResults }).filter((p) => p.exerciseId === def.id).reverse(),
+    () =>
+      personalRecords(
+        data.workouts.filter((w) => w.status === "completed"),
+        { benchmarks: data.benchmarkResults },
+      )
+        .filter((p) => p.exerciseId === def.id)
+        .reverse(),
     [data.workouts, data.benchmarkResults, def.id],
   );
-  const similar = useMemo(() => similarExercises(def, 5, data.customExercises), [def, data.customExercises]);
+  const similar = useMemo(
+    () => similarExercises(def, 5, data.customExercises),
+    [def, data.customExercises],
+  );
 
   const loaded = history.some((h) => h.e1rmKg > 0);
-  const metric = loaded ? "e1rm" : def.tracking === "duration" ? "duration" : def.tracking === "carry" ? "distance" : "reps";
+  const metric = loaded
+    ? "e1rm"
+    : def.tracking === "duration"
+      ? "duration"
+      : def.tracking === "carry"
+        ? "distance"
+        : "reps";
   const points = history
     .map((h) => ({
       x: h.at,
-      y: metric === "e1rm" ? displayMassValue(h.e1rmKg, unit) : metric === "duration" ? h.maxDurationS : metric === "distance" ? h.maxDistanceM : h.maxReps,
+      y:
+        metric === "e1rm"
+          ? displayMassValue(h.e1rmKg, unit)
+          : metric === "duration"
+            ? h.maxDurationS
+            : metric === "distance"
+              ? h.maxDistanceM
+              : h.maxReps,
     }))
     .filter((p) => p.y > 0);
   const best = loaded ? history.reduce((a, h) => (h.e1rmKg > a.e1rmKg ? h : a), history[0]!) : null;
-  const metricLabel = metric === "e1rm" ? `Estimated 1RM (${unit})` : metric === "duration" ? "Longest hold (s)" : metric === "distance" ? "Longest carry (m)" : "Most reps";
+  const metricLabel =
+    metric === "e1rm"
+      ? `Estimated 1RM (${unit})`
+      : metric === "duration"
+        ? "Longest hold (s)"
+        : metric === "distance"
+          ? "Longest carry (m)"
+          : "Most reps";
 
   async function addToToday() {
     setAdding(true);
     try {
       const { started } = await addExerciseToToday(data, def.id);
-      toast({ title: started ? `Workout started with ${def.name}` : `${def.name} added to your workout`, type: "success" });
+      toast({
+        title: started ? `Workout started with ${def.name}` : `${def.name} added to your workout`,
+        type: "success",
+      });
       router.push(SESSION_PATH);
     } catch {
       toast({ title: "Could not add it", type: "error" });
@@ -116,7 +167,13 @@ function Detail({ def }: { def: ExerciseDefinition }) {
         size="md"
         actions={
           <>
-            {isCustom ? <IconButton label="Edit exercise" icon={<Pencil />} onClick={() => setEditing(true)} /> : null}
+            {isCustom ? (
+              <IconButton
+                label="Edit exercise"
+                icon={<Pencil />}
+                onClick={() => setEditing(true)}
+              />
+            ) : null}
             <FavoriteToggle exerciseId={def.id} name={def.name} />
           </>
         }
@@ -124,7 +181,14 @@ function Detail({ def }: { def: ExerciseDefinition }) {
 
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
         <div className="flex flex-col gap-6">
-          <Button variant="ember" size="lg" block leadingIcon={<Plus />} loading={adding} onClick={addToToday}>
+          <Button
+            variant="ember"
+            size="lg"
+            block
+            leadingIcon={<Plus />}
+            loading={adding}
+            onClick={addToToday}
+          >
             {active ? "Add to today’s session" : "Start a workout with it"}
           </Button>
           <div className="rounded-card border border-border bg-surface px-4 py-5">
@@ -133,8 +197,14 @@ function Detail({ def }: { def: ExerciseDefinition }) {
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-15">
             <Fact label="Main" value={def.primaryMuscles.map(muscleLabel).join(", ") || "—"} />
             <Fact label="Also" value={def.secondaryMuscles.map(muscleLabel).join(", ") || "—"} />
-            <Fact label="Equipment" value={def.equipment.map((e) => EQUIPMENT_LABEL[e]).join(", ")} />
-            <Fact label="Movement" value={`${PATTERN_LABEL[def.pattern]}${def.compound ? " · compound" : ""}`} />
+            <Fact
+              label="Equipment"
+              value={def.equipment.map((e) => EQUIPMENT_LABEL[e]).join(", ")}
+            />
+            <Fact
+              label="Movement"
+              value={`${PATTERN_LABEL[def.pattern]}${def.compound ? " · compound" : ""}`}
+            />
           </dl>
           <div className="flex flex-col gap-1 rounded-card border border-border bg-surface px-4 py-2">
             <Switch
@@ -163,7 +233,9 @@ function Detail({ def }: { def: ExerciseDefinition }) {
               <ol className="flex flex-col gap-2.5">
                 {def.cues.map((c, i) => (
                   <li key={i} className="flex gap-3 text-15 text-text">
-                    <span className="w-4 shrink-0 font-mono text-13 leading-[22px] text-text-3">{i + 1}</span>
+                    <span className="w-4 shrink-0 font-mono text-13 leading-[22px] text-text-3">
+                      {i + 1}
+                    </span>
                     {c}
                   </li>
                 ))}
@@ -186,7 +258,14 @@ function Detail({ def }: { def: ExerciseDefinition }) {
             </section>
           ) : null}
           {def.videoUrl ? (
-            <Button href={def.videoUrl} target="_blank" rel="noreferrer" variant="secondary" trailingIcon={<ExternalLink />} className="self-start">
+            <Button
+              href={def.videoUrl}
+              target="_blank"
+              rel="noreferrer"
+              variant="secondary"
+              trailingIcon={<ExternalLink />}
+              className="self-start"
+            >
               Watch a demo
             </Button>
           ) : null}
@@ -197,13 +276,27 @@ function Detail({ def }: { def: ExerciseDefinition }) {
             </h2>
             {history.length === 0 ? (
               <p className="rounded-card border border-dashed border-border px-4 py-5 text-15 text-text-2">
-                Not logged yet. Your first session sets the baseline; from then on Credo suggests the load.
+                Not logged yet. Your first session sets the baseline; from then on Credo suggests
+                the load.
               </p>
             ) : (
               <div className="flex flex-col gap-5">
                 <div className="grid grid-cols-3 gap-3 rounded-card border border-border bg-surface p-4">
                   <Stat label="Sessions" value={history.length} size="sm" />
-                  {best ? <Stat label="Best e1RM" value={e1rmNumber(best.e1rmKg, unit)} unit={unit} size="sm" /> : <Stat label="Best" value={sessionBestText(history[history.length - 1]!, def.tracking, unit)} size="sm" />}
+                  {best ? (
+                    <Stat
+                      label="Best e1RM"
+                      value={e1rmNumber(best.e1rmKg, unit)}
+                      unit={unit}
+                      size="sm"
+                    />
+                  ) : (
+                    <Stat
+                      label="Best"
+                      value={sessionBestText(history[history.length - 1]!, def.tracking, unit)}
+                      size="sm"
+                    />
+                  )}
                   <Stat label="Records" value={prs.length} size="sm" />
                 </div>
                 {points.length >= 2 ? (
@@ -224,11 +317,16 @@ function Detail({ def }: { def: ExerciseDefinition }) {
                     <h3 className="mb-2 text-13 font-semibold text-text-2">Records</h3>
                     <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
                       {prs.slice(0, 4).map((p) => (
-                        <li key={p.workoutId} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <li
+                          key={p.workoutId}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
                           <span className="text-15 text-text">{longDate.format(p.achievedAt)}</span>
                           <span className="font-mono text-15 text-text">
                             {massNumber(p.set.massKg, unit)} × {p.set.reps}
-                            <span className="ml-2 text-13 text-ember-ink">{e1rmNumber(p.e1rmKg, unit)}</span>
+                            <span className="ml-2 text-13 text-ember-ink">
+                              {e1rmNumber(p.e1rmKg, unit)}
+                            </span>
                           </span>
                         </li>
                       ))}
@@ -242,7 +340,10 @@ function Detail({ def }: { def: ExerciseDefinition }) {
                       .reverse()
                       .slice(0, 5)
                       .map((h) => (
-                        <li key={h.workoutId} className="flex items-center justify-between gap-3 px-4 py-3">
+                        <li
+                          key={h.workoutId}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
                           <span className="text-15 text-text">{dateFmt.format(h.at)}</span>
                           <span className="flex items-baseline gap-3 font-mono text-15 text-text">
                             <span className="text-13 text-text-2">{h.sets} sets</span>
@@ -256,6 +357,12 @@ function Detail({ def }: { def: ExerciseDefinition }) {
             )}
           </section>
 
+          <CoachEntry
+            variant="row"
+            title={`Ask the coach about ${def.name}`}
+            prompt={`How should I progress my ${def.name}? Anything I should change in how I train it?`}
+          />
+
           {similar.length > 0 ? (
             <section aria-labelledby="similar">
               <h2 id="similar" className="mb-3 label-caps text-text-2">
@@ -263,14 +370,22 @@ function Detail({ def }: { def: ExerciseDefinition }) {
               </h2>
               <div className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
                 {similar.map((s) => (
-                  <ExerciseRow key={s.id} exercise={s} href={`/app/train/exercises/${encodeURIComponent(s.id)}`} />
+                  <ExerciseRow
+                    key={s.id}
+                    exercise={s}
+                    href={`/app/train/exercises/${encodeURIComponent(s.id)}`}
+                  />
                 ))}
               </div>
             </section>
           ) : null}
         </div>
       </div>
-      <CustomExerciseSheet open={editing} onOpenChange={setEditing} editing={isCustom ? def : null} />
+      <CustomExerciseSheet
+        open={editing}
+        onOpenChange={setEditing}
+        editing={isCustom ? def : null}
+      />
     </Screen>
   );
 }

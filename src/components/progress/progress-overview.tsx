@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Scale, Trophy } from "lucide-react";
 import { Screen } from "@/components/app/screen";
+import { ShareButton } from "@/components/share";
 import { HeatStrip } from "@/components/charts/heat-strip";
 import { LineChart } from "@/components/charts/line-chart";
 import { Sparkline } from "@/components/charts/sparkline";
@@ -95,7 +96,17 @@ export function ProgressOverview() {
 
   return (
     <Screen>
-      <PageHeader title="Progress" />
+      <PageHeader
+        title="Progress"
+        actions={
+          fullScore && scores?.credo != null ? (
+            <ShareButton
+              target={{ kind: "score", scores, delta: delta.credo }}
+              label="Share your Credo Score"
+            />
+          ) : undefined
+        }
+      />
 
       <div className="flex flex-col gap-10">
         <section
@@ -141,7 +152,9 @@ export function ProgressOverview() {
             <SegmentedControl
               label="Range"
               size="sm"
-              options={longTrends ? RANGES : RANGES.map((r) => ({ ...r, disabled: r.value !== "4" }))}
+              options={
+                longTrends ? RANGES : RANGES.map((r) => ({ ...r, disabled: r.value !== "4" }))
+              }
               value={range}
               onValueChange={setRange}
               className="mt-5"
@@ -197,7 +210,9 @@ export function ProgressOverview() {
                         <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
                         {meta.name}
                       </span>
-                      <span className="pl-4 text-13 text-text-2">{locked ? "With Pro" : s?.label}</span>
+                      <span className="pl-4 text-13 text-text-2">
+                        {locked ? "With Pro" : s?.label}
+                      </span>
                     </span>
                     <span className="min-w-0 flex-1">
                       {series.filter((x) => x != null).length >= 2 ? (

@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, seed as seedDemo, test, type Page } from "./fixtures";
 
+// Plan: trial (refreshing the adaptive plan is Pro).
 async function seed(page: Page) {
-  await page.goto("/app/dev/seed");
-  await page.waitForURL(/\/app$/, { timeout: 60_000 });
+  await seedDemo(page, { plan: "trial" });
 }
 
 test.describe("Train · Strength", () => {
@@ -88,23 +88,11 @@ test.describe("Train · Strength", () => {
     await seed(page);
     await page.goto("/app/train");
     await expect(page.getByText(/^\d+ lb$/).first()).toBeVisible();
-    await page.evaluate(
-      () =>
-        new Promise<void>((resolve, reject) => {
-          const req = indexedDB.open("credo");
-          req.onerror = () => reject(req.error);
-          req.onsuccess = () => {
-            const db = req.result;
-            const tx = db.transaction("profile", "readwrite");
-            const store = tx.objectStore("profile");
-            const get = store.get("me");
-            get.onsuccess = () => store.put({ ...get.result, units: { ...get.result.units, mass: "kg" }, updatedAt: Date.now() });
-            tx.oncomplete = () => (db.close(), resolve());
-            tx.onerror = () => reject(tx.error);
-          };
-        }),
-    );
-    await page.reload();
+    // Switch units in You → Units and appearance, then come back.
+    await page.goto("/app/you/units");
+    await page.getByRole("radio", { name: "Kilograms (kg)" }).click();
+    await expect(page.getByRole("radio", { name: "Kilograms (kg)" })).toHaveAttribute("aria-checked", "true");
+    await page.goto("/app/train");
     await expect(page.locator("#next-session-title")).toBeVisible();
     await expect(page.getByText(/^\d+(\.\d)? kg$/).first()).toBeVisible();
     await expect(page.getByText(/^\d+ lb$/)).toHaveCount(0);

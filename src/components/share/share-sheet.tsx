@@ -3,13 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Link2, Share } from "lucide-react";
+import { UpgradePrompt, useCan } from "@/components/billing";
 import { useTheme } from "@/components/providers/theme-provider";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
-import { getExercise, type CredoScores, type PersonalRecord, type Program, type Workout } from "@/domain";
+import {
+  getExercise,
+  type CredoScores,
+  type PersonalRecord,
+  type Program,
+  type Workout,
+} from "@/domain";
 import { programShareSnapshot, workoutShareSnapshot, type ShareSnapshot } from "@/domain/coach";
 import { cn } from "@/lib/cn";
 import { createShareLink } from "./api";
@@ -71,7 +78,14 @@ function ShareContent(props: ShareSheetProps) {
   const units = data.profile?.units;
   const mass = units?.mass ?? "lb";
   const distance = units?.distance ?? "mi";
-  const source = props.kind === "pr" ? props.record : props.kind === "workout" ? props.workout : props.kind === "score" ? props.scores : props.program;
+  const source =
+    props.kind === "pr"
+      ? props.record
+      : props.kind === "workout"
+        ? props.workout
+        : props.kind === "score"
+          ? props.scores
+          : props.program;
   const delta = props.kind === "score" ? (props.delta ?? null) : null;
   const kind = props.kind;
 
@@ -84,7 +98,11 @@ function ShareContent(props: ShareSheetProps) {
   const model: CardModel | null = useMemo(() => {
     if (kind === "pr") {
       const record = source as PersonalRecord;
-      return prCardModel(record, { exerciseName: getExercise(record.exerciseId, data.customExercises)?.name ?? "Personal record", unit: mass });
+      return prCardModel(record, {
+        exerciseName:
+          getExercise(record.exerciseId, data.customExercises)?.name ?? "Personal record",
+        unit: mass,
+      });
     }
     if (kind === "workout") return snapshot?.kind === "workout" ? workoutCardModel(snapshot) : null;
     if (kind === "score") return scoreCardModel(source as CredoScores, { delta });
@@ -94,13 +112,23 @@ function ShareContent(props: ShareSheetProps) {
   return <ShareBody model={model} snapshot={snapshot} />;
 }
 
-function ShareBody({ model, snapshot }: { model: CardModel | null; snapshot: ShareSnapshot | null }) {
+function ShareBody({
+  model,
+  snapshot,
+}: {
+  model: CardModel | null;
+  snapshot: ShareSnapshot | null;
+}) {
   const { resolved } = useTheme();
   const [variant, setVariant] = useState<CardVariant>(resolved === "dark" ? "ink" : "paper");
   const [size, setSize] = useState<CardSize>("square");
   const [rendering, setRendering] = useState(true);
   const [busy, setBusy] = useState<"share" | "download" | "link" | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  // Public links are Pro. The server is the authority (402); `useCan` hides the action up front.
+  const [linkLocked, setLinkLocked] = useState(false);
+  const canLink = useCan("share_links") && !linkLocked;
+  const linkable = snapshot && canLink ? snapshot : null;
   const canvas = useRef<HTMLCanvasElement>(null);
   const router = useRouter();
 
@@ -126,11 +154,17 @@ function ShareBody({ model, snapshot }: { model: CardModel | null; snapshot: Sha
     if (link) return link;
     if (!snapshot) return null;
     const result = await createShareLink(snapshot);
+    if (!result.ok && result.code === "payment_required") {
+      setLinkLocked(true);
+      return null;
+    }
     if (!result.ok) {
       toast({
         title: result.message,
         type: "error",
-        ...(result.code === "unauthorized" ? { action: { label: "Sign in", onClick: () => router.push("/login") } } : {}),
+        ...(result.code === "unauthorized"
+          ? { action: { label: "Sign in", onClick: () => router.push("/login") } }
+          : {}),
       });
       return null;
     }
@@ -142,17 +176,23 @@ function ShareBody({ model, snapshot }: { model: CardModel | null; snapshot: Sha
     setBusy("share");
     try {
       const file = await pngFile();
-      if (file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+      if (
+        file &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
         await navigator.share({ files: [file], title: "Credo" });
-      } else if (!file && snapshot) {
+      } else if (!file && linkable) {
         const url = await ensureLink();
-        if (url && typeof navigator.share === "function") await navigator.share({ url, title: "Credo" });
+        if (url && typeof navigator.share === "function")
+          await navigator.share({ url, title: "Credo" });
         else if (url) await copyText(url);
       } else if (file) {
         download(file);
       }
     } catch (error) {
-      if ((error as DOMException)?.name !== "AbortError") toast({ title: "Couldn't share", type: "error" });
+      if ((error as DOMException)?.name !== "AbortError")
+        toast({ title: "Couldn't share", type: "error" });
     } finally {
       setBusy(null);
     }
@@ -226,31 +266,75 @@ function ShareBody({ model, snapshot }: { model: CardModel | null; snapshot: Sha
         <div className="rounded-card border border-border bg-surface p-4">
           <p className="label-caps text-text-3">{snapshot.days.length} days a week</p>
           <p className="mt-1.5 font-display display-tight text-30 text-text">{snapshot.name}</p>
-          {snapshot.summary ? <p className="mt-1.5 text-15 text-text-2">{snapshot.summary}</p> : null}
+          {snapshot.summary ? (
+            <p className="mt-1.5 text-15 text-text-2">{snapshot.summary}</p>
+          ) : null}
           <p className="mt-3 text-13 text-text-3">
-            Anyone with the link can see this program and copy it into their Credo. Your logged history stays private.
+            Anyone with the link can see this program and copy it into their Credo. Your logged
+            history stays private.
           </p>
         </div>
       ) : null}
 
+      {snapshot && !canLink ? (
+        <UpgradePrompt
+          feature="share_links"
+          variant="inline"
+          description={
+            snapshot.kind === "program"
+              ? "Public links to your programs are part of Pro."
+              : "Public links are part of Pro. The card above is yours to share."
+          }
+        />
+      ) : null}
+
       {link ? (
-        <p className="truncate rounded-control bg-surface-2 px-3.5 py-2.5 font-mono text-13 text-text-2" aria-label="Share link">
+        <p
+          className="truncate rounded-control bg-surface-2 px-3.5 py-2.5 font-mono text-13 text-text-2"
+          aria-label="Share link"
+        >
           {link}
         </p>
       ) : null}
 
       <div className="flex flex-col gap-2">
-        <Button variant="ember" size="lg" block leadingIcon={<Share aria-hidden />} loading={busy === "share"} disabled={busy !== null} onClick={() => void share()}>
-          {model ? "Share" : "Share link"}
-        </Button>
-        <div className={cn("grid gap-2", model && snapshot ? "grid-cols-2" : "grid-cols-1")}>
+        {model || linkable ? (
+          <Button
+            variant="ember"
+            size="lg"
+            block
+            leadingIcon={<Share aria-hidden />}
+            loading={busy === "share"}
+            disabled={busy !== null}
+            onClick={() => void share()}
+          >
+            {model ? "Share" : "Share link"}
+          </Button>
+        ) : null}
+        <div className={cn("grid gap-2", model && linkable ? "grid-cols-2" : "grid-cols-1")}>
           {model ? (
-            <Button variant="secondary" size="lg" block leadingIcon={<Download aria-hidden />} loading={busy === "download"} disabled={busy !== null} onClick={() => void onDownload()}>
+            <Button
+              variant="secondary"
+              size="lg"
+              block
+              leadingIcon={<Download aria-hidden />}
+              loading={busy === "download"}
+              disabled={busy !== null}
+              onClick={() => void onDownload()}
+            >
               Download
             </Button>
           ) : null}
-          {snapshot ? (
-            <Button variant="secondary" size="lg" block leadingIcon={<Link2 aria-hidden />} loading={busy === "link"} disabled={busy !== null} onClick={() => void onCopyLink()}>
+          {linkable ? (
+            <Button
+              variant="secondary"
+              size="lg"
+              block
+              leadingIcon={<Link2 aria-hidden />}
+              loading={busy === "link"}
+              disabled={busy !== null}
+              onClick={() => void onCopyLink()}
+            >
               Copy link
             </Button>
           ) : null}

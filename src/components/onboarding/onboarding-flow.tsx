@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import { ChevronLeft } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ function writeStored(d: OnboardingDraft | null) {
 
 /** How many onboarding entries this tab has pushed onto the history stack (survives reloads). */
 const DEPTH_KEY = "credo.onboarding.depth";
+const NEXT_KEY = "credo-onboarding-next";
 function depth(delta = 0): number {
   try {
     const n = Math.max(0, Number(window.sessionStorage.getItem(DEPTH_KEY) ?? 0) + delta);
@@ -144,10 +146,22 @@ export function OnboardingFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 
+  // Where to go when done: `?next=` (a shared program, a deep link), kept for the whole flow.
+  // (From the router, not window.location: on a client navigation the URL updates after render.)
+  const [nextPath] = useState(() => {
+    const fromUrl = params.get("next");
+    try {
+      if (fromUrl) window.sessionStorage.setItem(NEXT_KEY, safeNext(fromUrl));
+      return safeNext(fromUrl ?? window.sessionStorage.getItem(NEXT_KEY));
+    } catch {
+      return safeNext(fromUrl);
+    }
+  });
+
   // Someone who has finished onboarding has nothing to do here.
   useEffect(() => {
-    if (profile?.onboardedAt && !finishing.current) router.replace("/app");
-  }, [profile, router]);
+    if (profile?.onboardedAt && !finishing.current) router.replace(nextPath);
+  }, [profile, router, nextPath]);
 
   const index = QUESTION_STEPS.indexOf(step as (typeof QUESTION_STEPS)[number]);
 
@@ -210,10 +224,11 @@ export function OnboardingFlow() {
       writeStored(null);
       try {
         window.sessionStorage.removeItem(DEPTH_KEY);
+        window.sessionStorage.removeItem(NEXT_KEY);
       } catch {
         // Storage unavailable: nothing to clear.
       }
-      router.replace("/app");
+      router.replace(nextPath);
     } catch {
       finishing.current = false;
       setSaving(false);

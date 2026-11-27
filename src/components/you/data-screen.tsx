@@ -23,6 +23,7 @@ import {
 import { COLLECTION_NAMES, type CollectionName, type UserData } from "@/domain";
 import { bodyMetricsCsv, cardioCsv, proteinCsv, workoutsCsv } from "@/domain/export/csv";
 import { fileDate, saveFile } from "./file-transfer";
+import { SharedLinksList } from "@/components/share";
 import { SettingsScreen, SettingsSection } from "./settings-screen";
 
 export function DataScreen() {
@@ -295,6 +296,13 @@ function DataBody({ data }: { data: UserData }) {
             {importError}
           </p>
         ) : null}
+      </SettingsSection>
+
+      <SettingsSection
+        title="Shared links"
+        note="Public links to workouts and programs you shared. Revoke one and it stops working for everyone."
+      >
+        <SharedLinksList />
       </SettingsSection>
 
       <SettingsSection

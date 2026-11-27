@@ -5,18 +5,15 @@ import { ChevronRight, Flame, Play, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUserData } from "@/data/hooks";
-import {
-  DEFAULT_WARMUP_MINUTES,
-  estimateDurationMin,
-  getExercise,
-  type NextSession,
-  type Workout,
-} from "@/domain";
+import { DEFAULT_WARMUP_MINUTES, getExercise, type NextSession, type Workout } from "@/domain";
+import { targetText } from "@/components/workout/format";
+import type { PlannedSession } from "@/lib/session-plan";
 
 const START = "/app/train/session?start=next";
 
 export function SessionCard({
   next,
+  plan,
   active,
   doneToday,
   sessionsDone,
@@ -24,6 +21,8 @@ export function SessionCard({
   warmupPrompt,
 }: {
   next: NextSession | null;
+  /** The next session as Start builds it (shared with the Train hub). */
+  plan: PlannedSession | null;
   active: Workout | null;
   doneToday: boolean;
   sessionsDone: number;
@@ -63,7 +62,7 @@ export function SessionCard({
     );
   }
 
-  if (!next) {
+  if (!next || !plan) {
     return (
       <Shell eyebrow="Today's session">
         <h2 className="font-display display-tight text-30 text-text">No plan yet</h2>
@@ -77,13 +76,13 @@ export function SessionCard({
     );
   }
 
-  const minutes = estimateDurationMin(next.day.exercises, custom);
+  const { minutes, workout } = plan;
   // Lead with the main lifts; warm-up style core work comes later in the list.
-  const ranked = next.day.exercises
+  const ranked = workout.exercises
     .map((e, i) => ({ e, i, def: getExercise(e.exerciseId, custom) }))
     .sort((a, b) => Number(!!b.def?.compound) - Number(!!a.def?.compound) || a.i - b.i);
   const top = ranked.slice(0, 3);
-  const more = next.day.exercises.length - top.length;
+  const more = workout.exercises.length - top.length;
   const weekDone = sessionsDone >= planned;
   const meta = (
     <p className="mt-1 text-15 text-text-2">
@@ -134,7 +133,7 @@ export function SessionCard({
             >
               <span className="truncate text-15 text-text">{def?.name ?? e.exerciseId}</span>
               <span className="shrink-0 font-mono text-13 text-text-2">
-                {e.sets} × {e.repMin === e.repMax ? e.repMin : `${e.repMin}–${e.repMax}`}
+                {targetText(e.target, def?.tracking)}
               </span>
             </li>
           );

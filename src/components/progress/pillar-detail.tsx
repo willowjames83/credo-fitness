@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Screen } from "@/components/app/screen";
+import { CoachEntry } from "@/components/coach";
 import { BarChart } from "@/components/charts/bar-chart";
 import { LineChart } from "@/components/charts/line-chart";
 import { PercentileBar } from "@/components/charts/percentile-bar";
@@ -44,8 +45,12 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
   // Free keeps the Strength pillar; the others' scores and breakdowns are Pro. Trends: 4 weeks.
   const gateFeature = pillar === "strength" ? null : "pillar_scores";
   const trendWeeks = useCan("long_trends") ? 12 : FREE_TREND_WEEKS;
+  const scoreVisible = useCan("pillar_scores") || gateFeature === null;
 
-  const history = useMemo(() => scoreHistory(data, { weeks: trendWeeks, asOf: now }), [data, now, trendWeeks]);
+  const history = useMemo(
+    () => scoreHistory(data, { weeks: trendWeeks, asOf: now }),
+    [data, now, trendWeeks],
+  );
   const delta = useMemo(() => weekOverWeekDelta(data, now)[pillar], [data, now, pillar]);
   const strength = useMemo(
     () => (pillar === "strength" ? strengthBreakdown(data, now, { unit: units.mass }) : null),
@@ -73,59 +78,63 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
             title={`Your ${meta.name.toLowerCase()} score`}
             description={`See what builds your ${meta.name.toLowerCase()} score and what would move it most. Everything you log here still counts.`}
           >
-          <section
-            aria-label={`${meta.name} score`}
-            className="rounded-card border border-border bg-surface p-5"
-          >
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <p className="flex items-center gap-2 label-caps text-text-2">
-                  <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
-                  Score
-                </p>
-                <p className="mt-1 flex items-baseline gap-2">
-                  <span
-                    className={cn(
-                      "font-display text-72 leading-none tracking-[-0.02em]",
-                      score.score == null ? "text-text-3" : "text-text",
-                    )}
-                  >
-                    {score.score ?? "—"}
-                  </span>
-                  <span className="text-15 text-text-2">{score.label}</span>
+            <section
+              aria-label={`${meta.name} score`}
+              className="rounded-card border border-border bg-surface p-5"
+            >
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="flex items-center gap-2 label-caps text-text-2">
+                    <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
+                    Score
+                  </p>
+                  <p className="mt-1 flex items-baseline gap-2">
+                    <span
+                      className={cn(
+                        "font-display text-72 leading-none tracking-[-0.02em]",
+                        score.score == null ? "text-text-3" : "text-text",
+                      )}
+                    >
+                      {score.score ?? "—"}
+                    </span>
+                    <span className="text-15 text-text-2">{score.label}</span>
+                  </p>
+                </div>
+                <p className="pb-2 text-right text-13 text-text-2">
+                  {delta != null ? (
+                    <span
+                      className={cn(
+                        "block font-mono text-17",
+                        delta > 0
+                          ? "text-success-ink"
+                          : delta < 0
+                            ? "text-danger-ink"
+                            : "text-text",
+                      )}
+                    >
+                      {fmtSigned(delta)}
+                    </span>
+                  ) : null}
+                  {delta != null ? "vs last week" : null}
                 </p>
               </div>
-              <p className="pb-2 text-right text-13 text-text-2">
-                {delta != null ? (
-                  <span
-                    className={cn(
-                      "block font-mono text-17",
-                      delta > 0 ? "text-success-ink" : delta < 0 ? "text-danger-ink" : "text-text",
-                    )}
-                  >
-                    {fmtSigned(delta)}
-                  </span>
-                ) : null}
-                {delta != null ? "vs last week" : null}
+              <p className="mt-3 text-13 text-text-3">
+                {Math.round(PILLAR_WEIGHTS[pillar] * 100)}% of your Credo Score
+                {strength?.demographic ? ` · compared with ${strength.demographic}` : ""}
               </p>
-            </div>
-            <p className="mt-3 text-13 text-text-3">
-              {Math.round(PILLAR_WEIGHTS[pillar] * 100)}% of your Credo Score
-              {strength?.demographic ? ` · compared with ${strength.demographic}` : ""}
-            </p>
-            {points.length >= 2 ? (
-              <LineChart
-                className="mt-4"
-                tone={meta.tone}
-                height={170}
-                series={{ label: meta.name, points }}
-                formatX={(x) => fmtDate(x, now)}
-                formatY={(y) => String(Math.round(y))}
-                yDomain={[0, 100]}
-                label={`${meta.name} score over ${trendWeeks} weeks, from ${points[0]!.y} to ${points.at(-1)!.y}`}
-              />
-            ) : null}
-          </section>
+              {points.length >= 2 ? (
+                <LineChart
+                  className="mt-4"
+                  tone={meta.tone}
+                  height={170}
+                  series={{ label: meta.name, points }}
+                  formatX={(x) => fmtDate(x, now)}
+                  formatY={(y) => String(Math.round(y))}
+                  yDomain={[0, 100]}
+                  label={`${meta.name} score over ${trendWeeks} weeks, from ${points[0]!.y} to ${points.at(-1)!.y}`}
+                />
+              ) : null}
+            </section>
           </ProGate>
 
           {lever ? <LeverCard lever={lever} scored={score.score != null} /> : null}
@@ -139,6 +148,14 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
           ) : null}
 
           {pillar === "nutrition" ? <ProteinWeek /> : null}
+
+          {scoreVisible && score.score != null ? (
+            <CoachEntry
+              title={`Why is my ${meta.name.toLowerCase()} score ${score.score}?`}
+              description="Ask the coach what's behind it and what would move it most."
+              prompt={`Why is my ${meta.name.toLowerCase()} score ${score.score}? What would move it most?`}
+            />
+          ) : null}
         </div>
       )}
     </Screen>

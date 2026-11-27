@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { onboardingHref } from "@/lib/safe-next";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { get, getProfile, newId, put } from "@/data/repo";
@@ -12,9 +13,15 @@ const importedKey = (code: string) => `credo-imported-share:${code}`;
 /**
  * "Use this program" on a public share page: copies the program into this device's local
  * database (it syncs if the viewer has an account) and opens it. Visitors who haven't set Credo
- * up yet go through `/app` first (onboarding); the program waits in their library.
+ * up yet go through onboarding first (`?next=`) and land on the program when they finish.
  */
-export function UseProgramButton({ code, snapshot }: { code: string; snapshot: ProgramShareSnapshot }) {
+export function UseProgramButton({
+  code,
+  snapshot,
+}: {
+  code: string;
+  snapshot: ProgramShareSnapshot;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +46,9 @@ export function UseProgramButton({ code, snapshot }: { code: string; snapshot: P
         }
       }
       const profile = await getProfile();
-      router.push(profile?.onboardedAt ? `/app/train/programs/${id}` : "/app");
+      const program = `/app/train/programs/${id}`;
+      // New visitors onboard first, then land on the program they chose.
+      router.push(profile?.onboardedAt ? program : onboardingHref(program));
     } catch {
       setError("Couldn't add the program on this device. Try again.");
       setBusy(false);
@@ -48,7 +57,13 @@ export function UseProgramButton({ code, snapshot }: { code: string; snapshot: P
 
   return (
     <div className="flex flex-col gap-2">
-      <Button variant="ember" size="lg" loading={busy} onClick={() => void use()} trailingIcon={<ArrowRight aria-hidden />}>
+      <Button
+        variant="ember"
+        size="lg"
+        loading={busy}
+        onClick={() => void use()}
+        trailingIcon={<ArrowRight aria-hidden />}
+      >
         Use this program
       </Button>
       {error ? (

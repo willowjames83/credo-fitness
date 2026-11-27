@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LiveScoreRing } from "./live-score-ring";
+import { ScoreRing } from "@/components/charts/score-ring";
 import { Badge } from "@/components/ui/badge";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/cn";
@@ -21,7 +21,7 @@ function TodayVignette() {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-5">
-        <LiveScoreRing
+        <ScoreRing
           score={EXAMPLE_COMPOSITE}
           tier={tierFor(EXAMPLE_COMPOSITE)}
           pillars={EXAMPLE_PILLARS}

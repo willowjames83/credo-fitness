@@ -21,24 +21,25 @@ import { PlanRow } from "@/components/billing/plan-row";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { currentProteinTargetG, totalStats } from "@/domain";
-import { ClientOnly } from "./client-only";
+import { BrowserOnly } from "@/components/app/browser-only";
+import { InstallPrompt } from "@/components/app/install-prompt";
 import { GOAL_LABEL } from "./labels";
 
 const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
 /**
- * Slot for rows mounted by other features later (for example "Install app" from the PWA work).
- * Render it inside the hub's first group; it renders nothing until something is added here.
+ * Rows mounted by other features inside the hub's first group: "Install Credo" (PWA), which
+ * renders only where the browser can install the app and it is not installed yet.
  */
 export function YouHubExtras(): ReactNode {
-  return null;
+  return <InstallPrompt variant="row" />;
 }
 
 export function YouHub({ version }: { version: string }) {
   return (
-    <ClientOnly fallback={<HubSkeleton />}>
+    <BrowserOnly fallback={<HubSkeleton />}>
       <Hub version={version} />
-    </ClientOnly>
+    </BrowserOnly>
   );
 }
 

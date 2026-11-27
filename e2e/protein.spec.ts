@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, seed as seedDemo, test, type Page } from "./fixtures";
 
+// Plan: free. Protein tracking is free; nothing here depends on Pro.
 async function seed(page: Page) {
-  await page.goto("/app/dev/seed?next=/app/protein");
-  await page.waitForURL((u) => u.pathname === "/app/protein");
+  await seedDemo(page, { plan: "free", next: "/app/protein" });
   await expect(page.getByTestId("protein-eaten")).toBeVisible();
 }
 

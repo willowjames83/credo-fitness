@@ -5,7 +5,7 @@ import { PageHeader, SectionHeader, Skeleton } from "@/components/ui";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import type { UserData } from "@/domain";
-import { ClientOnly } from "./client-only";
+import { BrowserOnly } from "@/components/app/browser-only";
 
 function SettingsSkeleton() {
   return (
@@ -35,9 +35,9 @@ export function SettingsScreen({
         backLabel="You"
         size="md"
       />
-      <ClientOnly fallback={<SettingsSkeleton />}>
+      <BrowserOnly fallback={<SettingsSkeleton />}>
         <Body>{children}</Body>
-      </ClientOnly>
+      </BrowserOnly>
     </>
   );
 }

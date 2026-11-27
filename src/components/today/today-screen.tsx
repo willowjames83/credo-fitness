@@ -2,10 +2,11 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, MessageCircle } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { ScoreRing } from "@/components/charts/score-ring";
-import { IconButton } from "@/components/ui/icon-button";
+import { CoachEntry } from "@/components/coach";
+import { ShareButton } from "@/components/share";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserData } from "@/data/hooks";
@@ -30,6 +31,7 @@ import {
 } from "@/domain";
 import { useNow, useScores, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
+import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { fmtLongDate, fmtSigned, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
 import { sessionItems } from "@/components/progress/sessions";
@@ -37,7 +39,7 @@ import { PillarCards, type PillarCardData } from "./pillar-cards";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
 import { RecoveryCard } from "./recovery-card";
-import { InsightsList, RecentActivity, CoachEntry } from "./lists";
+import { InsightsList, RecentActivity } from "./lists";
 import { TrialBanner, UpgradePrompt, useCan } from "@/components/billing";
 
 export function TodayScreen() {
@@ -67,7 +69,9 @@ export function TodayScreen() {
     const proteinToday = dayProtein(data.proteinEntries, todayKey);
     const week = sessionsThisWeek(data, now);
     const next = nextSession(data, now);
-    const planned = next?.program.daysPerWeek ?? data.preferences?.daysPerWeek ?? 3;
+    const planned = plannedSessionsPerWeek(data, next);
+    // The same built session (rotation, favourites, loads) and estimate as the Train hub.
+    const plan = next ? plannedSession(data, next, Math.floor(now / 60_000) * 60_000) : null;
     const weakest = weakestPillar(scores);
     const allScored = Object.values(scores.pillars).every((p) => p.score != null);
     const flagged: Pillar | null = weakest;
@@ -118,6 +122,7 @@ export function TodayScreen() {
       weakestLever: flagged ? pillars.find((x) => x.pillar === flagged)!.lever : null,
       firstUnscored: pillars.find((x) => x.score == null) ?? null,
       next,
+      plan,
       active,
       doneToday,
       warmupPrompt:
@@ -149,7 +154,14 @@ export function TodayScreen() {
         eyebrow={fmtLongDate(now)}
         title={name ? `${greeting(now)}, ${name}` : greeting(now)}
         size="md"
-        actions={<IconButton label="Ask the coach" icon={<MessageCircle />} href="/app/coach" />}
+        actions={
+          fullScore && scores?.credo != null && model ? (
+            <ShareButton
+              target={{ kind: "score", scores, delta: model.delta.credo }}
+              label="Share your Credo Score"
+            />
+          ) : undefined
+        }
       />
       {!model || !scores ? (
         <TodaySkeleton />
@@ -178,7 +190,10 @@ export function TodayScreen() {
                     score: scores.pillars.strength.score,
                     weight: PILLAR_WEIGHTS.strength,
                   },
-                  cardio: { score: fullScore ? scores.pillars.cardio.score : null, weight: PILLAR_WEIGHTS.cardio },
+                  cardio: {
+                    score: fullScore ? scores.pillars.cardio.score : null,
+                    weight: PILLAR_WEIGHTS.cardio,
+                  },
                   stability: {
                     score: fullScore ? scores.pillars.stability.score : null,
                     weight: PILLAR_WEIGHTS.stability,
@@ -209,7 +224,11 @@ export function TodayScreen() {
             ) : null}
             <div className="mt-8 w-full lg:mt-0 lg:flex-1">
               <PillarCards
-                pillars={pillarScores ? model.pillars : model.pillars.map((p) => ({ ...p, weakest: false }))}
+                pillars={
+                  pillarScores
+                    ? model.pillars
+                    : model.pillars.map((p) => ({ ...p, weakest: false }))
+                }
                 locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
               />
               {model.weakestLever && scores.credo != null && pillarScores ? (
@@ -223,6 +242,7 @@ export function TodayScreen() {
 
           <SessionCard
             next={model.next}
+            plan={model.plan}
             active={model.active}
             doneToday={model.doneToday}
             sessionsDone={model.week.strength}
@@ -250,7 +270,10 @@ export function TodayScreen() {
             unit={units.mass}
             distanceUnit={units.distance}
           />
-          <CoachEntry />
+          <CoachEntry
+            className="lg:col-span-2"
+            description="Questions about your plan, a sore knee, or what to do today."
+          />
         </div>
       )}
     </Screen>

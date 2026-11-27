@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
+import { ShareButton } from "@/components/share";
 import { Stat } from "@/components/ui/stat";
 import {
   computeScores,
@@ -18,7 +19,11 @@ import {
 import { cn } from "@/lib/cn";
 import { e1rmNumber, massNumber, setText, volumeText } from "./format";
 
-const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
+const dateFmt = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
 
 export interface WorkoutSummaryProps {
   /** A completed workout. */
@@ -37,7 +42,14 @@ export interface WorkoutSummaryProps {
  * A finished session: duration, volume, sets, each exercise's best set and e1RM, new records,
  * the change in Strength and Credo score, and what's next. Reused by the history detail page.
  */
-export function WorkoutSummary({ workout, data, unit, celebrate = false, actions, className }: WorkoutSummaryProps) {
+export function WorkoutSummary({
+  workout,
+  data,
+  unit,
+  celebrate = false,
+  actions,
+  className,
+}: WorkoutSummaryProps) {
   const reduced = useReducedMotion();
   const merged = useMemo<UserData>(() => {
     const others = data.workouts.filter((w) => w.id !== workout.id);
@@ -58,13 +70,25 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
           const v = setE1rm(x);
           const better =
             v > bestE ||
-            (v === bestE && ((x.reps ?? 0) > (best.reps ?? 0) || (x.durationS ?? 0) > (best.durationS ?? 0) || (x.distanceM ?? 0) > (best.distanceM ?? 0)));
+            (v === bestE &&
+              ((x.reps ?? 0) > (best.reps ?? 0) ||
+                (x.durationS ?? 0) > (best.durationS ?? 0) ||
+                (x.distanceM ?? 0) > (best.distanceM ?? 0)));
           if (better) {
             best = x;
             bestE = v;
           }
         }
-        return { id: e.id, exerciseId: e.exerciseId, name: def?.name ?? e.exerciseId, tracking: def?.tracking, sets: sets.length, best, e1rm: bestE, perSide: def?.perSide };
+        return {
+          id: e.id,
+          exerciseId: e.exerciseId,
+          name: def?.name ?? e.exerciseId,
+          tracking: def?.tracking,
+          sets: sets.length,
+          best,
+          e1rm: bestE,
+          perSide: def?.perSide,
+        };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
     const before = computeScores(merged, workout.startedAt - 1);
@@ -87,17 +111,27 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
     <div className={cn("flex flex-col gap-8", className)}>
       <header>
         <p className="label-caps text-text-2">{dateFmt.format(workout.startedAt)}</p>
-        <h1 className="mt-2 font-display display-tight text-44 text-text text-balance">{celebrate ? "Session done" : workout.name}</h1>
+        <h1 className="mt-2 font-display display-tight text-44 text-text text-balance">
+          {celebrate ? "Session done" : workout.name}
+        </h1>
         {celebrate ? <p className="mt-1 text-17 text-text-2">{workout.name}</p> : null}
       </header>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-6 rounded-card border border-border bg-surface p-5 sm:grid-cols-4">
         <Stat
           label="Duration"
-          value={s.durationS < 3600 ? Math.round(s.durationS / 60) : `${Math.floor(s.durationS / 3600)}:${String(Math.round((s.durationS % 3600) / 60)).padStart(2, "0")}`}
+          value={
+            s.durationS < 3600
+              ? Math.round(s.durationS / 60)
+              : `${Math.floor(s.durationS / 3600)}:${String(Math.round((s.durationS % 3600) / 60)).padStart(2, "0")}`
+          }
           unit={s.durationS < 3600 ? "min" : "h"}
         />
-        <Stat label="Volume" value={volumeText(s.volumeKg, unit).replace(` ${unit}`, "")} unit={unit} />
+        <Stat
+          label="Volume"
+          value={volumeText(s.volumeKg, unit).replace(` ${unit}`, "")}
+          unit={unit}
+        />
         <Stat label="Sets" value={s.sets} />
         <Stat label="Exercises" value={s.exercises.length} />
       </dl>
@@ -119,15 +153,25 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
                   transition={{ delay: 0.15 + i * 0.06, duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                   className="relative overflow-hidden rounded-card border border-ember/40 bg-ember-tint px-4 py-4"
                 >
-                  <div className="flex items-baseline justify-between gap-3">
+                  <div className="flex items-baseline justify-between gap-3 pr-9">
                     <span className="min-w-0 truncate text-17 font-semibold text-text">{name}</span>
                     <span className="shrink-0 font-mono text-15 text-text">
                       {massNumber(pr.set.massKg, unit)} × {pr.set.reps}
                     </span>
                   </div>
+                  <ShareButton
+                    target={{ kind: "pr", record: pr }}
+                    label={`Share ${name} record`}
+                    className="absolute top-2 right-1.5"
+                  />
                   <p className="mt-1 font-mono text-13 text-text-2">
                     e1RM {e1rmNumber(pr.e1rmKg, unit)} {unit}
-                    {gain != null && gain > 0 ? <span className="text-ember-ink"> · +{e1rmNumber(gain, unit)} {unit}</span> : null}
+                    {gain != null && gain > 0 ? (
+                      <span className="text-ember-ink">
+                        {" "}
+                        · +{e1rmNumber(gain, unit)} {unit}
+                      </span>
+                    ) : null}
                   </p>
                 </motion.li>
               );
@@ -147,7 +191,9 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
       <section aria-label="Exercises">
         <h2 className="mb-3 label-caps text-text-2">Exercises</h2>
         {s.exercises.length === 0 ? (
-          <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">No sets were checked off in this session.</p>
+          <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">
+            No sets were checked off in this session.
+          </p>
         ) : (
           <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
             {s.exercises.map((e) => (
@@ -155,10 +201,15 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 truncate text-15 font-medium text-text">
                     <span className="truncate">{e.name}</span>
-                    {prIds.has(e.exerciseId) ? <span className="shrink-0 rounded-full bg-ember-tint px-1.5 py-0.5 text-11 font-semibold text-ember-ink">PR</span> : null}
+                    {prIds.has(e.exerciseId) ? (
+                      <span className="shrink-0 rounded-full bg-ember-tint px-1.5 py-0.5 text-11 font-semibold text-ember-ink">
+                        PR
+                      </span>
+                    ) : null}
                   </p>
                   <p className="text-13 text-text-2">
-                    {e.sets} {e.sets === 1 ? "set" : "sets"} · best <span className="font-mono">{setText(e.best, e.tracking, unit)}</span>
+                    {e.sets} {e.sets === 1 ? "set" : "sets"} · best{" "}
+                    <span className="font-mono">{setText(e.best, e.tracking, unit)}</span>
                   </p>
                 </div>
                 {e.e1rm > 0 ? (
@@ -199,13 +250,28 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
   );
 }
 
-function ScoreChange({ label, before, after }: { label: string; before: number | null; after: number | null }) {
+function ScoreChange({
+  label,
+  before,
+  after,
+}: {
+  label: string;
+  before: number | null;
+  after: number | null;
+}) {
   const delta = before != null && after != null ? after - before : null;
   return (
     <div className="rounded-card border border-border bg-surface px-4 py-3.5">
       <p className="label-caps text-text-2">{label}</p>
       <p className="mt-1.5 flex items-baseline gap-2">
-        <span className={cn("font-mono text-30 font-medium tracking-tight", after == null ? "text-text-3" : "text-text")}>{after ?? "—"}</span>
+        <span
+          className={cn(
+            "font-mono text-30 font-medium tracking-tight",
+            after == null ? "text-text-3" : "text-text",
+          )}
+        >
+          {after ?? "—"}
+        </span>
         {delta != null ? (
           <span className={cn("font-mono text-13", delta > 0 ? "text-success-ink" : "text-text-2")}>
             {delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : "±0"}

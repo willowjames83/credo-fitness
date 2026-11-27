@@ -1,48 +1,25 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, readLocal, seed, signUp, test, type Page } from "./fixtures";
 
 /**
  * The coach, end to end, against the dev server with `CREDO_AI_FAKE=1` (the deterministic
  * provider) and the dev database: signed-out state, a streamed answer that persists, and an AI
- * plan saved as the active program.
+ * plan saved as the active program. Plan: trial (the coach and AI plans are Pro; the Free view is
+ * in billing.spec.ts).
  */
 
-async function readLocal(page: Page, collection: string): Promise<Record<string, unknown>[]> {
-  return page.evaluate(async (name) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("credo");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    const rows = await new Promise<Record<string, unknown>[]>((resolve, reject) => {
-      const req = db.transaction(name).objectStore(name).getAll();
-      req.onsuccess = () => resolve(req.result as Record<string, unknown>[]);
-      req.onerror = () => reject(req.error);
-    });
-    db.close();
-    return rows;
-  }, collection);
-}
-
 async function seedAndSignUp(page: Page) {
-  await page.goto("/app/dev/seed");
-  await page.waitForURL(/\/app$/, { timeout: 60_000 });
-  await page.goto("/signup");
-  await page.getByLabel("Email").fill(`coach+${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`);
-  await page.getByLabel("Password", { exact: true }).fill("coach-password-123");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/app$/, { timeout: 60_000 });
+  await seed(page, { plan: "trial" });
+  await signUp(page, "coach");
 }
 
 test("signed out, the coach explains itself and links to sign-up", async ({ page }) => {
-  await page.goto("/app/dev/seed?next=/app/coach");
-  await page.waitForURL(/\/app\/coach/, { timeout: 60_000 });
+  await seed(page, { plan: "trial", next: "/app/coach" });
   await expect(page.getByRole("heading", { name: "A coach that knows your numbers" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Create a free account" })).toHaveAttribute("href", "/signup");
   await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
 });
 
 test("ask a question: the answer streams in and is still there after a reload", async ({ page }) => {
-  test.setTimeout(120_000);
   await seedAndSignUp(page);
   await page.goto("/app/coach?q=How%20should%20I%20train%20my%20squat%3F");
   await expect(page.getByRole("heading", { name: /What are we working on/ })).toBeVisible({ timeout: 30_000 });
@@ -67,10 +44,17 @@ test("ask a question: the answer streams in and is still there after a reload", 
   await expect(page.getByRole("article", { name: "Coach" })).toContainText("McGill Big 3");
 });
 
+test("a pillar's coach entry asks about that score", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/progress/cardio" });
+  const entry = page.getByRole("link", { name: /^Why is my cardio score \d+\?/ });
+  await expect(entry).toHaveAttribute("href", /\/app\/coach\?q=Why\+is\+my\+cardio\+score\+\d+/);
+});
+
 test("build a plan with the coach and make it active", async ({ page }) => {
-  test.setTimeout(120_000);
   await seedAndSignUp(page);
-  await page.goto("/app/coach?intent=plan");
+  // From Programs, "Generate with AI" opens the coach's plan builder.
+  await page.goto("/app/train/programs");
+  await page.getByRole("link", { name: /Generate with AI/ }).click();
   const sheet = page.getByRole("dialog", { name: "Build a plan" });
   await expect(sheet).toBeVisible({ timeout: 30_000 });
   await sheet.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "4", exact: true }).click();
@@ -86,4 +70,8 @@ test("build a plan with the coach and make it active", async ({ page }) => {
   expect((ai[0]!.days as unknown[]).length).toBe(4);
   const [state] = await readLocal(page, "programState");
   expect(state?.activeProgramId).toBe(ai[0]!.id);
+
+  // A 4-day program counts four sessions a week on Today, whatever onboarding said (3).
+  await page.goto("/app");
+  await expect(page.getByText(/of 4 sessions this week/)).toBeVisible();
 });

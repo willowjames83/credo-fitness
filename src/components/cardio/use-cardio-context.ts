@@ -1,6 +1,6 @@
 "use client";
 
-import { useFreshNow } from "./player-hooks";
+import { useNow } from "@/lib/app-hooks";
 import { useMemo } from "react";
 import { useUserData } from "@/data/hooks";
 import { maxHeartRate, zoneBoundaries, type ZoneBoundary } from "@/domain/cardio/zones";
@@ -17,7 +17,7 @@ export interface CardioContext {
 /** Max heart rate (override or age-predicted), the five zones and the weekly Zone 2 target. */
 export function useCardioContext(): CardioContext {
   const { data } = useUserData();
-  const now = useFreshNow();
+  const now = useNow();
   const birthYear = data.profile?.birthYear;
   const override = data.preferences?.maxHrOverride ?? null;
   const target = data.preferences?.zone2TargetMinPerWeek;

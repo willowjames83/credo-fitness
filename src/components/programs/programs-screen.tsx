@@ -1,5 +1,6 @@
 "use client";
 
+import { coachHref } from "@/components/coach";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +17,14 @@ import { useUserData } from "@/data/hooks";
 import { newId, now, put } from "@/data/repo";
 import { PROGRAM_TEMPLATES, isLive, nextSession, type Program } from "@/domain";
 import { BuildPlanSheet } from "./build-plan-sheet";
-import { GOAL_LABEL, LEVEL_LABEL, SOURCE_LABEL, activeProgramOf, isPlanStale, refreshPlan } from "./program-store";
+import {
+  GOAL_LABEL,
+  LEVEL_LABEL,
+  SOURCE_LABEL,
+  activeProgramOf,
+  isPlanStale,
+  refreshPlan,
+} from "./program-store";
 import { ProBadge, UpgradePrompt, planHref } from "@/components/billing/pro-gate";
 import { useProgramLimit } from "@/components/billing/program-limit";
 import { useCan } from "@/components/billing/use-entitlement";
@@ -59,7 +67,11 @@ export function ProgramsScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Programs" back="/app/train" actions={<IconButton label="New custom program" icon={<Plus />} onClick={newCustom} />} />
+      <PageHeader
+        title="Programs"
+        back="/app/train"
+        actions={<IconButton label="New custom program" icon={<Plus />} onClick={newCustom} />}
+      />
       {loading ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-40 w-full rounded-card" />
@@ -69,18 +81,28 @@ export function ProgramsScreen() {
       ) : (
         <div className="flex flex-col gap-10">
           {active ? (
-            <section aria-label="Active program" className="rounded-card border border-border bg-surface p-5">
+            <section
+              aria-label="Active program"
+              className="rounded-card border border-border bg-surface p-5"
+            >
               <div className="flex items-center gap-2">
                 <Badge tone="ember">Active</Badge>
                 <span className="label-caps text-text-3">{SOURCE_LABEL[active.source]}</span>
               </div>
-              <Link href={`/app/train/programs/${encodeURIComponent(active.id)}`} className="group mt-3 flex items-center gap-2">
+              <Link
+                href={`/app/train/programs/${encodeURIComponent(active.id)}`}
+                className="group mt-3 flex items-center gap-2"
+              >
                 <h2 className="font-display display-tight text-30 text-text">{active.name}</h2>
-                <ChevronRight aria-hidden className="size-5 text-text-3 transition-transform group-active:translate-x-0.5" />
+                <ChevronRight
+                  aria-hidden
+                  className="size-5 text-text-3 transition-transform group-active:translate-x-0.5"
+                />
               </Link>
               {next ? (
                 <p className="mt-1 text-15 text-text-2">
-                  Week <span className="font-mono text-text">{next.week}</span> · next: {next.day.label} (day {next.dayIndex + 1} of {active.days.length})
+                  Week <span className="font-mono text-text">{next.week}</span> · next:{" "}
+                  {next.day.label} (day {next.dayIndex + 1} of {active.days.length})
                   {next.isDeload ? " · deload week" : ""}
                 </p>
               ) : null}
@@ -93,7 +115,9 @@ export function ProgramsScreen() {
                 />
               ) : isPlanStale(active, data) ? (
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-control bg-surface-2 px-3 py-2.5">
-                  <p className="text-13 text-text-2">Your favourites or preferences changed since this plan was built.</p>
+                  <p className="text-13 text-text-2">
+                    Your favourites or preferences changed since this plan was built.
+                  </p>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -115,18 +139,29 @@ export function ProgramsScreen() {
             <section className="rounded-card border border-dashed border-border-strong/45 px-5 py-6">
               <h2 className="font-display display-tight text-30 text-text">Pick your plan</h2>
               <p className="mt-2 text-15 text-text-2">
-                Build an adaptive plan from your schedule and equipment, or start from one of the library programs below.
+                Build an adaptive plan from your schedule and equipment, or start from one of the
+                library programs below.
               </p>
             </section>
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
             {adaptive ? (
-              <Button variant="ember" size="lg" leadingIcon={<Wand2 />} onClick={() => setBuilding(true)}>
+              <Button
+                variant="ember"
+                size="lg"
+                leadingIcon={<Wand2 />}
+                onClick={() => setBuilding(true)}
+              >
                 Build my plan
               </Button>
             ) : (
-              <Button variant="secondary" size="lg" leadingIcon={<Wand2 />} href={planHref({ feature: "adaptive_plans" })}>
+              <Button
+                variant="secondary"
+                size="lg"
+                leadingIcon={<Wand2 />}
+                href={planHref({ feature: "adaptive_plans" })}
+              >
                 Build my plan <ProBadge feature="adaptive_plans" />
               </Button>
             )}
@@ -134,19 +169,27 @@ export function ProgramsScreen() {
               variant="secondary"
               size="lg"
               leadingIcon={<Sparkles />}
-              href={aiPlans ? "/app/coach?intent=plan" : planHref({ feature: "ai_plans" })}
+              href={aiPlans ? coachHref({ intent: "plan" }) : planHref({ feature: "ai_plans" })}
             >
               Generate with AI {aiPlans ? null : <ProBadge feature="ai_plans" />}
             </Button>
             {!adaptive ? (
               <p className="pt-1 text-13 text-text-2 sm:col-span-2">
-                Adaptive and AI plans are part of Pro. On Free, keep up to {limit.limit} programs from the library or your own.
+                Adaptive and AI plans are part of Pro. On Free, keep up to {limit.limit} programs
+                from the library or your own.
               </p>
             ) : null}
           </div>
 
           <section aria-labelledby="mine">
-            <SectionHeader title={<span id="mine">Your programs</span>} action={<Button variant="ghost" size="sm" leadingIcon={<Plus />} onClick={newCustom}>Custom</Button>} />
+            <SectionHeader
+              title={<span id="mine">Your programs</span>}
+              action={
+                <Button variant="ghost" size="sm" leadingIcon={<Plus />} onClick={newCustom}>
+                  Custom
+                </Button>
+              }
+            />
             {!limit.canAdd ? (
               <UpgradePrompt
                 feature="unlimited_programs"
@@ -156,7 +199,9 @@ export function ProgramsScreen() {
               />
             ) : null}
             {mine.length === 0 ? (
-              <p className="rounded-card border border-dashed border-border px-4 py-5 text-15 text-text-2">Programs you build, generate or copy from the library appear here.</p>
+              <p className="rounded-card border border-dashed border-border px-4 py-5 text-15 text-text-2">
+                Programs you build, generate or copy from the library appear here.
+              </p>
             ) : (
               <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
                 {mine.map((p) => (
@@ -167,11 +212,17 @@ export function ProgramsScreen() {
           </section>
 
           <section aria-labelledby="library">
-            <SectionHeader title={<span id="library">Library</span>} description="Proven templates. Using one makes your own copy to adjust." />
+            <SectionHeader
+              title={<span id="library">Library</span>}
+              description="Proven templates. Using one makes your own copy to adjust."
+            />
             <ul className="grid gap-3 md:grid-cols-2">
               {PROGRAM_TEMPLATES.map((t) => (
                 <li key={t.id}>
-                  <Link href={`/app/train/programs/${t.id}`} className="flex h-full flex-col rounded-card border border-border bg-surface p-4 active:bg-surface-2">
+                  <Link
+                    href={`/app/train/programs/${t.id}`}
+                    className="flex h-full flex-col rounded-card border border-border bg-surface p-4 active:bg-surface-2"
+                  >
                     <span className="label-caps text-text-3">
                       {t.daysPerWeek} days · {LEVEL_LABEL[t.difficulty]} · {GOAL_LABEL[t.goal]}
                     </span>
@@ -192,14 +243,18 @@ export function ProgramsScreen() {
 function ProgramRow({ program, active }: { program: Program; active: boolean }) {
   return (
     <li>
-      <Link href={`/app/train/programs/${encodeURIComponent(program.id)}`} className="flex min-h-15 items-center gap-3 px-4 py-3 active:bg-surface-2">
+      <Link
+        href={`/app/train/programs/${encodeURIComponent(program.id)}`}
+        className="flex min-h-15 items-center gap-3 px-4 py-3 active:bg-surface-2"
+      >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-2">
             <span className="truncate text-15 font-medium text-text">{program.name}</span>
             {active ? <Badge tone="ember">Active</Badge> : null}
           </span>
           <span className="text-13 text-text-2">
-            {SOURCE_LABEL[program.source]} · {program.days.length} {program.days.length === 1 ? "day" : "days"} a week
+            {SOURCE_LABEL[program.source]} · {program.days.length}{" "}
+            {program.days.length === 1 ? "day" : "days"} a week
           </span>
         </span>
         <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />

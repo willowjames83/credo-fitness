@@ -30,9 +30,18 @@ export interface SheetProps {
   className?: string;
 }
 
+function isInsideNestedDialog(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-nested-dialog]") !== null;
+}
+
 /**
  * The create/edit surface: a draggable bottom sheet on phones (Vaul) and a centred dialog from
  * 768 px (Base UI Dialog). Both trap focus, restore it on close and close on Escape.
+ *
+ * Layering (tokens in globals.css): tab bar and rail `--z-chrome` < sheets `--z-sheet` <
+ * dialogs `--z-dialog` < toasts `--z-toast`. A `ConfirmDialog` opened while a sheet is open is
+ * placed inside that sheet, so it stacks over it without closing it; toasts move to the top of
+ * the screen while a sheet is open, so they never cover its footer.
  */
 export function Sheet(props: SheetProps) {
   const isTablet = useMediaQuery(MEDIA_TABLET);
@@ -114,10 +123,19 @@ function DrawerSheet({
     <Drawer.Root open={open} onOpenChange={onOpenChange} dismissible={dismissible} repositionInputs>
       {trigger ? <Drawer.Trigger asChild>{trigger}</Drawer.Trigger> : null}
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-scrim" />
+        <Drawer.Overlay className="fixed inset-0 z-(--z-sheet) bg-scrim" />
         <Drawer.Content
+          data-sheet-layer="drawer"
+          // A ConfirmDialog opened over this sheet portals inside it (see confirm-dialog.tsx):
+          // keep Escape and taps on it from dismissing the sheet underneath.
+          onEscapeKeyDown={(e) => {
+            if (isInsideNestedDialog(e.target)) e.preventDefault();
+          }}
+          onInteractOutside={(e) => {
+            if (isInsideNestedDialog(e.target)) e.preventDefault();
+          }}
           className={cn(
-            "fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-sheet border-t border-border bg-surface text-text shadow-sheet outline-none",
+            "fixed inset-x-0 bottom-0 z-(--z-sheet) flex max-h-[92dvh] flex-col rounded-t-sheet border-t border-border bg-surface text-text shadow-sheet outline-none",
             className,
           )}
           {...(description ? {} : { "aria-describedby": undefined })}
@@ -131,7 +149,9 @@ function DrawerSheet({
             headerAction={headerAction}
             hideClose={hideClose}
             onClose={() => onOpenChange(false)}
-            Title={({ className: c, children: t }) => <Drawer.Title className={c}>{t}</Drawer.Title>}
+            Title={({ className: c, children: t }) => (
+              <Drawer.Title className={c}>{t}</Drawer.Title>
+            )}
             Description={({ className: c, children: d }) => (
               <Drawer.Description className={c}>{d}</Drawer.Description>
             )}
@@ -167,9 +187,10 @@ function DialogSheet({
     >
       {trigger ? <Dialog.Trigger render={trigger} /> : null}
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Viewport className="fixed inset-0 z-50 flex items-center justify-center p-6">
+        <Dialog.Backdrop className="fixed inset-0 z-(--z-sheet) bg-scrim transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Viewport className="fixed inset-0 z-(--z-sheet) flex items-center justify-center p-6">
           <Dialog.Popup
+            data-sheet-layer="dialog"
             className={cn(
               "flex max-h-[min(85dvh,760px)] w-full max-w-[560px] flex-col overflow-hidden rounded-sheet border border-border bg-surface text-text shadow-float outline-none",
               "transition-[transform,opacity] duration-200 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0",
@@ -182,7 +203,9 @@ function DialogSheet({
               headerAction={headerAction}
               hideClose={hideClose}
               onClose={() => onOpenChange(false)}
-              Title={({ className: c, children: t }) => <Dialog.Title className={c}>{t}</Dialog.Title>}
+              Title={({ className: c, children: t }) => (
+                <Dialog.Title className={c}>{t}</Dialog.Title>
+              )}
               Description={({ className: c, children: d }) => (
                 <Dialog.Description className={c}>{d}</Dialog.Description>
               )}

@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
+
+// A brand-new visitor on a blank device (no seed). Plan: whatever a new visitor gets (a trial).
 
 async function start(page: Page) {
   await page.goto("/app");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useFreshNow } from "./player-hooks";
+import { useNow } from "@/lib/app-hooks";
 import { useMemo, useState } from "react";
 import { ChevronDown, Trash2 } from "lucide-react";
 import {
@@ -104,7 +104,7 @@ function SessionSheetForm({
   onDiscard,
 }: SessionSheetProps) {
   const units = useUnits();
-  const now = useFreshNow();
+  const now = useNow();
   const { maxHr: userMaxHr } = useCardioContext();
   const source = session ?? initial;
   const start = source?.startedAt ?? now;

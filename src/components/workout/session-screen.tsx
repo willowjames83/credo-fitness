@@ -11,6 +11,7 @@ import { useUnits } from "@/lib/app-hooks";
 import type { Workout } from "@/domain";
 import { activeWorkoutOf, parseStartRequest, startWorkout, SESSION_PATH } from "./session-store";
 import { WorkoutLogger } from "./workout-logger";
+import { ShareButton } from "@/components/share";
 import { WorkoutSummary } from "./workout-summary";
 
 type Phase =
@@ -73,7 +74,11 @@ export function SessionScreen() {
       <WorkoutLogger
         initial={phase.workout}
         onFinished={(w) => {
-          window.history.replaceState(null, "", `${SESSION_PATH}?summary=${encodeURIComponent(w.id)}`);
+          window.history.replaceState(
+            null,
+            "",
+            `${SESSION_PATH}?summary=${encodeURIComponent(w.id)}`,
+          );
           window.scrollTo({ top: 0 });
           setPhase({ kind: "summary", workoutId: w.id, record: w });
         }}
@@ -82,11 +87,18 @@ export function SessionScreen() {
   }
 
   if (phase.kind === "summary") {
-    const w = data.workouts.find((x) => x.id === phase.workoutId && x.status === "completed") ?? phase.record;
+    const w =
+      data.workouts.find((x) => x.id === phase.workoutId && x.status === "completed") ??
+      phase.record;
     if (!w) {
       return loading ? null : (
         <div className="pt-safe">
-          <EmptyState icon={<Dumbbell />} title="Workout not found" body="It may have been deleted." action={<Button href="/app/train">Back to Train</Button>} />
+          <EmptyState
+            icon={<Dumbbell />}
+            title="Workout not found"
+            body="It may have been deleted."
+            action={<Button href="/app/train">Back to Train</Button>}
+          />
         </div>
       );
     }
@@ -102,6 +114,12 @@ export function SessionScreen() {
               <Button variant="ember" size="lg" block onClick={() => router.push("/app")}>
                 Done
               </Button>
+              <ShareButton
+                target={{ kind: "workout", workout: w }}
+                label="Share workout"
+                text
+                size="lg"
+              />
               <Button variant="ghost" block href="/app/train">
                 Back to Train
               </Button>
@@ -116,7 +134,9 @@ export function SessionScreen() {
     <div className="mx-auto max-w-[560px] pt-[calc(var(--safe-top)+48px)]">
       <EmptyState
         icon={<Dumbbell />}
-        title={phase.reason === "no-program" ? "No program session to start" : "No workout in progress"}
+        title={
+          phase.reason === "no-program" ? "No program session to start" : "No workout in progress"
+        }
         body={
           phase.reason === "no-program"
             ? "Pick a program to get a session planned for you, or start an empty workout."
@@ -127,7 +147,10 @@ export function SessionScreen() {
             <Button variant="ember" leadingIcon={<Plus />} onClick={() => startEmpty()}>
               Start an empty workout
             </Button>
-            <Button variant="secondary" href={phase.reason === "no-program" ? "/app/train/programs" : "/app/train"}>
+            <Button
+              variant="secondary"
+              href={phase.reason === "no-program" ? "/app/train/programs" : "/app/train"}
+            >
               {phase.reason === "no-program" ? "Choose a program" : "Back to Train"}
             </Button>
           </div>

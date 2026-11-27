@@ -153,6 +153,18 @@
   --safe-left: env(safe-area-inset-left, 0px);
   /* Height of the phone tab bar, excluding the safe area. Feature UI that floats above it uses this. */
   --tabbar-h: 64px;
+
+  /*
+   * Layers, bottom to top: sticky screen bars < tab bar and rail < sheets < dialogs < toasts.
+   * A ConfirmDialog opened over a phone sheet renders inside that sheet (it never closes it);
+   * while any sheet is open, toasts move to the top of the screen so they never cover its footer.
+   */
+  --z-sticky: 30;
+  --z-chrome: 40;
+  --z-sheet: 50;
+  --z-dialog: 60;
+  --z-toast: 70;
+  --z-skip-link: 80;
 }
 
 @theme inline {
@@ -253,7 +265,8 @@
     0 1px 2px rgb(var(--shadow-color) / 0.06), 0 8px 24px -8px rgb(var(--shadow-color) / 0.18);
   --shadow-sheet:
     0 -1px 0 rgb(var(--shadow-color) / 0.04), 0 -12px 40px -12px rgb(var(--shadow-color) / 0.28);
-  --shadow-thumb: 0 1px 2px rgb(var(--shadow-color) / 0.2), 0 2px 6px rgb(var(--shadow-color) / 0.12);
+  --shadow-thumb:
+    0 1px 2px rgb(var(--shadow-color) / 0.2), 0 2px 6px rgb(var(--shadow-color) / 0.12);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
@@ -441,4 +454,39 @@
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/*
+ * Toasts while a sheet is open: anchored to the top of the screen (the sheet's footer and its
+ * primary action stay uncovered), stacking downward. See src/components/ui/toast.tsx.
+ */
+:root:has([data-sheet-layer]) [data-toast-viewport] {
+  top: calc(var(--safe-top) + 12px);
+  bottom: auto;
+}
+:root:has([data-sheet-layer]) [data-toast-root] {
+  top: 0;
+  bottom: auto;
+  transform-origin: top;
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-swipe-movement-y) + (var(--toast-index) * var(--peek)) +
+          (var(--shrink) * var(--height))
+      )
+    )
+    scale(var(--scale));
+}
+:root:has([data-sheet-layer]) [data-toast-root][data-expanded] {
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(
+        var(--toast-offset-y) + (var(--toast-index) * var(--gap)) + var(--toast-swipe-movement-y)
+      )
+    );
+}
+:root:has([data-sheet-layer]) [data-toast-root][data-starting-style],
+:root:has([data-sheet-layer])
+  [data-toast-root][data-ending-style]:not([data-limited]):not([data-swipe-direction]) {
+  transform: translateY(-120%);
 }

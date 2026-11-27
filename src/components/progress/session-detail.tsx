@@ -8,6 +8,7 @@ import { Screen } from "@/components/app/screen";
 import { ZoneBar } from "@/components/charts/zone-bar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ShareButton } from "@/components/share";
 import { IconButton } from "@/components/ui/icon-button";
 import { NumberField } from "@/components/ui/number-field";
 import { PageHeader } from "@/components/ui/page-header";
@@ -97,12 +98,20 @@ export function SessionDetail() {
         back="/app/progress/history"
         size="md"
         actions={
-          <IconButton
-            label="Delete session"
-            icon={<Trash2 />}
-            onClick={() => del(item)}
-            disabled={deleting}
-          />
+          <>
+            {item.kind === "strength" ? (
+              <ShareButton
+                target={{ kind: "workout", workout: item.record }}
+                label="Share workout"
+              />
+            ) : null}
+            <IconButton
+              label="Delete session"
+              icon={<Trash2 />}
+              onClick={() => del(item)}
+              disabled={deleting}
+            />
+          </>
         }
       />
       {item.kind === "strength" ? <StrengthDetail workout={item.record} item={item} /> : null}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import type { Pillar } from "@/domain/types";
 import { cn } from "@/lib/cn";
@@ -72,6 +72,9 @@ export function ScoreRing({
 }: ScoreRingProps) {
   const size = Math.min(280, Math.max(96, sizeProp));
   const reduced = useReducedMotion();
+  // The first render (server and hydration) depends only on props, never on the reduced-motion
+  // preference, which the server cannot know: an animated ring starts empty and a static one
+  // starts filled. Reduced motion only changes the transition, applied after mount.
   const shouldAnimate = animateProp && !reduced;
 
   const stroke = Math.max(5, size * 0.052);
@@ -91,9 +94,10 @@ export function ScoreRing({
     return { pillar, start, end, fraction: s === null ? null : clamp01(s / 100) };
   });
 
-  const value = useMotionValue(shouldAnimate ? 0 : (score ?? 0));
+  const value = useMotionValue(animateProp ? 0 : (score ?? 0));
   const shown = useTransform(value, (v) => String(Math.round(v)));
-  useEffect(() => {
+  // Layout effect: with reduced motion the final number is in place before the first paint.
+  useLayoutEffect(() => {
     if (score === null) return;
     if (!shouldAnimate) {
       value.set(score);
@@ -122,7 +126,13 @@ export function ScoreRing({
       className={cn("relative inline-flex shrink-0 items-center justify-center", className)}
       style={{ width: size, height: size }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 overflow-visible">
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        aria-hidden
+        className="absolute inset-0 overflow-visible"
+      >
         {arcs.map((arc) => (
           <path
             key={`track-${arc.pillar}`}
@@ -142,7 +152,7 @@ export function ScoreRing({
               stroke={FILL[arc.pillar]}
               strokeWidth={stroke}
               strokeLinecap="round"
-              initial={shouldAnimate ? { pathLength: 0 } : false}
+              initial={animateProp ? { pathLength: 0 } : false}
               animate={{ pathLength: arc.fraction }}
               transition={shouldAnimate ? { ...SPRING, delay: 0.08 + i * 0.06 } : { duration: 0 }}
             />

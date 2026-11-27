@@ -1,21 +1,25 @@
-import { expect, test, type Page } from "@playwright/test";
+import { billingMode, expect, onboard, seed, signUp, test, type Page } from "./fixtures";
 
 /**
  * Plans and payments, end to end, against the dev server with the fake billing provider
- * (`CREDO_BILLING_FAKE=1` in `.env.local`, accounts on):
+ * (`CREDO_BILLING_FAKE=1` in `.env.local`, accounts on). Skipped when billing is off.
  *
  * - a new user is in the Pro trial and sees every feature;
- * - with the trial over (the seeded demo user onboarded weeks ago) they are on Free: previews
- *   instead of Pro surfaces, and they can still log a workout and protein;
- * - they sign up from the plan page, come back to it with their interval, pay through the fake
- *   Checkout, and the gates open;
+ * - with the trial over (`seed({ plan: "free" })`: onboarded weeks ago) they are on Free:
+ *   previews instead of Pro surfaces, and they can still log a workout and protein;
+ * - Pro features the server enforces (coach, AI plans, share links, MCP) show the upgrade prompt,
+ *   never an error;
+ * - they pay through the fake Checkout and the gates open;
  * - with billing switched off there is no upgrade UI anywhere.
  *
- * Serial: the last test flips the server's billing mode for a moment.
+ * Serial: the last test flips the server's billing mode for a moment (every other spec passes
+ * with billing off, so that never breaks a spec running alongside).
  */
 test.describe.configure({ mode: "serial" });
 
-const DAY = 86_400_000;
+test.beforeEach(async ({ page }) => {
+  test.skip((await billingMode(page)) === "off", "billing is not configured on this server");
+});
 
 async function control(page: Page, body: Record<string, unknown>) {
   const origin = new URL(page.url() === "about:blank" ? "http://localhost" : page.url()).origin;
@@ -24,49 +28,10 @@ async function control(page: Page, body: Record<string, unknown>) {
   return res.json();
 }
 
-/** A fresh, onboarded guest (no seeded history) whose onboarding was `daysAgo` days ago. */
-async function onboardedGuest(page: Page, daysAgo: number) {
-  await page.goto("/app/you/units");
-  await page.waitForLoadState("networkidle");
-  const at = Date.now() - daysAgo * DAY;
-  await page.evaluate(async (onboardedAt) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("credo");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(["profile"], "readwrite");
-      tx.objectStore("profile").put({
-        id: "me",
-        createdAt: onboardedAt,
-        updatedAt: onboardedAt,
-        deletedAt: null,
-        name: "Trial Tester",
-        birthYear: 1985,
-        sex: "male",
-        heightCm: 180,
-        massKg: 80,
-        experience: "intermediate",
-        goal: "longevity",
-        units: { mass: "kg", distance: "km" },
-        onboardedAt,
-      });
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-    db.close();
-    localStorage.removeItem("credo-billing-status");
-  }, at);
-}
-
-async function seedFree(page: Page) {
-  await page.goto("/app/dev/seed");
-  await page.waitForURL(/\/app$/, { timeout: 60_000 });
-}
-
 test("a new user is in the Pro trial and sees every feature", async ({ page }) => {
-  await onboardedGuest(page, 0);
+  await page.goto("/app");
+  await onboard(page, { name: "Trial Tester" });
+  await page.waitForURL((u) => u.pathname === "/app");
   await page.goto("/app/you");
   await expect(page.getByRole("link", { name: /Plan and billing/ })).toContainText("Pro trial · 14 days left");
 
@@ -83,7 +48,7 @@ test("a new user is in the Pro trial and sees every feature", async ({ page }) =
 });
 
 test("after the trial: Free with previews, and logging still works", async ({ page }) => {
-  await seedFree(page);
+  await seed(page, { plan: "free" });
   await expect(page.getByRole("link", { name: /^Strength Score/ })).toBeVisible();
   await expect(page.locator('[data-upgrade="credo_score"]')).toBeVisible();
   // The other pillars keep their logged numbers, with the score marked Pro.
@@ -118,18 +83,38 @@ test("after the trial: Free with previews, and logging still works", async ({ pa
   await expect(page.getByRole("link", { name: /^Strength Score \d+/ })).toBeVisible();
 });
 
+test("Free with an account: server-enforced Pro features show the upgrade prompt, not errors", async ({ page }) => {
+  await seed(page, { plan: "free" });
+  await signUp(page, "billing-free");
+
+  await page.goto("/app/coach");
+  await expect(page.locator('[data-locked="coach"]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByLabel("Message the coach")).toHaveCount(0);
+
+  await page.goto("/app/train/programs");
+  await expect(page.getByRole("link", { name: /Generate with AI/ })).toHaveAttribute("href", /\/app\/you\/plan/);
+
+  await page.goto("/app/train/programs/demo-plan");
+  await page.getByRole("button", { name: "Share program" }).click();
+  const sheet = page.getByRole("dialog", { name: "Share this program" });
+  await expect(sheet.locator('[data-upgrade="share_links"]')).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Copy link" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.goto("/app/you/connections");
+  await expect(page.locator('[data-upgrade="mcp"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create a token" })).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
+});
+
 test("sign up from the plan page, pay through Checkout, and the gates open", async ({ page }) => {
-  await seedFree(page);
+  await seed(page, { plan: "free" });
   await page.goto("/app/you/plan?interval=month");
   await expect(page.getByRole("radio", { name: "Monthly" })).toBeChecked();
   await page.getByRole("button", { name: "Create an account to continue" }).click();
   await expect(page).toHaveURL(/\/signup\?next=/);
 
-  const email = `billing-${Date.now()}@e2e.test`;
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill("correct horse battery");
-  await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL(/\/app\/you\/plan\?interval=month/, { timeout: 30_000 });
+  await signUp(page, "billing", { landing: /\/app\/you\/plan\?interval=month/, navigate: false });
   await expect(page.getByRole("radio", { name: "Monthly" })).toBeChecked();
   // The account's trial started at the device's onboarding weeks ago: still Free.
   await expect(page.getByTestId("current-plan")).toContainText("Free");
@@ -160,7 +145,7 @@ test("sign up from the plan page, pay through Checkout, and the gates open", asy
 });
 
 test("with billing not configured there is no upgrade UI at all", async ({ page }) => {
-  await seedFree(page);
+  await seed(page, { plan: "free" });
   await control(page, { action: "mode", mode: "off" });
   try {
     await page.evaluate(() => localStorage.removeItem("credo-billing-status"));

@@ -1,9 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, seed, test } from "./fixtures";
 
+// Plan: trial (percentiles are Pro; Free is covered in billing.spec.ts).
 test.beforeEach(async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.goto("/app/dev/seed");
-  await page.waitForURL((u) => u.pathname === "/app", { waitUntil: "commit", timeout: 60_000 });
+  await seed(page, { plan: "trial" });
 });
 
 test("log a dead hang and a bench press and see percentiles", async ({ page }) => {

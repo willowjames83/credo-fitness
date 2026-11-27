@@ -3,7 +3,19 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronRight, Clock, Heart, History, LayoutList, Library, ListChecks, Play, Plus, SlidersHorizontal } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  Heart,
+  History,
+  LayoutList,
+  Library,
+  ListChecks,
+  Play,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -31,6 +43,7 @@ import { formatClock } from "@/domain/engine/rest-timer";
 import { activeWorkoutOf, SESSION_PATH } from "@/components/workout/session-store";
 import { loadText, targetText } from "@/components/workout/format";
 import { cn } from "@/lib/cn";
+import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { SessionPreviewSheet } from "./session-preview-sheet";
 import { RecoverySummary } from "./recovery-summary";
 
@@ -77,13 +90,35 @@ function HubContent() {
           {next ? <WeekStrip data={data} now={minute} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-10">
-          <RecoverySummary recovery={regionRecovery(data.workouts.filter((w) => w.status === "completed"), minute, { custom: data.customExercises })} now={minute} />
+          <RecoverySummary
+            recovery={regionRecovery(
+              data.workouts.filter((w) => w.status === "completed"),
+              minute,
+              { custom: data.customExercises },
+            )}
+            now={minute}
+          />
           <nav aria-label="More in Strength">
             <SectionHeader title="Library and history" />
             <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-              <HubLink href="/app/train/programs" icon={<LayoutList />} title="Programs" description={next ? next.program.name : "Choose or build a plan"} />
-              <HubLink href="/app/train/exercises" icon={<Library />} title="Exercise library" description="Search, favourites and your history" />
-              <HubLink href="/app/progress/history" icon={<History />} title="History" description="Every session you’ve logged" />
+              <HubLink
+                href="/app/train/programs"
+                icon={<LayoutList />}
+                title="Programs"
+                description={next ? next.program.name : "Choose or build a plan"}
+              />
+              <HubLink
+                href="/app/train/exercises"
+                icon={<Library />}
+                title="Exercise library"
+                description="Search, favourites and your history"
+              />
+              <HubLink
+                href="/app/progress/history"
+                icon={<History />}
+                title="History"
+                description="Every session you’ve logged"
+              />
             </ul>
           </nav>
         </div>
@@ -92,11 +127,26 @@ function HubContent() {
   );
 }
 
-function HubLink({ href, icon, title, description }: { href: string; icon: ReactNode; title: string; description: string }) {
+function HubLink({
+  href,
+  icon,
+  title,
+  description,
+}: {
+  href: string;
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
   return (
     <li>
-      <Link href={href} className="flex min-h-15 items-center gap-3 px-4 py-2.5 active:bg-surface-2">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-surface-2 text-text-2 [&_svg]:size-[18px]">{icon}</span>
+      <Link
+        href={href}
+        className="flex min-h-15 items-center gap-3 px-4 py-2.5 active:bg-surface-2"
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-surface-2 text-text-2 [&_svg]:size-[18px]">
+          {icon}
+        </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-15 font-medium text-text">{title}</span>
           <span className="truncate text-13 text-text-2">{description}</span>
@@ -108,9 +158,15 @@ function HubLink({ href, icon, title, description }: { href: string; icon: React
 }
 
 function ResumeCard({ workout, now }: { workout: Workout; now: number }) {
-  const sets = workout.exercises.reduce((a, e) => a + e.sets.filter((s) => s.completedAt).length, 0);
+  const sets = workout.exercises.reduce(
+    (a, e) => a + e.sets.filter((s) => s.completedAt).length,
+    0,
+  );
   return (
-    <section aria-label="Workout in progress" className="flex items-center gap-4 rounded-card border border-ember/40 bg-ember-tint px-4 py-4">
+    <section
+      aria-label="Workout in progress"
+      className="flex items-center gap-4 rounded-card border border-ember/40 bg-ember-tint px-4 py-4"
+    >
       <span className="relative flex size-3 shrink-0">
         <span className="absolute inline-flex size-full animate-ping rounded-full bg-ember opacity-40 motion-reduce:hidden" />
         <span className="relative inline-flex size-3 rounded-full bg-ember" />
@@ -118,7 +174,8 @@ function ResumeCard({ workout, now }: { workout: Workout; now: number }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-15 font-semibold text-text">{workout.name}</p>
         <p className="font-mono text-13 text-text-2">
-          {formatClock(elapsedSeconds(workout.startedAt, now))} · {sets} {sets === 1 ? "set" : "sets"} done
+          {formatClock(elapsedSeconds(workout.startedAt, now))} · {sets}{" "}
+          {sets === 1 ? "set" : "sets"} done
         </p>
       </div>
       <Button variant="ember" href={SESSION_PATH} leadingIcon={<Play />}>
@@ -143,25 +200,18 @@ function NextSessionCard({
   const { mass: unit } = useUnits();
   const [preview, setPreview] = useState<Workout | null>(null);
   const [pickDay, setPickDay] = useState(false);
-  const planned = useMemo(() => {
-    let n = 0;
-    return buildWorkout(data, {
-      programDay: next.day,
-      program: next.program,
-      week: next.week,
-      isDeload: next.isDeload,
-      now,
-      newId: () => `preview-${++n}`,
-    });
-  }, [data, next, now]);
+  const { workout: planned, minutes } = useMemo(
+    () => plannedSession(data, next, now),
+    [data, next, now],
+  );
   const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
   const labels = supersetLabels(planned.exercises);
-  const minutes = estimateDurationMin(planned.exercises, data.customExercises);
 
   return (
     <section aria-labelledby="next-session-title">
       <p className="label-caps text-text-2">
-        {next.program.name} · Week {next.week} · Day {next.dayIndex + 1} of {next.program.days.length}
+        {next.program.name} · Week {next.week} · Day {next.dayIndex + 1} of{" "}
+        {next.program.days.length}
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 id="next-session-title" className="font-display display-tight text-44 text-text">
@@ -186,17 +236,31 @@ function NextSessionCard({
           const load = loadText(e.recommendedKg, unit, def?.perSide);
           return (
             <li key={e.id} className="flex gap-3 px-4 py-3">
-              <span className="w-6 shrink-0 pt-px font-mono text-13 text-text-3">{labels.get(e.id) ?? i + 1}</span>
+              <span className="w-6 shrink-0 pt-px font-mono text-13 text-text-3">
+                {labels.get(e.id) ?? i + 1}
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
                     <span className="truncate">{def?.name ?? e.exerciseId}</span>
-                    {favs.has(e.exerciseId) ? <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} /> : null}
+                    {favs.has(e.exerciseId) ? (
+                      <Heart
+                        aria-label="Favourite"
+                        className="size-3.5 shrink-0 fill-ember text-ember"
+                        strokeWidth={0}
+                      />
+                    ) : null}
                   </p>
-                  <span className="shrink-0 font-mono text-13 text-text">{load ?? targetText(e.target, def?.tracking)}</span>
+                  <span className="shrink-0 font-mono text-13 text-text">
+                    {load ?? targetText(e.target, def?.tracking)}
+                  </span>
                 </div>
-                <p className="mt-0.5 font-mono text-11 text-text-3">{load ? targetText(e.target, def?.tracking) : null}</p>
-                {e.rationale ? <p className="mt-0.5 line-clamp-2 text-13 text-text-2">{e.rationale}</p> : null}
+                <p className="mt-0.5 font-mono text-11 text-text-3">
+                  {load ? targetText(e.target, def?.tracking) : null}
+                </p>
+                {e.rationale ? (
+                  <p className="mt-0.5 line-clamp-2 text-13 text-text-2">{e.rationale}</p>
+                ) : null}
               </div>
             </li>
           );
@@ -215,14 +279,38 @@ function NextSessionCard({
           {hasActive ? "Finish your current workout first" : "Start workout"}
         </Button>
         <div className="grid grid-cols-3 gap-2">
-          <SecondaryAction icon={<SlidersHorizontal />} label="Preview & edit" disabled={hasActive} onClick={() => setPreview(buildFresh(data, next))} />
-          <SecondaryAction icon={<CalendarDays />} label="Other day" disabled={hasActive} onClick={() => setPickDay(true)} />
-          <SecondaryAction icon={<Plus />} label="Empty workout" disabled={hasActive} onClick={() => router.push(`${SESSION_PATH}?start=empty`)} />
+          <SecondaryAction
+            icon={<SlidersHorizontal />}
+            label="Preview & edit"
+            disabled={hasActive}
+            onClick={() => setPreview(buildFresh(data, next))}
+          />
+          <SecondaryAction
+            icon={<CalendarDays />}
+            label="Other day"
+            disabled={hasActive}
+            onClick={() => setPickDay(true)}
+          />
+          <SecondaryAction
+            icon={<Plus />}
+            label="Empty workout"
+            disabled={hasActive}
+            onClick={() => router.push(`${SESSION_PATH}?start=empty`)}
+          />
         </div>
       </div>
 
-      <SessionPreviewSheet open={preview !== null} onOpenChange={(o) => !o && setPreview(null)} initial={preview} />
-      <Sheet open={pickDay} onOpenChange={setPickDay} title="Pick a day" description={next.program.name}>
+      <SessionPreviewSheet
+        open={preview !== null}
+        onOpenChange={(o) => !o && setPreview(null)}
+        initial={preview}
+      />
+      <Sheet
+        open={pickDay}
+        onOpenChange={setPickDay}
+        title="Pick a day"
+        description={next.program.name}
+      >
         <ul className="overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
           {next.program.days.map((d, i) => (
             <li key={d.id}>
@@ -238,7 +326,8 @@ function NextSessionCard({
                 <span className="flex min-w-0 flex-1 flex-col py-2">
                   <span className="text-15 font-medium text-text">{d.label}</span>
                   <span className="truncate text-13 text-text-2">
-                    {d.exercises.length} exercises · ~{estimateDurationMin(d.exercises, data.customExercises)} min
+                    {d.exercises.length} exercises · ~
+                    {estimateDurationMin(d.exercises, data.customExercises)} min
                   </span>
                 </span>
                 {i === next.dayIndex ? <Badge tone="ember">Next</Badge> : null}
@@ -262,7 +351,17 @@ function buildFresh(data: UserData, next: NonNullable<ReturnType<typeof nextSess
   });
 }
 
-function SecondaryAction({ icon, label, onClick, disabled }: { icon: ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
+function SecondaryAction({
+  icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: ReactNode;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -282,13 +381,25 @@ function WeekStrip({ data, now }: { data: UserData; now: number }) {
   if (!next) return null;
   const weekStart = startOfIsoWeek(now);
   const done = data.workouts
-    .filter((w) => isLive(w) && isCompletedSession(w) && w.programId === next.program.id && w.startedAt >= weekStart && w.startedAt <= now)
+    .filter(
+      (w) =>
+        isLive(w) &&
+        isCompletedSession(w) &&
+        w.programId === next.program.id &&
+        w.startedAt >= weekStart &&
+        w.startedAt <= now,
+    )
     .sort((a, b) => a.startedAt - b.startedAt);
-  const perWeek = Math.max(next.program.daysPerWeek, next.program.days.length);
+  const perWeek = plannedSessionsPerWeek(data, next);
   const remaining = Math.max(0, perWeek - done.length);
   const days = next.program.days;
   const cells = [
-    ...done.map((w) => ({ key: w.id, label: w.name.replace(/ · Deload$/, ""), state: "done" as const, when: w.startedAt })),
+    ...done.map((w) => ({
+      key: w.id,
+      label: w.name.replace(/ · Deload$/, ""),
+      state: "done" as const,
+      when: w.startedAt,
+    })),
     ...Array.from({ length: remaining }, (_, k) => ({
       key: `u${k}`,
       label: days[(next.dayIndex + k) % days.length]!.label,
@@ -301,9 +412,16 @@ function WeekStrip({ data, now }: { data: UserData; now: number }) {
     <section aria-label="This week">
       <SectionHeader
         title="This week"
-        action={<span className="font-mono text-13 text-text-2">{done.length} of {perWeek}</span>}
+        action={
+          <span className="font-mono text-13 text-text-2">
+            {done.length} of {perWeek}
+          </span>
+        }
       />
-      <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(cells.length, 6)}, minmax(0, 1fr))` }}>
+      <ol
+        className="grid gap-2"
+        style={{ gridTemplateColumns: `repeat(${Math.min(cells.length, 6)}, minmax(0, 1fr))` }}
+      >
         {cells.map((c) => (
           <li
             key={c.key}
@@ -314,10 +432,21 @@ function WeekStrip({ data, now }: { data: UserData; now: number }) {
               c.state === "upcoming" && "border-dashed border-border",
             )}
           >
-            <span className={cn("label-caps", c.state === "next" ? "text-ember-ink" : "text-text-3")}>
-              {c.state === "done" && c.when ? weekday.format(c.when) : c.state === "next" ? "Next" : "Later"}
+            <span
+              className={cn("label-caps", c.state === "next" ? "text-ember-ink" : "text-text-3")}
+            >
+              {c.state === "done" && c.when
+                ? weekday.format(c.when)
+                : c.state === "next"
+                  ? "Next"
+                  : "Later"}
             </span>
-            <span className={cn("line-clamp-2 text-13 leading-tight font-medium", c.state === "upcoming" ? "text-text-2" : "text-text")}>
+            <span
+              className={cn(
+                "line-clamp-2 text-13 leading-tight font-medium",
+                c.state === "upcoming" ? "text-text-2" : "text-text",
+              )}
+            >
               {c.state === "done" ? <span className="sr-only">Done: </span> : null}
               {c.label}
             </span>
@@ -339,4 +468,3 @@ function HubSkeleton() {
     </div>
   );
 }
-

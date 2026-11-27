@@ -1,8 +1,17 @@
 "use client";
 
+import { ShareButton } from "@/components/share";
 import { useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Copy, Ellipsis, LayoutList, Pencil, RefreshCw, TextCursorInput, Trash2 } from "lucide-react";
+import {
+  Copy,
+  Ellipsis,
+  LayoutList,
+  Pencil,
+  RefreshCw,
+  TextCursorInput,
+  Trash2,
+} from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -60,14 +69,33 @@ export function ProgramDetail() {
     return (
       <Screen>
         <PageHeader title="Program" back="/app/train/programs" size="md" />
-        <EmptyState icon={<LayoutList />} title="Program not found" body="It may have been deleted." action={<Button href="/app/train/programs">All programs</Button>} />
+        <EmptyState
+          icon={<LayoutList />}
+          title="Program not found"
+          body="It may have been deleted."
+          action={<Button href="/app/train/programs">All programs</Button>}
+        />
       </Screen>
     );
   }
-  return <Detail program={resolved.program} template={resolved.template} editing={search.get("edit") === "1" && !resolved.template} />;
+  return (
+    <Detail
+      program={resolved.program}
+      template={resolved.template}
+      editing={search.get("edit") === "1" && !resolved.template}
+    />
+  );
 }
 
-function Detail({ program, template, editing }: { program: Program; template: ProgramTemplate | null; editing: boolean }) {
+function Detail({
+  program,
+  template,
+  editing,
+}: {
+  program: Program;
+  template: ProgramTemplate | null;
+  editing: boolean;
+}) {
   const { data } = useUserData();
   const router = useRouter();
   const path = `/app/train/programs/${encodeURIComponent(program.id)}`;
@@ -129,7 +157,18 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
         description={program.description ?? program.summary}
         back="/app/train/programs"
         size="md"
-        actions={!template ? <IconButton label="Program options" icon={<Ellipsis />} onClick={() => setMenu(true)} /> : undefined}
+        actions={
+          !template ? (
+            <>
+              <ShareButton target={{ kind: "program", program }} label="Share program" />
+              <IconButton
+                label="Program options"
+                icon={<Ellipsis />}
+                onClick={() => setMenu(true)}
+              />
+            </>
+          ) : undefined
+        }
       />
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-3">
@@ -138,12 +177,19 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
               <Badge tone="ember">Active</Badge>
               {next ? (
                 <span>
-                  Week <span className="font-mono text-text">{next.week}</span> · next: {next.day.label}
+                  Week <span className="font-mono text-text">{next.week}</span> · next:{" "}
+                  {next.day.label}
                 </span>
               ) : null}
             </div>
           ) : (
-            <Button variant="ember" size="lg" block loading={busy} onClick={() => (active ? setConfirm("use") : void use())}>
+            <Button
+              variant="ember"
+              size="lg"
+              block
+              loading={busy}
+              onClick={() => (active ? setConfirm("use") : void use())}
+            >
               Use this program
             </Button>
           )}
@@ -156,7 +202,9 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
           ) : program.source === "adaptive" && !template ? (
             <div className="flex items-center justify-between gap-3 rounded-card bg-surface-2 px-4 py-3">
               <p className="text-13 text-text-2">
-                {stale ? "Your favourites or preferences changed. Refresh to rebuild the plan around them." : "Rebuild this plan from your current favourites and preferences."}
+                {stale
+                  ? "Your favourites or preferences changed. Refresh to rebuild the plan around them."
+                  : "Rebuild this plan from your current favourites and preferences."}
               </p>
               <Button
                 variant={stale ? "primary" : "secondary"}
@@ -183,11 +231,28 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
 
         <dl className="grid grid-cols-3 gap-3 rounded-card border border-border bg-surface p-4 text-15">
           <Info label="Goal" value={GOAL_LABEL[program.goal]} />
-          <Info label="Progression" value={program.progression === "double" ? "Double" : program.progression === "linear" ? "Linear" : "Undulating"} />
-          <Info label="Deload" value={program.blockWeeks > 0 ? `Every ${program.blockWeeks + 1} wk` : "None"} />
+          <Info
+            label="Progression"
+            value={
+              program.progression === "double"
+                ? "Double"
+                : program.progression === "linear"
+                  ? "Linear"
+                  : "Undulating"
+            }
+          />
+          <Info
+            label="Deload"
+            value={program.blockWeeks > 0 ? `Every ${program.blockWeeks + 1} wk` : "None"}
+          />
         </dl>
 
-        <ProgramDays program={program} custom={data.customExercises} favorites={favs} highlightDayIndex={next?.dayIndex ?? null} />
+        <ProgramDays
+          program={program}
+          custom={data.customExercises}
+          favorites={favs}
+          highlightDayIndex={next?.dayIndex ?? null}
+        />
       </div>
 
       <ActionSheet
@@ -195,8 +260,16 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
         onOpenChange={setMenu}
         title={program.name}
         actions={[
-          { label: "Edit program", icon: <Pencil />, onSelect: () => router.replace(`${path}?edit=1`) },
-          { label: "Rename", icon: <TextCursorInput />, onSelect: () => (setName(program.name), setRenaming(true)) },
+          {
+            label: "Edit program",
+            icon: <Pencil />,
+            onSelect: () => router.replace(`${path}?edit=1`),
+          },
+          {
+            label: "Rename",
+            icon: <TextCursorInput />,
+            onSelect: () => (setName(program.name), setRenaming(true)),
+          },
           {
             label: "Duplicate",
             icon: <Copy />,
@@ -207,7 +280,12 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
               router.push(`/app/train/programs/${encodeURIComponent(copy.id)}`);
             },
           },
-          { label: "Delete", icon: <Trash2 />, destructive: true, onSelect: () => setConfirm("delete") },
+          {
+            label: "Delete",
+            icon: <Trash2 />,
+            destructive: true,
+            onSelect: () => setConfirm("delete"),
+          },
         ]}
       />
       <Sheet
@@ -242,7 +320,11 @@ function Detail({ program, template, editing }: { program: Program; template: Pr
         open={confirm === "delete"}
         onOpenChange={(o) => setConfirm(o ? "delete" : null)}
         title={`Delete ${program.name}?`}
-        description={isActive ? "It’s your active plan, so you’ll have none until you pick another. Logged workouts stay." : "Logged workouts stay in your history."}
+        description={
+          isActive
+            ? "It’s your active plan, so you’ll have none until you pick another. Logged workouts stay."
+            : "Logged workouts stay in your history."
+        }
         confirmLabel="Delete"
         destructive
         onConfirm={async () => {

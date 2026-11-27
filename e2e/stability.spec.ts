@@ -1,8 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, seed as seedDemo, test, type Page } from "./fixtures";
 
+// Plan: trial (generated warm-ups are Pro).
 async function seed(page: Page) {
-  await page.goto("/app/dev/seed?next=/app/train/stability");
-  await page.waitForURL("**/app/train/stability", { timeout: 90_000 });
+  await seedDemo(page, { plan: "trial", next: "/app/train/stability" });
   await expect(page.getByTestId("warmup-card")).toBeVisible();
 }
 
@@ -42,8 +42,7 @@ test("start today's warm-up, complete it and see it in recent sessions", async (
 });
 
 test("?warmup=next brings the warm-up into view", async ({ page }) => {
-  await page.goto("/app/dev/seed?next=" + encodeURIComponent("/app/train/stability?warmup=next"));
-  await page.waitForURL("**/app/train/stability?warmup=next", { timeout: 90_000 });
+  await seedDemo(page, { plan: "trial", next: "/app/train/stability?warmup=next" });
   await expect(page.getByTestId("warmup-card")).toBeInViewport();
 });
 
@@ -77,8 +76,7 @@ test("delete a stability session and undo", async ({ page }) => {
 });
 
 test("browse the drill library", async ({ page }) => {
-  await page.goto("/app/dev/seed?next=/app/train/stability/drills");
-  await page.waitForURL("**/stability/drills", { timeout: 90_000 });
+  await seedDemo(page, { plan: "free", next: "/app/train/stability/drills" });
   await page.getByPlaceholder("Search drills").fill("bird");
   await expect(page.getByTestId("drill-list").locator("li")).toHaveCount(1);
 });

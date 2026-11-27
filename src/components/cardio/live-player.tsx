@@ -79,8 +79,8 @@ function Player({ live }: { live: LiveCardio }) {
   // The save sheet shows whenever the session has ended, unless the user closed it.
   const [dismissed, setDismissed] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  // The discard confirmation replaces the sheet (dialogs do not stack over the drawer).
-  const sheetOpen = ended && !dismissed && !confirmDiscard;
+  // The discard confirmation opens over the save sheet (ConfirmDialog stacks inside it).
+  const sheetOpen = ended && !dismissed;
   useWakeLock(!ended);
 
   const active = activeElapsedS(live.clock, at);
