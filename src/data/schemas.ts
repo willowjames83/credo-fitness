@@ -183,6 +183,7 @@ const programExerciseSchema = z.strictObject({
   supersetGroup: z.string().max(32).nullish(),
   optional: z.boolean().optional(),
   notes: note.optional(),
+  rationale: z.string().max(500).nullish(),
 });
 
 const programDaySchema = z.strictObject({
