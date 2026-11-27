@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, Info } from "lucide-react";
-import { FAVORITE_RATIONALE, describePlanPreferences, type AuditContext, type PlanPreferenceFields, type TrainingGoal, type CustomExercise, type ExperienceLevel, type GenerationReport, type Id, type TrainingEmphasis } from "@/domain";
+import { FAVORITE_RATIONALE, auditProgram, describePlanPreferences, type AuditContext, type PlanPreferenceFields, type TrainingGoal, type CustomExercise, type ExperienceLevel, type GenerationReport, type Id, type TrainingEmphasis } from "@/domain";
 import { PlanVolume } from "@/components/volume/plan-volume";
 import { supersetStructure } from "@/lib/programming";
 import { ProgramDays } from "./program-days";
@@ -9,7 +9,7 @@ import { ProgramDays } from "./program-days";
 /**
  * A generated plan before it is saved: its days (minutes against the requested length, sets ×
  * reps, effort, roles, superset letters), the weekly volume table with the balance checks, and
- * the generator's notes in plain language. Shared by onboarding and "Build my plan".
+ * the generator's notes in plain language. Shared by onboarding, "Build my plan" and the coach's plan.
  */
 export function PlanPreview({
   report,
@@ -44,7 +44,8 @@ export function PlanPreview({
           </p>
         ) : null}
         <p className="text-15 text-text-2">
-          <span className="font-mono text-text">{p.days.length}</span> days · <span className="font-mono text-text">{report.audit.hardSets}</span> hard sets a week · 6 weeks, then a deload
+          <span className="font-mono text-text">{p.days.length}</span> days · <span className="font-mono text-text">{report.audit.hardSets}</span> hard sets a week
+          {p.blockWeeks > 0 ? <> · {p.blockWeeks} weeks, then a deload</> : null}
           {structure ? <> · built from pairs</> : null}
         </p>
         {favPicks > 0 ? (
@@ -79,4 +80,13 @@ export function planNotes(report: Pick<GenerationReport, "minimumDose" | "shortD
   }
   if (report.shortDays) out.push("Some days come in under your session length: more sets would push muscles past their weekly band.");
   return out;
+}
+
+/**
+ * A preview report for a plan the generator did not build (an AI plan, a library or custom
+ * plan): the same audit the generator runs, without the generator's own flags.
+ */
+export function reportForProgram(program: GenerationReport["program"], ctx: AuditContext): GenerationReport {
+  const audit = auditProgram(program, ctx);
+  return { program, audit, dayMinutes: audit.dayMinutes.map((d) => d.minutes), minimumDose: false, shortDays: false, notes: [] };
 }

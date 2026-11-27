@@ -60,7 +60,11 @@ test("build a plan with the coach and make it active", async ({ page }) => {
   await sheet.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "4", exact: true }).click();
   await page.getByRole("button", { name: "Build my plan" }).click();
   await expect(page.getByRole("button", { name: "Save and make active" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("dialog", { name: "Your plan" })).toContainText("Bird Dog");
+  const preview = page.getByRole("dialog", { name: "Your plan" });
+  await expect(preview).toContainText("Bird Dog");
+  // The same preview as "Build my plan": the weekly volume table and its balance checks.
+  await expect(preview.getByTestId("plan-volume").locator("li[data-muscle]").first()).toBeVisible();
+  await expect(preview.getByRole("list", { name: "Balance checks" })).toBeVisible();
   await page.getByRole("button", { name: "Save and make active" }).click();
   await expect(page.getByText("Plan saved and active")).toBeVisible();
 

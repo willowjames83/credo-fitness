@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Heart, RefreshCw, TriangleAlert } from "lucide-react";
+import { RefreshCw, TriangleAlert } from "lucide-react";
 import { CredoMark } from "@/components/app/credo-mark";
 import { UpgradePrompt, refreshBillingStatus, useCan } from "@/components/billing";
 import { Button } from "@/components/ui/button";
@@ -12,18 +12,20 @@ import { Sheet } from "@/components/ui/sheet";
 import { TextArea } from "@/components/ui/text-area";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
+import { useNow } from "@/lib/app-hooks";
 import { put, updateProgramState } from "@/data/repo";
-import { EQUIPMENT_PRESETS, FAVORITE_RATIONALE, avoidedIds, estimateDurationMin, favoriteIds, getExercise, type Equipment, type Program, type ProgramExercise, planPrefsOf, type PlanPrefs } from "@/domain";
+import { EQUIPMENT_PRESETS, auditContextFor, avoidedIds, favoriteIds, planPrefsOf, type AuditContext, type Equipment, type PlanPrefs, type Program } from "@/domain";
 import {
+  FOCUS_GOAL,
   PLAN_FOCUS_LABEL,
   buildCoachContext,
   focusForGoal,
   type PlanFocus,
   type PlanRequest,
 } from "@/domain/coach";
-import { cn } from "@/lib/cn";
 import { requestPlan, type PlanResponse } from "./api";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
+import { PlanPreview, reportForProgram } from "@/components/programs/plan-preview";
 
 
 const FOCUS_OPTIONS = (["longevity", "strength", "hypertrophy", "general"] as const).map((f) => ({
@@ -41,16 +43,6 @@ const PRESETS: Record<string, { label: string; equipment: readonly Equipment[] }
     equipment: EQUIPMENT_PRESETS.bodyweight_only,
   },
 };
-
-/** "3 × 8–10", "2 × 30 s", "3 × 40 m". */
-export function prescription(
-  e: Pick<ProgramExercise, "exerciseId" | "sets" | "repMin" | "repMax">,
-): string {
-  const tracking = getExercise(e.exerciseId)?.tracking;
-  const range = e.repMin === e.repMax ? `${e.repMin}` : `${e.repMin}–${e.repMax}`;
-  const unit = tracking === "duration" ? " s" : tracking === "carry" ? " m" : "";
-  return `${e.sets} × ${range}${unit}`;
-}
 
 type Phase =
   | { step: "form"; error?: string | null }
@@ -99,6 +91,17 @@ export function PlanSheet({
     const gym = gyms.find((g) => g.id === gymKey);
     return [...(gym ? gym.equipment : (PRESETS[gymKey]?.equipment ?? EQUIPMENT_PRESETS.full_gym))];
   }, [gymKey, gyms]);
+
+  const t0 = useNow(60 * 60_000);
+  const previewCtx = useMemo<AuditContext>(
+    () => ({
+      ...auditContextFor(data, t0, [...equipment, "bodyweight"]),
+      goal: FOCUS_GOAL[focus],
+      emphasis: plan.emphasis,
+      sessionMinutes: plan.sessionMinutes,
+    }),
+    [data, t0, equipment, focus, plan.emphasis, plan.sessionMinutes],
+  );
 
   const gymOptions = [
     ...gyms.map((g) => ({ value: g.id, label: g.name || "My gym" })),
@@ -279,7 +282,7 @@ export function PlanSheet({
       ) : phase.step === "generating" ? (
         <Generating />
       ) : (
-        <PlanPreview program={phase.result.program} notice={phase.result.notice} />
+        <AiPlanPreview program={phase.result.program} notice={phase.result.notice} ctx={previewCtx} />
       )}
     </Sheet>
   );
@@ -324,15 +327,15 @@ function Generating() {
   );
 }
 
-export function PlanPreview({ program, notice }: { program: Program; notice?: string | null }) {
+/** The coach's plan: its name and notice, then the same preview as "Build my plan" (days, volume, audit). */
+function AiPlanPreview({ program, notice, ctx }: { program: Program; notice?: string | null; ctx: AuditContext }) {
+  const { data } = useUserData();
+  const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
+  const report = useMemo(() => reportForProgram(program, ctx), [program, ctx]);
   return (
-    <div className="flex flex-col gap-5 pt-1">
+    <div className="flex flex-col gap-6 pt-1" data-testid="ai-plan-preview">
       <div>
-        <p className="label-caps text-text-3">
-          {program.daysPerWeek} days a week
-          {program.blockWeeks ? ` · deload after every ${program.blockWeeks} weeks` : ""}
-        </p>
-        <h3 className="mt-1.5 font-display display-tight text-30 text-text">{program.name}</h3>
+        <h3 className="font-display display-tight text-30 text-text">{program.name}</h3>
         {program.summary ? <p className="mt-1.5 text-15 text-text-2">{program.summary}</p> : null}
       </div>
       {notice ? (
@@ -341,50 +344,14 @@ export function PlanPreview({ program, notice }: { program: Program; notice?: st
           {notice}
         </p>
       ) : null}
-      <ol className="flex flex-col gap-3">
-        {program.days.map((day, i) => (
-          <li key={day.id} className="rounded-card border border-border bg-surface">
-            <div className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-3">
-              <h4 className="min-w-0 text-15 font-semibold text-text">
-                {/^day\s*\d/i.test(day.label) ? null : (
-                  <span className="mr-2 font-mono text-13 text-text-3">{i + 1}</span>
-                )}
-                {day.label}
-              </h4>
-              <span className="shrink-0 font-mono text-13 text-text-3">
-                ~{estimateDurationMin(day.exercises)} min
-              </span>
-            </div>
-            <ul className="divide-y divide-border">
-              {day.exercises.map((e) => {
-                const fav = e.rationale === FAVORITE_RATIONALE;
-                return (
-                  <li key={e.exerciseId} className="flex items-center gap-3 px-4 py-2.5">
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate text-15",
-                        e.supersetGroup === "primer" ? "text-text-2" : "text-text",
-                      )}
-                    >
-                      {getExercise(e.exerciseId)?.name ?? e.exerciseId}
-                    </span>
-                    {fav ? (
-                      <Heart
-                        aria-label="Favourite"
-                        role="img"
-                        className="size-3.5 shrink-0 fill-ember text-ember"
-                      />
-                    ) : null}
-                    <span className="shrink-0 font-mono text-13 text-text-2">
-                      {prescription(e)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </li>
-        ))}
-      </ol>
+      <PlanPreview
+        report={report}
+        sessionMinutes={ctx.sessionMinutes ?? 60}
+        ctx={ctx}
+        custom={data.customExercises}
+        favorites={favs}
+        lifter={{ experience: data.profile?.experience ?? "beginner", emphasis: ctx.emphasis ?? "balanced" }}
+      />
       {program.description ? <p className="text-13 text-text-3">{program.description}</p> : null}
     </div>
   );
