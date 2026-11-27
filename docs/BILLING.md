@@ -62,9 +62,18 @@ its period end (`RENEWAL_GRACE_MS`) so a late renewal webhook never locks a payi
 
 - `TRIAL_DAYS = 14` (set it to `0` to turn the trial off). No card.
 - Guests: the trial runs from `profile.onboardedAt` on the device.
-- Accounts: the server stores `trial_started_at` the first time it sees the user (from the
-  device's `onboardedAt` if that is earlier than now, never later) and never moves it, so
-  reinstalling or a new device does not restart it.
+- Accounts: the server stores `trial_started_at` the first time any route sees the user, from
+  the earliest trustworthy signal it has (`trialStartFor` in `src/server/billing/entitlements.ts`):
+  the device's `onboardedAt` hint sent with `GET /api/billing/status`, the `onboardedAt` of the
+  profile the device synced, and when the account was created — each clamped to the past year
+  and never in the future. Afterwards it can only move **earlier** (`ensureAccount` keeps the
+  least value), never later. So:
+  - a read path (`GET /api/coach`, AI plans, share links, MCP) that happens to be the first server
+    contact cannot hand a device that onboarded weeks ago a fresh 14-day trial: it uses the
+    synced profile or the sign-up time, and the next status call's hint moves the start back to
+    the device's onboarding;
+  - a hint can never extend a trial (a later or future `onboardedAt` changes nothing), and
+    reinstalling or a new device does not restart it.
 - Shown honestly: "Pro trial · 9 days left" on the You hub and the plan page. One calm, dismissible
   notice on Today in the last 3 days and on the day it ends (`trialNoticeDue`). It then ends quietly
   into Free. No modals.

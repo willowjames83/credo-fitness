@@ -1,4 +1,7 @@
+import { and, eq, isNull } from "drizzle-orm";
 import { requireDb, type Database } from "../db";
+import { user } from "../db/schema/auth";
+import { syncRecords } from "../db/schema/sync";
 import { HttpError } from "../http";
 import { billingActive } from "./config";
 import { ensureAccount, subscriptionOf } from "./store";
@@ -29,17 +32,41 @@ const MAX_TRIAL_BACKDATE_MS = 365 * 24 * 60 * 60 * 1000;
 export interface EntitlementOptions {
   now?: number;
   /**
-   * When the user finished onboarding on their device. Used only the first time the server
-   * sees the user, and only to start the trial earlier (never later) than now.
+   * When the user finished onboarding on their device (the client's hint on the status call).
+   * It can only start the trial earlier, never later: it is clamped to [now − 1 year, now] and
+   * an existing trial start only ever moves earlier.
    */
   onboardedAt?: number | null;
   db?: Database;
 }
 
-/** Trial start on first sight: `onboardedAt` if it is a plausible past time, else now. */
-export function firstSightTrialStart(now: number, onboardedAt?: number | null): number {
-  if (onboardedAt == null || !Number.isFinite(onboardedAt)) return now;
-  return Math.max(now - MAX_TRIAL_BACKDATE_MS, Math.min(now, onboardedAt));
+/** A trial-start candidate clamped to [now − 1 year, now]; null when it is not a usable time. */
+function clampStart(now: number, t: number | null | undefined): number | null {
+  if (t == null || !Number.isFinite(t) || t <= 0) return null;
+  return Math.max(now - MAX_TRIAL_BACKDATE_MS, Math.min(now, t));
+}
+
+/** Trial start from the given signals: the earliest usable one, else now. */
+export function firstSightTrialStart(now: number, ...signals: Array<number | null | undefined>): number {
+  const ok = signals.map((t) => clampStart(now, t)).filter((t): t is number => t != null);
+  return ok.length > 0 ? Math.min(...ok) : now;
+}
+
+/**
+ * The earliest trustworthy trial start the server knows for a user: the device's `onboardedAt`
+ * hint (status call), the `onboardedAt` of the profile the device synced, and when the account
+ * was created. Reads (coach, AI plans, share, MCP) have no hint, but they still never start a
+ * trial later than the device's once its profile has synced, and never later than sign-up.
+ */
+export async function trialStartFor(userId: string, now: number, hint: number | null | undefined, db: Database): Promise<number> {
+  const [account] = await db.select({ createdAt: user.createdAt }).from(user).where(eq(user.id, userId)).limit(1);
+  const [profile] = await db
+    .select({ data: syncRecords.data })
+    .from(syncRecords)
+    .where(and(eq(syncRecords.userId, userId), eq(syncRecords.collection, "profile"), isNull(syncRecords.deletedAt)))
+    .limit(1);
+  const synced = profile?.data?.onboardedAt;
+  return firstSightTrialStart(now, hint, typeof synced === "number" ? synced : null, account?.createdAt ? account.createdAt.getTime() : null);
 }
 
 export function entitlementFromRow(row: BillingAccountRow, now: number): Entitlement {
@@ -53,11 +80,15 @@ export function entitlementFromRow(row: BillingAccountRow, now: number): Entitle
   });
 }
 
-/** The user's current plan. Creates their billing row (and so fixes the trial start) on first sight. */
+/**
+ * The user's current plan. Creates their billing row on first sight, with the trial starting at
+ * the earliest trustworthy signal (`trialStartFor`); a later call can only move it earlier.
+ */
 export async function getEntitlement(userId: string, options: EntitlementOptions = {}): Promise<Entitlement> {
   const now = options.now ?? Date.now();
   if (!billingActive()) return resolvePlan({ billingEnabled: false, now });
-  const row = await ensureAccount(userId, firstSightTrialStart(now, options.onboardedAt), options.db ?? requireDb());
+  const db = options.db ?? requireDb();
+  const row = await ensureAccount(userId, await trialStartFor(userId, now, options.onboardedAt, db), db);
   return entitlementFromRow(row, now);
 }
 

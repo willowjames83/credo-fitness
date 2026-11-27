@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { requireDb } from "../db";
-import { billingEvents, user } from "../db/schema";
+import { billingEvents, syncRecords, user } from "../db/schema";
 import { HttpError } from "../http";
 import type { SessionUser } from "../session";
 import { setupTestDatabase, teardownTestDatabase } from "../test/pg";
@@ -168,6 +168,33 @@ describe.skipIf(!reachable)("billing with the fake provider", () => {
     expect(after!.currentPeriodEnd).toBe(before!.currentPeriodEnd);
     const processed = await requireDb().select().from(billingEvents);
     expect(processed.filter((p) => events.some((e) => e.id === p.id))).toHaveLength(events.length);
+  });
+
+  it("a read on first contact never gives a device that onboarded weeks ago a fresh trial", async () => {
+    const onboardedAt = Date.now() - 20 * DAY;
+    // 1. The device's profile synced before the first Pro read (the usual order after sign-in).
+    const a = await createUser();
+    await requireDb().insert(syncRecords).values({ userId: a.id, collection: "profile", id: "me", data: { id: "me", onboardedAt }, updatedAt: onboardedAt });
+    const ea = await getEntitlement(a.id);
+    expect(ea.plan).toBe("free");
+    expect((await getAccount(a.id))!.trialStartedAt).toBe(onboardedAt);
+
+    // 2. Nothing synced yet: GET /api/coach creates the row (from sign-up time), then the status
+    // call's onboardedAt hint moves the start back to the device's — and a reload cannot undo it.
+    const b = await createUser();
+    expect((await getEntitlement(b.id)).plan).toBe("trial");
+    const sb = await billingStatus(b, { onboardedAt });
+    expect(sb.account!.trialStartedAt).toBe(onboardedAt);
+    expect(sb.entitlement!.plan).toBe("free");
+    expect((await getEntitlement(b.id)).plan).toBe("free");
+
+    // 3. The hint cannot extend a trial: a later or future onboardedAt never moves it, and an
+    // absurdly old one is clamped to a year back.
+    expect((await billingStatus(b, { onboardedAt: Date.now() })).account!.trialStartedAt).toBe(onboardedAt);
+    expect((await billingStatus(b, { onboardedAt: Date.now() + 30 * DAY })).account!.trialStartedAt).toBe(onboardedAt);
+    const c = await createUser();
+    const sc = await billingStatus(c, { onboardedAt: 1 });
+    expect(sc.account!.trialStartedAt).toBeGreaterThanOrEqual(Date.now() - 366 * DAY);
   });
 
   it("rejects a forged webhook", async () => {

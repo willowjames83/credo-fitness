@@ -2,7 +2,7 @@ import { requireDb, type Database } from "../db";
 import { HttpError } from "../http";
 import type { SessionUser } from "../session";
 import { appUrl, billingActive, billingMode } from "./config";
-import { entitlementFromRow, firstSightTrialStart } from "./entitlements";
+import { entitlementFromRow, trialStartFor } from "./entitlements";
 import type { BillingProvider } from "./provider";
 import { getBillingProvider } from "./registry";
 import { ensureAccount, getAccount, lockBilling, updateAccount } from "./store";
@@ -51,7 +51,7 @@ export async function startCheckout(
   const db = deps.db ?? requireDb();
   const now = deps.now ?? Date.now();
 
-  await ensureAccount(user.id, now, db);
+  await ensureAccount(user.id, await trialStartFor(user.id, now, null, db), db);
   const before = await getAccount(user.id, db);
   if (before?.stripeCustomerId) await reconcileUser(user.id, { provider, db, now });
 
@@ -187,7 +187,7 @@ export async function billingStatus(
   };
   if (mode === "off" || !user) return base;
   const db = options.db ?? requireDb();
-  let row = await ensureAccount(user.id, firstSightTrialStart(now, options.onboardedAt), db);
+  let row = await ensureAccount(user.id, await trialStartFor(user.id, now, options.onboardedAt, db), db);
   if (options.refresh && row.stripeCustomerId) {
     await reconcileUser(user.id, { provider: options.provider ?? getBillingProvider(), db, now, checkPayments: true });
     row = (await getAccount(user.id, db))!;

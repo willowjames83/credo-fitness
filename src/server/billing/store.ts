@@ -15,14 +15,23 @@ export async function getAccount(userId: string, db: Db = requireDb()): Promise<
 
 /**
  * The user's billing row, created on first sight with the trial starting at `trialStartedAt`.
- * An existing row is never changed here, so reinstalling or a new device cannot reset the trial.
+ * An existing row's trial start only ever moves earlier (to an earlier trustworthy signal, such
+ * as the device's onboarding time arriving after a read created the row), never later, so
+ * reinstalling, a new device or a late hint can never reset or extend the trial.
  */
 export async function ensureAccount(
   userId: string,
   trialStartedAt: number,
   db: Db = requireDb(),
 ): Promise<BillingAccountRow> {
-  await db.insert(billingAccounts).values({ userId, trialStartedAt }).onConflictDoNothing({ target: billingAccounts.userId });
+  await db
+    .insert(billingAccounts)
+    .values({ userId, trialStartedAt })
+    .onConflictDoUpdate({
+      target: billingAccounts.userId,
+      set: { trialStartedAt: sql`least(${billingAccounts.trialStartedAt}, excluded.trial_started_at)` },
+      setWhere: sql`${billingAccounts.trialStartedAt} is null or ${billingAccounts.trialStartedAt} > excluded.trial_started_at`,
+    });
   const row = await getAccount(userId, db);
   if (!row) throw new Error("billing account missing after insert");
   return row;
