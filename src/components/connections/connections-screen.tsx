@@ -124,7 +124,7 @@ export function ConnectionsScreen() {
               feature="mcp"
               locked
               title="Connect Claude with Pro"
-              description="Claude reads your scores and training and logs sessions for you. Tokens you already made stay listed here."
+              description="Tokens you already made stay listed here."
             />
           ) : null}
           {state.connections.length > 0 ? (
@@ -135,7 +135,7 @@ export function ConnectionsScreen() {
               }
             />
           ) : null}
-          <ConnectSection />
+          {state.mcpAllowed ? <ConnectSection /> : null}
           <TokensSection
             tokens={state.tokens}
             canCreate={state.mcpAllowed}
@@ -154,7 +154,7 @@ export function ConnectionsScreen() {
               });
             }}
           />
-          <Examples />
+          {state.mcpAllowed ? <Examples /> : null}
         </>
       )}
     </div>
