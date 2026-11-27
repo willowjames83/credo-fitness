@@ -61,3 +61,4 @@ export * from "./selectors/exercises";
 export * from "./selectors/activity";
 export * from "./selectors/history";
 export * from "./selectors/volume";
+export * from "./selectors/week-summary";

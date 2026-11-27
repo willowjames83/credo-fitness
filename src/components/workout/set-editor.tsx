@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Pause, Play, Plus, Weight } from "lucide-react";
 import { Stepper } from "@/components/ui/stepper";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,20 @@ import { formatClock } from "@/domain/engine/rest-timer";
 import { cn } from "@/lib/cn";
 import { playRestTone, primeAudio, vibrate } from "./feedback";
 import { loadUnitLabel } from "./format";
+
+const SHORT = "(max-height: 700px)";
+/** True on short screens (an iPhone SE, a phone in landscape): the editor uses compact steppers. */
+function useShortViewport(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(SHORT);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(SHORT).matches,
+    () => false,
+  );
+}
 
 /**
  * Inputs for one set, by tracking mode: weight × reps, bodyweight reps (+ optional added
@@ -43,6 +57,9 @@ export function SetEditor({
   onChange: (patch: SetPatch, cascade: boolean) => void;
 }) {
   const tracking = def?.tracking ?? "weight_reps";
+  const short = useShortViewport();
+  const size = short ? "md" : "lg";
+  const gap = short ? "gap-2.5" : "gap-4";
   const step = def ? displayIncrement(def, unit) : unit === "lb" ? 5 : 2.5;
   const cascade = !set.completedAt;
   const loadValue = displayMassValue(set.massKg, unit);
@@ -79,13 +96,13 @@ export function SetEditor({
       min={0}
       max={unit === "lb" ? 2000 : 900}
       unit={loadUnitLabel(unit, def?.perSide)}
-      size="lg"
+      size={size}
     />
   );
 
   if (tracking === "duration") {
     return (
-      <div className="flex flex-col gap-4">
+      <div className={cn("flex flex-col", gap)}>
         <Stepper
           label="Time"
           value={set.durationS ?? exercise.target.repMin}
@@ -95,7 +112,7 @@ export function SetEditor({
           max={3600}
           unit="s"
           integer
-          size="lg"
+          size={size}
         />
         <HoldTimer
           key={set.id}
@@ -110,7 +127,7 @@ export function SetEditor({
 
   if (tracking === "carry") {
     return (
-      <div className="flex flex-col gap-4">
+      <div className={cn("flex flex-col", gap)}>
         {load(def?.perSide ? "Load per hand" : "Load")}
         <Stepper
           label="Distance"
@@ -121,7 +138,7 @@ export function SetEditor({
           max={2000}
           unit="m"
           integer
-          size="lg"
+          size={size}
         />
         {footer}
       </div>
@@ -137,13 +154,13 @@ export function SetEditor({
       min={0}
       max={200}
       integer
-      size="lg"
+      size={size}
     />
   );
 
   if (tracking === "bodyweight_reps") {
     return (
-      <div className="flex flex-col gap-4">
+      <div className={cn("flex flex-col", gap)}>
         {reps}
         {set.massKg > 0 || showAdded ? load(def?.perSide ? "Added load per hand" : "Added load") : null}
         {footer}
@@ -152,7 +169,7 @@ export function SetEditor({
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col", gap)}>
       {load(def?.perSide ? "Weight per hand" : "Weight")}
       {reps}
       {footer}

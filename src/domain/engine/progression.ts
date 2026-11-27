@@ -511,7 +511,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       const cap = range.repMax + BODYWEIGHT_EXTEND;
       const t = Math.min(cap, Math.max(...reps) + 1);
       range = { repMin: range.repMin, repMax: cap };
-      if (minReps >= cap) return build(L, cap, why("Maxed out → slow lowering, pause at bottom", `${lastText}. Make every rep harder: 3-second lowering and a pause at the bottom.`), L > 0 ? "history" : "bodyweight");
+      if (minReps >= cap) return build(L, cap, why("Maxed reps → slow the lowering", `${lastText}. Make every rep harder: 3-second lowering and a pause at the bottom.`), L > 0 ? "history" : "bodyweight");
       return build(L, t, why(`Last ${repsShort(reps)} → aim for ${t}`, `${lastText} → extend to ${formatTarget(t)}.`), L > 0 ? "history" : "bodyweight");
     }
     if (minReps <= range.repMin - 2) return build(L, range.repMin, why(`Last ${repsShort(reps)} → work back up to ${range.repMin}`, `${lastText} → hold and work back up to ${range.repMin}.`), L > 0 ? "history" : "bodyweight");

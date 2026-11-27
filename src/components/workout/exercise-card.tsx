@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, Ellipsis, Info, TrendingDown, TrendingUp, Undo2, Weight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, Info, TrendingDown, TrendingUp, Undo2, Weight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
-import { isBarbellLoaded, type ExerciseDefinition, type MassUnit, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
+import { briefRationale, isBarbellLoaded, type ExerciseDefinition, type MassUnit, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
 import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary, setTargetText } from "@/lib/programming";
@@ -62,6 +62,7 @@ export interface ExerciseCardProps {
 /** The one exercise in focus: what to do, why this load, last time, and the sets. */
 export function ExerciseCard(p: ExerciseCardProps) {
   const { exercise: ex, def, unit } = p;
+  const [whyOpen, setWhyOpen] = useState(false);
   const name = def?.name ?? "Unknown exercise";
   const working = ex.sets.filter((s) => s.kind === "working");
   const rec = loadText(ex.recommendedKg, unit, def?.perSide);
@@ -96,6 +97,8 @@ export function ExerciseCard(p: ExerciseCardProps) {
   ) : null;
   const plan = setPlanSummary(ex, def?.tracking);
   const mode = ex.progression ? { name: progressionName(ex.progression), line: progressionLine(ex.progression) } : null;
+  const brief = briefRationale(ex);
+  const hasDetails = !!(brief || ex.rationale || mode || rec || p.note || ex.notes);
 
   return (
     <article aria-label={name} data-exercise-card className="animate-rise">
@@ -165,37 +168,48 @@ export function ExerciseCard(p: ExerciseCardProps) {
         </p>
       ) : null}
 
-      {rec || ex.rationale || mode ? (
-        <div className="mt-4 rounded-card bg-surface-2 px-4 py-3">
-          <div className={cn("flex items-center justify-between gap-3", !rec && "hidden")}>
-            <div className="flex items-baseline gap-2">
-              <span className="label-caps text-text-2">Today</span>
-              <span className="font-mono text-17 font-medium text-text">{rec ?? "Bodyweight"}</span>
+      {hasDetails ? (
+        <div className="mt-2">
+          <button
+            type="button"
+            onClick={() => setWhyOpen((o) => !o)}
+            aria-expanded={whyOpen}
+            className="-mx-2 flex min-h-11 max-w-full items-center gap-1.5 rounded-control px-2 text-left text-15 text-text-2 active:bg-surface-2"
+            data-testid="reason-line"
+          >
+            <span className="line-clamp-2 min-w-0">{brief ?? "Why this target"}</span>
+            {p.note || ex.notes ? <span className="shrink-0 text-13 text-text-3">· note</span> : null}
+            <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-text-3 transition-transform duration-150", whyOpen && "rotate-180")} />
+          </button>
+          {whyOpen ? (
+            <div className="mt-1 flex flex-col gap-1.5 rounded-card bg-surface-2 px-4 py-3 text-13 text-text-2">
+              {rec ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p>
+                    <span className="label-caps text-text-2">Today</span>{" "}
+                    <span className="font-mono text-15 font-medium text-text">{rec}</span>
+                  </p>
+                  {barbell && ex.recommendedKg ? (
+                    <Button variant="ghost" size="sm" leadingIcon={<Weight />} onClick={() => p.onOpenPlates(selected?.massKg ?? ex.recommendedKg ?? 0)} className="-my-1 -mr-2">
+                      Plates
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {ex.rationale && ex.rationale !== brief ? <p>{ex.rationale}</p> : null}
+              {mode ? (
+                <p data-testid="progression-mode">
+                  <span className="font-medium text-text">{mode.name}</span> — {mode.line}
+                </p>
+              ) : null}
+              {p.note ? (
+                <p>
+                  <span className="font-semibold text-text">Your note:</span> {p.note}
+                </p>
+              ) : null}
+              {ex.notes ? <p>{ex.notes}</p> : null}
             </div>
-            {barbell && ex.recommendedKg ? (
-              <Button variant="ghost" size="sm" leadingIcon={<Weight />} onClick={() => p.onOpenPlates(selected?.massKg ?? ex.recommendedKg ?? 0)} className="-mr-2">
-                Plates
-              </Button>
-            ) : null}
-          </div>
-          {mode ? (
-            <p className={cn("text-13 font-medium text-text", rec && "mt-1")} data-testid="progression-mode">
-              {mode.name}
-              <span className="font-normal text-text-2"> — {mode.line}</span>
-            </p>
           ) : null}
-          {ex.rationale ? <p className={cn("text-13 text-text-2", (rec || mode) && "mt-1")}>{ex.rationale}</p> : null}
-        </div>
-      ) : null}
-
-      {p.note || ex.notes ? (
-        <div className="mt-3 flex flex-col gap-1 border-l-2 border-border-strong/50 pl-3 text-13 text-text-2">
-          {p.note ? (
-            <p>
-              <span className="font-semibold text-text">Your note:</span> {p.note}
-            </p>
-          ) : null}
-          {ex.notes ? <p>{ex.notes}</p> : null}
         </div>
       ) : null}
 
@@ -373,7 +387,7 @@ function SetRow({
         </span>
       )}
     </div>
-    {children ? <div className="border-t border-border px-4 pt-4 pb-3">{children}</div> : null}
+    {children ? <div className="border-t border-border px-4 pt-4 pb-3 [@media(max-height:700px)]:px-3 [@media(max-height:700px)]:pt-2.5 [@media(max-height:700px)]:pb-2">{children}</div> : null}
     </div>
   );
 }

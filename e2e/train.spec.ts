@@ -123,6 +123,9 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
     await expect(page.getByTestId("effort-target")).toContainText("in reserve");
     await expect(page.getByTestId("set-target").first()).toContainText(/Aim \d+/);
+    // The reason is one short line; the full reasoning and the progression mode are one tap down.
+    await expect(page.getByTestId("reason-line")).toBeVisible();
+    await page.getByTestId("reason-line").click();
     await expect(page.getByTestId("progression-mode")).toBeVisible();
     await page.getByRole("button", { name: /^Set 1: / }).click();
     const reps = page.getByRole("button", { name: /^Reps: \d+/ });
@@ -242,6 +245,7 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await page.getByRole("button", { name: /^Volume/ }).click();
     await expect(page.getByTestId("session-volume")).toContainText("hard set");
 
     await page.goto("/app/train");

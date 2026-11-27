@@ -106,7 +106,7 @@ function CountdownRing({ fraction, size = 48, done }: { fraction: number; size?:
   const r = size / 2 - stroke / 2;
   const c = 2 * Math.PI * r;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="-rotate-90 shrink-0">
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="-rotate-90 shrink-0 [@media(max-height:700px)]:size-8">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ember-track)" strokeWidth={stroke} />
       <circle
         cx={size / 2}
@@ -152,7 +152,7 @@ export function RestBar({
         role="timer"
         aria-label={done ? "Rest over" : `Rest, ${formatClock(left)} left`}
         className={cn(
-          "flex items-center gap-2 rounded-card border bg-surface px-3 py-2.5 shadow-float transition-colors duration-200 min-[360px]:gap-3 [@media(max-height:700px)]:py-1.5",
+          "flex items-center gap-2 rounded-card border bg-surface px-3 py-2 shadow-float transition-colors duration-200 min-[360px]:gap-3 [@media(max-height:700px)]:py-1",
           done ? "border-success" : "border-border",
         )}
       >
@@ -169,10 +169,10 @@ export function RestBar({
             <CountdownRing fraction={restFractionLeft(timer, now)} done={done} size={36} />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className={cn("font-mono text-22 leading-none font-medium tracking-tight whitespace-nowrap min-[360px]:text-30", done ? "text-success-ink" : "text-text")}>
+            <span className={cn("font-mono text-22 leading-none font-medium tracking-tight whitespace-nowrap min-[360px]:text-30 [@media(max-height:700px)]:text-22", done ? "text-success-ink" : "text-text")}>
               {done ? "Go" : formatClock(left)}
             </span>
-            <span className="mt-1 truncate text-13 text-text-2">
+            <span className="mt-1 truncate text-13 text-text-2 [@media(max-height:700px)]:mt-0.5 [@media(max-height:700px)]:text-11">
               {done ? (nextText ?? "Rest over") : timer.partner ? (nextText ?? "Superset") : (nextText ?? `Rest ${restText(restDurationS(timer))}`)}
             </span>
           </span>
