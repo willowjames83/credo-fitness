@@ -88,6 +88,18 @@ export function isPower(def: ExerciseDefinition): boolean {
   return def.pattern === "power" || (def.tags ?? []).includes("power");
 }
 
+/**
+ * Whether an exercise can fill a slot of this role. Power slots take only explosive, submaximal,
+ * low-fatigue movements (`isPower`): a heavy strength lift such as a trap-bar deadlift is never a
+ * power movement, however much the lifter likes it. Power movements in turn never fill a strength
+ * slot (main, secondary or accessory work is about load and hard sets, not speed).
+ */
+export function suitsRole(def: ExerciseDefinition, role: ExerciseRole | undefined): boolean {
+  if (role === "power") return isPower(def);
+  if (role === "main" || role === "secondary" || role === "accessory") return !isPower(def);
+  return true;
+}
+
 export function isUnilateralLower(def: ExerciseDefinition): boolean {
   return (
     (def.tags ?? []).includes("unilateral") &&
@@ -147,7 +159,7 @@ export function inferRole(exercises: readonly ProgramExercise[], index: number, 
   });
   if (leadingPrimer) return "primer";
   if (def.pattern === "carry") return "carry";
-  if (def.pattern === "power") return "power";
+  if (isPower(def)) return "power";
   if (def.pattern === "core") return def.compound && def.tracking === "weight_reps" ? "secondary" : "core";
   if (!def.compound || def.pattern === "isolation") return "accessory";
   if (def.tracking !== "weight_reps" && def.tracking !== "bodyweight_reps") return "accessory";

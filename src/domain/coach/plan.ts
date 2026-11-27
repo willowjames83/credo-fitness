@@ -6,6 +6,7 @@
 import { allExercises, isAvailable } from "../catalog/exercises";
 import { FAVORITE_RATIONALE } from "../engine/generator";
 import { estimateDurationMin } from "../engine/session";
+import { auditProgram } from "../engine/volume";
 import type {
   CustomExercise,
   Equipment,
@@ -19,6 +20,7 @@ import type {
   ProgramExercise,
   Timestamp,
   TrackingMode,
+  TrainingEmphasis,
   TrainingGoal,
 } from "../types";
 
@@ -64,9 +66,6 @@ export interface PlanRequest {
   favorites: Id[];
   avoided: Id[];
 }
-
-/** The movement patterns every week must cover (Dan John's five, plus the lunge for balance). */
-export const REQUIRED_PATTERNS: readonly MovementPattern[] = ["push", "pull", "hinge", "squat", "carry"];
 
 export interface CatalogueEntry {
   id: Id;
@@ -312,28 +311,36 @@ export function toProgram(
 export interface PlanIssue {
   /** `error` must be fixed (repair or fall back); `warning` is reported but acceptable. */
   severity: "error" | "warning";
-  code:
-    | "day_count"
-    | "thin_day"
-    | "missing_pattern"
-    | "no_mcgill"
-    | "no_carry"
-    | "too_long"
-    | "no_deload"
-    | "bad_prescription"
-    | "favourites_unused";
+  /**
+   * `audit` is a finding of the engine's `auditProgram` for the lifter's goal (volume bands,
+   * pattern coverage and balance, and the goal's carry / bracing core / power requirements) —
+   * the one rule set every plan follows, AI or not; `rule` names the audit check.
+   */
+  code: "day_count" | "thin_day" | "too_long" | "no_deload" | "audit" | "invalid" | "favourites_unused";
   message: string;
+  rule?: string;
 }
 
 /** Minimum exercises per session for a plan to count as more than a sketch. */
 export const MIN_EXERCISES_PER_DAY = 3;
 
-/** Check a program against Credo's programming rules. Empty = good to save. */
-export function planIssues(program: Program, request: PlanRequest, catalogue: readonly CatalogueEntry[]): PlanIssue[] {
+/** Audit notes reported as warnings (the first few; the rest add nothing to a repair prompt). */
+const MAX_AUDIT_WARNINGS = 4;
+
+/**
+ * Check a program against what was asked (days, session length, block length, favourites) and
+ * against the engine's `auditProgram` for the request's goal. Empty = good to save. Engine-built
+ * plans pass for every goal by construction (`generateProgram` audits its own output).
+ */
+export function planIssues(
+  program: Program,
+  request: PlanRequest,
+  catalogue: readonly CatalogueEntry[],
+  opts: { emphasis?: TrainingEmphasis; custom?: CustomExercise[] } = {},
+): PlanIssue[] {
   const issues: PlanIssue[] = [];
   const byId = new Map(catalogue.map((e) => [e.id, e]));
-  const all = program.days.flatMap((d) => d.exercises);
-  const entries = all.map((e) => byId.get(e.exerciseId)).filter((e): e is CatalogueEntry => !!e);
+  const entries = program.days.flatMap((d) => d.exercises).map((e) => byId.get(e.exerciseId)).filter((e): e is CatalogueEntry => !!e);
 
   if (program.days.length !== request.daysPerWeek) {
     issues.push({
@@ -346,7 +353,7 @@ export function planIssues(program: Program, request: PlanRequest, catalogue: re
     if (day.exercises.length < MIN_EXERCISES_PER_DAY) {
       issues.push({ severity: "error", code: "thin_day", message: `"${day.label}" has only ${day.exercises.length} exercises.` });
     }
-    const minutes = estimateDurationMin(day.exercises);
+    const minutes = estimateDurationMin(day.exercises, opts.custom);
     if (minutes > request.sessionMinutes + Math.max(10, request.sessionMinutes * 0.15)) {
       issues.push({
         severity: "error",
@@ -355,27 +362,21 @@ export function planIssues(program: Program, request: PlanRequest, catalogue: re
       });
     }
   }
-  const available = new Set(catalogue.map((e) => e.pattern));
-  const used = new Set(entries.map((e) => e.pattern));
-  for (const p of REQUIRED_PATTERNS) {
-    if (p === "carry") continue;
-    if (available.has(p) && !used.has(p)) {
-      issues.push({ severity: "error", code: "missing_pattern", message: `No ${p} exercise anywhere in the week.` });
-    }
-  }
-  if (available.has("carry") && !used.has("carry")) {
-    issues.push({ severity: "error", code: "no_carry", message: "No loaded carry in the week." });
-  }
-  if (catalogue.some((e) => e.mcgill) && !entries.some((e) => e.mcgill)) {
-    issues.push({ severity: "error", code: "no_mcgill", message: "No McGill Big 3 work (bird dog, curl-up, side plank)." });
-  }
   if (program.blockWeeks < 3 || program.blockWeeks > 8) {
     issues.push({ severity: "error", code: "no_deload", message: "Deload cadence must be every 3–8 weeks." });
   }
-  for (const e of all) {
-    if (e.repMin > e.repMax || e.sets < 1) {
-      issues.push({ severity: "error", code: "bad_prescription", message: `Bad prescription for ${e.exerciseId}.` });
-    }
+  if (program.days.length > 0) {
+    const audit = auditProgram(program, {
+      goal: FOCUS_GOAL[request.focus],
+      experience: request.experience,
+      emphasis: opts.emphasis,
+      equipment: [...new Set<Equipment>([...request.equipment, "bodyweight"])],
+      sessionMinutes: request.sessionMinutes,
+      custom: opts.custom,
+    });
+    // Unknown ids are dropped (and reported) by `toProgram`; time has its own rule above.
+    for (const e of audit.errors) if (e.code !== "unknown_exercise") issues.push({ severity: "error", code: "audit", rule: e.code, message: e.message });
+    for (const n of audit.notes.filter((x) => x.code !== "time").slice(0, MAX_AUDIT_WARNINGS)) issues.push({ severity: "warning", code: "audit", rule: n.code, message: n.message });
   }
   const favs = catalogue.filter((e) => e.favorite);
   if (favs.length > 0 && !entries.some((e) => e.favorite)) {

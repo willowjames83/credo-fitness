@@ -4,13 +4,12 @@
  * output schema, six-week blocks at 1–2 reps in reserve, and `auditProgram` as the check that
  * decides between keeping, repairing and falling back.
  *
- * Server-side wrapper around `@/domain/coach` (left untouched while the domain pass is open).
+ * Server-side wrapper around `@/domain/coach`, whose `planIssues` holds the one rule set.
  */
 import {
   DEFAULT_BLOCK_WEEKS,
   REP_RANGES,
   ROLES,
-  auditProgram,
   defaultRepRange,
   emphasisForGoal,
   splitFor,
@@ -22,7 +21,7 @@ import {
   type SupersetStyle,
   type TrainingEmphasis,
 } from "@/domain";
-import { FOCUS_GOAL, PLAN_OUTPUT_SCHEMA, type PlanIssue, type PlanRequest } from "@/domain/coach";
+import { FOCUS_GOAL, PLAN_OUTPUT_SCHEMA, planIssues, type CatalogueEntry, type PlanIssue, type PlanRequest } from "@/domain/coach";
 
 export interface PlanPreferencesInput {
   split?: SplitPreference | null;
@@ -132,29 +131,26 @@ export function applyEngineFields(program: Program, raw: unknown): Program {
   };
 }
 
-/** The engine's audit (and the superset style) as plan issues: errors block, notes are warnings. */
-export function engineIssues(program: Program, request: PlanRequestWithPrefs): PlanIssue[] {
+/**
+ * Rules that depend on the lifter's programming preferences (the superset style). Everything
+ * else — the request and the engine's audit for the goal — is `planIssues` in `@/domain/coach`.
+ */
+export function preferenceIssues(program: Program, request: PlanRequestWithPrefs): PlanIssue[] {
   const p = resolvedPreferences(request);
-  const audit = auditProgram(program, {
-    goal: FOCUS_GOAL[request.focus],
-    experience: request.experience,
-    emphasis: p.emphasis,
-    equipment: request.equipment.length ? [...request.equipment, "bodyweight"] : ["bodyweight"],
-    sessionMinutes: request.sessionMinutes,
-  });
-  const issues: PlanIssue[] = audit.errors
-    // Unknown ids are already dropped (and reported) by the coach rules.
-    .filter((e) => e.code !== "unknown_exercise")
-    .map((e) => ({ severity: "error" as const, code: "bad_prescription" as const, message: e.message }));
+  const issues: PlanIssue[] = [];
   if (p.supersetStyle === "mostly") {
     for (const day of program.days) {
       const work = day.exercises.filter((e) => e.role !== "primer" && e.role !== "power" && e.supersetGroup !== "primer");
       const paired = work.filter((e) => e.supersetGroup).length;
       if (work.length >= 4 && paired < work.length / 2) {
-        issues.push({ severity: "error", code: "bad_prescription", message: `"${day.label}" should be built mostly from superset pairs (A1/A2, B1/B2…); only ${paired} of ${work.length} exercises are paired.` });
+        issues.push({ severity: "error", code: "audit", rule: "superset_style", message: `"${day.label}" should be built mostly from superset pairs (A1/A2, B1/B2…); only ${paired} of ${work.length} exercises are paired.` });
       }
     }
   }
-  for (const n of audit.notes.slice(0, 4)) issues.push({ severity: "warning", code: "bad_prescription", message: n.message });
   return issues;
+}
+
+/** Every rule an AI plan must meet: the request, the engine audit for the goal, and the preferences. */
+export function aiPlanIssues(program: Program, request: PlanRequestWithPrefs, catalogue: readonly CatalogueEntry[]): PlanIssue[] {
+  return [...planIssues(program, request, catalogue, { emphasis: resolvedPreferences(request).emphasis }), ...preferenceIssues(program, request)];
 }

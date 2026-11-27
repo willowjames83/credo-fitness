@@ -34,7 +34,7 @@ import { DELOAD_SET_FACTOR, deloadStatus, isScheduledDeloadWeek, layoffState, po
 import { FAVORITE_RATIONALE } from "./generator";
 import { recommendSets, type SetsRecommendation } from "./progression";
 import { regionOf } from "./recovery";
-import { emphasisForGoal, inferRole } from "./roles";
+import { emphasisForGoal, inferRole, suitsRole } from "./roles";
 import { rotateExercises } from "./rotation";
 import { estimateSessionMinutes } from "./time";
 import { warmupSets } from "./weights";
@@ -54,9 +54,10 @@ function muscleFallback(
   used: ReadonlySet<Id>,
   avoid: readonly Id[],
   custom: UserData["customExercises"],
+  role?: ExerciseRole,
 ): ExerciseDefinition | undefined {
   return allExercises(custom)
-    .filter((e) => !used.has(e.id) && !avoid.includes(e.id) && isAvailable(e, equipment))
+    .filter((e) => !used.has(e.id) && !avoid.includes(e.id) && isAvailable(e, equipment) && suitsRole(e, role))
     .filter((e) => e.primaryMuscles.some((m) => def.primaryMuscles.includes(m)))
     .sort(
       (a, b) =>
@@ -333,10 +334,12 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     let favorite = slot.favorite;
     let prefix: string | undefined;
     let def = getExercise(exerciseId, data.customExercises);
+    const role = pe.role ?? inferRole(opts.programDay.exercises, i, data.customExercises);
     if (def && !isAvailable(def, equipment)) {
       const alt =
-        alternativesFor(def, { equipment, exclude: [...ctx.used], avoid: prefs.avoid, favorites: prefs.favorites, custom: data.customExercises, limit: 1 })[0] ??
-        muscleFallback(def, equipment, ctx.used, prefs.avoid, data.customExercises);
+        alternativesFor(def, { equipment, exclude: [...ctx.used], avoid: prefs.avoid, favorites: prefs.favorites, custom: data.customExercises, limit: 6 }).find((a) =>
+          suitsRole(a, role),
+        ) ?? muscleFallback(def, equipment, ctx.used, prefs.avoid, data.customExercises, role);
       if (alt) {
         prefix = `${alt.name} instead of ${def.name} (not available here).`;
         ctx.used.add(alt.id);
@@ -348,7 +351,6 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
       const orig = getExercise(slot.originalExerciseId, data.customExercises);
       prefix = `Rotated in for ${orig?.name ?? slot.originalExerciseId} this block.`;
     }
-    const role = pe.role ?? inferRole(opts.programDay.exercises, i, data.customExercises);
     const same = exerciseId === pe.exerciseId;
     const notes = [pe.notes, deload ? "Deload week: about half the sets at ~90% loads — leave 4+ reps in the tank." : null].filter(Boolean).join(" ");
     return buildExercise(ctx, {

@@ -42,7 +42,9 @@ describe("weeklyVolume", () => {
     expect(g("reverse_lunge")).toBe(2);
     expect(g("pistol_squat")).toBe(2);
     expect(g("hip_thrust")).toBe(2);
-    expect(g("kettlebell_swing")).toBe(2);
+    // A swing is a power movement (no hard sets) unless the plan says it is strength work.
+    expect(g("kettlebell_swing")).toBe(0);
+    expect(weeklyVolume(plan([pe("kettlebell_swing", 2, { role: "secondary" })])).muscles.glutes).toBe(2);
     expect(glutesAssist(getExercise("goblet_squat")!)).toBe(true);
     expect(glutesAssist(getExercise("bulgarian_split_squat")!)).toBe(false);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FAVORITE_RATIONALE } from "../engine/generator";
-import { planCatalogue, planIssues, renderCatalogue, toProgram, unsupportedExercises, type PlanRequest } from "./plan";
+import { FAVORITE_RATIONALE, generateProgram } from "../engine/generator";
+import { FOCUS_GOAL, PLAN_FOCUSES, planCatalogue, planIssues, renderCatalogue, toProgram, unsupportedExercises, type PlanRequest } from "./plan";
 
 const REQUEST: PlanRequest = {
   daysPerWeek: 3,
@@ -47,7 +47,7 @@ function goodPlan() {
     days: [
       day("A", [ex("db_bench_press"), ex("pullup"), ex("bulgarian_split_squat")]),
       day("B", [ex("kettlebell_swing"), ex("db_row"), ex("farmer_carry", { repMin: 40, repMax: 40 })]),
-      day("C", [ex("db_rdl"), ex("db_ohp"), ex("db_front_squat")]),
+      day("C", [ex("db_rdl"), ex("db_ohp"), ex("db_front_squat"), ex("push_up", { sets: 2 }), ex("chin_up", { sets: 2 })]),
     ],
   };
 }
@@ -117,14 +117,45 @@ describe("planIssues", () => {
     expect(planIssues(program, REQUEST, catalogue).filter((i) => i.severity === "error")).toEqual([]);
   });
 
-  it("flags a missing carry, McGill work, patterns, deload and thin days", () => {
+  it("flags what the goal's audit requires (carry, bracing core, patterns), the deload and thin days", () => {
     const raw = goodPlan();
     raw.blockWeeks = 0;
     raw.days = raw.days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => !["farmer_carry", "bird_dog", "mcgill_curlup", "side_plank", "pullup", "db_row"].includes(e.exerciseId)) }));
     raw.days[2]!.exercises = raw.days[2]!.exercises.slice(0, 1);
     const { program } = toProgram(raw, REQUEST, catalogue, { id: "p", now: 0 });
-    const codes = planIssues(program, REQUEST, catalogue).map((i) => i.code);
-    expect(codes).toEqual(expect.arrayContaining(["no_carry", "no_mcgill", "missing_pattern", "no_deload", "thin_day"]));
+    const issues = planIssues(program, REQUEST, catalogue);
+    expect(issues.map((i) => i.code)).toEqual(expect.arrayContaining(["audit", "no_deload", "thin_day"]));
+    expect(issues.filter((i) => i.code === "audit" && i.severity === "error").map((i) => i.rule)).toEqual(expect.arrayContaining(["carry", "bracing_core", "coverage"]));
+  });
+
+  it("asks for a carry and bracing core only where the goal does (one rule set with the engine)", () => {
+    const raw = goodPlan();
+    raw.days = raw.days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => !["farmer_carry", "bird_dog", "mcgill_curlup", "side_plank"].includes(e.exerciseId)) }));
+    const rules = (focus: PlanRequest["focus"]) => {
+      const req = { ...REQUEST, focus };
+      const { program } = toProgram(raw, req, catalogue, { id: "p", now: 0 });
+      return planIssues(program, req, catalogue).filter((i) => i.severity === "error").map((i) => i.rule);
+    };
+    expect(rules("longevity")).toEqual(expect.arrayContaining(["carry", "bracing_core"]));
+    expect(rules("hypertrophy")).not.toContain("carry");
+    expect(rules("strength")).not.toContain("bracing_core");
+  });
+
+  it("passes every plan the engine builds, for every goal", () => {
+    const equipment = ["barbell", "dumbbell", "bench", "rack", "pull_up_bar", "kettlebell", "cable", "machine"] as const;
+    for (const focus of PLAN_FOCUSES) {
+      for (const daysPerWeek of [2, 3, 4] as const) {
+        const req: PlanRequest = { ...REQUEST, focus, daysPerWeek, equipment: [...equipment], favorites: [], avoided: [] };
+        const cat = planCatalogue(req.equipment);
+        const program = generateProgram(
+          { experience: "intermediate", goal: FOCUS_GOAL[focus] },
+          { daysPerWeek, sessionMinutes: 60, enableSupersets: true, focusMuscles: [], excludeMuscles: [], updatedAt: 0 },
+          [...equipment, "bodyweight"],
+          { now: 0, id: "e" },
+        );
+        expect(planIssues(program, req, cat).filter((i) => i.severity === "error"), `${focus} ${daysPerWeek}`).toEqual([]);
+      }
+    }
   });
 
   it("flags sessions that don't fit the time", () => {

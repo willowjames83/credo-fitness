@@ -74,4 +74,49 @@ describe("plannedVsLogged", () => {
     expect(r.projected.back).toBe(4);
     expect(r.totals).toEqual({ planned: 8, logged: 4, remaining: 4, projected: 8 });
   });
+
+  const base = {
+    profile: profile({ goal: "build_muscle" as const }),
+    preferences: preferences(),
+    programState: { id: "me", createdAt: 0, updatedAt: 0, activeProgramId: "p", startedAt: 0, week: 1, nextDayIndex: 0 },
+  };
+  const three: Program = { ...program, daysPerWeek: 3, days: [...program.days, { ...program.days[0]!, id: "c", label: "C" }] };
+  const old: Program = { ...program, id: "old" };
+
+  it("counts sessions from a program switched away from mid-week as done", () => {
+    // Monday and Tuesday on the old program, then a switch to the 3-day plan: one session is left.
+    const data = emptyData({
+      ...base,
+      programs: [old, three],
+      workouts: [
+        workout(at(2026, 3, 2, 9), [{ id: "bench_press", sets: [[80, 8], [80, 8], [80, 8], [80, 8]] }], { programId: "old" }),
+        workout(at(2026, 3, 3, 9), [{ id: "barbell_row", sets: [[80, 8], [80, 8], [80, 8], [80, 8]] }], { programId: "old" }),
+      ],
+    });
+    data.programState = { ...base.programState, activeProgramId: three.id };
+    const r = plannedVsLogged(data, NOW);
+    expect(r.remainingDayIds).toEqual(["a"]);
+    expect(r.logged.chest + r.logged.back).toBe(8);
+    expect(r.projected.chest).toBe(8);
+    expect(r.projected.back).toBe(4);
+    expect(r.totals).toMatchObject({ logged: 8, remaining: 4, projected: 12 });
+  });
+
+  it("never projects more sessions than calendar days left, and not a second one today", () => {
+    const sunday = at(2026, 3, 8, 10);
+    const data = emptyData({ ...base, programs: [three] });
+    expect(plannedVsLogged(data, sunday).remainingDayIds).toHaveLength(1);
+    const trained = emptyData({ ...base, programs: [three], workouts: [workout(at(2026, 3, 8, 8), [{ id: "bench_press", sets: [[80, 8]] }], { programId: "p" })] });
+    expect(plannedVsLogged(trained, sunday).remainingDayIds).toEqual([]);
+    expect(plannedVsLogged(emptyData({ ...base, programs: [three] }), at(2026, 3, 2, 8)).remainingDayIds).toEqual(["a", "b", "c"]);
+  });
+
+  it("is inclusive to the end of asOf's minute", () => {
+    const started = at(2026, 3, 5, 18) + 30_000; // 18:00:30
+    const minute = at(2026, 3, 5, 18); // 18:00:00, as screens pass it
+    const data = emptyData({ ...base, programs: [program], workouts: [workout(started, [{ id: "bench_press", sets: [[80, 8], [80, 8]] }], { programId: "p" })] });
+    expect(plannedVsLogged(data, minute).logged.chest).toBe(2);
+    expect(loggedVolume(data, { asOf: minute }).weeks[0]!.hardSets).toBe(2);
+    expect(loggedVolume(data, { asOf: minute - 60_000 }).weeks[0]!.hardSets).toBe(0);
+  });
 });

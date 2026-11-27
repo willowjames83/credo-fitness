@@ -44,7 +44,7 @@ import type {
 } from "../types";
 import { ageFrom } from "../units";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, progressionModeFor, roleRank } from "./roles";
+import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, progressionModeFor, roleRank, suitsRole } from "./roles";
 import { applySupersetStyle, supersetStyleOf } from "./supersets";
 import { estimateSessionMinutes, setSeconds, transitionSeconds } from "./time";
 import {
@@ -268,9 +268,9 @@ function candidatesFor(slot: Slot): ExerciseDefinition[] {
   return c;
 }
 function buildCandidates(slot: Slot): ExerciseDefinition[] {
-  const fits = (def: ExerciseDefinition) => slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m));
+  const fits = (def: ExerciseDefinition) => slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m)) && suitsRole(def, slot.role);
   const fallback = EXERCISES.filter(fits).sort((a, b) => Number(b.compound) - Number(a.compound) || a.name.localeCompare(b.name));
-  const ordered = [...slot.prefer.map((pid) => getExercise(pid)).filter((d): d is ExerciseDefinition => !!d), ...fallback];
+  const ordered = [...slot.prefer.map((pid) => getExercise(pid)).filter((d): d is ExerciseDefinition => !!d && suitsRole(d, slot.role)), ...fallback];
   const seen = new Set<Id>();
   return ordered.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
 }
@@ -369,7 +369,9 @@ export function generateProgramWithReport(
 
   const usable = (def: ExerciseDefinition, maxRank: number) =>
     !avoid.has(def.id) && isAvailable(def, equipment) && difficultyRank(def.difficulty) <= maxRank && !def.primaryMuscles.some((m) => exclude.has(m));
-  const fits = (def: ExerciseDefinition, slot: Slot) => slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m));
+  /** A favourite (or any candidate) fits a slot of its pattern and muscles whose role suits it (never a heavy lift as power). */
+  const fits = (def: ExerciseDefinition, slot: Slot) =>
+    slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m)) && suitsRole(def, slot.role);
 
   function favoriteFor(slot: Slot, used: Set<Id>): ExerciseDefinition | null {
     const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id));

@@ -111,7 +111,7 @@ function keyed<T extends string>(text: string, key: string, allowed: readonly T[
  * A plan the way Credo's own engine would build it for the request, written in the model's
  * output format (with roles and progression modes): it honours the days, minutes, focus,
  * experience, preference keys and the catalogue (equipment, favourites, avoided), so it passes
- * the engine audit. McGill work is added where the focus leaves it out.
+ * the same rules (`planIssues`: the engine audit for the goal) with nothing added.
  */
 export function defaultFakePlan(request: AiJsonRequest): unknown {
   const text = request.messages.map((m) => m.content).join("\n");
@@ -152,12 +152,6 @@ export function defaultFakePlan(request: AiJsonRequest): unknown {
       },
     },
   );
-  const mcgill = catalogue.filter((e) => e.tags.includes("mcgill")).slice(0, 3);
-  // Credo's coach rules want a loaded carry every week; add one to the last day when the engine
-  // left it out (it only programmes carries for longevity and general fitness).
-  const carry = catalogue.find((e) => e.id === "farmer_carry") ?? catalogue.find((e) => e.pattern === "carry");
-  const hasCarry = program.days.some((d) => d.exercises.some((e) => getExercise(e.exerciseId)?.pattern === "carry"));
-  const lastDay = program.days[Math.min(days, program.days.length) - 1];
   return {
     name: "Durable Strength",
     summary: `${days} days a week of strength built for the long game.`,
@@ -178,32 +172,6 @@ export function defaultFakePlan(request: AiJsonRequest): unknown {
         role: e.role ?? inferRole(day.exercises, i),
         progression: e.progression ?? "double",
       }));
-      // Make room for what the coach rules add: drop the day's last accessory.
-      const dropAccessory = () => {
-        const i = exercises.map((e) => e.role).lastIndexOf("accessory");
-        if (i >= 0) exercises.splice(i, 1);
-      };
-      if (!thin && mcgill.length > 0 && !exercises.some((e) => mcgill.some((m) => m.id === e.exerciseId))) {
-        dropAccessory();
-        exercises = [
-          ...mcgill.map((m) => ({
-            exerciseId: m.id,
-            sets: 1,
-            repMin: m.tracking.startsWith("seconds") ? 15 : 6,
-            repMax: m.tracking.startsWith("seconds") ? 15 : 6,
-            restS: 20,
-            supersetGroup: null,
-            notes: "Primer: slow and controlled.",
-            role: "primer" as const,
-            progression: "reps_to_load" as const,
-          })),
-          ...exercises,
-        ];
-      }
-      if (!hasCarry && carry && day === lastDay) {
-        dropAccessory();
-        exercises.push({ exerciseId: carry.id, sets: 2, repMin: 40, repMax: 40, restS: 60, supersetGroup: null, notes: null, role: "carry", progression: "time_distance" });
-      }
       if (thin) exercises = exercises.slice(0, 1);
       if (noCarry) exercises = exercises.filter((e) => getExercise(e.exerciseId)?.pattern !== "carry");
       return { label: day.label, focus: day.focus, exercises };

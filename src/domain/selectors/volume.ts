@@ -11,6 +11,8 @@
  *  - Hard sets credit 1.0 to each primary and 0.5 to each secondary muscle. Primer (McGill)
  *    and power work are not hard sets (same rule as the plan audit); they still count as
  *    working sets and in the pattern totals.
+ *  - `asOf` is inclusive to the end of its minute: screens pass a time rounded down to the minute,
+ *    and a session started earlier in that minute (but after the rounded time) still counts.
  *  - Volume load = Σ load × reps in kg. Per-side exercises count both sides (load per hand × 2),
  *    bodyweight exercises count only added external load, holds and carries add nothing (they
  *    are not load × reps). Pounds are a display concern.
@@ -18,7 +20,7 @@
 import { ALL_MUSCLE_GROUPS, getExercise, type CustomLookup } from "../catalog/exercises";
 import { completedWorkingSets, isCompletedSession, isLive } from "../records";
 import type { ExerciseRole, MovementPattern, MuscleGroup, Program, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
-import { addDays, isoWeekKey, startOfIsoWeek } from "../units";
+import { MS_PER_DAY, MS_PER_MIN, addDays, dayKey, isoWeekKey, startOfDay, startOfIsoWeek } from "../units";
 import { setRirs } from "../engine/e1rm";
 import { emphasisForGoal } from "../engine/roles";
 import { creditSets, volumeTargets, weeklyVolume, zeroMuscles } from "../engine/volume";
@@ -80,6 +82,11 @@ export function sessionVolume(workout: Workout, custom?: CustomLookup): SessionV
   return { workoutId: workout.id, startedAt: workout.startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg: Math.round(volumeLoadKg * 10) / 10, isDeload: workout.isDeload === true };
 }
 
+/** Exclusive upper bound for "up to `asOf`": the end of `asOf`'s minute (see the conventions). */
+export function throughMinute(asOf: Timestamp): Timestamp {
+  return Math.floor(asOf / MS_PER_MIN) * MS_PER_MIN + MS_PER_MIN;
+}
+
 /** Completed strength sessions in [from, to). */
 export function strengthSessionsBetween(workouts: readonly Workout[], from: Timestamp, to: Timestamp): Workout[] {
   return workouts
@@ -129,7 +136,7 @@ function bandsFor(data: VolumeData) {
 /** Logged volume for one calendar week starting at `start` (a Monday). */
 export function weekVolume(data: VolumeData, start: Timestamp, asOf?: Timestamp): WeekVolume {
   const end = addDays(start, 7);
-  const sessions = strengthSessionsBetween(data.workouts, start, Math.min(end, (asOf ?? end - 1) + 1));
+  const sessions = strengthSessionsBetween(data.workouts, start, asOf == null ? end : Math.min(end, throughMinute(asOf)));
   const detail = sessions.map((w) => sessionVolume(w, data.customExercises));
   const muscles = zeroMuscles();
   const patterns = patternZero();
@@ -174,7 +181,11 @@ export interface PlannedVsLogged {
   planned: Record<MuscleGroup, number>;
   /** Hard sets logged so far this week. */
   logged: Record<MuscleGroup, number>;
-  /** What the sessions still to come this week add (next days of the plan). */
+  /**
+   * What the sessions still to come this week add: the next days of the plan, one per session the
+   * lifter is still likely to train this week (days per week minus strength sessions already
+   * logged this week, from any program, and never more than the calendar days left).
+   */
   remaining: Record<MuscleGroup, number>;
   /** logged + remaining. */
   projected: Record<MuscleGroup, number>;
@@ -199,8 +210,14 @@ export function plannedVsLogged(data: Pick<UserData, "workouts" | "customExercis
     const wv = weeklyVolume(program, data.customExercises);
     for (const m of ALL_MUSCLE_GROUPS) planned[m] = Math.round(wv.muscles[m] * 10) / 10;
     plannedTotal = wv.hardSets;
-    const done = strengthSessionsBetween(data.workouts, start, asOf + 1).filter((w) => w.programId === program.id).length;
-    const left = Math.max(0, Math.max(program.daysPerWeek, program.days.length) - done);
+    // Every strength session this week counts as done, whichever program (or none) it came from:
+    // switching program mid-week does not reset the week.
+    const doneSessions = strengthSessionsBetween(data.workouts, start, throughMinute(asOf));
+    const perWeek = Math.max(1, program.daysPerWeek || program.days.length);
+    const trainedToday = doneSessions.some((w) => dayKey(w.startedAt) === dayKey(asOf));
+    const firstDay = trainedToday ? addDays(startOfDay(asOf), 1) : startOfDay(asOf);
+    const calendarDaysLeft = Math.max(0, Math.round((addDays(start, 7) - firstDay) / MS_PER_DAY));
+    const left = Math.max(0, Math.min(perWeek - doneSessions.length, calendarDaysLeft));
     const next = data.programState?.nextDayIndex ?? 0;
     for (let k = 0; k < left; k++) {
       const idx = (next + k) % program.days.length;

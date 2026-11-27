@@ -8,11 +8,14 @@
  *
  * Favourites dominate: a favourite of the same pattern that shares a primary muscle, is
  * available and is not already in the day takes the slot in any week — even over a staple and
- * regardless of variety. The least recently trained fitting favourite wins. Avoided exercises
+ * regardless of variety — but only a slot whose role suits it (`suitsRole`): a heavy lift never
+ * takes a power slot and a power movement never takes a strength slot. The least recently trained
+ * fitting favourite wins. Avoided exercises
  * are never rotated in; an avoided exercise the user put in their own program stays as written.
  */
 import { alternativesFor, getExercise, isAvailable, type CustomLookup } from "../catalog/exercises";
 import type { ExercisePreferences } from "../selectors/exercises";
+import { inferRole, suitsRole } from "./roles";
 import type { Equipment, ExerciseDefinition, ExperienceLevel, Id, MuscleGroup, Preferences, ProgramDay } from "../types";
 
 /** The iOS pinned list; every catalogue entry with `staple: true` is also pinned. */
@@ -71,8 +74,9 @@ export function rotateExercises(day: ProgramDay, opts: RotationOptions): Exercis
   const favSet = new Set(favIds);
   const lastUsed = opts.exercisePrefs?.lastUsed;
   const favorites = favIds.map((f) => getExercise(f, opts.custom)).filter((d): d is ExerciseDefinition => !!d);
-  return day.exercises.map((pe) => {
+  return day.exercises.map((pe, index) => {
     const id = pe.exerciseId;
+    const role = pe.role ?? inferRole(day.exercises, index, opts.custom);
     const base = { originalExerciseId: id, exerciseId: id, pinned: false, rotated: false, favorite: favSet.has(id) };
     if (base.favorite) return { ...base, pinned: isPinned(id, opts.custom) };
     const def0 = getExercise(id, opts.custom);
@@ -82,6 +86,7 @@ export function rotateExercises(day: ProgramDay, opts: RotationOptions): Exercis
           (f) =>
             !used.has(f.id) &&
             f.pattern === def0.pattern &&
+            suitsRole(f, role) &&
             f.primaryMuscles.some((m) => def0.primaryMuscles.includes(m)) &&
             (!opts.equipment || isAvailable(f, opts.equipment)) &&
             !f.primaryMuscles.some((m) => (opts.excludeMuscles ?? []).includes(m)),
@@ -104,7 +109,7 @@ export function rotateExercises(day: ProgramDay, opts: RotationOptions): Exercis
       custom: opts.custom,
       avoid: [...avoid],
       limit: 3,
-    }).filter((a) => !isPinned(a.id, opts.custom) && a.tracking === def.tracking);
+    }).filter((a) => !isPinned(a.id, opts.custom) && a.tracking === def.tracking && suitsRole(a, role));
     if (alts.length === 0) return base;
     // Cycle through [original's best alternatives]; the original returns after the list.
     const pool = [id, ...alts.map((a) => a.id)];

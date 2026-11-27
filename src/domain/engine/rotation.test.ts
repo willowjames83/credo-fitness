@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getExercise, isAvailable } from "../catalog/exercises";
 import type { ProgramDay } from "../types";
+import { isPower } from "./roles";
 import { isPinned, rotateExercises, rotationCycle, rotationPeriodWeeks } from "./rotation";
 
 const day: ProgramDay = {
@@ -96,5 +97,38 @@ describe("favourites in rotation", () => {
     const avoided = plain[1]!.exerciseId;
     const slots = rotateExercises(day, { week: 4, variety: "medium", exercisePrefs: { favorites: [], avoid: [avoided] } });
     expect(slots[1]!.exerciseId).not.toBe(avoided);
+  });
+});
+
+describe("favourites only take slots whose role suits them", () => {
+  const powerDay: ProgramDay = {
+    id: "d2",
+    label: "Lower",
+    focus: ["quads"],
+    exercises: [
+      { exerciseId: "kettlebell_swing", sets: 3, repMin: 10, repMax: 10, restS: 60, role: "power" },
+      { exerciseId: "back_squat", sets: 4, repMin: 6, repMax: 8, restS: 150, role: "main" },
+      { exerciseId: "rdl", sets: 3, repMin: 8, repMax: 10, restS: 120, role: "secondary" },
+    ],
+  };
+  const prefs = { favorites: ["trap_bar_deadlift"], avoid: [], lastUsed: new Map<string, number>() };
+
+  it("never puts a heavy lift in a power slot", () => {
+    for (const week of [1, 4, 7]) {
+      const slots = rotateExercises(powerDay, { week, variety: "medium", exercisePrefs: prefs });
+      expect(slots[0]!.exerciseId).not.toBe("trap_bar_deadlift");
+      expect(isPower(getExercise(slots[0]!.exerciseId)!)).toBe(true);
+    }
+    // The favourite still wins the strength hinge slot.
+    expect(rotateExercises(powerDay, { week: 1, variety: "medium", exercisePrefs: prefs })[2]!.exerciseId).toBe("trap_bar_deadlift");
+  });
+
+  it("infers a power slot when the plan has no roles, and never rotates a power movement into a strength slot", () => {
+    const noRoles: ProgramDay = { ...powerDay, exercises: powerDay.exercises.map((e) => ({ ...e, role: undefined })) };
+    expect(rotateExercises(noRoles, { week: 1, variety: "medium", exercisePrefs: prefs })[0]!.exerciseId).toBe("kettlebell_swing");
+    const swingFan = { favorites: ["kettlebell_swing"], avoid: [], lastUsed: new Map<string, number>() };
+    const strengthOnly: ProgramDay = { ...powerDay, exercises: powerDay.exercises.slice(1) };
+    for (const week of [1, 4, 7])
+      for (const s of rotateExercises(strengthOnly, { week, variety: "high", exercisePrefs: swingFan })) expect(s.exerciseId).not.toBe("kettlebell_swing");
   });
 });

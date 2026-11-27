@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvailable } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
+import { isPower } from "./roles";
 import { FAVORITE_RATIONALE, exerciseCountFor, generateProgram, generateProgramWithReport, splitFor } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
@@ -172,7 +173,7 @@ describe("favourites and avoided exercises", () => {
   const muscle = { goal: "build_muscle" as const };
 
   it("includes every favourite that fits the week's slots", () => {
-    const favorites = ["db_curl", "hammer_curl", "goblet_squat", "kettlebell_swing", "face_pull", "chin_up"];
+    const favorites = ["db_curl", "hammer_curl", "goblet_squat", "rdl", "face_pull", "chin_up"];
     const p = gen(muscle, prefs, ALL_EQUIPMENT, { exercisePrefs: { favorites, avoid: [] } });
     for (const f of favorites) expect(ids(p), f).toContain(f);
     for (const e of p.days.flatMap((d) => d.exercises).filter((x) => favorites.includes(x.exerciseId))) {
@@ -210,6 +211,29 @@ describe("favourites and avoided exercises", () => {
     const withFav = gen(muscle, prefs, ALL_EQUIPMENT, { exercisePrefs: { favorites: ["landmine_press"], avoid: [] } });
     expect(ids(withFav)).toContain("landmine_press");
     expect(gen(muscle, prefs, ALL_EQUIPMENT, { exercisePrefs: { favorites: [], avoid: [] } })).toEqual(plain);
+  });
+
+  it("puts favourites only in slots whose role suits them (a heavy lift is never power)", () => {
+    for (const goal of ["longevity", "general_fitness", "build_muscle", "increase_strength"] as const) {
+      for (const supersetStyle of ["none", "some", "mostly"] as const) {
+        for (const minutes of [30, 45, 60, 75] as const) {
+          const p = gen({ goal, birthYear: 1960 }, { daysPerWeek: 3, sessionMinutes: minutes, supersetStyle }, ALL_EQUIPMENT, {
+            exercisePrefs: { favorites: ["trap_bar_deadlift", "farmer_carry", "goblet_squat"], avoid: [] },
+          });
+          const all = p.days.flatMap((d) => d.exercises);
+          for (const e of all.filter((x) => x.role === "power")) expect(isPower(getExercise(e.exerciseId)!), `${goal} ${supersetStyle} ${minutes}: ${e.exerciseId}`).toBe(true);
+          for (const e of all.filter((x) => x.role === "main" || x.role === "secondary" || x.role === "accessory"))
+            expect(isPower(getExercise(e.exerciseId)!), `${goal} ${minutes}: ${e.exerciseId} as ${e.role}`).toBe(false);
+          // The favourite still makes the plan, in a strength slot.
+          expect(all.find((x) => x.exerciseId === "trap_bar_deadlift")?.role ?? "main", `${goal} ${supersetStyle} ${minutes}`).not.toBe("power");
+        }
+      }
+    }
+  });
+
+  it("gives a favourite power movement the power slot", () => {
+    const p = gen({ goal: "longevity" }, prefs, ALL_EQUIPMENT, { exercisePrefs: { favorites: ["med_ball_slam"], avoid: [] } });
+    expect(p.days.flatMap((d) => d.exercises).find((e) => e.role === "power")?.exerciseId).toBe("med_ball_slam");
   });
 
   it("shares slots among favourites, least recently used first", () => {

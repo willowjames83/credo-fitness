@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditProgram, nextSession } from "@/domain";
+import { auditProgram, buildWorkout, getExercise, isPower, nextSession } from "@/domain";
 import { buildDemoData } from "./dev-seed";
 
 // A Sunday evening, so the eighth week is complete.
@@ -26,5 +26,15 @@ describe("demo data", () => {
       .filter((e) => e.exerciseId === first.exerciseId)
       .pop()!;
     expect(last.recommendedKg!).toBeGreaterThan(first.recommendedKg!);
+  });
+
+  it("never prescribes a favourite heavy lift as the power movement (logged or next)", () => {
+    const logged = data.workouts.flatMap((w) => w.exercises);
+    let n = 1;
+    const next = nextSession(data, NOW)!;
+    const built = next.program.days.map((day) => buildWorkout(data, { programDay: day, program: next.program, now: NOW, newId: () => `t${n++}` }));
+    const all = [...logged, ...built.flatMap((w) => w.exercises)];
+    expect(all.some((e) => e.role === "power")).toBe(true);
+    for (const e of all.filter((x) => x.role === "power")) expect(isPower(getExercise(e.exerciseId)!), e.exerciseId).toBe(true);
   });
 });

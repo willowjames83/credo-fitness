@@ -3,7 +3,7 @@ import { auditProgram } from "@/domain";
 import { planCatalogue } from "@/domain/coach";
 import { createFakeProvider } from "../ai/fake";
 import { generatePlan } from "./plan";
-import { engineIssues, planOutputSchema, preferenceLines, type PlanRequestWithPrefs } from "./plan-rules";
+import { aiPlanIssues, planOutputSchema, preferenceLines, type PlanRequestWithPrefs } from "./plan-rules";
 import { buildPlanUserMessage } from "./prompt";
 
 const OWNER: PlanRequestWithPrefs = {
@@ -51,7 +51,7 @@ describe("AI plans follow the engine's rules", () => {
   it("flags a day that ignores 'mostly supersets'", async () => {
     const result = await generatePlan({ provider: createFakeProvider({ chunkDelayMs: 0 }), request: OWNER, context: null, id: "p", now: 1 });
     const straight = { ...result.program, days: result.program.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, supersetGroup: null })) })) };
-    expect(engineIssues(straight, OWNER).some((i) => i.severity === "error" && /superset pairs/.test(i.message))).toBe(true);
+    expect(aiPlanIssues(straight, OWNER, planCatalogue(OWNER.equipment)).some((i) => i.severity === "error" && /superset pairs/.test(i.message))).toBe(true);
   });
 
   it("falls back to the rule engine with the same preferences", async () => {

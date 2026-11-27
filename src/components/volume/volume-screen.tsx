@@ -23,8 +23,8 @@ const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short"
 export function VolumeScreen() {
   const { data, loading } = useUserData();
   const now = useNow();
-  // The end of the current minute, so a session started moments ago counts.
-  const minute = now === 0 ? 0 : Math.floor(now / 60_000) * 60_000 + 59_999;
+  // Rounded to the minute so the selectors recompute once a minute; they are inclusive to the minute's end.
+  const minute = Math.floor(now / 60_000) * 60_000;
   const { mass: unit } = useUnits();
   const logged = useMemo(() => (loading || minute === 0 ? null : loggedVolume(data, { asOf: minute, weeks: WEEKS })), [data, loading, minute]);
   const block = useMemo(() => (loading || minute === 0 ? null : blockStatus(data, minute)), [data, loading, minute]);

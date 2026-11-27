@@ -3,7 +3,6 @@ import {
   FOCUS_GOAL,
   hasBlockingIssues,
   planCatalogue,
-  planIssues,
   toProgram,
   type CoachContext,
   type PlanIssue,
@@ -11,7 +10,7 @@ import {
 import { programSchema } from "@/data/schemas";
 import { AiError, type AiMessage, type AiProvider } from "../ai/provider";
 import { buildPlanRepairMessage, buildPlanSystem, buildPlanUserMessage } from "./prompt";
-import { applyEngineFields, engineIssues, planOutputSchema, prefsForGenerator, type PlanRequestWithPrefs } from "./plan-rules";
+import { aiPlanIssues, applyEngineFields, planOutputSchema, prefsForGenerator, type PlanRequestWithPrefs } from "./plan-rules";
 
 /**
  * AI plan generation: ask for a plan with structured output, check it against the rules, ask
@@ -49,13 +48,13 @@ function attempt(
   const converted = toProgram(raw, request, catalogue, opts);
   const dropped = converted.dropped;
   const program = applyEngineFields(converted.program, raw);
-  const issues = [...planIssues(program, request, catalogue), ...(program.days.length > 0 ? engineIssues(program, request) : [])];
+  const issues = aiPlanIssues(program, request, catalogue);
   const parsed = programSchema.safeParse(program);
   if (!parsed.success) {
-    issues.push({ severity: "error", code: "bad_prescription", message: `Invalid plan field: ${parsed.error.issues[0]?.path.join(".")}` });
+    issues.push({ severity: "error", code: "invalid", message: `Invalid plan field: ${parsed.error.issues[0]?.path.join(".")}` });
   }
   if (dropped.length) {
-    issues.push({ severity: "warning", code: "bad_prescription", message: `Unknown exercise ids were removed: ${dropped.slice(0, 8).join(", ")}.` });
+    issues.push({ severity: "warning", code: "invalid", message: `Unknown exercise ids were removed: ${dropped.slice(0, 8).join(", ")}.` });
   }
   return { program, dropped, issues };
 }
