@@ -17,6 +17,8 @@ export interface SyncRequestBody {
   changes: DirtyBatch;
   /** The account this device's data belongs to; the server refuses a different session (409). */
   userId?: string;
+  /** The server epoch the cursor belongs to (from a previous response). */
+  epoch?: string;
 }
 
 export interface SyncResponseBody {
@@ -25,6 +27,13 @@ export interface SyncResponseBody {
   accepted: RecordRef[];
   hasMore: boolean;
   userId: string;
+  /** The server database's sync epoch; sent back with the cursor. */
+  epoch?: string;
+  /**
+   * The server had nothing at or beyond our cursor (its database was reset or restored): this
+   * page starts from zero, and everything local must be pushed again.
+   */
+  cursorReset?: boolean;
 }
 
 export interface RecordIssue {

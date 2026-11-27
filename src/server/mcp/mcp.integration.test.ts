@@ -13,6 +13,7 @@ import { setupTestDatabase, teardownTestDatabase } from "../test/pg";
 import { ALL_TOOLS } from "./server";
 import { createToken, revokeToken } from "./tokens";
 import { appFetch, connectWithToken, createUser, MCP_URL, rpc } from "./test/harness";
+import { MAX_TOOL_CALLS_PER_REQUEST } from "./tools/define";
 
 const reachable = await setupTestDatabase();
 afterAll(teardownTestDatabase);
@@ -274,6 +275,52 @@ describe.skipIf(!reachable)("MCP server over Streamable HTTP", () => {
       if (collection !== "exerciseSettings" && collection !== "programState") expect(before.has(id)).toBe(false);
     }
   }, 60_000);
+
+  it("days: an explicit timezone decides 'today', and the user's own today is never 'in the future'", async () => {
+    const zones = ["Pacific/Kiritimati", "Pacific/Pago_Pago"]; // UTC+14 and UTC−11
+    for (const timezone of zones) {
+      const expected = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
+      const p = await ok(client, "log_protein", { grams: 5, timezone });
+      expect(p.day).toBe(expected);
+      const day = await ok(client, "get_protein", { timezone });
+      expect((day.days as { day: string }[])[0]!.day).toBe(expected);
+      // The same day passed explicitly is accepted, whatever the server's own date.
+      expect((await ok(client, "log_body_metric", { kind: "steps", value: 1000, day: expected })).day).toBe(expected);
+    }
+    const bad = await call(client, "log_protein", { grams: 5, timezone: "Mars/Olympus" });
+    expect(bad.isError).toBe(true);
+    const future = await call(client, "log_protein", { grams: 5, day: "2999-01-01" });
+    expect(text(future)).toMatch(/future/);
+  });
+
+  it("a JSON-RPC batch cannot multiply the work of one rate-limited request", async () => {
+    const batch = Array.from({ length: 12 }, (_, i) => ({
+      jsonrpc: "2.0",
+      id: i + 1,
+      method: "tools/call",
+      params: { name: "get_scores", arguments: {} },
+    }));
+    const res = await appFetch(MCP_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-03-26",
+        Authorization: `Bearer ${aliceRw}`,
+      },
+      body: JSON.stringify(batch),
+    });
+    const text = await res.text();
+    if (res.status !== 200) {
+      // Protocol versions without batching refuse the whole batch: equally fine.
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      return;
+    }
+    const results = JSON.parse(text) as { result: { isError?: boolean; content: { text: string }[] } }[];
+    expect(results).toHaveLength(12);
+    expect(results.filter((r) => !r.result.isError)).toHaveLength(MAX_TOOL_CALLS_PER_REQUEST);
+    expect(results.at(-1)!.result.content[0]!.text).toMatch(/At most/);
+  });
 
   it("read-only tokens cannot write", async () => {
     const countBefore = (await readCollection(alice, "proteinEntries")).length;

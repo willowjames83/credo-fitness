@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getFeatures } from "@/server/env";
 import { HttpError, accountsDisabled, assertSameOrigin, handle, json, readJson } from "@/server/http";
+import { assertMcpAllowed, mcpAllowed, mcpUpgradeMessage, MCP_UPGRADE_PATH } from "@/server/mcp/entitlement";
 import {
   approveAuthorization,
   authorizationRequestSchema,
@@ -18,12 +19,31 @@ const bodySchema = z.strictObject({
   scope: z.enum(["read", "read_write"]).optional(),
 });
 
+/** What the consent screen shows as the place the browser returns to. */
+function redirectTarget(uri: string): { host: string; scheme: string } {
+  try {
+    const u = new URL(uri);
+    const scheme = u.protocol.replace(/:$/, "");
+    return { host: scheme === "http" || scheme === "https" ? u.host : scheme, scheme };
+  } catch {
+    return { host: uri.slice(0, 200), scheme: "" };
+  }
+}
+
 /**
  * Backend of the consent screen (`/oauth/authorize`), same-origin and cookie-authenticated:
  * - `inspect`: validate the authorization request and describe the client (no session needed).
+ *   `{ client: { name, uri, verified: false }, redirectHost, redirectScheme, requestedScope, user,
+ *   entitlement }`, or `{ fatal }`.
  * - `approve`: the signed-in user consents with a scope → `{ redirectTo }` carrying the code.
+ *   402 `payment_required` (with an upgrade `message`) when the plan does not include MCP.
  * - `deny`: → `{ redirectTo }` carrying `error=access_denied`.
- * Invalid clients or redirect URIs never produce a redirect (`{ fatal }`).
+ *
+ * Nothing here redirects the browser to the client unless the signed-in user pressed Allow or
+ * Cancel on a valid request: an unknown client, an unregistered redirect URI and an invalid
+ * request from a registered client all answer `{ fatal }` (open registration means a "registered"
+ * redirect URI can be anyone's, so error redirects without user involvement would be an open
+ * redirector — RFC 9700 §4.11.2).
  */
 export async function POST(request: Request) {
   return handle(async () => {
@@ -38,27 +58,29 @@ export async function POST(request: Request) {
     if (action === "inspect") {
       const user = await getSessionUser(request);
       if (checked.kind === "fatal") return json({ fatal: checked.error, user: user ? { email: user.email } : null });
-      if (checked.kind === "redirect_error") return json({ redirectTo: checked.redirectTo });
-      let redirectHost = checked.redirectUri;
-      try {
-        const u = new URL(checked.redirectUri);
-        redirectHost = u.protocol === "http:" || u.protocol === "https:" ? u.host : u.protocol.replace(/:$/, "");
-      } catch {
-        // keep the raw value
-      }
+      if (checked.kind === "redirect_error") return json({ fatal: checked.message, user: user ? { email: user.email } : null });
+      const target = redirectTarget(checked.redirectUri);
+      const allowed = user ? await mcpAllowed(user.id) : null;
       return json({
-        client: { name: checked.client.name, uri: checked.client.clientUri },
-        redirectHost,
+        // Self-declared by whoever registered the client: never proof of who it is.
+        client: { name: checked.client.name, uri: checked.client.clientUri, verified: false },
+        redirectHost: target.host,
+        redirectScheme: target.scheme,
         requestedScope: checked.requestedScope,
         user: user ? { email: user.email } : null,
+        entitlement:
+          allowed === null
+            ? null
+            : { allowed, message: allowed ? null : mcpUpgradeMessage(urls.origin), upgradeUrl: MCP_UPGRADE_PATH },
       });
     }
 
     const user = await requireUser(request);
     await enforceRateLimit(`oauth-consent:${user.id}`, { windowMs: 60_000, max: 20 });
     if (checked.kind === "fatal") throw new HttpError(400, "invalid_request", { message: checked.error });
-    if (checked.kind === "redirect_error") return json({ redirectTo: checked.redirectTo });
+    if (checked.kind === "redirect_error") throw new HttpError(400, "invalid_request", { message: checked.message });
     if (action === "deny") return json({ redirectTo: denyAuthorization(checked, urls) });
+    await assertMcpAllowed(user.id, urls.origin);
     return json({ redirectTo: await approveAuthorization(user.id, checked, scope ?? checked.requestedScope, urls) });
   });
 }

@@ -102,9 +102,10 @@ export function streamCoachReply(input: {
         if (err.code !== "aborted") {
           if (sent === 0 || err.code === "refused") await input.onEmptyFailure?.().catch(() => {});
           send({ t: "error", code: err.code, message: AI_ERROR_MESSAGES[err.code], retryable: RETRYABLE.has(err.code) });
-        } else if (sent === 0) {
-          await input.onEmptyFailure?.().catch(() => {});
         }
+        // A client abort (Stop, or a closed tab) is never refunded, even before the first
+        // token: the upstream request already started (and is billed), and refunding it would
+        // let a script send unlimited requests by disconnecting just before text arrives.
       } finally {
         clearTimeout(timer);
         input.clientSignal.removeEventListener("abort", onClientAbort);
