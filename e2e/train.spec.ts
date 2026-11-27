@@ -1,4 +1,4 @@
-import { expect, seed as seedDemo, test, type Page } from "./fixtures";
+import { expect, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
 
 // Plan: trial (refreshing the adaptive plan is Pro).
 async function seed(page: Page) {
@@ -96,5 +96,108 @@ test.describe("Train · Strength", () => {
     await expect(page.locator("#next-session-title")).toBeVisible();
     await expect(page.getByText(/^\d+(\.\d)? kg$/).first()).toBeVisible();
     await expect(page.getByText(/^\d+ lb$/)).toHaveCount(0);
+  });
+});
+
+test.describe("Train · the plan's intent", () => {
+  test("per-set targets, effort and an easy set raising the next one", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    // Skip the readiness check-in; find a loaded lift with several working sets.
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^4\. Trap Bar Deadlift/ }).click();
+    await expect(page.getByTestId("effort-target")).toContainText("in reserve");
+    await expect(page.getByTestId("set-target").first()).toContainText(/Aim \d+/);
+    await expect(page.getByTestId("progression-mode")).toBeVisible();
+    await page.getByRole("button", { name: /^Set 1: / }).click();
+    const reps = page.getByRole("button", { name: /^Reps: \d+/ });
+    const target = Number((await reps.textContent())?.match(/\d+/)?.[0]);
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Increase reps" }).click();
+    await expect(page.getByRole("button", { name: new RegExp(`^Reps: ${target + 3}`) })).toBeVisible();
+    await page.getByRole("button", { name: /^Complete set 1 of \d+$/ }).click();
+    const notice = page.getByRole("status").filter({ hasText: /Felt easy — next set/ });
+    await expect(notice).toBeVisible();
+    // Undo puts the planned load back.
+    await notice.getByRole("button", { name: "Undo" }).click();
+    await expect(notice).toHaveCount(0);
+  });
+
+  test("a run-down check-in trims the session", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await expect(page.getByRole("region", { name: "How do you feel today?" })).toBeVisible();
+    const total = (await page.getByText(/0\/\d+ sets/).first().textContent())!.match(/0\/(\d+)/)![1];
+    await page.getByRole("button", { name: /^Run down/ }).click();
+    await expect(page.getByTestId("readiness-result")).toContainText("working sets");
+    await expect(page.getByText(new RegExp(`0/${total} sets`))).toHaveCount(0);
+    const [w] = (await readLocal(page, "workouts")).filter((x) => x.status === "active");
+    expect(w!.readiness).toBe("low");
+  });
+
+  test("a superset session flows A1 → A2 with the short rest, then the round's rest", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/programs");
+    await page.getByRole("button", { name: "Build my plan" }).first().click();
+    await page.getByRole("radio", { name: /^Mostly/ }).click();
+    await page.getByRole("button", { name: "Save and start this plan" }).click();
+    await expect(page.getByText("Your new plan is active")).toBeVisible();
+
+    await page.goto("/app/train");
+    await expect(page.getByTestId("superset-structure")).toContainText("pair");
+    await page.getByRole("button", { name: "Start workout" }).click();
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^A1\. / }).click();
+    await expect(page.getByTestId("pair-strip")).toContainText("Superset A");
+    const a2 = (await page.getByRole("button", { name: /^A2\. / }).getAttribute("aria-label"))!.replace(/^A2\. /, "").replace(/, \d+ of \d+ sets$/, "");
+    // Warm-ups first (if any), then the first working set of A1 hands over to A2.
+    for (let i = 0; i < 6; i++) {
+      const b = page.getByRole("button", { name: /^Complete (set|warm-up)/ });
+      const label = (await b.textContent()) ?? "";
+      await b.click();
+      if (/set 1/.test(label)) break;
+    }
+    await expect(page.getByRole("article", { name: a2 })).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, 0:(2\d|30) left/);
+    await expect(page.getByRole("timer")).toContainText("Next: A2");
+    // A2's set completes the round: back to A1 after the pair's longer rest.
+    await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
+    await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, (0:[4-5]\d|1:\d\d|2:\d\d) left/);
+  });
+
+  test("the hub shows the block position and planned vs logged volume that updates after a session", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    await expect(page.getByTestId("block-position").first()).toContainText(/Week \d of 6|Deload/);
+    const logged = page.getByTestId("week-hard-sets");
+    await expect(logged).toBeVisible();
+    const before = Number((await logged.textContent())!.split("/")[0]);
+
+    await page.getByRole("button", { name: "Start workout" }).click();
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^5\. / }).click();
+    await page.getByRole("button", { name: /^Set 1: / }).click();
+    await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByTestId("session-volume")).toContainText("hard set");
+
+    await page.goto("/app/train");
+    await expect(logged).toBeVisible();
+    await expect.poll(async () => Number((await logged.textContent())!.split("/")[0])).toBeGreaterThan(before);
+  });
+
+  test("changing split and rep range in Build my plan changes the preview", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/programs");
+    await page.getByRole("button", { name: "Build my plan" }).first().click();
+    const preview = page.getByTestId("plan-preview");
+    await expect(preview).toBeVisible();
+    await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
+    await page.getByRole("radio", { name: /^Push \/ Pull \/ Legs/ }).click();
+    await expect(preview.getByRole("heading", { name: "Legs", exact: true })).toBeVisible();
+    await expect(page.getByTestId("plan-summary")).toContainText("Push/pull/legs");
+    await page.getByRole("radio", { name: "4–6", exact: true }).click();
+    await expect(page.getByTestId("plan-summary")).toContainText("4–6 reps");
+    await expect(preview.getByText(/× 4–6$/).first()).toBeVisible();
   });
 });

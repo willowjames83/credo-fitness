@@ -767,7 +767,7 @@ function UpNext({
             <button type="button" onClick={() => onSelect(e.id)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
               <span className="w-6 shrink-0 font-mono text-13 text-text-3">{labels.get(e.id) ?? list.indexOf(e) + 1}</span>
               <span className="min-w-0 flex-1 truncate text-15 text-text">{defOf(e.exerciseId)?.name ?? "Exercise"}</span>
-              <span className="font-mono text-13 text-text-2">{e.sets.filter((s) => s.kind === "working").length} sets</span>
+              <span className="font-mono text-13 text-text-2">{((n) => `${n} ${n === 1 ? "set" : "sets"}`)(e.sets.filter((s) => s.kind === "working").length)}</span>
             </button>
           </li>
         ))}

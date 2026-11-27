@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./fixtures";
+import { expect, readLocal, test, type Page } from "./fixtures";
 
 // A brand-new visitor on a blank device (no seed). Plan: whatever a new visitor gets (a trial).
 
@@ -74,6 +74,46 @@ test("a new visitor onboards in lb and skips known lifts", async ({ page }) => {
   await landsOnToday(page);
   await page.goto("/app/progress/body");
   await expect(page.getByTestId("latest-weight")).toHaveText("172");
+});
+
+test("full body, 3 days, hypertrophy, 7–12, mostly supersets builds a plan from pairs", async ({ page }) => {
+  await start(page);
+  await aboutYou(page, { name: "Jo", age: "44", weight: "80", unit: "kg" });
+  await expect(page.getByRole("heading", { name: "How much have you trained?" })).toBeVisible();
+  await page.getByRole("radio", { name: /Intermediate/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
+  await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
+  await page.getByRole("radio", { name: /^Full body ×3/ }).click();
+  await expect(page.getByRole("radio", { name: /^Full body ×3/ })).toContainText("Full Body A · Full Body B · Full Body C");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "How do you like to lift?" })).toBeVisible();
+  await page.getByRole("radio", { name: /^Hypertrophy/ }).click();
+  await page.getByRole("radio", { name: "7–12", exact: true }).click();
+  await page.getByRole("radio", { name: /^Mostly/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+
+  await expect(page.getByRole("heading", { name: "Jo, your first week" })).toBeVisible();
+  await expect(page.getByTestId("plan-summary")).toContainText("Full body, 3 × 60 min, hypertrophy, 7–12 reps, mostly supersets");
+  const days = page.getByTestId("program-day");
+  await expect(days).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    await expect(days.nth(i).locator('[data-superset="A1"]')).toBeVisible();
+    await expect(days.nth(i).locator('[data-superset="A2"]')).toBeVisible();
+  }
+  const volume = page.getByTestId("plan-volume");
+  await expect(volume.locator("li[data-muscle]").first()).toBeVisible();
+  await expect(volume.locator('li[data-muscle="chest"]')).toContainText(/\d/);
+  await expect(page.getByRole("list", { name: "Balance checks" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Start training" }).click();
+  await landsOnToday(page);
+  const [prefs] = await readLocal(page, "preferences");
+  expect(prefs).toMatchObject({ daysPerWeek: 3, split: "full_body", emphasis: "hypertrophy", repRange: "7-12", supersetStyle: "mostly", enableSupersets: true });
 });
 
 test("answers survive a reload and going back", async ({ page }) => {

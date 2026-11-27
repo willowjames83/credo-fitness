@@ -91,7 +91,7 @@ function HubContent() {
             />
           )}
           {next ? <WeekStrip data={data} now={minute} /> : null}
-          {next ? <ThisWeekVolume data={data} now={minute} /> : null}
+          {next ? <ThisWeekVolume data={data} now={minute + 59_999} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-10">
           <RecoverySummary

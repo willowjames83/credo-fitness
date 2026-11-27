@@ -82,7 +82,7 @@ export function VolumeBars({
           </span>
         );
         const value = (
-          <span className={cn("shrink-0 text-right font-mono text-text", compact ? "w-11 text-13" : "text-15")}>
+          <span className={cn("shrink-0 text-right font-mono text-text", compact ? "w-[64px] text-13" : "text-15")}>
             {setsNumber(r.sets)}
             {r.planned != null ? <span className="text-text-3">/{setsNumber(r.planned)}</span> : null}
             {!compact && r.planned == null ? <span className="text-13 text-text-3"> / {setsNumber(r.min)}–{setsNumber(r.max)}</span> : null}
