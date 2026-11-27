@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { CredoMark } from "@/components/app/credo-mark";
 import { ScoreRing } from "@/components/charts/score-ring";
@@ -30,9 +30,8 @@ import {
   type Pillar,
 } from "@/domain";
 import { useNow, useScores, useUnits } from "@/lib/app-hooks";
-import { cn } from "@/lib/cn";
 import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
-import { fmtLongDate, fmtSigned, greeting } from "@/components/progress/format";
+import { fmtLongDate, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
 import { sessionItems } from "@/components/progress/sessions";
 import { PillarCards, type PillarCardData } from "./pillar-cards";
@@ -105,6 +104,12 @@ export function TodayScreen() {
 
     const firstUnscored = pillars.find((x) => x.score == null) ?? null;
     return {
+      // Nothing scored and nothing logged yet: the first Today after onboarding.
+      fresh:
+        pillars.every((x) => x.score == null) &&
+        !data.workouts.some((w) => w.deletedAt == null) &&
+        !data.cardioSessions.some((c) => c.deletedAt == null) &&
+        !data.proteinEntries.some((e) => e.deletedAt == null),
       delta,
       pillars,
       // One nudge: the weakest pillar's lever, or how to earn a first score.
@@ -197,10 +202,6 @@ export function TodayScreen() {
                   },
                 }}
               />
-              <ScoreDelta
-                credo={fullScore ? scores.credo : scores.pillars.strength.score}
-                delta={fullScore ? model.delta.credo : model.delta.strength}
-              />
             </Link>
             {!fullScore ? (
               <UpgradePrompt
@@ -210,19 +211,24 @@ export function TodayScreen() {
                 className="mt-3 w-full lg:mt-0 lg:max-w-xs"
               />
             ) : null}
-            <div className="mt-4 w-full lg:mt-0 lg:flex-1">
-              <PillarCards
-                pillars={
-                  pillarScores
-                    ? model.pillars
-                    : model.pillars.map((p) => ({ ...p, weakest: false }))
-                }
-                locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
-              />
-              {model.nudge && (pillarScores || scores.credo == null) ? (
-                <Nudge lever={model.nudge} />
-              ) : null}
-            </div>
+            {model.fresh ? (
+              // A brand-new user: no empty pillar boxes and no how-to, one line, then the session.
+              <p className="mt-1 text-15 text-text-2 lg:mt-0 lg:flex-1">Your first session starts your score.</p>
+            ) : (
+              <div className="mt-4 w-full lg:mt-0 lg:flex-1">
+                <PillarCards
+                  pillars={
+                    pillarScores
+                      ? model.pillars
+                      : model.pillars.map((p) => ({ ...p, weakest: false }))
+                  }
+                  locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
+                />
+                {model.nudge && (pillarScores || scores.credo == null) ? (
+                  <Nudge lever={model.nudge} />
+                ) : null}
+              </div>
+            )}
           </section>
 
           <SessionCard
@@ -255,29 +261,6 @@ export function TodayScreen() {
         </div>
       )}
     </Screen>
-  );
-}
-
-function ScoreDelta({ credo, delta }: { credo: number | null; delta: number | null }) {
-  if (credo == null) return null;
-  if (delta == null) return <p className="mt-1 text-13 text-text-3">First week scored</p>;
-  const up = delta > 0;
-  const down = delta < 0;
-  return (
-    <p
-      className={cn(
-        "mt-1 flex items-center gap-1 text-13",
-        up ? "text-success-ink" : down ? "text-danger-ink" : "text-text-2",
-      )}
-    >
-      {up ? (
-        <ArrowUpRight aria-hidden className="size-3.5" />
-      ) : down ? (
-        <ArrowDownRight aria-hidden className="size-3.5" />
-      ) : null}
-      <span className="font-mono">{fmtSigned(delta)}</span>
-      <span className="text-text-3">vs last week</span>
-    </p>
   );
 }
 
