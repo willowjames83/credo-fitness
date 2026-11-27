@@ -68,7 +68,6 @@ export function InstallPrompt({ className, variant = "card" }: InstallPromptProp
         <ListRow
           leading={<Download />}
           title="Install Credo"
-          description="Open it from your home screen and log with no signal"
           chevron
           disabled={busy}
           onClick={() => (platform === "ios" ? setSteps(true) : void install())}
