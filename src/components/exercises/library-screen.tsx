@@ -37,7 +37,10 @@ import { useActiveGym } from "./use-gym";
 type View = "all" | "favorites" | "avoided";
 type Sort = "az" | "most" | "recent";
 
-/** `/app/train/exercises`: search, filter, favourites shelf, browse by muscle. */
+/**
+ * `/app/train/exercises`: search and filter (muscle, equipment, movement in Filters). Browsing
+ * leads with Favourites and Recent, then A–Z under sticky letter headers.
+ */
 export function LibraryScreen() {
   const { data, loading } = useUserData();
   const { equipment: gymEquipment, gym } = useActiveGym();
@@ -72,6 +75,39 @@ export function LibraryScreen() {
 
   const filterCount = [muscle, uses, pattern].filter(Boolean).length + (atGym ? 1 : 0);
   const browsing = !q && filterCount === 0 && view === "all";
+  const byId = useMemo(() => new Map(results.map((e) => [e.id, e])), [results]);
+  // Browsing: Favourites and Recent lead, then A–Z under sticky letters.
+  const shelves = useMemo(() => {
+    if (!browsing) return { favorites: [] as string[], recent: [] as string[] };
+    const favorites = favs.filter((id) => byId.has(id));
+    const recent = sortByRecentlyUsed([...usage.keys()].filter((id) => byId.has(id)), usage).slice(0, 5);
+    return { favorites, recent };
+  }, [browsing, favs, usage, byId]);
+  const byLetter = useMemo(() => {
+    if (sort !== "az" || q) return null;
+    const groups = new Map<string, typeof results>();
+    for (const e of results) {
+      const c = e.name.charAt(0).toUpperCase();
+      const letter = /[A-Z]/.test(c) ? c : "#";
+      groups.set(letter, [...(groups.get(letter) ?? []), e]);
+    }
+    return [...groups.entries()];
+  }, [results, sort, q]);
+  const row = (id: string) => {
+    const e = byId.get(id);
+    if (!e) return null;
+    const u = usage.get(e.id);
+    return (
+      <ExerciseRow
+        key={e.id}
+        exercise={e}
+        href={`/app/train/exercises/${encodeURIComponent(e.id)}`}
+        avoided={avoided.has(e.id)}
+        windowed
+        detail={sort !== "az" && u ? `${exerciseMeta(e)} · ${u.sessions}×` : undefined}
+      />
+    );
+  };
 
   return (
     <Screen>
@@ -127,15 +163,10 @@ export function LibraryScreen() {
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          {browsing ? (
-            <nav aria-label="Browse by muscle" className="-mx-gutter -mb-3 flex gap-2 overflow-x-auto px-gutter py-0.5 [scrollbar-width:none] lg:-mx-8 lg:px-8">
-              {MUSCLE_GROUPS.map((m) => (
-                <Chip key={m.id} pressed={false} onPressedChange={() => setMuscle(m.id)}>
-                  {m.label}
-                </Chip>
-              ))}
-            </nav>
+          {shelves.favorites.length > 0 ? (
+            <Shelf id="fav-ex" title="Favourites" ids={shelves.favorites} rowFor={row} />
           ) : null}
+          {shelves.recent.length > 0 ? <Shelf id="recent-ex" title="Recent" ids={shelves.recent} rowFor={row} /> : null}
 
           <section aria-labelledby="all-ex">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -156,23 +187,24 @@ export function LibraryScreen() {
                 </select>
               </label>
             </div>
-            {results.length === 0 ? (
+            {results.length > 0 && byLetter ? (
+              <div className="flex flex-col gap-4">
+                {byLetter.map(([letter, list]) => (
+                  <section key={letter} aria-label={letter}>
+                    <h3 className="sticky top-[calc(3.25rem+var(--safe-top))] z-10 -mx-gutter bg-bg/95 px-gutter py-1 font-mono text-13 text-text-2 backdrop-blur lg:-mx-8 lg:px-8">
+                      {letter}
+                    </h3>
+                    <div className="mt-1 overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
+                      {list.map((e) => row(e.id))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : results.length === 0 ? (
               <EmptyResults view={view} query={q} onClear={() => (setQuery(""), setMuscle(null), setUses(null), setPattern(null), setAtGym(false))} onCreate={() => setCreating(true)} />
             ) : (
               <div className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-                {results.map((e) => {
-                  const u = usage.get(e.id);
-                  return (
-                    <ExerciseRow
-                      key={e.id}
-                      exercise={e}
-                      href={`/app/train/exercises/${encodeURIComponent(e.id)}`}
-                      avoided={avoided.has(e.id)}
-                      windowed
-                      detail={sort !== "az" && u ? `${exerciseMeta(e)} · ${u.sessions}×` : undefined}
-                    />
-                  );
-                })}
+                {results.map((e) => row(e.id))}
               </div>
             )}
           </section>
@@ -277,5 +309,16 @@ function EmptyResults({ view, query, onClear, onCreate }: { view: View; query: s
         </Button>
       </div>
     </div>
+  );
+}
+
+function Shelf({ id, title, ids, rowFor }: { id: string; title: string; ids: string[]; rowFor: (id: string) => ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-3 label-caps text-text-2">
+        {title}
+      </h2>
+      <div className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">{ids.map(rowFor)}</div>
+    </section>
   );
 }
