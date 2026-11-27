@@ -4,7 +4,7 @@ import { useNow } from "@/lib/app-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, ChevronDown, ChevronRight, Footprints, Play, Timer } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Footprints, Play, Timer } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import {
   Badge,
@@ -37,6 +37,7 @@ import { cn } from "@/lib/cn";
 import { KIND_LABEL, PLAYER_PATH, doseText, playerStore, startRoutine } from "./player-state";
 import { ProGate, UpgradePrompt } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
+import { Disclosure } from "@/components/ui/disclosure";
 
 const LENGTHS = [
   { value: "4", label: "Short" },
@@ -142,7 +143,6 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
   const minutes = warmupLength.useValue() ?? 6;
   const ref = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState(false);
-  const [showMoves, setShowMoves] = useState(false);
   const next = nextSession(data, now);
   const day = next?.day ?? null;
   const routine = useMemo(() => {
@@ -204,22 +204,18 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
           {`Start warm-up · ${formatClock(totalS)}`}
         </Button>
 
-        <div className="-mx-4 -mb-4 border-t border-border">
-          <button
-            type="button"
-            aria-expanded={showMoves}
-            onClick={() => setShowMoves((o) => !o)}
-            className="flex min-h-12 w-full items-center gap-2 px-4 text-left text-15 text-text-2 active:bg-surface-2"
-          >
-            <span className="min-w-0 flex-1 truncate">
+        <Disclosure
+          className="-mx-4 -mb-4 border-t border-border"
+          contentClassName="pb-2"
+          title={
+            <span className="block truncate font-normal text-text-2">
               <span className="font-medium text-text">{moves.length} moves</span>
               {" · "}
               {next ? routine.focus.replace(/ warm-up$/, "") : "squat, hinge, push and pull"}
             </span>
-            <ChevronDown aria-hidden className={cn("size-[18px] shrink-0 text-text-3 transition-transform duration-150", showMoves && "rotate-180")} />
-          </button>
-          {showMoves ? (
-            <ol className="flex flex-col px-4 pb-2" data-testid="warmup-drills">
+          }
+        >
+            <ol className="flex flex-col" data-testid="warmup-drills">
               {moves.map((item, i) => {
                 const drill = DRILL_BY_ID[item.drillId]!;
                 return (
@@ -231,8 +227,7 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
                 );
               })}
             </ol>
-          ) : null}
-        </div>
+        </Disclosure>
       </Card>
     </section>
   );

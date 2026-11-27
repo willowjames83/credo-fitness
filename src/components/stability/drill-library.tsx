@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { Chip, ChipGroup, EmptyState, PageHeader, TextField } from "@/components/ui";
 import { DRILL_KINDS, MOBILITY_DRILLS, MUSCLE_REGIONS } from "@/domain/catalog/mobility";
-import { cn } from "@/lib/cn";
 import { DRILL_KIND_LABEL, REGION_LABEL, doseText } from "./player-state";
+import { Disclosure } from "@/components/ui/disclosure";
 
 /** Browse and search every mobility, activation, balance and breathing drill. */
 export function DrillLibrary() {
@@ -69,37 +69,26 @@ export function DrillLibrary() {
               const open = openId === d.id;
               return (
                 <li key={d.id} className="border-b border-border last:border-b-0">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : d.id)}
-                    className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60"
+                  <Disclosure
+                    open={open}
+                    onOpenChange={(o) => setOpenId(o ? d.id : null)}
+                    contentClassName="px-0"
+                    title={
+                      <>
+                        <span className="block">{d.name}</span>
+                        <span className="block text-13 font-normal text-text-2">
+                          {DRILL_KIND_LABEL[d.kind]} · {d.regions.map((r) => REGION_LABEL[r]).join(", ")}
+                        </span>
+                      </>
+                    }
+                    value={doseText({}, d)}
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-15 font-medium">{d.name}</span>
-                      <span className="block text-13 text-text-2">
-                        {DRILL_KIND_LABEL[d.kind]} ·{" "}
-                        {d.regions.map((r) => REGION_LABEL[r]).join(", ")}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono text-13 text-text-2">
-                      {doseText({}, d)}
-                    </span>
-                    <ChevronDown
-                      aria-hidden
-                      className={cn(
-                        "size-[18px] shrink-0 text-text-3 transition-transform",
-                        open && "rotate-180",
-                      )}
-                    />
-                  </button>
-                  {open ? (
                     <ol className="flex list-decimal flex-col gap-2 px-4 pb-4 pl-9 text-15 text-text-2 marker:font-mono marker:text-13 marker:text-text-3">
                       {d.cues.map((c, i) => (
                         <li key={i}>{c}</li>
                       ))}
                     </ol>
-                  ) : null}
+                  </Disclosure>
                 </li>
               );
             })}

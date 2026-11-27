@@ -2,7 +2,7 @@
 
 import { useNow } from "@/lib/app-hooks";
 import { useMemo, useState } from "react";
-import { ChevronDown, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   Button,
   Chip,
@@ -21,10 +21,10 @@ import { zoneSecondsFor, type ZoneSeconds } from "@/domain/cardio/zones";
 import type { CardioProtocol, CardioSession, CardioType } from "@/domain/types";
 import { fromDisplayDistance, roundTo, toDisplayDistance } from "@/domain/units";
 import { useUnits } from "@/lib/app-hooks";
-import { cn } from "@/lib/cn";
 import { ACTIVITIES, ZONE_NAMES } from "./meta";
 import { useCardioContext } from "./use-cardio-context";
 import { useOpenKey } from "./use-open-key";
+import { Disclosure } from "@/components/ui/disclosure";
 
 export type SessionSheetMode = "manual" | "edit" | "timer";
 
@@ -130,7 +130,6 @@ function SessionSheetForm({
   const [zoneMin, setZoneMin] = useState<Array<number | null>>(() =>
     hasZones ? zs.map((x) => (x ? roundTo(x / 60, 1) : null)) : [null, null, null, null, null],
   );
-  const [showZones, setShowZones] = useState(mode !== "timer" && hasZones);
   const [saving, setSaving] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -426,20 +425,12 @@ function SessionSheetForm({
                 </span>
               </div>
             ) : null}
-            <button
-              type="button"
-              aria-expanded={showZones}
-              onClick={() => setShowZones((v) => !v)}
-              className="flex min-h-11 items-center justify-between rounded-control text-left text-15 font-medium"
+            <Disclosure
+              variant="quiet"
+              title="Time in zones from your watch"
+              defaultOpen={mode !== "timer" && hasZones}
+              contentClassName="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-5"
             >
-              Time in zones from your watch
-              <ChevronDown
-                aria-hidden
-                className={cn("size-5 text-text-2 transition-transform", showZones && "rotate-180")}
-              />
-            </button>
-            {showZones ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {zoneMin.map((z, i) => (
                   <NumberField
                     key={i}
@@ -455,8 +446,7 @@ function SessionSheetForm({
                     unit="min"
                   />
                 ))}
-              </div>
-            ) : null}
+            </Disclosure>
           </div>
         )}
 
