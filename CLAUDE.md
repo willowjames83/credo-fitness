@@ -24,6 +24,10 @@ original product spec for the training engine.
   components. Both themes must work.
 - Mobile first: design at 375 px, touch targets ≥ 44 px, inputs ≥ 16 px, safe-area insets.
 - Accessibility: real buttons and links, labels on inputs, visible focus, reduced-motion support.
+- API references: `src/domain/README.md` (engine), `src/data/README.md` (local database),
+  `src/components/README.md` (design system). Shared screen hooks live in `src/lib/app-hooks.ts`
+  (`useScores`, `useUnits`, `useNow`, `useToday`, `useExerciseSetting`) — use them instead of
+  re-deriving.
 - `legacy/` and `ios/` are read-only reference. Do not import from them.
 - This Next.js version differs from older ones — see `AGENTS.md` and the docs in
   `node_modules/next/dist/docs/`.
