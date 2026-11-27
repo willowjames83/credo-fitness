@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink, Library, Pencil, Plus } from "lucide-react";
+import { ExternalLink, Library, Pencil, Plus } from "lucide-react";
 import { CoachEntry } from "@/components/coach";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ import { ExerciseNote } from "./exercise-note";
 import { ExerciseRow } from "./exercise-row";
 import { FavoriteToggle } from "./favorite-toggle";
 import { EQUIPMENT_LABEL, PATTERN_LABEL, exerciseMeta, muscleLabel } from "./labels";
+import { Disclosure } from "@/components/ui/disclosure";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
 const longDate = new Intl.DateTimeFormat("en-GB", {
@@ -205,15 +206,9 @@ function Detail({ def }: { def: ExerciseDefinition }) {
               value={`${PATTERN_LABEL[def.pattern]}${def.compound ? " · compound" : ""}`}
             />
           </dl>
-          <details className="group rounded-card border border-border bg-surface">
-            <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2 px-4 text-15 font-medium text-text [&::-webkit-details-marker]:hidden">
-              <span className="flex-1">Muscle map</span>
-              <ChevronDown aria-hidden className="size-[18px] text-text-3 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="border-t border-border px-4 py-5">
-              <BodyMap primary={def.primaryMuscles} secondary={def.secondaryMuscles} />
-            </div>
-          </details>
+          <Disclosure variant="card" title="Muscle map" contentClassName="px-4 py-5">
+            <BodyMap primary={def.primaryMuscles} secondary={def.secondaryMuscles} />
+          </Disclosure>
           <div className="rounded-card border border-border bg-surface px-4 py-2">
             <Switch
               checked={setting.avoid}

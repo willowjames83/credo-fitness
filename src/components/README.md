@@ -61,6 +61,7 @@ See them all with sample values at `/app/dev/ui` (dev only).
 - **SectionHeader** `{ title; description?; action?; as?: "h2"|"h3" }`
 - **PageHeader** `{ title; eyebrow?; description?; back?: string|true; backLabel?; actions?; children?; size?: "lg"|"md" }` — 44 px serif title, compact sticky bar on scroll.
 - **Stat** `{ label; value: number|string|null; unit?; delta?: {value,label?,goodWhen?: "up"|"down"|"neutral",context?}; size?: "sm"|"md"|"lg" }`
+- **Disclosure** `{ title; value?; variant?: "row"|"card"|"quiet"; defaultOpen?; open?; onOpenChange?; contentClassName? }` — the one detail-on-demand pattern: a real button with `aria-expanded`/`aria-controls`, a chevron that turns (no motion under reduced motion), content rendered only while open. `row` is a 52 px list row (inside a ListGroup or card), `card` the same row in its own bordered card, `quiet` a small text-2 trigger under a paragraph or form ("Details", "How blocks and deloads work"). Use it instead of `<details>` or a hand-built toggle.
 - **Divider** `{ label?; vertical? }` · **Spinner** `{ size?; label?: string|null }`
 - Tone maps for custom UI: `toneSoft`, `toneInk`, `toneFill`, `toneBorder`, `toneVar`, `toneInkVar`, `toneTrackVar`.
 

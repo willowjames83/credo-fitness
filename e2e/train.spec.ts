@@ -266,7 +266,7 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
     await openFineTune(page);
     await page.getByRole("radio", { name: /^Push \/ Pull \/ Legs/ }).click();
-    await expect(preview.getByRole("heading", { name: "Legs", exact: true })).toBeVisible();
+    await expect(preview.getByTestId("program-day").filter({ hasText: /^Legs/ })).toHaveCount(1);
     await expect(page.getByTestId("plan-summary")).toContainText("Push/pull/legs");
     await page.getByRole("radio", { name: "4–6", exact: true }).click();
     await expect(page.getByTestId("plan-summary")).toContainText("4–6 reps");

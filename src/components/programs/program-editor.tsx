@@ -17,6 +17,7 @@ import { gymEquipment } from "./program-store";
 import { moveItem, supersetLabels } from "@/domain/engine/logging";
 import { PickExerciseSheet } from "@/components/workout/logger-sheets";
 import { restText, targetText } from "@/components/workout/format";
+import { Disclosure } from "@/components/ui/disclosure";
 
 const GROUPS = ["A", "B", "C", "D", "E"];
 const MODES: ProgressionMode[] = ["linear", "double", "top_set", "reps_to_load", "time_distance"];
@@ -196,12 +197,7 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
               onValueChange={(v) => setExercise(editing.day, editing.index, { supersetGroup: v === "none" ? null : v })}
               options={[{ value: "none", label: "None" }, ...GROUPS.map((g) => ({ value: g, label: `Group ${g}` }))]}
             />
-            <details className="group rounded-control border border-border px-3 py-1">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-15 font-medium text-text">
-                Advanced: role and progression
-                <span aria-hidden className="text-text-3 transition-transform group-open:rotate-90">›</span>
-              </summary>
-              <div className="flex flex-col gap-4 pt-2 pb-3">
+            <Disclosure variant="card" title="Advanced: role and progression" contentClassName="flex flex-col gap-4">
                 <Select
                   label="Role"
                   hint="Sets the effort target, warm-ups and how it pairs in supersets."
@@ -219,8 +215,7 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
                   onValueChange={(v) => setExercise(editing.day, editing.index, { progression: v === "auto" ? null : (v as ProgressionMode) })}
                   options={[{ value: "auto", label: "Automatic" }, ...MODES.map((m) => ({ value: m, label: progressionName(m) }))]}
                 />
-              </div>
-            </details>
+            </Disclosure>
             <TextField label="Notes (optional)" value={current.notes ?? ""} onChange={(e) => setExercise(editing.day, editing.index, { notes: e.target.value || undefined })} />
             <div className="flex gap-2">
               <Button

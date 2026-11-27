@@ -28,6 +28,7 @@ import {
   type BenchmarkInputs,
 } from "./benchmark-format";
 import { Stopwatch } from "./stopwatch";
+import { Disclosure } from "@/components/ui/disclosure";
 
 export interface LogBenchmarkSheetProps {
   /** The benchmark to log; the sheet renders nothing useful while null. */
@@ -177,25 +178,13 @@ function LogForm({
 
   return (
     <div className="flex flex-col gap-6 pb-2">
-      <details
-        className="group rounded-card border border-border px-4 py-3"
-        open={!data.benchmarkResults.some((r) => r.benchmarkId === id)}
-      >
-        <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between text-15 font-medium text-text">
-          How to test
-          <span aria-hidden className="text-13 text-text-3 group-open:hidden">
-            Show
-          </span>
-          <span aria-hidden className="hidden text-13 text-text-3 group-open:inline">
-            Hide
-          </span>
-        </summary>
-        <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-15 text-text-2 marker:font-mono marker:text-13 marker:text-text-3">
+      <Disclosure variant="card" title="How to test" defaultOpen={!data.benchmarkResults.some((r) => r.benchmarkId === id)}>
+        <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-15 text-text-2 marker:font-mono marker:text-13 marker:text-text-3">
           {def.howToTest.map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
-      </details>
+      </Disclosure>
 
       {kind === "lift" ? (
         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">

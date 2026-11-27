@@ -62,7 +62,8 @@ test("build a plan with the coach and make it active", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Save and make active" })).toBeVisible({ timeout: 60_000 });
   const preview = page.getByRole("dialog", { name: "Your plan" });
   await expect(preview).toContainText("Bird Dog");
-  // The same preview as "Build my plan": the weekly volume table and its balance checks.
+  // The same preview as "Build my plan": the weekly volume table and its balance checks, one tap down.
+  await preview.getByRole("button", { name: /^Weekly volume and balance/ }).click();
   await expect(preview.getByTestId("plan-volume").locator("li[data-muscle]").first()).toBeVisible();
   await expect(preview.getByRole("list", { name: "Balance checks" })).toBeVisible();
   await page.getByRole("button", { name: "Save and make active" }).click();
@@ -77,5 +78,5 @@ test("build a plan with the coach and make it active", async ({ page }) => {
 
   // A 4-day program counts four sessions a week on Today, whatever onboarding said (3).
   await page.goto("/app");
-  await expect(page.getByText(/of 4 sessions this week/)).toBeVisible();
+  await expect(page.getByTestId("today-strength-sessions")).toHaveText(/\/ 4$/);
 });

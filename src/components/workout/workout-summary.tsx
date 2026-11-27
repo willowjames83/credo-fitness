@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ShareButton } from "@/components/share";
 import { Stat } from "@/components/ui/stat";
+import { Disclosure } from "@/components/ui/disclosure";
 import {
   computeScores,
   getExercise,
@@ -20,7 +20,7 @@ import {
 } from "@/domain";
 import { cn } from "@/lib/cn";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
-import { e1rmNumber, massNumber, setText, volumeText } from "./format";
+import { e1rmNumber, massNumber, recordText, setText, volumeText } from "./format";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
@@ -147,8 +147,7 @@ export function WorkoutSummary({
           <ul className="overflow-hidden rounded-card border border-ember/40 bg-ember-tint [&>*+*]:border-t [&>*+*]:border-ember/20">
             {s.prs.map((pr, i) => {
               const name = getExercise(pr.exerciseId, data.customExercises)?.name ?? pr.exerciseId;
-              const gain = pr.previousE1rmKg != null ? pr.e1rmKg - pr.previousE1rmKg : null;
-              const reps = pr.kind === "reps";
+              const rec = recordText(pr, unit);
               return (
                 <motion.li
                   key={pr.exerciseId}
@@ -164,22 +163,9 @@ export function WorkoutSummary({
                         {massNumber(pr.set.massKg, unit)} × {pr.set.reps}
                       </span>
                     </div>
-                    <p className="font-mono text-13 text-text-2">
-                      {reps ? (
-                        <>
-                          Rep record{pr.previousReps != null ? <span className="text-ember-ink"> · was {pr.previousReps}</span> : null}
-                        </>
-                      ) : (
-                        <>
-                          e1RM {e1rmNumber(pr.e1rmKg, unit)} {unit}
-                          {gain != null && gain > 0 ? (
-                            <span className="text-ember-ink">
-                              {" "}
-                              · +{e1rmNumber(gain, unit)} {unit}
-                            </span>
-                          ) : null}
-                        </>
-                      )}
+                    <p className="text-13 text-text-2">
+                      {pr.kind === "reps" ? "Rep record" : <><span className="font-mono">{rec.value}</span> {rec.label}</>}
+                      {rec.gain ? <span className="font-mono text-ember-ink"> · {rec.gain}</span> : null}
                     </p>
                   </div>
                   <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />
@@ -280,21 +266,6 @@ function ExerciseList({ exercises, prIds, unit, flush }: { exercises: SummaryExe
         </li>
       ))}
     </ul>
-  );
-}
-
-/** A row that opens its detail in place. */
-function Disclosure({ title, value, children }: { title: string; value?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
-        <span className="flex-1 text-15 font-medium text-text">{title}</span>
-        {value ? <span className="font-mono text-13 text-text-2">{value}</span> : null}
-        <ChevronDown aria-hidden className={cn("size-[18px] text-text-3 transition-transform duration-150", open && "rotate-180")} />
-      </button>
-      {open ? <div className="px-4 pb-4">{children}</div> : null}
-    </div>
   );
 }
 

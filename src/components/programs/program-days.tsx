@@ -23,13 +23,15 @@ import { supersetLabels } from "@/domain/engine/logging";
 import { muscleLabel } from "@/components/exercises/labels";
 import { restText } from "@/components/workout/format";
 import { cn } from "@/lib/cn";
+import { Disclosure } from "@/components/ui/disclosure";
 import { ROLE_LABEL, progressionName } from "@/lib/programming";
 
 /**
  * Read-only view of a program's days: each day with its estimated minutes (against the requested
  * length when given), exercises with sets × reps, target effort, role and progression in plain
- * words, superset letters with their rests, and why the engine chose each one. Each exercise is
- * a name, sets × reps, role and effort; progression, rest and the reason open on tap.
+ * words, superset letters with their rests, and why the engine chose each one. Each day is one row
+ * (name, minutes, exercise count); the next day (or the first) starts open. Each exercise is a
+ * name, sets × reps, role and effort; progression, rest and the reason open on tap.
  */
 export function ProgramDays({
   program,
@@ -51,20 +53,33 @@ export function ProgramDays({
   age?: number;
 }) {
   return (
-    <ol className="flex flex-col gap-4">
+    <ol className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
       {program.days.map((day, di) => (
-        <DayCard key={day.id} day={day} index={di} custom={custom} favorites={favorites} highlight={highlightDayIndex === di} sessionMinutes={sessionMinutes} lifter={lifter} age={age} />
+        <DayRow
+          key={`${day.id}-${highlightDayIndex ?? 0}`}
+          day={day}
+          index={di}
+          custom={custom}
+          favorites={favorites}
+          highlight={highlightDayIndex === di}
+          defaultOpen={di === (highlightDayIndex ?? 0)}
+          sessionMinutes={sessionMinutes}
+          lifter={lifter}
+          age={age}
+        />
       ))}
     </ol>
   );
 }
 
-function DayCard({
+/** One day as a row (name, minutes, exercise count) that opens its exercises in place. */
+function DayRow({
   day,
   index,
   custom,
   favorites,
   highlight,
+  defaultOpen,
   sessionMinutes,
   lifter,
   age,
@@ -74,6 +89,7 @@ function DayCard({
   custom: CustomExercise[];
   favorites: ReadonlySet<Id>;
   highlight: boolean;
+  defaultOpen: boolean;
   sessionMinutes?: number | null;
   lifter?: { experience: ExperienceLevel; emphasis: TrainingEmphasis };
   age?: number;
@@ -83,22 +99,28 @@ function DayCard({
   const over = sessionMinutes ? minutes > sessionMinutes * 1.1 : false;
   const [open, setOpen] = useState<number | null>(null);
   return (
-    <li className="overflow-hidden rounded-card border border-border bg-surface" data-testid="program-day">
-      <div className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="min-w-0">
-          <p className="label-caps text-text-3">
-            Day {index + 1}
-            {highlight ? <span className="text-ember-ink"> · Next</span> : null}
-          </p>
-          <h3 className="mt-0.5 text-17 font-semibold text-text">{day.label}</h3>
-          {day.focus.length > 0 ? <p className="truncate text-13 text-text-2">{day.focus.map(muscleLabel).join(" · ")}</p> : null}
-        </div>
-        <span className={cn("shrink-0 font-mono text-13", over ? "text-warning-ink" : "text-text-2")} aria-label={`About ${minutes} minutes${sessionMinutes ? ` of ${sessionMinutes}` : ""}`}>
-          ~{minutes}
-          {sessionMinutes ? <span className="text-text-3">/{sessionMinutes}</span> : null} min
-        </span>
-      </div>
-      <ul>
+    <li data-testid="program-day">
+      <Disclosure
+        defaultOpen={defaultOpen}
+        contentClassName="px-0 pb-1"
+        title={
+          <>
+            <span className="block truncate">{day.label}</span>
+            <span className="block truncate text-13 font-normal text-text-2">
+              Day {index + 1}
+              {highlight ? <span className="text-ember-ink"> · Next</span> : null} · {day.exercises.length} exercises
+              {day.focus.length > 0 ? ` · ${day.focus.map(muscleLabel).join(", ")}` : ""}
+            </span>
+          </>
+        }
+        value={
+          <span className={cn(over ? "text-warning-ink" : "text-text-2")} aria-label={`About ${minutes} minutes${sessionMinutes ? ` of ${sessionMinutes}` : ""}`}>
+            ~{minutes}
+            {sessionMinutes ? <span className="text-text-3">/{sessionMinutes}</span> : null} min
+          </span>
+        }
+      >
+      <ul className="border-t border-border">
         {day.exercises.map((e, i) => {
           const def = getExercise(e.exerciseId, custom);
           const fav = favorites.has(e.exerciseId);
@@ -164,6 +186,7 @@ function DayCard({
           );
         })}
       </ul>
+      </Disclosure>
     </li>
   );
 }

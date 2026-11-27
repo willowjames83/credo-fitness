@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
+import { CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +12,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PasswordField } from "@/app/(auth)/password-field";
 import { emailProblem, signIn } from "@/data/sync/auth-client";
 import type { Scope } from "./api";
+import { Disclosure } from "@/components/ui/disclosure";
 
 /**
  * The OAuth consent screen for MCP clients (`/oauth/authorize`). The authorization request is
@@ -282,12 +283,7 @@ function Decide({
         </Capability>
       </ul>
 
-      <details className="group mt-4 text-13 text-text-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
-          Details
-          <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="flex flex-col gap-1.5 pb-2">
+      <Disclosure variant="quiet" title="Details" className="mt-4" contentClassName="flex flex-col gap-1.5 text-13 text-text-2">
           <p>
             Read: your profile, scores, workouts, cardio, protein, benchmarks and programs.
           </p>
@@ -303,8 +299,7 @@ function Decide({
               Returns to <span className="font-mono break-all text-text">{state.redirectHost}</span>
             </p>
           ) : null}
-        </div>
-      </details>
+      </Disclosure>
 
       {state.requestedScope === "read_write" ? (
         <div className="mt-6 flex flex-col gap-2">

@@ -109,10 +109,15 @@ test("full body, 3 days, hypertrophy, 7–12, mostly supersets builds a plan fro
   await expect(full.getByTestId("plan-summary")).toContainText("Full body, 3 × 60 min, hypertrophy, 7–12 reps, mostly supersets");
   const days = full.getByTestId("program-day");
   await expect(days).toHaveCount(3);
+  // Each day is one row; the first starts open, the others open on tap.
+  await expect(days.nth(0).getByRole("button").first()).toHaveAttribute("aria-expanded", "true");
   for (let i = 0; i < 3; i++) {
+    if (i > 0) await days.nth(i).getByRole("button", { expanded: false }).first().click();
     await expect(days.nth(i).locator('[data-superset="A1"]')).toBeVisible();
     await expect(days.nth(i).locator('[data-superset="A2"]')).toBeVisible();
   }
+  // The volume table and balance checks sit behind one disclosure, as in Build my plan.
+  await full.getByRole("button", { name: /^Weekly volume and balance/ }).click();
   const volume = full.getByTestId("plan-volume");
   await expect(volume.locator("li[data-muscle]").first()).toBeVisible();
   await expect(volume.locator('li[data-muscle="chest"]')).toContainText(/\d/);

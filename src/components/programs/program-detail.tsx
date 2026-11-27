@@ -4,7 +4,6 @@ import { ShareButton } from "@/components/share";
 import { useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  ChevronDown,
   Copy,
   Ellipsis,
   LayoutList,
@@ -30,6 +29,8 @@ import { emphasisForGoal, favoriteIds, nextSession, weeklyVolume, type Program, 
 import { PlanVolume } from "@/components/volume/plan-volume";
 import { VolumeDisclosure } from "./plan-preview";
 import { BlockNote } from "@/components/workout/block-note";
+import { Disclosure } from "@/components/ui/disclosure";
+import { BLOCKS_EXPLAINER } from "@/lib/programming";
 import { useNow } from "@/lib/app-hooks";
 import { ActionSheet } from "@/components/workout/logger-sheets";
 import { ProgramDays } from "./program-days";
@@ -271,15 +272,9 @@ Next: {next.day.label}
           <PlanVolume program={program} ctx={ctx} custom={data.customExercises} />
         </VolumeDisclosure>
         {program.blockWeeks > 0 ? (
-          <details className="group text-13 text-text-2">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-text-2 [&::-webkit-details-marker]:hidden">
-              How blocks and deloads work
-              <ChevronDown aria-hidden className="size-4 text-text-3 transition-transform group-open:rotate-180" />
-            </summary>
-            <p>
-            Six training weeks at 1–2 reps in reserve, then a deload week (about half the sets at ~90% loads). A light week resets the count, and a deload is skipped when the weeks before it were light — Credo says why whenever it moves one.
-            </p>
-          </details>
+          <Disclosure variant="quiet" title="How blocks and deloads work" contentClassName="text-13 text-text-2">
+            <p>{BLOCKS_EXPLAINER}</p>
+          </Disclosure>
         ) : null}
       </div>
 

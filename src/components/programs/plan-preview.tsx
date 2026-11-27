@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ChevronDown, Heart, Info } from "lucide-react";
-import { cn } from "@/lib/cn";
+import type { ReactNode } from "react";
+import { Heart, Info } from "lucide-react";
+import { Disclosure } from "@/components/ui/disclosure";
 import { FAVORITE_RATIONALE, auditProgram, describePlanPreferences, type AuditContext, type PlanPreferenceFields, type TrainingGoal, type CustomExercise, type ExperienceLevel, type GenerationReport, type Id, type TrainingEmphasis } from "@/domain";
 import { PlanVolume } from "@/components/volume/plan-volume";
 import { supersetStructure } from "@/lib/programming";
@@ -11,7 +11,8 @@ import { ProgramDays } from "./program-days";
 /**
  * A generated plan before it is saved: its days (minutes against the requested length, sets ×
  * reps, effort, roles, superset letters) first, the generator's notes in plain language, and the
- * weekly volume table with the balance checks one tap down. Shared by onboarding, "Build my plan" and the coach's plan.
+ * weekly volume table with the balance checks one tap down. Shared by onboarding, "Build my plan"
+ * and the coach's plan, so all three read the same.
  */
 export function PlanPreview({
   report,
@@ -22,11 +23,8 @@ export function PlanPreview({
   lifter,
   prefs,
   goal,
-  collapseVolume = false,
 }: {
   report: GenerationReport;
-  /** Put the volume table and balance checks behind one tap (Build my plan). */
-  collapseVolume?: boolean;
   /** The answers the plan was built from, summarised in one line. */
   prefs?: PlanPreferenceFields;
   goal?: TrainingGoal;
@@ -67,29 +65,19 @@ export function PlanPreview({
         ))}
       </div>
       <ProgramDays program={p} custom={custom} favorites={favorites} sessionMinutes={sessionMinutes} lifter={lifter} age={ctx.age} />
-      {collapseVolume ? (
-        <VolumeDisclosure hardSets={report.audit.hardSets}>
-          <PlanVolume program={p} ctx={ctx} audit={report.audit} custom={custom} />
-        </VolumeDisclosure>
-      ) : (
+      <VolumeDisclosure hardSets={report.audit.hardSets}>
         <PlanVolume program={p} ctx={ctx} audit={report.audit} custom={custom} />
-      )}
+      </VolumeDisclosure>
     </div>
   );
 }
 
 /** The weekly volume table and balance checks, one tap down. */
 export function VolumeDisclosure({ hardSets, children }: { hardSets: number; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-card border border-border">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
-        <span className="flex-1 text-15 font-medium text-text">Weekly volume and balance</span>
-        <span className="font-mono text-13 text-text-2">{Math.round(hardSets)} hard sets</span>
-        <ChevronDown aria-hidden className={cn("size-[18px] shrink-0 text-text-3 transition-transform duration-150", open && "rotate-180")} />
-      </button>
-      {open ? <div className="border-t border-border p-4">{children}</div> : null}
-    </div>
+    <Disclosure variant="card" title="Weekly volume and balance" value={`${Math.round(hardSets)} hard sets`}>
+      {children}
+    </Disclosure>
   );
 }
 

@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronDown } from "lucide-react";
 import { getExercise, rirPhrase, type ExerciseDefinition, type MassUnit, nextTargetFor } from "@/domain";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
 import { ROLE_LABEL, loadAndReps, progressionLine, progressionName } from "@/lib/programming";
+import { Disclosure } from "@/components/ui/disclosure";
 
 /**
  * The next target (load, reps per set, effort) with its one-line reason; how Credo progresses the
@@ -37,12 +37,7 @@ export function NextTargetCard({ def, unit }: { def: ExerciseDefinition; unit: M
         </p>
         <p className="mt-0.5 text-13 text-text-2">{brief}</p>
       </div>
-      <details className="group border-t border-border">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-13 font-medium text-text-2 [&::-webkit-details-marker]:hidden">
-          <span className="flex-1">{mode.name}</span>
-          <ChevronDown aria-hidden className="size-4 text-text-3 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="flex flex-col gap-2 px-4 pb-4 text-13 text-text-2">
+      <Disclosure title={mode.name} className="border-t border-border" contentClassName="flex flex-col gap-2 text-13 text-text-2">
           <p>
             {mode.line} {t.inPlan ? `As a ${ROLE_LABEL[t.role].toLowerCase()} in your plan.` : ""}
           </p>
@@ -69,8 +64,7 @@ export function NextTargetCard({ def, unit }: { def: ExerciseDefinition; unit: M
               </ol>
             </div>
           ) : null}
-        </div>
-      </details>
+      </Disclosure>
     </section>
   );
 }

@@ -24,5 +24,6 @@ export { SectionHeader, type SectionHeaderProps } from "./section-header";
 export { PageHeader, type PageHeaderProps } from "./page-header";
 export { Stat, type StatProps, type StatDelta } from "./stat";
 export { Divider, type DividerProps } from "./divider";
+export { Disclosure, type DisclosureProps } from "./disclosure";
 export { Spinner, type SpinnerProps } from "./spinner";
 export { type Tone, toneSoft, toneInk, toneFill, toneBorder, toneVar, toneInkVar, toneTrackVar } from "./tone";

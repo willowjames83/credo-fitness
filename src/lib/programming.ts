@@ -162,6 +162,10 @@ export function blockLine(s: Pick<DeloadStatus, "isDeload" | "reason" | "skipped
   };
 }
 
+/** How training blocks and deloads work, in one paragraph (program detail, the block sheet). */
+export const BLOCKS_EXPLAINER =
+  "Six training weeks at 1–2 reps in reserve, then a deload week (about half the sets at ~90% loads). A light week resets the count, and a deload is skipped when the weeks before it were light — Credo says why whenever it moves one.";
+
 /** The deload week, said positively. */
 export const DELOAD_EXPLAINER =
   "This week you train lighter on purpose: about half the sets at ~90% of your normal loads, stopping with 4+ reps in reserve. Fatigue drops, the strength you built stays, and next week the new block starts a little above the last one.";

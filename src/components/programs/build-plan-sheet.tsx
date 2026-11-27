@@ -175,7 +175,7 @@ function Builder({ onDone }: { onDone: () => void }) {
           <p className="label-caps text-text-2">Preview</p>
           <h3 className="mt-1 font-display display-tight text-30 text-text">{report.program.name}</h3>
         </div>
-        <PlanPreview report={report} sessionMinutes={inputs.plan.sessionMinutes} ctx={ctx} custom={data.customExercises} favorites={favs} lifter={{ experience, emphasis: inputs.plan.emphasis }} prefs={prefsPatch(inputs.plan)} goal={inputs.setup.goal} collapseVolume />
+        <PlanPreview report={report} sessionMinutes={inputs.plan.sessionMinutes} ctx={ctx} custom={data.customExercises} favorites={favs} lifter={{ experience, emphasis: inputs.plan.emphasis }} prefs={prefsPatch(inputs.plan)} goal={inputs.setup.goal} />
       </section>
       {active ? <p className="text-13 text-text-2">This replaces {active.name} as your active plan. Your history stays.</p> : null}
       <div className="sticky bottom-0 -mx-1 bg-surface/95 px-1 pt-2 pb-1 backdrop-blur">
