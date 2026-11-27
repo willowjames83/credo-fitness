@@ -248,6 +248,8 @@ export interface ProgramExercise {
   supersetGroup?: string | null;
   optional?: boolean;
   notes?: string;
+  /** Why the engine chose this exercise (e.g. "Because it's a favourite"). Set by generated plans. */
+  rationale?: string | null;
 }
 
 export interface ProgramDay {

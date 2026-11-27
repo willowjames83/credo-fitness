@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { at, benchmark, workout } from "../testing/fixtures";
+import { personalRecords, prsForWorkout } from "./prs";
+
+describe("personalRecords", () => {
+  const w1 = workout(at(2026, 1, 5), [{ id: "bench_press", sets: [[80, 5]] }, { id: "back_squat", sets: [[100, 5]] }]);
+  const w2 = workout(at(2026, 1, 8), [{ id: "bench_press", sets: [[82.5, 5], [85, 3]] }]);
+  const w3 = workout(at(2026, 1, 12), [{ id: "bench_press", sets: [[80, 5]] }, { id: "back_squat", sets: [[105, 5]] }]);
+
+  it("never counts the first session of an exercise", () => {
+    expect(personalRecords([w1])).toEqual([]);
+  });
+
+  it("records new all-time bests with the previous best", () => {
+    const prs = personalRecords([w3, w1, w2]);
+    expect(prs).toHaveLength(2);
+    const [bench, squat] = prs;
+    expect(bench!.exerciseId).toBe("bench_press");
+    expect(bench!.workoutId).toBe(w2.id);
+    expect(bench!.e1rmKg).toBeCloseTo(96.25, 3); // 82.5 × 7/6
+    expect(bench!.previousE1rmKg).toBeCloseTo(93.333, 3);
+    expect(bench!.set).toEqual({ massKg: 82.5, reps: 5 });
+    expect(squat!.exerciseId).toBe("back_squat");
+    expect(squat!.workoutId).toBe(w3.id);
+  });
+
+  it("does not count equal or lower results", () => {
+    const w4 = workout(at(2026, 1, 15), [{ id: "bench_press", sets: [[82.5, 5]] }]);
+    expect(personalRecords([w1, w2, w4]).filter((p) => p.workoutId === w4.id)).toEqual([]);
+  });
+
+  it("uses benchmark 1RMs as a baseline", () => {
+    const b = benchmark("bench_press", 90, at(2026, 1, 1));
+    // 80 × 5 = 93.3 beats the onboarding 90 → PR on the very first logged session.
+    const prs = personalRecords([w1], { benchmarks: [b] });
+    expect(prs).toHaveLength(1);
+    expect(prs[0]!.previousE1rmKg).toBe(90);
+    // A higher onboarding 1RM suppresses it.
+    expect(personalRecords([w1], { benchmarks: [benchmark("bench_press", 120, at(2026, 1, 1))] })).toEqual([]);
+  });
+
+  it("respects asOf and filters by workout", () => {
+    expect(personalRecords([w1, w2, w3], { asOf: at(2026, 1, 7) })).toEqual([]);
+    expect(prsForWorkout([w1, w2, w3], w3.id).map((p) => p.exerciseId)).toEqual(["back_squat"]);
+  });
+});
