@@ -148,28 +148,14 @@ export interface MobilityDrill {
   cues: string[];
 }
 
-export interface FoodItem {
+/** Reference entry for the protein lookup: grams of protein in a typical serving. */
+export interface ProteinSource {
   id: Id;
   name: string;
   brand?: string;
-  category:
-    | "protein"
-    | "dairy"
-    | "carb"
-    | "fat"
-    | "fruit"
-    | "vegetable"
-    | "meal"
-    | "beverage"
-    | "snack"
-    | "supplement";
-  /** Human serving label, e.g. "1 breast (170 g)". */
+  /** Human serving label, e.g. "4 oz cooked (113 g)". */
   serving: string;
-  servingG?: number;
-  calories: number;
   proteinG: number;
-  carbsG: number;
-  fatG: number;
 }
 
 export type BenchmarkId =
@@ -239,11 +225,9 @@ export interface Preferences extends SyncMeta {
   zone2TargetMinPerWeek: number;
   /** Overrides the age-predicted max heart rate. */
   maxHrOverride?: number | null;
-  // Nutrition
-  nutritionMode: "protein" | "macros";
-  /** Manual overrides; when null the target is computed from the profile. */
+  // Nutrition (protein only)
+  /** Manual override in grams per day; when null the target is computed from the profile. */
   proteinTargetG?: number | null;
-  calorieTarget?: number | null;
   // Stability
   warmupBeforeWorkout: boolean;
 }
@@ -410,29 +394,25 @@ export interface BenchmarkResult extends SyncMeta {
   notes?: string;
 }
 
-export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
-
-export interface NutritionEntry extends SyncMeta {
+/**
+ * Credo tracks one nutrition number: daily protein. There is no food diary and no calorie or
+ * macro tracking.
+ */
+export interface ProteinEntry extends SyncMeta {
   day: DayKey;
   loggedAt: Timestamp;
-  meal: MealType;
-  name: string;
-  foodId?: Id | null;
-  servings: number;
-  /** Totals for this entry (already multiplied by `servings`). Carbs/fat/calories are 0 in quick protein adds. */
-  calories: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
+  /** Grams of protein. */
+  grams: number;
+  /** What it was, when the user says ("Protein shake", "Chicken breast"). */
+  label?: string | null;
+  /** `ProteinSource.id` or `ProteinPreset.id` it was added from, if any. */
+  sourceId?: Id | null;
 }
 
-export interface CustomFood extends SyncMeta {
-  food: FoodItem;
-}
-
-export interface SavedMeal extends SyncMeta {
+/** A user-saved one-tap add, e.g. "Morning shake · 30 g". */
+export interface ProteinPreset extends SyncMeta {
   name: string;
-  items: Array<Pick<NutritionEntry, "name" | "foodId" | "servings" | "calories" | "proteinG" | "carbsG" | "fatG">>;
+  grams: number;
 }
 
 export type BodyMetricKind =
@@ -471,9 +451,8 @@ export interface Collections {
   cardioSessions: CardioSession;
   mobilitySessions: MobilitySession;
   benchmarkResults: BenchmarkResult;
-  nutritionEntries: NutritionEntry;
-  customFoods: CustomFood;
-  savedMeals: SavedMeal;
+  proteinEntries: ProteinEntry;
+  proteinPresets: ProteinPreset;
   bodyMetrics: BodyMetric;
   coachMessages: CoachMessage;
 }
@@ -491,9 +470,8 @@ export const COLLECTION_NAMES = [
   "cardioSessions",
   "mobilitySessions",
   "benchmarkResults",
-  "nutritionEntries",
-  "customFoods",
-  "savedMeals",
+  "proteinEntries",
+  "proteinPresets",
   "bodyMetrics",
   "coachMessages",
 ] as const satisfies readonly CollectionName[];
@@ -516,9 +494,8 @@ export interface UserData {
   cardioSessions: CardioSession[];
   mobilitySessions: MobilitySession[];
   benchmarkResults: BenchmarkResult[];
-  nutritionEntries: NutritionEntry[];
-  customFoods: CustomFood[];
-  savedMeals: SavedMeal[];
+  proteinEntries: ProteinEntry[];
+  proteinPresets: ProteinPreset[];
   bodyMetrics: BodyMetric[];
 }
 

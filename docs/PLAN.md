@@ -70,8 +70,10 @@ VO₂ max entry and estimate with age/sex norms; weekly plan suggestion; history
 **Train · Stability** — warm-up generated from today's session; McGill Big 3; mobility, stretch
 and balance routines with a guided player; balance and grip tests; session history.
 
-**Fuel** — protein-first quick add (the default mode: one number); optional full macro tracking;
-food search, recents, custom foods, saved meals; daily targets from the profile; weekly view.
+**Protein** — nutrition is one number: daily protein. No food diary, no calories, no macros.
+One-tap quick adds (10–50 g), a custom amount, saved presets ("Morning shake · 30 g"), a lookup of
+how much protein common foods contain, a daily target from bodyweight and goal (or set manually),
+today's ring, a 7-day view and streak.
 
 **Progress** — score trends (4/8/12 weeks/all) recomputed from history; pillar breakdowns that
 explain each score; Strength Score with 8 subscores and demographic percentile; the Credo Ten
@@ -79,7 +81,7 @@ with all ten benchmarks loggable and scored; PR timeline; workout history and ca
 weight and health metrics.
 
 **Coach** — streaming chat with Claude, grounded in the user's real data (profile, scores, 1RMs,
-recent sessions, cardio, nutrition, insights). Server-side key, rate limited. Reachable from
+recent sessions, cardio, protein, insights). Server-side key, rate limited. Reachable from
 Today and from inside a workout.
 
 **You** — profile, units (lb/kg, mi/km), theme, gym profiles, targets, account and sync status,
@@ -108,8 +110,8 @@ feature unlocked (development and self-hosting).
 to their own Credo data. Authenticated per user (OAuth where the client supports it, personal
 access tokens created in You → Connections otherwise) and scoped to that user only. Tools cover
 what the old stdio server offered, on the new data model: read profile, scores, workout history,
-1RMs and PRs, cardio, nutrition and the active program; search exercises; log a workout, a cardio
-session, a nutrition entry and a benchmark; update the program. Writes go through the same
+1RMs and PRs, cardio, protein and the active program; search exercises; log a workout, a cardio
+session, protein and a benchmark; update the program. Writes go through the same
 validation and sync path as the app. Pro feature.
 
 ### Out of scope for v1 (and why)
@@ -134,12 +136,12 @@ src/
   domain/              pure TypeScript, no React, no DOM, no I/O — fully unit tested
     types.ts           THE data model contract (already written; change only with a note)
     units.ts           SI ⇄ display conversion, rounding to plates
-    catalog/           exercises, mobility drills, foods, benchmarks, program library
+    catalog/           exercises, mobility drills, protein sources, benchmarks, program library
     scoring/           strength standards, the four pillar scores, composite, tiers
     engine/            e1RM, weights, session generator, progression, rotation, recovery,
                        autoregulation, insights, PRs
     cardio/            zones, VO₂ max estimate and norms, protocols
-    nutrition/         targets
+    nutrition/         protein target
     stability/         warm-up generator, routines
     selectors/         cross-cutting derived views (history, streaks, trends)
   data/                Dexie database, repositories, live-query hooks, seed, export/import, sync client
@@ -192,10 +194,12 @@ These settle the places where the old copies disagreed or were unfinished.
   as in `CardioScoreCalculator.swift`.
 - **Stability Score**: warm-up adherence 30%, core work 30%, unilateral work 20%, mobility and
   balance practice 20%. Recovery state is shown on Today but no longer part of this score.
-- **Nutrition Score**: as in `NutritionScoreCalculator.swift`, always against the user's real
-  targets. In protein-only mode: protein adherence 60%, logging consistency 40%.
-- **Targets**: protein 1 g/lb (2.2 g/kg) for muscle and strength goals, 0.8 g/lb otherwise;
-  calories from Mifflin-St Jeor × activity factor, adjusted by goal.
+- **Nutrition Score**: protein only, over the last 7 days. Protein adherence 60% (the per-day
+  protein curve from `NutritionScoreCalculator.swift`, against the user's real target, averaged
+  over logged days) and logging consistency 40% (days logged out of 7, same step table). There is
+  no calorie or macro tracking anywhere in the product.
+- **Protein target**: 1 g/lb (2.2 g/kg) of bodyweight for muscle and strength goals, 0.8 g/lb
+  (1.8 g/kg) otherwise, rounded to 5 g; a manual override in settings wins.
 - **Progression**: Epley e1RM. After an exercise: RIR 0 → hold, RIR 1–2 → +2.5%, RIR 3+ → +5%,
   rounded to the exercise increment. Miss the rep floor by 2+ → −10% next set. Insights and
   deload/plateau rules as in `OverloadEngine.swift`.
@@ -247,7 +251,7 @@ phones. Radii: 10 controls, 18 cards, 28 sheets, full for pills. Cards are flat 
 borders; elevation is reserved for sheets and floating controls.
 
 **Interaction.** Touch targets ≥ 44 px, logging controls ≥ 52 px. Bottom tab bar on phones
-(Today · Train · Fuel · Progress · You) with safe-area insets; a left rail from 1024 px with
+(Today · Train · Protein · Progress · You) with safe-area insets; a left rail from 1024 px with
 content in a centred column and two-column layouts where they help. Bottom sheets for every
 create/edit flow. `100dvh`, no hover-only affordances, visible focus rings, full keyboard support.
 
@@ -276,11 +280,11 @@ waves.
 |---|---|---|
 | 0 | Bootstrap (done) | Legacy parked, fresh Next 16 project, dependencies, test tooling, the data model contract in `src/domain/types.ts`, this plan. |
 | 1 | A · Foundation | Design tokens, fonts, themes, UI primitives, data graphics, app shell and navigation, route stubs, Dexie database, repositories, live-query hooks. |
-| 1 | B · Domain engine | Catalogues (exercises, drills, foods, benchmarks, programs), scoring, training engine, cardio, nutrition and stability logic, selectors, with tests. |
+| 1 | B · Domain engine | Catalogues (exercises, drills, protein sources, benchmarks, programs), scoring, training engine, cardio, nutrition and stability logic, selectors, with tests. |
 | 2 | C · Today, onboarding, Progress | Onboarding flow, Today, trends, score breakdowns, Credo Ten, history, PRs, body metrics. |
 | 2 | D · Strength | Programs, session generation wiring, the workout logger, summary, exercise library. |
 | 2 | E · Cardio and Stability | Cardio logging, timers and protocols, VO₂ max; warm-ups, routines, guided player. |
-| 2 | F · Fuel and You | Nutrition tracking, targets, foods and meals; profile, settings, gym profiles, export/import. |
+| 2 | F · Protein and You | Protein tracking, target, presets and lookup; profile, settings, gym profiles, export/import. |
 | 2 | G · Server | Postgres schema, auth, sync endpoint and client, coach, AI plan generation, share links and share cards. |
 | 2 | H · Marketing and PWA | Landing page, blog, SEO, manifest, icons, service worker, install prompt. |
 | 3 | I · Payments | Stripe Checkout, portal and webhooks, entitlements, `can(feature)` gating across the app, pricing and upgrade screens. |
