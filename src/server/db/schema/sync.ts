@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, index, jsonb, pgSequence, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { bigint, index, integer, jsonb, pgSequence, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
 /**
@@ -37,3 +37,16 @@ export const syncRecords = pgTable(
 );
 
 export type SyncRecordRow = typeof syncRecords.$inferSelect;
+
+/**
+ * One row (`id = 1`) naming this database's sync "epoch": a random id created with the database
+ * (migration `0004`). Clients remember it next to their cursor; a different epoch means the
+ * server's data is not the data the cursor points into (a new or reset database, or a restored
+ * backup after the operator rotated the epoch, see docs/DEPLOY.md), so they pull from zero and
+ * push everything again.
+ */
+export const syncEpoch = pgTable("sync_epoch", {
+  id: integer("id").primaryKey().default(1),
+  epoch: text("epoch").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+});

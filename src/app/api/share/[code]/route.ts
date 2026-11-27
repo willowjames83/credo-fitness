@@ -1,4 +1,5 @@
 import { getFeatures } from "@/server/env";
+import { clientIp } from "@/server/ip";
 import { HttpError, accountsDisabled, assertSameOrigin, handle, json } from "@/server/http";
 import { enforceRateLimit } from "@/server/rate-limit";
 import { requireUser } from "@/server/session";
@@ -9,8 +10,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/share/[code]
   return handle(async () => {
     if (!getFeatures().accounts) throw new HttpError(404, "not_found");
     const { code } = await ctx.params;
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    await enforceRateLimit(`share-read:${ip}`, { windowMs: 60_000, max: 120 });
+    await enforceRateLimit(`share-read:${clientIp(request)}`, { windowMs: 60_000, max: 120 });
     const share = await getPublicShare(code);
     if (!share) throw new HttpError(404, "not_found");
     return json({ code: share.code, snapshot: share.snapshot, createdAt: share.createdAt });

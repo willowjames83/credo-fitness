@@ -22,6 +22,8 @@ class FakeServer implements SyncTransport {
   concurrent = 0;
   maxConcurrent = 0;
   pageSize = 1_000;
+  /** The server database's epoch (`null`: an older server that sends none). */
+  epoch: string | null = null;
 
   seed<T extends { id: string; updatedAt: number }>(collection: CollectionName, data: T) {
     this.rows.set(`${collection}/${data.id}`, { collection, data, seq: ++this.seq });
@@ -45,6 +47,11 @@ class FakeServer implements SyncTransport {
       const accepted: { collection: CollectionName; id: string; updatedAt: number }[] = [];
       const lost: string[] = [];
       const mine = new Set<number>();
+      // Like the server: a cursor beyond everything stored means the server lost data.
+      const maxSeq = Math.max(0, ...[...this.rows.values()].map((r) => r.seq));
+      const cursorReset =
+        body.cursor > 0 && ((body.epoch !== undefined && this.epoch !== null && body.epoch !== this.epoch) || body.cursor > maxSeq);
+      const from = cursorReset ? 0 : body.cursor;
       for (const [collection, records] of Object.entries(body.changes) as [CollectionName, { id: string; updatedAt: number }[]][]) {
         for (const r of records) {
           const key = `${collection}/${r.id}`;
@@ -57,7 +64,7 @@ class FakeServer implements SyncTransport {
           } else lost.push(key);
         }
       }
-      const after = [...this.rows.values()].filter((r) => r.seq > body.cursor).sort((a, b) => a.seq - b.seq);
+      const after = [...this.rows.values()].filter((r) => r.seq > from).sort((a, b) => a.seq - b.seq);
       const page = after.slice(0, this.pageSize);
       const changes: Record<string, unknown[]> = {};
       for (const r of page) if (!mine.has(r.seq)) (changes[r.collection] ??= []).push(structuredClone(r.data));
@@ -68,11 +75,13 @@ class FakeServer implements SyncTransport {
       return {
         ok: true,
         body: {
-          cursor: page.at(-1)?.seq ?? body.cursor,
+          cursor: page.at(-1)?.seq ?? from,
           changes,
           accepted,
           hasMore: after.length > page.length,
           userId: this.session.userId,
+          ...(this.epoch ? { epoch: this.epoch } : {}),
+          ...(cursorReset ? { cursorReset: true } : {}),
         },
       };
     } finally {
@@ -151,6 +160,51 @@ describe("sync engine", () => {
     // The next cycle sends the stored cursor and nothing to push.
     await h.engine.syncNow();
     expect(h.server.calls.at(-1)).toMatchObject({ cursor: 2, changes: {}, userId: "user-a" });
+  });
+
+  it("re-pushes everything when the server lost its data (cursor beyond the server's max)", async () => {
+    const h = harness();
+    await create("proteinEntries", { day: "2026-11-27", loggedAt: 1, grams: 30, label: null, sourceId: null });
+    await create("proteinPresets", { name: "Shake", grams: 30 });
+    await signIn(h);
+    expect(await getMeta<number>(SYNC_META.cursor)).toBe(2);
+
+    // The server database is reset: no rows, sequence restarted. One row arrives from elsewhere.
+    h.server.rows.clear();
+    h.server.seq = 0;
+    h.server.seed("proteinPresets", { ...samples.proteinPresets, id: "pp-remote", updatedAt: 2_000 });
+
+    await h.engine.syncNow();
+    // The reset page came from zero (the remote row arrived), then everything local went back up.
+    expect(await getDb().proteinPresets.get("pp-remote")).toBeTruthy();
+    expect(h.server.rows.size).toBe(3);
+    expect(await countDirty()).toBe(0);
+    expect(await getMeta<number>(SYNC_META.cursor)).toBe(h.server.seq);
+    // And it settles: the next cycle is an ordinary one.
+    const calls = h.server.calls.length;
+    await h.engine.syncNow();
+    expect(h.server.calls.length).toBe(calls + 1);
+    expect(h.server.calls.at(-1)).toMatchObject({ changes: {} });
+  });
+
+  it("re-pulls and re-pushes when the server epoch changes, even if its sequence caught up", async () => {
+    const h = harness();
+    h.server.epoch = "epoch-1";
+    await create("proteinPresets", { name: "Shake", grams: 30 });
+    await signIn(h);
+    expect(await getMeta<string>(SYNC_META.epoch)).toBe("epoch-1");
+    expect(h.server.calls.at(-1)?.epoch).toBeUndefined();
+
+    // A new database whose sequence is already past our cursor: only the epoch tells.
+    h.server.rows.clear();
+    h.server.epoch = "epoch-2";
+    for (let i = 0; i < 4; i++) h.server.seed("proteinPresets", { ...samples.proteinPresets, id: `pp-new-${i}`, updatedAt: 2_000 });
+    await h.engine.syncNow();
+    expect(h.server.calls.find((c) => c.epoch === "epoch-1")).toBeTruthy();
+    expect(await getDb().proteinPresets.count()).toBe(5);
+    expect(h.server.rows.size).toBe(5);
+    expect(await getMeta<string>(SYNC_META.epoch)).toBe("epoch-2");
+    expect(await countDirty()).toBe(0);
   });
 
   it("pulls remote records and pages until hasMore is false", async () => {

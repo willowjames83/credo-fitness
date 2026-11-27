@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto";
 import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { isShareCode, shareCodeFrom, type ShareSnapshot } from "@/domain/coach";
 import { requireDb, type Database } from "../db";
 import { shares } from "../db/schema";
+import { clientIp } from "../ip";
+import { checkRateLimit } from "../rate-limit";
 import { shareSnapshotSchema } from "./schema";
 
 /**
@@ -102,9 +105,37 @@ export async function revokeShare(userId: string, code: string, now = Date.now()
   return rows.length > 0;
 }
 
-/** Count one view of a live link. */
-export async function recordView(code: string, db: Database = requireDb()): Promise<void> {
+/** One viewer counts at most once per link in this window. */
+export const VIEW_DEDUPE_MS = 6 * 3_600_000;
+
+/** The current request's viewer (hashed client IP), when called during a request. */
+async function requestViewer(): Promise<string | null> {
+  try {
+    const { headers } = await import("next/headers");
+    const ip = clientIp(new Headers(await headers()));
+    return ip === "unknown" ? null : ip;
+  } catch {
+    return null; // Not inside a request (scripts, tests).
+  }
+}
+
+/**
+ * Count one view of a live link. A viewer (by default the request's client IP, hashed before it
+ * is stored) counts once per link per `VIEW_DEDUPE_MS`, so reloading or a script cannot inflate
+ * the count. Pass `viewer: null` to skip de-duplication.
+ */
+export async function recordView(
+  code: string,
+  viewer?: string | null,
+  db: Database = requireDb(),
+): Promise<void> {
   if (!isShareCode(code)) return;
+  const who = viewer === undefined ? await requestViewer() : viewer;
+  if (who) {
+    const key = createHash("sha256").update(`${code}:${who}`).digest("base64url").slice(0, 32);
+    const seen = await checkRateLimit(`share-view:${key}`, { windowMs: VIEW_DEDUPE_MS, max: 1 }, Date.now(), db);
+    if (!seen.allowed) return;
+  }
   await db
     .update(shares)
     .set({ viewCount: sql`${shares.viewCount} + 1` })

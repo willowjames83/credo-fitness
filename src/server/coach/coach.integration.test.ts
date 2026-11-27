@@ -100,6 +100,14 @@ describe.skipIf(!reachable)("share links (Postgres)", () => {
     expect(await getPublicShare("ABCDEFGHJKLM")).toBeNull();
   });
 
+  it("counts one view per viewer per window, so reloads and scripts cannot inflate it", async () => {
+    const owner = await createUser();
+    const { code } = await createShare(owner, workoutSnap);
+    for (let i = 0; i < 5; i++) await recordView(code, "203.0.113.7");
+    await recordView(code, "198.51.100.4");
+    expect((await getPublicShare(code))?.viewCount).toBe(2);
+  });
+
   it("hides a stored snapshot that no longer validates", async () => {
     const owner = await createUser();
     const { code } = await createShare(owner, workoutSnap);

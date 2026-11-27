@@ -41,6 +41,46 @@ export const dayInput = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.")
   .describe("Calendar day, YYYY-MM-DD, in the user's local time.");
 
+/** Whether `tz` is an IANA time zone this runtime knows. */
+export function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const timezoneInput = z
+  .string()
+  .min(1)
+  .max(64)
+  .refine(isTimeZone, "Use an IANA time zone such as America/New_York or Europe/London.")
+  .optional()
+  .describe(
+    "The user's IANA time zone (e.g. America/New_York). Decides what \"today\" is when no day is given. " +
+      "Without it, today is the server's calendar day (UTC on most hosts), so pass this or the day itself.",
+  );
+
+/** Widest UTC offset in use (UTC+14): a day this far ahead of the server is "today" somewhere. */
+const MAX_AHEAD_MS = 14 * 3_600_000;
+
+/** Today (`YYYY-MM-DD`) in `timeZone`, or the server's calendar day without one. */
+export function todayIn(now: Timestamp, timeZone?: string): string {
+  if (!timeZone) return dayKey(now);
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/**
+ * The latest day a client may log against: today in its time zone when it said which, else the
+ * calendar day at UTC+14 (so a user ahead of the server's clock is never told their today is
+ * "in the future").
+ */
+export function latestDay(now: Timestamp, timeZone?: string): string {
+  return timeZone ? todayIn(now, timeZone) : dayKey(now + MAX_AHEAD_MS);
+}
+
 export const whenInput = z
   .string()
   .max(40)

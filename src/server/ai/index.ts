@@ -6,7 +6,8 @@ import type { AiProvider } from "./provider";
 /**
  * Which AI provider this server uses, resolved at request time (never at import):
  *
- *  - `CREDO_AI_FAKE=1` → the deterministic fake (tests, e2e, demos without a key).
+ *  - `CREDO_AI_FAKE=1` (ignored when `NODE_ENV=production`) → the deterministic fake (tests,
+ *    e2e, demos without a key).
  *  - `ANTHROPIC_API_KEY` set → Claude.
  *  - neither → `null`: AI routes answer 503 `ai_unavailable` and the UI says so.
  */
@@ -14,7 +15,8 @@ import type { AiProvider } from "./provider";
 export type AiMode = "anthropic" | "fake";
 
 export function aiMode(source: Record<string, string | undefined> = process.env): AiMode | null {
-  if (source.CREDO_AI_FAKE === "1") return "fake";
+  // The fake is for development and tests only: a production server never answers with it.
+  if (source.CREDO_AI_FAKE === "1" && source.NODE_ENV !== "production") return "fake";
   return getEnv().ANTHROPIC_API_KEY ? "anthropic" : null;
 }
 

@@ -16,6 +16,12 @@ async function route(request: Request): Promise<Response> {
       console.error("[credo] Auth handler error", response.status, new URL(request.url).pathname);
       return Response.json({ error: "internal_error" }, { status: 500 });
     }
+    // Session and account answers are per user: never stored by a browser or a shared cache.
+    if (!response.headers.has("cache-control")) {
+      const headers = new Headers(response.headers);
+      headers.set("Cache-Control", "no-store");
+      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    }
     return response;
   });
 }

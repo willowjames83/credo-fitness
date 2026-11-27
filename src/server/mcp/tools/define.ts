@@ -44,6 +44,9 @@ export function defineTool<I extends Shape>(def: ToolDefinition<I>): ToolDefinit
   return def;
 }
 
+/** Tool calls one HTTP request (a JSON-RPC batch) may make. */
+export const MAX_TOOL_CALLS_PER_REQUEST = 10;
+
 /** The longest text rendering a tool returns; longer ones are cut with a note. */
 export const MAX_TEXT_CHARS = 12_000;
 
@@ -77,8 +80,15 @@ export function registerTool(server: McpServer, def: ToolDefinition, ctx: ToolCo
       annotations,
     },
     (async (args: Record<string, unknown>) => {
-      if (def.kind === "write" && !scopeAllows(ctx.principal.scope, "read_write")) return toolError(READ_ONLY_MESSAGE);
+      // The rate limit counts HTTP requests; a batch must not multiply what one request may do.
+      if (++ctx.calls > MAX_TOOL_CALLS_PER_REQUEST) {
+        return toolError(`At most ${MAX_TOOL_CALLS_PER_REQUEST} tool calls per request. Send the rest in another request.`);
+      }
       try {
+        // MCP is a Pro feature: every tool call checks the plan (cached per request).
+        const upgrade = await ctx.entitlementProblem();
+        if (upgrade) return toolError(upgrade);
+        if (def.kind === "write" && !scopeAllows(ctx.principal.scope, "read_write")) return toolError(READ_ONLY_MESSAGE);
         const out = await def.run(args as never, ctx);
         return { content: [{ type: "text", text: clip(out.text) }], structuredContent: out.structured };
       } catch (error) {

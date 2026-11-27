@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireDb, type Database } from "../db";
 import { mcpOauthClients, mcpOauthCodes, mcpOauthGrants, mcpOauthTokens, type McpScope } from "../db/schema";
+import { mcpAllowed, mcpUpgradeMessage } from "./entitlement";
 import { generateSecret, hashSecret, hashesEqual, secretKind, TOKEN_LIMITS } from "./tokens";
 import { sameResource, type McpUrls } from "./urls";
 
@@ -97,6 +98,8 @@ export function authorizationServerMetadata(urls: McpUrls) {
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
+    // RFC 9207: every authorization response (success and error) carries `iss`.
+    authorization_response_iss_parameter_supported: true,
     service_documentation: `${urls.origin}/app/you/connections`,
   };
 }
@@ -139,6 +142,27 @@ export function redirectUriMatches(registered: string, presented: string): boole
 }
 
 // ───────────────────────────── registration (RFC 7591) ─────────────────────────────
+
+/** Unverified clients that never got a grant are forgotten after this long. */
+export const UNUSED_CLIENT_TTL_MS = 30 * 86_400_000;
+
+export const DEFAULT_CLIENT_NAME = "MCP client";
+
+/**
+ * A client's self-declared name, made safe to show on the consent screen: Unicode-normalised,
+ * without control or format characters (bidi overrides, zero-width joiners that disguise a
+ * name), whitespace collapsed, at most 60 characters. It is still attacker-controlled text: the
+ * consent screen labels it as unverified and shows the redirect host next to it.
+ */
+export function cleanClientName(raw: string | null | undefined): string {
+  const cleaned = (raw ?? "")
+    .normalize("NFKC")
+    .replace(/\s+/gu, " ")
+    .replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}]/gu, "")
+    .trim();
+  const short = [...cleaned].slice(0, 60).join("").trim();
+  return short || DEFAULT_CLIENT_NAME;
+}
 
 const registrationSchema = z.looseObject({
   redirect_uris: z.array(z.string()).min(1).max(10),
@@ -185,8 +209,10 @@ export async function registerClient(body: unknown, now: number = Date.now(), db
     }
   }
   const id = `credo_client_${randomUUID().replace(/-/g, "")}`;
-  const name = meta.client_name ?? "MCP client";
+  const name = cleanClientName(meta.client_name);
   await db.insert(mcpOauthClients).values({ id, name, clientUri, redirectUris: meta.redirect_uris, createdAt: now });
+  // Housekeeping: registration is open, so drop old registrations that never led to a grant.
+  await pruneUnusedClients(now, db);
   return {
     client_id: id,
     client_id_issued_at: Math.floor(now / 1000),
@@ -197,6 +223,20 @@ export async function registerClient(body: unknown, now: number = Date.now(), db
     response_types: ["code"],
     token_endpoint_auth_method: "none",
   };
+}
+
+/** Delete clients older than `UNUSED_CLIENT_TTL_MS` that no user ever approved. */
+export async function pruneUnusedClients(now: number, db: Database = requireDb()): Promise<number> {
+  const rows = await db
+    .delete(mcpOauthClients)
+    .where(
+      and(
+        lt(mcpOauthClients.createdAt, now - UNUSED_CLIENT_TTL_MS),
+        sql`not exists (select 1 from ${mcpOauthGrants} where ${mcpOauthGrants.clientId} = ${mcpOauthClients.id})`,
+      ),
+    )
+    .returning({ id: mcpOauthClients.id });
+  return rows.length;
 }
 
 async function getClient(clientId: string, db: Database) {
@@ -245,12 +285,16 @@ export function toAuthorizationRequest(input: z.infer<typeof authorizationReques
 /**
  * Outcome of checking an authorization request:
  * - `fatal`: the client or redirect URI cannot be trusted — show the error, never redirect.
- * - `redirect_error`: a valid client sent a bad request — send the error back to its redirect URI.
+ * - `redirect_error`: a registered client and redirect URI, but a bad request. RFC 6749 says to
+ *   send the error back to the redirect URI; because registration is open (anyone can register
+ *   any https redirect URI), doing that without the user's involvement would make the consent
+ *   page an open redirector (RFC 9700 §4.11.2). The consent API therefore shows `message`
+ *   instead and never redirects on its own; `redirectTo` is kept for completeness.
  * - `ok`: show the consent screen.
  */
 export type CheckedRequest =
   | { kind: "fatal"; error: string }
-  | { kind: "redirect_error"; redirectTo: string }
+  | { kind: "redirect_error"; redirectTo: string; message: string }
   | {
       kind: "ok";
       client: { id: string; name: string; clientUri: string | null };
@@ -282,6 +326,7 @@ export async function checkAuthorizationRequest(
   const fail = (error: string, description: string): CheckedRequest => ({
     kind: "redirect_error",
     redirectTo: withParams(req.redirectUri!, { error, error_description: description, state: req.state, iss: urls.origin }),
+    message: `The app sent an invalid connection request (${description}) Try connecting again from the app; if it keeps happening, the app needs an update.`,
   });
   if (req.responseType !== "code") return fail("unsupported_response_type", "Only response_type=code is supported.");
   if (!req.codeChallenge || !/^[A-Za-z0-9_-]{43}$/.test(req.codeChallenge)) {
@@ -295,7 +340,7 @@ export async function checkAuthorizationRequest(
   }
   return {
     kind: "ok",
-    client: { id: client.id, name: client.name, clientUri: client.clientUri },
+    client: { id: client.id, name: cleanClientName(client.name), clientUri: client.clientUri },
     redirectUri: req.redirectUri,
     requestedScope,
     codeChallenge: req.codeChallenge,
@@ -355,6 +400,13 @@ export function pkceChallenge(verifier: string): string {
   return createHash("sha256").update(verifier, "ascii").digest("base64url");
 }
 
+/** Whether `verifier` matches the stored S256 `challenge` (constant-time comparison). */
+export function pkceMatches(verifier: string, challenge: string): boolean {
+  const a = Buffer.from(pkceChallenge(verifier));
+  const b = Buffer.from(challenge);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 async function issueTokens(
   tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
   grantId: string,
@@ -401,7 +453,10 @@ export async function exchangeToken(
   urls: McpUrls,
   now: number = Date.now(),
   db: Database = requireDb(),
+  /** MCP is a Pro feature: no tokens are issued (by code or refresh) to a user without it. */
+  allowed: (userId: string) => Promise<boolean> = mcpAllowed,
 ): Promise<TokenResponse> {
+  const notEntitled = () => new OAuthError("invalid_grant", mcpUpgradeMessage(urls.origin));
   const grantType = str(params.grant_type);
   const clientId = str(params.client_id);
   if (!clientId) throw new OAuthError("invalid_client", "client_id is required.", 401);
@@ -440,7 +495,8 @@ export async function exchangeToken(
       if (row.grant.clientId !== client.id) return failed(new OAuthError("invalid_grant", "The code was issued to another client."));
       if (row.grant.revokedAt !== null) return failed(new OAuthError("invalid_grant", "This connection was revoked."));
       if (redirectUri !== row.code.redirectUri) return failed(new OAuthError("invalid_grant", "redirect_uri does not match the authorization request."));
-      if (pkceChallenge(verifier) !== row.code.codeChallenge) return failed(new OAuthError("invalid_grant", "PKCE verification failed."));
+      if (!pkceMatches(verifier, row.code.codeChallenge)) return failed(new OAuthError("invalid_grant", "PKCE verification failed."));
+      if (!(await allowed(row.grant.userId))) return failed(notEntitled());
       await prune(tx, row.grant.id, now);
       return issueTokens(tx, row.grant.id, row.grant.scope, row.code.resource, now);
     }));
@@ -476,6 +532,8 @@ export async function exchangeToken(
           return failed(new OAuthError("invalid_scope", "This connection is read-only."));
         }
       }
+      // Checked before rotating, so the refresh token keeps working once the user upgrades.
+      if (!(await allowed(row.grant.userId))) return failed(notEntitled());
       await tx.update(mcpOauthTokens).set({ revokedAt: now }).where(eq(mcpOauthTokens.tokenHash, hash));
       await prune(tx, row.grant.id, now);
       return issueTokens(tx, row.grant.id, row.grant.scope, row.token.resource, now);
@@ -584,7 +642,7 @@ export async function listOauthConnections(userId: string, db: Database = requir
     .filter((r) => withTokens.has(r.grant.id))
     .map((r) => ({
       id: r.grant.id,
-      clientName: r.client.name,
+      clientName: cleanClientName(r.client.name),
       clientUri: r.client.clientUri,
       scope: r.grant.scope,
       createdAt: r.grant.createdAt,

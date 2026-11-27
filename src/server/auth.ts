@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import { getDb, type Database } from "./db";
 import * as authSchema from "./db/schema/auth";
 import { getEnv, getFeatures, isProduction, type ServerEnv } from "./env";
+import { ipConfig } from "./ip";
 
 /**
  * Better Auth: email + password, database sessions, Drizzle adapter, mounted at
@@ -85,6 +86,12 @@ function createAuth(db: Database, env: ServerEnv) {
       },
     },
     advanced: {
+      // Rate limits key on the client IP: read it only from headers the platform controls.
+      ipAddress: ipConfig(env),
+      // Explicit, so every environment (tests included: Better Auth skips both under
+      // NODE_ENV=test by default) checks Origin on cookie-carrying state changes.
+      disableOriginCheck: false,
+      disableCSRFCheck: false,
       cookiePrefix: "credo",
       useSecureCookies: secure,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure, path: "/" },

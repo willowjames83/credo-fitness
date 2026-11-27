@@ -25,6 +25,8 @@ import type { RecordIssue, SessionInfo, SyncResponseBody, SyncTransport } from "
 
 export const SYNC_META = {
   cursor: META_KEYS.syncCursor,
+  /** The server database the cursor belongs to (`epoch` from the sync response). */
+  epoch: "syncEpoch",
   /** Account the local data belongs to (kept after sign-out). */
   userId: "syncUserId",
   /** Email of that account, for display. */
@@ -329,9 +331,11 @@ export function createSyncEngine(deps: SyncEngineDeps) {
 
     const batches = await collectPush();
     let cursor = (await getMeta<number>(SYNC_META.cursor)) ?? 0;
+    let epoch = (await getMeta<string>(SYNC_META.epoch)) ?? undefined;
+    let repushAll = false;
     for (let page = 0; page < SYNC_TIMING.maxPagesPerCycle; page++) {
       const changes = batches.shift() ?? {};
-      const result = await deps.transport.sync({ cursor, changes, userId });
+      const result = await deps.transport.sync({ cursor, changes, userId, ...(epoch ? { epoch } : {}) });
       if (!result.ok) {
         switch (result.kind) {
           case "unauthorized":
@@ -370,9 +374,20 @@ export function createSyncEngine(deps: SyncEngineDeps) {
         throw new CycleError("account_mismatch", "Signed in as a different account.");
       }
       await applyResponse(changes, body);
+      // The server lost data it had acknowledged: after this pull (from zero), push everything.
+      if (body.cursorReset) repushAll = true;
       cursor = body.cursor;
       await setMeta(SYNC_META.cursor, cursor);
+      if (body.epoch && body.epoch !== epoch) {
+        epoch = body.epoch;
+        await setMeta(SYNC_META.epoch, epoch);
+      }
       if (!body.hasMore && batches.length === 0) break;
+    }
+
+    if (repushAll) {
+      await markEverythingDirty();
+      rerun = true;
     }
 
     const at = now();

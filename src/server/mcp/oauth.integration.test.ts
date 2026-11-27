@@ -4,11 +4,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { requireDb } from "../db";
-import { mcpOauthGrants, user } from "../db/schema";
+import { mcpOauthClients, mcpOauthGrants, user } from "../db/schema";
 import { getAuth } from "../auth";
 import { writeRecords } from "../records";
 import { setupTestDatabase, teardownTestDatabase } from "../test/pg";
-import { pkceChallenge } from "./oauth";
+import { UNUSED_CLIENT_TTL_MS, pkceChallenge, pruneUnusedClients } from "./oauth";
 import { appFetch, MCP_URL, MemoryOAuthProvider, ORIGIN, requestLog, rpc } from "./test/harness";
 
 const reachable = await setupTestDatabase();
@@ -206,11 +206,30 @@ describe.skipIf(!reachable)("OAuth for MCP clients (SDK client auth flow)", () =
     const wrong = await consent(new URL(`${ORIGIN}/oauth/authorize?${new URLSearchParams({ ...base, redirect_uri: "https://evil.example/cb" })}`), cookie, "approve");
     expect(wrong.inspected.fatal).toBeTruthy();
     expect(wrong.body.redirectTo).toBeUndefined();
-    // Missing PKCE goes back to the client as an error.
+    // Missing PKCE from a registered client: shown as an error on Credo, never auto-redirected
+    // (open registration makes "registered" redirect URIs untrusted: no open redirector).
     const { code_challenge: _omit, ...noPkce } = base;
     void _omit;
     const np = await consent(new URL(`${ORIGIN}/oauth/authorize?${new URLSearchParams(noPkce)}`), cookie, "approve");
-    expect(new URL(np.body.redirectTo!).searchParams.get("error")).toBe("invalid_request");
+    expect(String(np.inspected.fatal)).toMatch(/PKCE/);
+    expect(np.inspected.redirectTo).toBeUndefined();
+    expect(np.status).toBe(400);
+    expect(np.body.redirectTo).toBeUndefined();
+    const badMethod = await consent(
+      new URL(`${ORIGIN}/oauth/authorize?${new URLSearchParams({ ...base, code_challenge_method: "plain" })}`),
+      cookie,
+      "deny",
+    );
+    expect(badMethod.inspected.fatal).toBeTruthy();
+    expect(badMethod.body.redirectTo).toBeUndefined();
+    // The consent screen labels the client as unverified and names where it returns to.
+    const shown = await consent(new URL(`${ORIGIN}/oauth/authorize?${new URLSearchParams(base)}`), cookie, "deny");
+    expect(shown.inspected).toMatchObject({
+      client: { name: "Example", verified: false },
+      redirectHost: "app.example",
+      redirectScheme: "https",
+      entitlement: { allowed: true },
+    });
     // Deny → access_denied.
     const denied = await consent(new URL(`${ORIGIN}/oauth/authorize?${new URLSearchParams(base)}`), cookie, "deny");
     expect(new URL(denied.body.redirectTo!).searchParams.get("error")).toBe("access_denied");
@@ -238,6 +257,28 @@ describe.skipIf(!reachable)("OAuth for MCP clients (SDK client auth flow)", () =
       body: new URLSearchParams({ grant_type: "authorization_code", code, code_verifier: "w".repeat(50), redirect_uri: base.redirect_uri, client_id: client.client_id }),
     });
     expect(bad.status).toBe(400);
+  });
+
+  it("forgets old registrations that never got a grant, and cleans client names", async () => {
+    const reg = async (body: unknown) =>
+      (await (
+        await appFetch(`${ORIGIN}/api/mcp/oauth/register`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      ).json()) as { client_id: string; client_name: string };
+    const named = await reg({ redirect_uris: ["https://phish.example/cb"], client_name: "Cl​aude‮" });
+    expect(named.client_name).toBe("Claude");
+    const db = requireDb();
+    await db.update(mcpOauthClients).set({ createdAt: Date.now() - UNUSED_CLIENT_TTL_MS - 1 }).where(eq(mcpOauthClients.id, named.client_id));
+    expect(await pruneUnusedClients(Date.now())).toBeGreaterThanOrEqual(1);
+    expect(await db.select().from(mcpOauthClients).where(eq(mcpOauthClients.id, named.client_id))).toHaveLength(0);
+    // A client a user approved is kept however old it is.
+    const [kept] = await db
+      .select({ id: mcpOauthGrants.clientId })
+      .from(mcpOauthGrants)
+      .limit(1);
+    expect(kept).toBeTruthy();
+    await db.update(mcpOauthClients).set({ createdAt: 0 }).where(eq(mcpOauthClients.id, kept!.id));
+    await pruneUnusedClients(Date.now());
+    expect(await db.select().from(mcpOauthClients).where(eq(mcpOauthClients.id, kept!.id))).toHaveLength(1);
   });
 
   it("lists and revokes OAuth connections from the Connections API", async () => {

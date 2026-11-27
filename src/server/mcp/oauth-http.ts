@@ -1,5 +1,6 @@
 import { getFeatures } from "../env";
 import { HttpError } from "../http";
+import { clientIp } from "../ip";
 import { checkRateLimit } from "../rate-limit";
 import { OAuthError } from "./oauth";
 
@@ -51,11 +52,6 @@ export async function readOauthBody(request: Request, maxBytes = 16_384): Promis
     throw new OAuthError("invalid_request", "Body is not a JSON object.");
   }
   throw new OAuthError("invalid_request", "Use application/x-www-form-urlencoded or application/json.", 415);
-}
-
-function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || "unknown";
 }
 
 /** Per-IP fixed-window limit for unauthenticated OAuth endpoints. */

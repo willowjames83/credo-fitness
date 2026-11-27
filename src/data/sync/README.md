@@ -14,6 +14,9 @@ await syncNow();
   invalid versions are set aside and counted in `rejected` until edited), then pulls pages after
   the cursor (`meta.syncCursor`) via `applyRemote`. `markClean` only clears rows unchanged since
   the push. One cycle at a time per browser (Web Locks).
+- Server reset: when the server answers `cursorReset: true` (our cursor is beyond anything the
+  account has stored, e.g. its database was restored), that page already starts from zero; after
+  the cycle the engine marks every local record dirty and runs again, so nothing stays stranded.
 - Sign-in flow: `notifySignedIn({ userId, email })` → `"ok"` (guest data adopted: everything is
   pushed and merged by LWW) or `"conflict"` when this device's data belongs to another account
   (`meta.syncUserId`). Then `resolveAccountConflict("replace" | "cancel", session)`.
