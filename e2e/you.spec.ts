@@ -39,7 +39,14 @@ async function minimalProfile(page: Page) {
 test.describe("You", () => {
   test("hub links to every settings area", async ({ page }) => {
     await seed(page, "/app/you");
-    for (const name of ["Profile", "Units and appearance", "Gyms and equipment", "Targets", "Data", "Account and sync"]) {
+    for (const name of [
+      "Profile",
+      "Units and appearance",
+      "Gyms and equipment",
+      "Targets",
+      "Data",
+      "Account and sync",
+    ]) {
       await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
     }
     await expect(page.getByText(/Member since/)).toBeVisible();
@@ -53,7 +60,10 @@ test.describe("You", () => {
 
     await page.goto("/app/you/units");
     await page.getByRole("radio", { name: "Kilograms (kg)" }).click();
-    await expect(page.getByRole("radio", { name: "Kilograms (kg)" })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: "Kilograms (kg)" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
 
     await page.goto("/app/you/profile");
     await expect(page.getByLabel("Height")).toBeVisible();
@@ -75,7 +85,10 @@ test.describe("You", () => {
 
     // It was also logged as today's weight in Body metrics.
     await page.goto("/app/you/data");
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Body metrics CSV/ }).click()]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: /Body metrics CSV/ }).click(),
+    ]);
     const csv = await readFile((await download.path())!, "utf8");
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -85,7 +98,13 @@ test.describe("You", () => {
   test("set and reset a manual protein target", async ({ page }) => {
     await seed(page, "/app/you/targets");
     const stepper = page.getByRole("group", { name: "Daily protein target" });
-    const suggested = Number((await stepper.getByRole("button", { name: /Daily protein target:/ }).getAttribute("aria-label"))?.match(/(\d+)/)?.[1]);
+    const suggested = Number(
+      (
+        await stepper
+          .getByRole("button", { name: /Daily protein target:/ })
+          .getAttribute("aria-label")
+      )?.match(/(\d+)/)?.[1],
+    );
     await page.getByRole("button", { name: "Increase daily protein target" }).click();
     await page.getByRole("button", { name: "Increase daily protein target" }).click();
     await expect(page.getByText(/Set manually/)).toBeVisible();
@@ -148,7 +167,13 @@ test.describe("You", () => {
     await expect(protein).toContainText("0 entries");
 
     // An invalid file is refused with a clear message.
-    await page.getByTestId("import-file").setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from('{"hello":1}') });
+    await page
+      .getByTestId("import-file")
+      .setInputFiles({
+        name: "notes.json",
+        mimeType: "application/json",
+        buffer: Buffer.from('{"hello":1}'),
+      });
     await expect(page.getByRole("alert").filter({ hasText: "isn't a Credo export" })).toBeVisible();
 
     await page.getByTestId("import-file").setInputFiles(file);
@@ -170,7 +195,10 @@ test.describe("You", () => {
     const count = Number(label?.match(/(\d+) entr/)?.[1]);
     expect(count).toBeGreaterThan(0);
 
-    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Protein CSV/ }).click()]);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: /Protein CSV/ }).click(),
+    ]);
     expect(download.suggestedFilename()).toMatch(/^credo-protein-\d{4}-\d{2}-\d{2}\.csv$/);
     const text = (await readFile((await download.path())!, "utf8")).replace(/^﻿/, "");
     const lines = text.trimEnd().split("\r\n");
@@ -178,7 +206,10 @@ test.describe("You", () => {
     expect(lines).toHaveLength(count + 1);
     expect(lines[1]).toMatch(/^\d{4}-\d{2}-\d{2},\d{2}:\d{2},\d+(\.\d)?,/);
 
-    const [workouts] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Workouts CSV/ }).click()]);
+    const [workouts] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: /Workouts CSV/ }).click(),
+    ]);
     const wText = await readFile((await workouts.path())!, "utf8");
     expect(wText).toContain("Date,Start time,Workout,Exercise,Set,Set type,Weight (lb),Reps");
   });

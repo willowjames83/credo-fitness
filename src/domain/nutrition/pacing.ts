@@ -55,7 +55,10 @@ export function proteinPacing(eatenG: number, targetG: number, now: Timestamp): 
       state: "late",
       expectedG,
       remainingG,
-      message: remainingG <= 30 ? `A ${remainingG} g snack before bed would close it.` : "Late in the day. Log what you ate, and pick it up tomorrow.",
+      message:
+        remainingG <= 30
+          ? `A ${remainingG} g snack before bed would close it.`
+          : "Late in the day. Log what you ate, and pick it up tomorrow.",
     };
   }
   if (eatenG > expectedG + slack) {
@@ -91,7 +94,11 @@ export interface ProteinWeek {
 }
 
 /** The seven days ending on `endDay` (oldest first). */
-export function proteinWeek(entries: readonly ProteinEntry[], endDay: DayKey, targetG: number): ProteinWeek {
+export function proteinWeek(
+  entries: readonly ProteinEntry[],
+  endDay: DayKey,
+  targetG: number,
+): ProteinWeek {
   const byDay = proteinByDay(entries);
   const days = Array.from({ length: 7 }, (_, i) => {
     const day = addDaysToKey(endDay, i - 6);
@@ -103,7 +110,9 @@ export function proteinWeek(entries: readonly ProteinEntry[], endDay: DayKey, ta
     days,
     daysHit: days.filter((d) => d.hit).length,
     daysLogged: logged.length,
-    averageG: logged.length ? Math.round(logged.reduce((a, d) => a + d.grams, 0) / logged.length) : null,
+    averageG: logged.length
+      ? Math.round(logged.reduce((a, d) => a + d.grams, 0) / logged.length)
+      : null,
   };
 }
 

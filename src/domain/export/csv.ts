@@ -174,7 +174,12 @@ export function proteinCsv(entries: readonly ProteinEntry[]): string {
   const rows = entries
     .filter(isLive)
     .sort((a, b) => (a.day === b.day ? a.loggedAt - b.loggedAt : a.day < b.day ? -1 : 1))
-    .map((e): CsvCell[] => [e.day, localTime(e.loggedAt), roundTo(e.grams, 1), csvText(e.label ?? null)]);
+    .map((e): CsvCell[] => [
+      e.day,
+      localTime(e.loggedAt),
+      roundTo(e.grams, 1),
+      csvText(e.label ?? null),
+    ]);
   return toCsv(header, rows);
 }
 
@@ -191,12 +196,18 @@ const METRIC_LABEL: Record<BodyMetricKind, string> = {
 };
 
 /** Display value and unit for a body metric in the user's units. */
-export function bodyMetricDisplay(kind: BodyMetricKind, value: number, unit: MassUnit): { value: number; unit: string } {
+export function bodyMetricDisplay(
+  kind: BodyMetricKind,
+  value: number,
+  unit: MassUnit,
+): { value: number; unit: string } {
   switch (kind) {
     case "weight":
       return { value: mass(value, unit), unit };
     case "waist":
-      return unit === "lb" ? { value: roundTo(value / CM_PER_IN, 1), unit: "in" } : { value: roundTo(value, 1), unit: "cm" };
+      return unit === "lb"
+        ? { value: roundTo(value / CM_PER_IN, 1), unit: "in" }
+        : { value: roundTo(value, 1), unit: "cm" };
     case "body_fat":
       return { value: roundTo(value, 1), unit: "%" };
     case "resting_hr":

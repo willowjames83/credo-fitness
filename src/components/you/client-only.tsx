@@ -10,7 +10,13 @@ const subscribe = () => () => {};
  * never calls `Date.now()` (Next.js cacheComponents rejects that in the static shell) and there is
  * no server/client mismatch.
  */
-export function ClientOnly({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
+export function ClientOnly({
+  children,
+  fallback = null,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
   const isClient = useSyncExternalStore(
     subscribe,
     () => true,

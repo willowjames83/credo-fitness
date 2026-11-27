@@ -25,13 +25,27 @@ export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroP
   let headline: string;
   if (!(target > 0)) headline = "Set a target to track against";
   else if (hit) headline = "Target hit";
-  else headline = `${remaining} g to go`;
+  else headline = isToday ? `${remaining} g to go` : `${remaining} g short`;
 
   let hint: string;
   if (!(target > 0)) hint = "Add your bodyweight in your profile and Credo works out a target.";
-  else if (!isToday) hint = grams === 0 ? "Nothing logged on this day. Add what you remember." : hit ? `${grams - Math.round(target)} g over the ${Math.round(target)} g target.` : `Ended the day at ${grams} of ${Math.round(target)} g.`;
-  else if (hit) hint = grams > target ? `${grams - Math.round(target)} g over. Done for today.` : "Done for today.";
-  else if (grams === 0) hint = pacing?.state === "early" ? pacing.message : "Nothing logged yet today. Tap an amount below to start.";
+  else if (!isToday)
+    hint =
+      grams === 0
+        ? "Nothing logged on this day. Add what you remember."
+        : hit
+          ? grams > target
+            ? `${grams - Math.round(target)} g over the ${Math.round(target)} g target.`
+            : "Right on target."
+          : `Ended the day at ${grams} of ${Math.round(target)} g.`;
+  else if (hit)
+    hint =
+      grams > target ? `${grams - Math.round(target)} g over. Done for today.` : "Done for today.";
+  else if (grams === 0)
+    hint =
+      pacing?.state === "early"
+        ? pacing.message
+        : "Nothing logged yet today. Tap an amount below to start.";
   else hint = pacing?.message ?? "";
 
   return (
@@ -51,11 +65,20 @@ export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroP
           tone="nutrition"
           label={target > 0 ? `Protein ${grams} of ${Math.round(target)} g` : `Protein ${grams} g`}
         >
-          <span className="font-mono text-72 leading-none font-medium tracking-[-0.04em] text-text tabular-nums" data-testid="protein-eaten">
+          <span
+            className="font-mono text-72 leading-none font-medium tracking-[-0.04em] text-text tabular-nums"
+            data-testid="protein-eaten"
+          >
             {grams}
           </span>
-          <span className="mt-2 font-mono text-15 text-text-2 tabular-nums">
-            {target > 0 ? `of ${Math.round(target)} g` : "g"}
+          <span className="mt-2 text-15 text-text-2">
+            {target > 0 ? (
+              <>
+                of <span className="font-mono tabular-nums">{Math.round(target)}</span> g
+              </>
+            ) : (
+              "grams"
+            )}
           </span>
         </Ring>
         <AnimatePresence>
@@ -74,7 +97,10 @@ export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroP
         </AnimatePresence>
       </motion.div>
 
-      <p className="mt-5 flex items-center gap-1.5 text-22 font-semibold tracking-[-0.01em] text-text" data-testid="protein-remaining">
+      <p
+        className="mt-5 flex items-center gap-1.5 text-22 font-semibold tracking-[-0.01em] text-text"
+        data-testid="protein-remaining"
+      >
         {hit ? <Check aria-hidden className="size-5 text-nutrition-ink" strokeWidth={2.5} /> : null}
         {headline}
       </p>

@@ -6,6 +6,7 @@ import { Button, ListGroup, SectionHeader, Sheet, Stepper, TextField } from "@/c
 import type { ProteinEntry, ProteinPreset } from "@/domain";
 import { createPreset, deleteEntry, updateEntry } from "./actions";
 import { timeInputValue, timeLabel, timestampAt } from "./format";
+import { Grams } from "./grams";
 
 /** The selected day's entries, oldest first; tap one to edit, delete or save it as a preset. */
 export function EntryList({
@@ -29,10 +30,14 @@ export function EntryList({
   return (
     <section aria-labelledby="entries-heading" className="mt-10">
       <SectionHeader
-        title={<span id="entries-heading">{isToday ? "Today's entries" : `${dayLabel}'s entries`}</span>}
+        title={
+          <span id="entries-heading">{isToday ? "Today's entries" : `Entries · ${dayLabel}`}</span>
+        }
         action={
           entries.length ? (
-            <span className="font-mono text-13 text-text-2 tabular-nums">{Math.round(total)} g total</span>
+            <span className="text-13 text-text-2">
+              <Grams value={total} unitClassName="text-[1em]" /> total
+            </span>
           ) : null
         }
       />
@@ -55,19 +60,18 @@ export function EntryList({
               aria-label={`${e.label ?? "Protein"}, ${Math.round(e.grams)} grams at ${timeLabel(e.loggedAt)}. Edit`}
               className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-100 hover:bg-surface-2/60 active:bg-surface-2"
             >
-              <span className="w-[4.75rem] shrink-0 font-mono text-13 text-text-3 tabular-nums">{timeLabel(e.loggedAt)}</span>
-              <span className="min-w-0 flex-1 truncate text-15 font-medium text-text">{e.label ?? "Protein"}</span>
-              <span className="shrink-0 font-mono text-15 font-medium text-text tabular-nums">{Math.round(e.grams)} g</span>
+              <span className="w-[4.75rem] shrink-0 font-mono text-13 text-text-3 tabular-nums">
+                {timeLabel(e.loggedAt)}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-15 font-medium text-text">
+                {e.label ?? "Protein"}
+              </span>
+              <Grams value={e.grams} className="shrink-0 text-15 font-medium text-text" />
             </button>
           ))}
         </ListGroup>
       )}
-      <EntrySheet
-        entry={editing}
-        open={open}
-        onOpenChange={setOpen}
-        presets={presets}
-      />
+      <EntrySheet entry={editing} open={open} onOpenChange={setOpen} presets={presets} />
     </section>
   );
 }
@@ -86,7 +90,14 @@ function EntrySheet({
   // Re-key the form on each entry so it starts from that entry's values.
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Edit entry">
-      {entry ? <EntryForm key={entry.id} entry={entry} presets={presets} onDone={() => onOpenChange(false)} /> : null}
+      {entry ? (
+        <EntryForm
+          key={entry.id}
+          entry={entry}
+          presets={presets}
+          onDone={() => onOpenChange(false)}
+        />
+      ) : null}
     </Sheet>
   );
 }
@@ -105,7 +116,9 @@ function EntryForm({
   const [time, setTime] = useState(timeInputValue(entry.loggedAt));
   const valid = grams > 0 && grams <= 500;
   const alreadyPreset = presets.some(
-    (p) => p.name.trim().toLowerCase() === (label.trim() || "protein").toLowerCase() && p.grams === grams,
+    (p) =>
+      p.name.trim().toLowerCase() === (label.trim() || "protein").toLowerCase() &&
+      p.grams === grams,
   );
 
   async function save() {
@@ -123,8 +136,24 @@ function EntryForm({
         void save();
       }}
     >
-      <Stepper label="Protein" value={grams} onValueChange={setGrams} step={5} min={1} max={500} unit="g" size="lg" integer />
-      <TextField label="What was it?" placeholder="Optional, e.g. Greek yogurt" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
+      <Stepper
+        label="Protein"
+        value={grams}
+        onValueChange={setGrams}
+        step={5}
+        min={1}
+        max={500}
+        unit="g"
+        size="lg"
+        integer
+      />
+      <TextField
+        label="What was it?"
+        placeholder="Optional, e.g. Greek yogurt"
+        value={label}
+        onChange={(e) => setLabel(e.target.value)}
+        maxLength={60}
+      />
       <TextField label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
       <div className="flex flex-col gap-2 pt-1">
         <Button type="submit" variant="ember" size="lg" block disabled={!valid}>

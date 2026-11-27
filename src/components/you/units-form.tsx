@@ -2,7 +2,13 @@
 
 import { SegmentedControl } from "@/components/ui";
 import { useTheme } from "@/components/providers/theme-provider";
-import { formatDistance, formatMass, type DistanceUnit, type MassUnit, type UserData } from "@/domain";
+import {
+  formatDistance,
+  formatMass,
+  type DistanceUnit,
+  type MassUnit,
+  type UserData,
+} from "@/domain";
 import type { ThemePreference } from "@/lib/theme";
 import { patchProfile } from "./settings-actions";
 import { SettingsScreen, SettingsSection } from "./settings-screen";
@@ -38,7 +44,10 @@ function UnitsForm({ data }: { data: UserData }) {
         />
       </SettingsSection>
 
-      <SettingsSection title="Distance" note={`Cardio distance and pace. 5 km shows as ${formatDistance(5000, distance)}.`}>
+      <SettingsSection
+        title="Distance"
+        note={`Cardio distance and pace. 5 km shows as ${formatDistance(5000, distance)}.`}
+      >
         <SegmentedControl<DistanceUnit>
           label="Distance unit"
           value={distance}
@@ -50,7 +59,10 @@ function UnitsForm({ data }: { data: UserData }) {
         />
       </SettingsSection>
 
-      <SettingsSection title="Appearance" note="System follows your device's light or dark setting. Saved on this device.">
+      <SettingsSection
+        title="Appearance"
+        note="System follows your device's light or dark setting. Saved on this device."
+      >
         <SegmentedControl<ThemePreference>
           label="Appearance"
           value={preference}

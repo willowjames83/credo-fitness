@@ -6,7 +6,16 @@ import { dayFractionElapsed, loggedAtFor, proteinPacing, proteinWeek } from "./p
 const at = (day: string, h: number, m = 0) => parseDayKey(day) + h * 3_600_000 + m * 60_000;
 
 function entry(day: string, grams: number, over: Partial<ProteinEntry> = {}): ProteinEntry {
-  return { id: `${day}-${grams}-${Math.random()}`, createdAt: 0, updatedAt: 0, deletedAt: null, day, loggedAt: at(day, 9), grams, ...over };
+  return {
+    id: `${day}-${grams}-${Math.random()}`,
+    createdAt: 0,
+    updatedAt: 0,
+    deletedAt: null,
+    day,
+    loggedAt: at(day, 9),
+    grams,
+    ...over,
+  };
 }
 
 describe("dayFractionElapsed", () => {
@@ -69,7 +78,11 @@ describe("proteinWeek", () => {
     expect(w.averageG).toBe(117);
   });
   it("is empty without entries", () => {
-    expect(proteinWeek([], "2026-11-27", 160)).toMatchObject({ daysHit: 0, daysLogged: 0, averageG: null });
+    expect(proteinWeek([], "2026-11-27", 160)).toMatchObject({
+      daysHit: 0,
+      daysLogged: 0,
+      averageG: null,
+    });
   });
 });
 

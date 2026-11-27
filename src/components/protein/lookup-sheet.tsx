@@ -6,6 +6,7 @@ import { IconButton, SegmentedControl, Sheet, TextField } from "@/components/ui"
 import { searchProteinSources, type ProteinPreset, type ProteinSource } from "@/domain";
 import { createPreset } from "./actions";
 import { servingsLabel } from "./format";
+import { Grams } from "./grams";
 import type { AddRequest } from "./protein-screen";
 
 const SERVINGS = ["0.5", "1", "1.5", "2"] as const;
@@ -86,7 +87,9 @@ export function LookupSheet({
       ) : (
         <ul className="-mx-gutter md:-mx-6" aria-label="Results">
           {!deferred.trim() ? (
-            <li className="label-caps px-gutter pt-1 pb-2 text-text-3 md:px-6">High-protein staples</li>
+            <li className="label-caps px-gutter pt-1 pb-2 text-text-3 md:px-6">
+              High-protein staples
+            </li>
           ) : null}
           {results.map((s) => {
             const grams = gramsFor(s, n);
@@ -114,7 +117,7 @@ export function LookupSheet({
                       {n === 1 ? s.serving : `${servingsLabel(n)} × ${s.serving}`}
                     </span>
                   </span>
-                  <span className="shrink-0 pr-1 font-mono text-17 font-medium text-text tabular-nums">{grams} g</span>
+                  <Grams value={grams} className="shrink-0 pr-1 text-17 font-medium text-text" />
                 </button>
                 <IconButton
                   label={saved ? `${s.name} is a preset` : `Save ${s.name} as a preset`}

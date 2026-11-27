@@ -2,9 +2,27 @@
 
 import { useState } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
-import { Badge, Button, Checkbox, Chip, ChipGroup, ConfirmDialog, ListGroup, SegmentedControl, Sheet, TextField, toast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Chip,
+  ChipGroup,
+  ConfirmDialog,
+  ListGroup,
+  SegmentedControl,
+  Sheet,
+  TextField,
+  toast,
+} from "@/components/ui";
 import { create, remove, update, updatePreferences } from "@/data/repo";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, type Equipment, type GymProfile, type UserData } from "@/domain";
+import {
+  ALL_EQUIPMENT,
+  EQUIPMENT_PRESETS,
+  type Equipment,
+  type GymProfile,
+  type UserData,
+} from "@/domain";
 import { EQUIPMENT_LABEL, LOCATION_LABEL } from "./labels";
 import { SettingsScreen, SettingsSection } from "./settings-screen";
 
@@ -16,7 +34,10 @@ const PRESET_LABEL: Record<keyof typeof EQUIPMENT_PRESETS, string> = {
 
 export function GymsScreen() {
   return (
-    <SettingsScreen title="Gyms and equipment" description="Credo only plans exercises your active gym can do.">
+    <SettingsScreen
+      title="Gyms and equipment"
+      description="Credo only plans exercises your active gym can do."
+    >
       {({ data }) => <Gyms data={data} />}
     </SettingsScreen>
   );
@@ -30,7 +51,7 @@ function Gyms({ data }: { data: UserData }) {
   const gyms = [...data.gymProfiles].sort((a, b) => a.createdAt - b.createdAt);
   const activeId = gyms.some((g) => g.id === data.preferences?.activeGymProfileId)
     ? data.preferences!.activeGymProfileId!
-    : gyms[0]?.id ?? null;
+    : (gyms[0]?.id ?? null);
   const [editing, setEditing] = useState<GymProfile | "new" | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -78,7 +99,12 @@ function Gyms({ data }: { data: UserData }) {
                   {active ? (
                     <Check aria-label="Active gym" className="mx-2 size-5 shrink-0 text-text" />
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => void makeActive(g)} aria-label={`Make ${g.name} active`}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void makeActive(g)}
+                      aria-label={`Make ${g.name} active`}
+                    >
                       Use
                     </Button>
                   )}
@@ -87,16 +113,19 @@ function Gyms({ data }: { data: UserData }) {
             })}
           </ListGroup>
         )}
-        <Button className="mt-3" variant="secondary" size="lg" block leadingIcon={<Plus />} onClick={() => openEditor("new")}>
+        <Button
+          className="mt-3"
+          variant="secondary"
+          size="lg"
+          block
+          leadingIcon={<Plus />}
+          onClick={() => openEditor("new")}
+        >
           Add a gym
         </Button>
       </SettingsSection>
 
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        title={editing === "new" ? "New gym" : "Edit gym"}
-      >
+      <Sheet open={open} onOpenChange={setOpen} title={editing === "new" ? "New gym" : "Edit gym"}>
         {editing ? (
           <GymForm
             key={editing === "new" ? "new" : editing.id}
@@ -118,7 +147,9 @@ function equipmentSummary(eq: readonly Equipment[]): string {
   }
   const items = eq.filter((e) => e !== "bodyweight");
   if (items.length === 0) return "Bodyweight only";
-  return items.length <= 2 ? items.map((e) => EQUIPMENT_LABEL[e]).join(", ") : `${items.length} kinds of equipment`;
+  return items.length <= 2
+    ? items.map((e) => EQUIPMENT_LABEL[e]).join(", ")
+    : `${items.length} kinds of equipment`;
 }
 
 function GymForm({
@@ -135,26 +166,40 @@ function GymForm({
   onDone: () => void;
 }) {
   const [name, setName] = useState(gym?.name ?? "");
-  const [location, setLocation] = useState<GymProfile["location"]>(gym?.location ?? "commercial_gym");
-  const [equipment, setEquipment] = useState<Equipment[]>(gym ? [...gym.equipment] : [...EQUIPMENT_PRESETS.full_gym]);
+  const [location, setLocation] = useState<GymProfile["location"]>(
+    gym?.location ?? "commercial_gym",
+  );
+  const [equipment, setEquipment] = useState<Equipment[]>(
+    gym ? [...gym.equipment] : [...EQUIPMENT_PRESETS.full_gym],
+  );
   const [makeActive, setMakeActive] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [touched, setTouched] = useState(false);
-  const nameError = touched && !name.trim() ? "Give it a name, like “Home” or “Downtown gym”." : undefined;
+  const nameError =
+    touched && !name.trim() ? "Give it a name, like “Home” or “Downtown gym”." : undefined;
 
   async function save() {
     setTouched(true);
     if (!name.trim()) return;
-    const withBodyweight = equipment.includes("bodyweight") ? equipment : [...equipment, "bodyweight" as const];
+    const withBodyweight = equipment.includes("bodyweight")
+      ? equipment
+      : [...equipment, "bodyweight" as const];
     const ordered = ALL_EQUIPMENT.filter((e) => withBodyweight.includes(e));
     if (gym) {
       await update("gymProfiles", gym.id, { name: name.trim(), location, equipment: ordered });
       if (makeActive) await updatePreferences({ activeGymProfileId: gym.id });
       toast({ title: "Gym saved", type: "success" });
     } else {
-      const created = await create("gymProfiles", { name: name.trim(), location, equipment: ordered });
+      const created = await create("gymProfiles", {
+        name: name.trim(),
+        location,
+        equipment: ordered,
+      });
       if (makeActive) await updatePreferences({ activeGymProfileId: created.id });
-      toast({ title: makeActive ? `${created.name} added and active` : `${created.name} added`, type: "success" });
+      toast({
+        title: makeActive ? `${created.name} added and active` : `${created.name} added`,
+        type: "success",
+      });
     }
     onDone();
   }
@@ -193,14 +238,19 @@ function GymForm({
           label="Where"
           value={location}
           onValueChange={setLocation}
-          options={(Object.keys(LOCATION_LABEL) as GymProfile["location"][]).map((v) => ({ value: v, label: LOCATION_LABEL[v] }))}
+          options={(Object.keys(LOCATION_LABEL) as GymProfile["location"][]).map((v) => ({
+            value: v,
+            label: LOCATION_LABEL[v],
+          }))}
         />
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <span className="label-caps text-text-2">Equipment</span>
-          <span className="font-mono text-13 text-text-3 tabular-nums">{equipment.length} selected</span>
+          <span className="text-13 text-text-3">
+            <span className="font-mono tabular-nums">{equipment.length}</span> selected
+          </span>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Equipment presets">
           {(Object.keys(EQUIPMENT_PRESETS) as (keyof typeof EQUIPMENT_PRESETS)[]).map((key) => {
@@ -219,7 +269,12 @@ function GymForm({
             );
           })}
         </div>
-        <ChipGroup label="Equipment" multiple value={equipment} onValueChange={(v) => setEquipment(v as Equipment[])}>
+        <ChipGroup
+          label="Equipment"
+          multiple
+          value={equipment}
+          onValueChange={(v) => setEquipment(v as Equipment[])}
+        >
           {ALL_EQUIPMENT.map((e) => (
             <Chip key={e} value={e} disabled={e === "bodyweight"}>
               {EQUIPMENT_LABEL[e]}
@@ -261,7 +316,11 @@ function GymForm({
         open={confirming}
         onOpenChange={setConfirming}
         title={`Delete ${gym?.name ?? "gym"}?`}
-        description={isActive ? "It's your active gym, so your next gym in the list becomes active." : "Past workouts keep their history."}
+        description={
+          isActive
+            ? "It's your active gym, so your next gym in the list becomes active."
+            : "Past workouts keep their history."
+        }
         confirmLabel="Delete"
         destructive
         onConfirm={del}

@@ -28,7 +28,13 @@ export function SettingsScreen({
 }) {
   return (
     <>
-      <PageHeader title={title} description={description} back="/app/you" backLabel="You" size="md" />
+      <PageHeader
+        title={title}
+        description={description}
+        back="/app/you"
+        backLabel="You"
+        size="md"
+      />
       <ClientOnly fallback={<SettingsSkeleton />}>
         <Body>{children}</Body>
       </ClientOnly>
@@ -66,5 +72,9 @@ export function SettingsSection({
 
 /** Card wrapper for form controls inside a section. */
 export function SettingsCard({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-4">{children}</div>;
+  return (
+    <div className="flex flex-col gap-5 rounded-card border border-border bg-surface p-4">
+      {children}
+    </div>
+  );
 }

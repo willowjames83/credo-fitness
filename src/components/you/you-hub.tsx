@@ -70,12 +70,16 @@ function Hub({ version }: { version: string }) {
   const stats = totalStats(data, now);
   const since = profile?.onboardedAt ?? profile?.createdAt ?? null;
   const sessions = stats.workouts + stats.cardioSessions + stats.mobilitySessions;
-  const activeGym = data.gymProfiles.find((g) => g.id === data.preferences?.activeGymProfileId) ?? data.gymProfiles[0];
+  const activeGym =
+    data.gymProfiles.find((g) => g.id === data.preferences?.activeGymProfileId) ??
+    data.gymProfiles[0];
   const units = profile ? `${profile.units.mass} · ${profile.units.distance}` : undefined;
 
   const summary = [
     since ? `Member since ${monthYear.format(since)}` : null,
-    sessions === 0 ? "No sessions yet" : `${sessions} ${sessions === 1 ? "session" : "sessions"} logged`,
+    sessions === 0
+      ? "No sessions yet"
+      : `${sessions} ${sessions === 1 ? "session" : "sessions"} logged`,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -89,9 +93,18 @@ function Hub({ version }: { version: string }) {
           href="/app/you/profile"
           leading={<UserRound />}
           title="Profile"
-          description={profile ? `${GOAL_LABEL[profile.goal]} · ${profile.experience[0]!.toUpperCase()}${profile.experience.slice(1)}` : undefined}
+          description={
+            profile
+              ? `${GOAL_LABEL[profile.goal]} · ${profile.experience[0]!.toUpperCase()}${profile.experience.slice(1)}`
+              : undefined
+          }
         />
-        <ListRow href="/app/you/units" leading={<Ruler />} title="Units and appearance" trailing={units} />
+        <ListRow
+          href="/app/you/units"
+          leading={<Ruler />}
+          title="Units and appearance"
+          trailing={units}
+        />
         <YouHubExtras />
       </Group>
 
@@ -100,7 +113,9 @@ function Hub({ version }: { version: string }) {
           href="/app/you/gyms"
           leading={<Warehouse />}
           title="Gyms and equipment"
-          trailing={activeGym ? <span className="max-w-[9rem] truncate">{activeGym.name}</span> : undefined}
+          trailing={
+            activeGym ? <span className="max-w-[9rem] truncate">{activeGym.name}</span> : undefined
+          }
         />
         <ListRow
           href="/app/you/targets"
@@ -108,24 +123,50 @@ function Hub({ version }: { version: string }) {
           title="Targets"
           description={`Protein ${currentProteinTargetG(data, now) || "—"} g · Zone 2 ${data.preferences?.zone2TargetMinPerWeek ?? 150} min a week`}
         />
-        <ListRow href="/app/train/programs" leading={<CalendarRange />} title="Training plan" description="Programs, days and session length" />
-        <ListRow href="/app/progress/body" leading={<Scale />} title="Body metrics" description="Weight, waist, resting heart rate" />
+        <ListRow
+          href="/app/train/programs"
+          leading={<CalendarRange />}
+          title="Training plan"
+          description="Programs, days and session length"
+        />
+        <ListRow
+          href="/app/progress/body"
+          leading={<Scale />}
+          title="Body metrics"
+          description="Weight, waist, resting heart rate"
+        />
       </Group>
 
       <Group title="Account">
         <ListRow href="/app/you/account" leading={<Cloud />} title="Account and sync" />
         <ListRow href="/app/you/plan" leading={<CreditCard />} title="Plan and billing" />
-        <ListRow href="/app/you/connections" leading={<Plug />} title="Connect Claude" description="Use your Credo data from Claude" />
-        <ListRow href="/app/you/data" leading={<Database />} title="Data" description="Export, import, delete" />
+        <ListRow
+          href="/app/you/connections"
+          leading={<Plug />}
+          title="Connect Claude"
+          description="Use your Credo data from Claude"
+        />
+        <ListRow
+          href="/app/you/data"
+          leading={<Database />}
+          title="Data"
+          description="Export, import, delete"
+        />
       </Group>
 
       <Group title="About">
-        <ListRow leading={<Dumbbell />} title="Credo" trailing={<span className="font-mono text-13 tabular-nums">v{version}</span>} />
+        <ListRow
+          leading={<Dumbbell />}
+          title="Credo"
+          trailing={<span className="font-mono text-13 tabular-nums">v{version}</span>}
+        />
         <ListRow href="/blog" leading={<BookOpen />} title="Blog" />
         <ListRow href="/privacy" leading={<Shield />} title="Privacy" />
         <ListRow href="/terms" leading={<FileText />} title="Terms" />
       </Group>
-      <p className="mt-6 mb-2 text-center text-13 text-text-3">Your data lives on this device first.</p>
+      <p className="mt-6 mb-2 text-center text-13 text-text-3">
+        Your data lives on this device first.
+      </p>
     </>
   );
 }

@@ -30,7 +30,10 @@ export interface NewEntry {
  * Add an entry. The id is chosen here so the caller can show it optimistically before the write
  * lands; `onUndo` lets the caller drop that optimistic copy at once.
  */
-export function addEntry(entry: NewEntry, opts: { onUndo?: (id: string) => void; quiet?: boolean } = {}): {
+export function addEntry(
+  entry: NewEntry,
+  opts: { onUndo?: (id: string) => void; quiet?: boolean } = {},
+): {
   id: string;
   done: Promise<ProteinEntry>;
 } {
@@ -61,7 +64,10 @@ export function addEntry(entry: NewEntry, opts: { onUndo?: (id: string) => void;
   return { id, done };
 }
 
-export async function updateEntry(id: string, patch: Partial<Pick<ProteinEntry, "grams" | "label" | "loggedAt">>) {
+export async function updateEntry(
+  id: string,
+  patch: Partial<Pick<ProteinEntry, "grams" | "label" | "loggedAt">>,
+) {
   await update("proteinEntries", id, patch);
 }
 
@@ -85,18 +91,29 @@ export function sortPresets(presets: readonly ProteinPreset[]): ProteinPreset[] 
   });
 }
 
-export async function createPreset(name: string, grams: number, existing: readonly ProteinPreset[]) {
+export async function createPreset(
+  name: string,
+  grams: number,
+  existing: readonly ProteinPreset[],
+) {
   const max = existing.reduce((m, p) => Math.max(m, p.sortOrder ?? 0), -1);
   const preset = await create("proteinPresets", {
     name: name.trim(),
     grams: Math.round(grams),
     sortOrder: Math.max(max + 1, existing.length),
   });
-  toast({ title: "Preset saved", description: `${preset.name} · ${formatGrams(preset.grams)}`, type: "success" });
+  toast({
+    title: "Preset saved",
+    description: `${preset.name} · ${formatGrams(preset.grams)}`,
+    type: "success",
+  });
   return preset;
 }
 
-export async function updatePreset(id: string, patch: Partial<Pick<ProteinPreset, "name" | "grams">>) {
+export async function updatePreset(
+  id: string,
+  patch: Partial<Pick<ProteinPreset, "name" | "grams">>,
+) {
   await update("proteinPresets", id, patch);
 }
 
@@ -117,6 +134,8 @@ export async function movePreset(ordered: readonly ProteinPreset[], id: string, 
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j]!, list[i]!];
   await Promise.all(
-    list.map((p, index) => (p.sortOrder === index ? null : update("proteinPresets", p.id, { sortOrder: index }))),
+    list.map((p, index) =>
+      p.sortOrder === index ? null : update("proteinPresets", p.id, { sortOrder: index }),
+    ),
   );
 }

@@ -21,8 +21,12 @@ test.describe("Protein", () => {
     await page.getByRole("button", { name: "Add 30 grams" }).click();
     await expect(page.getByTestId("protein-eaten")).toHaveText(String(before + 30));
     const remaining = Math.max(0, target - before - 30);
-    await expect(page.getByTestId("protein-remaining")).toHaveText(remaining > 0 ? `${remaining} g to go` : "Target hit");
-    await expect(page.getByRole("img", { name: `Protein ${before + 30} of ${target} g` })).toBeVisible();
+    await expect(page.getByTestId("protein-remaining")).toHaveText(
+      remaining > 0 ? `${remaining} g to go` : "Target hit",
+    );
+    await expect(
+      page.getByRole("img", { name: `Protein ${before + 30} of ${target} g` }),
+    ).toBeVisible();
   });
 
   test("undo an add", async ({ page }) => {
@@ -40,11 +44,15 @@ test.describe("Protein", () => {
     await page.getByRole("button", { name: "Look up food" }).click();
     await page.getByRole("searchbox", { name: "Search foods" }).fill("chicken breast");
     await page.getByRole("radio", { name: "1½" }).click();
-    const row = page.getByRole("button", { name: /^Add Chicken breast, skinless, roasted × 1½, 53 grams/ });
-    await expect(row).toContainText("53 g");
+    const row = page.getByRole("button", {
+      name: /^Add Chicken breast, skinless, roasted × 1½, 53 grams/,
+    });
+    await expect(row).toContainText("53");
     await row.click();
     await expect(page.getByTestId("protein-eaten")).toHaveText(String(before + 53));
-    await expect(page.getByRole("button", { name: /Chicken breast, skinless, roasted × 1½, 53 grams/ })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Chicken breast, skinless, roasted × 1½, 53 grams/ }),
+    ).toBeVisible();
   });
 
   test("create a preset and use it", async ({ page }) => {
@@ -60,7 +68,10 @@ test.describe("Protein", () => {
     await expect(sheet).toHaveCount(0);
 
     const before = await eaten(page);
-    await page.getByRole("group", { name: "Presets" }).getByRole("button", { name: /Cottage cheese bowl/ }).click();
+    await page
+      .getByRole("group", { name: "Presets" })
+      .getByRole("button", { name: /Cottage cheese bowl/ })
+      .click();
     await expect(page.getByTestId("protein-eaten")).toHaveText(String(before + 35));
   });
 
@@ -96,7 +107,7 @@ test.describe("Protein", () => {
     const yesterday = await eaten(page);
     await page.getByRole("button", { name: "Add 40 grams" }).click();
     await expect(page.getByTestId("protein-eaten")).toHaveText(String(yesterday + 40));
-    await expect(page.getByRole("heading", { name: "Yesterday's entries" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Entries · Yesterday" })).toBeVisible();
 
     await page.getByRole("button", { name: "Back to today" }).click();
     await expect(page.getByRole("navigation", { name: "Day" })).toContainText("Today");

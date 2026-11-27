@@ -51,7 +51,17 @@ export function CustomAmountSheet({
           submit();
         }}
       >
-        <Stepper label="Protein" value={grams} onValueChange={setGrams} step={5} min={1} max={500} unit="g" size="lg" integer />
+        <Stepper
+          label="Protein"
+          value={grams}
+          onValueChange={setGrams}
+          step={5}
+          min={1}
+          max={500}
+          unit="g"
+          size="lg"
+          integer
+        />
         <TextField
           label="What was it?"
           placeholder="Optional, e.g. Salmon and rice"

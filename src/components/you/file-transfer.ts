@@ -4,10 +4,19 @@
  * Hand a generated file to the user: the share sheet on touch devices that can share files
  * (so it can go to Files, Drive or AirDrop), otherwise a regular download.
  */
-export async function saveFile(name: string, content: string, type: string): Promise<"shared" | "downloaded" | "cancelled"> {
+export async function saveFile(
+  name: string,
+  content: string,
+  type: string,
+): Promise<"shared" | "downloaded" | "cancelled"> {
   const blob = new Blob([content], { type });
   const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-  if (touch && typeof navigator !== "undefined" && "canShare" in navigator && typeof File !== "undefined") {
+  if (
+    touch &&
+    typeof navigator !== "undefined" &&
+    "canShare" in navigator &&
+    typeof File !== "undefined"
+  ) {
     const file = new File([blob], name, { type });
     try {
       if (navigator.canShare({ files: [file] })) {

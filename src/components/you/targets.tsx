@@ -20,7 +20,10 @@ import { SettingsCard, SettingsScreen, SettingsSection } from "./settings-screen
 
 export function TargetsScreen() {
   return (
-    <SettingsScreen title="Targets" description="What Credo measures you against. Suggested values follow your profile.">
+    <SettingsScreen
+      title="Targets"
+      description="What Credo measures you against. Suggested values follow your profile."
+    >
       {({ data, now }) => <Targets data={data} now={now} />}
     </SettingsScreen>
   );
@@ -41,7 +44,13 @@ function Suggested({ children, onReset }: { children: ReactNode; onReset?: () =>
     <div className="flex items-center justify-between gap-3">
       <p className="min-w-0 text-13 text-text-2">{children}</p>
       {onReset ? (
-        <Button type="button" variant="secondary" size="sm" leadingIcon={<RotateCcw />} onClick={onReset}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          leadingIcon={<RotateCcw />}
+          onClick={onReset}
+        >
           Reset
         </Button>
       ) : null}
@@ -81,15 +90,20 @@ function Targets({ data, now }: { data: UserData; now: number }) {
             size="lg"
             integer
           />
-          <Suggested onReset={manualProtein ? () => void updatePreferences({ proteinTargetG: null }) : undefined}>
+          <Suggested
+            onReset={
+              manualProtein ? () => void updatePreferences({ proteinTargetG: null }) : undefined
+            }
+          >
             {manualProtein ? (
               <>
-                Set manually. Suggested: <span className="font-mono text-text tabular-nums">{suggestedProtein} g</span>
+                Set manually. Suggested:{" "}
+                <span className="font-mono text-text tabular-nums">{suggestedProtein} g</span>
               </>
             ) : (
               <>
-                Suggested: {perBodyweightLabel(proteinGramsPerKg(profile.goal), unit)} for {GOAL_PHRASE[profile.goal]} at{" "}
-                {formatMass(massKg, unit)}. Follows your weight.
+                Suggested: {perBodyweightLabel(proteinGramsPerKg(profile.goal), unit)} for{" "}
+                {GOAL_PHRASE[profile.goal]} at {formatMass(massKg, unit)}. Follows your weight.
               </>
             )}
           </Suggested>
@@ -114,17 +128,22 @@ function Targets({ data, now }: { data: UserData; now: number }) {
           <Stepper
             label="Max heart rate"
             value={hrOverride ?? predictedHr}
-            onValueChange={(v) => void updatePreferences({ maxHrOverride: v === predictedHr ? null : v })}
+            onValueChange={(v) =>
+              void updatePreferences({ maxHrOverride: v === predictedHr ? null : v })
+            }
             step={1}
             min={120}
             max={230}
             unit="bpm"
             integer
           />
-          <Suggested onReset={hrOverride ? () => void updatePreferences({ maxHrOverride: null }) : undefined}>
+          <Suggested
+            onReset={hrOverride ? () => void updatePreferences({ maxHrOverride: null }) : undefined}
+          >
             {hrOverride ? (
               <>
-                Measured. Age-predicted: <span className="font-mono text-text tabular-nums">{predictedHr} bpm</span>
+                Measured. Age-predicted:{" "}
+                <span className="font-mono text-text tabular-nums">{predictedHr} bpm</span>
               </>
             ) : (
               <>Age-predicted for {age} (208 − 0.7 × age). Set it if you have measured yours.</>
@@ -147,7 +166,9 @@ function Targets({ data, now }: { data: UserData; now: number }) {
             <Select
               label="Rest between sets"
               value={prefs?.defaultRestS ? String(prefs.defaultRestS) : "default"}
-              onValueChange={(v) => void updatePreferences({ defaultRestS: v === "default" ? null : Number(v) })}
+              onValueChange={(v) =>
+                void updatePreferences({ defaultRestS: v === "default" ? null : Number(v) })
+              }
               options={REST_OPTIONS}
               hint="Compound lifts default to longer rests than accessories."
             />

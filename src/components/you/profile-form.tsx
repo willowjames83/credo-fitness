@@ -21,7 +21,10 @@ import { SettingsCard, SettingsScreen, SettingsSection } from "./settings-screen
 
 export function ProfileScreen() {
   return (
-    <SettingsScreen title="Profile" description="Used for your targets, strength standards and starting loads.">
+    <SettingsScreen
+      title="Profile"
+      description="Used for your targets, strength standards and starting loads."
+    >
       {({ data, now }) => <ProfileForm data={data} now={now} />}
     </SettingsScreen>
   );
@@ -40,7 +43,12 @@ function ProfileForm({ data, now }: { data: UserData; now: number }) {
       <SettingsSection title="About you">
         <SettingsCard>
           <NameField key={`name-${profile.name}`} data={data} initial={profile.name} />
-          <BirthYearField key={`by-${profile.birthYear}`} data={data} initial={profile.birthYear} year={year} />
+          <BirthYearField
+            key={`by-${profile.birthYear}`}
+            data={data}
+            initial={profile.birthYear}
+            year={year}
+          />
         </SettingsCard>
       </SettingsSection>
 
@@ -63,13 +71,20 @@ function ProfileForm({ data, now }: { data: UserData; now: number }) {
         title="Body"
         note={
           <>
-            Changing your weight also logs it in Body metrics for today. Your protein target follows it
-            {data.preferences?.proteinTargetG ? " (you have set it manually, so it stays put)" : ""}.
+            Changing your weight also logs it in Body metrics for today. Your protein target follows
+            it
+            {data.preferences?.proteinTargetG ? " (you have set it manually, so it stays put)" : ""}
+            .
           </>
         }
       >
         <SettingsCard>
-          <HeightFields key={`h-${profile.heightCm}-${unit}`} data={data} heightCm={profile.heightCm ?? null} unit={unit} />
+          <HeightFields
+            key={`h-${profile.heightCm}-${unit}`}
+            data={data}
+            heightCm={profile.heightCm ?? null}
+            unit={unit}
+          />
           <WeightField
             key={`w-${currentBodyMassKg(data, now)}-${unit}`}
             data={data}
@@ -105,11 +120,21 @@ function ProfileForm({ data, now }: { data: UserData; now: number }) {
           onValueChange={(goal) => {
             const before = currentProteinTargetG(data, Date.now());
             void patchProfile(data, { goal }).then(() => {
-              const after = currentProteinTargetG({ ...data, profile: { ...profile, goal } }, Date.now());
-              if (after !== before) toast({ title: "Goal updated", description: `Protein target is now ${after} g a day.` });
+              const after = currentProteinTargetG(
+                { ...data, profile: { ...profile, goal } },
+                Date.now(),
+              );
+              if (after !== before)
+                toast({
+                  title: "Goal updated",
+                  description: `Protein target is now ${after} g a day.`,
+                });
             });
           }}
-          options={(Object.keys(GOAL_LABEL) as TrainingGoal[]).map((value) => ({ value, label: GOAL_LABEL[value] }))}
+          options={(Object.keys(GOAL_LABEL) as TrainingGoal[]).map((value) => ({
+            value,
+            label: GOAL_LABEL[value],
+          }))}
         />
       </SettingsSection>
     </>
@@ -137,7 +162,15 @@ function NameField({ data, initial }: { data: UserData; initial: string }) {
   );
 }
 
-function BirthYearField({ data, initial, year }: { data: UserData; initial: number; year: number }) {
+function BirthYearField({
+  data,
+  initial,
+  year,
+}: {
+  data: UserData;
+  initial: number;
+  year: number;
+}) {
   const [value, setValue] = useState<number | null>(initial);
   const min = year - MAX_AGE;
   const max = year - MIN_AGE;
@@ -148,7 +181,11 @@ function BirthYearField({ data, initial, year }: { data: UserData; initial: numb
       integer
       value={value}
       onValueChange={setValue}
-      hint={valid ? `${year - value} this year. Sets your max heart rate and age-group standards.` : undefined}
+      hint={
+        valid
+          ? `${year - value} this year. Sets your max heart rate and age-group standards.`
+          : undefined
+      }
       error={!valid ? `Enter a year between ${min} and ${max}.` : undefined}
       onBlur={() => {
         if (valid && value !== initial) void patchProfile(data, { birthYear: value });
@@ -157,7 +194,15 @@ function BirthYearField({ data, initial, year }: { data: UserData; initial: numb
   );
 }
 
-function HeightFields({ data, heightCm, unit }: { data: UserData; heightCm: number | null; unit: "lb" | "kg" }) {
+function HeightFields({
+  data,
+  heightCm,
+  unit,
+}: {
+  data: UserData;
+  heightCm: number | null;
+  unit: "lb" | "kg";
+}) {
   const initial = heightCm ? cmToFtIn(heightCm) : null;
   const [ft, setFt] = useState<number | null>(initial?.ft ?? null);
   const [inch, setInch] = useState<number | null>(initial?.in ?? null);
@@ -174,7 +219,8 @@ function HeightFields({ data, heightCm, unit }: { data: UserData; heightCm: numb
         onValueChange={setCm}
         error={valid ? undefined : "Enter a height between 100 and 250 cm."}
         onBlur={() => {
-          if (valid && cm !== null && cm !== Math.round(heightCm ?? 0)) void patchProfile(data, { heightCm: cm });
+          if (valid && cm !== null && cm !== Math.round(heightCm ?? 0))
+            void patchProfile(data, { heightCm: cm });
         }}
       />
     );
@@ -184,21 +230,46 @@ function HeightFields({ data, heightCm, unit }: { data: UserData; heightCm: numb
   const commit = () => {
     if (!valid || ft === null) return;
     const next = ftInToCm(ft, inch ?? 0);
-    if (Math.abs(next - (heightCm ?? 0)) > 0.5) void patchProfile(data, { heightCm: Math.round(next * 10) / 10 });
+    if (Math.abs(next - (heightCm ?? 0)) > 0.5)
+      void patchProfile(data, { heightCm: Math.round(next * 10) / 10 });
   };
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="sr-only">Height</legend>
       <div className="grid grid-cols-2 gap-3">
-        <NumberField label="Height" unit="ft" integer value={ft} onValueChange={setFt} onBlur={commit} />
-        <NumberField label="Inches" unit="in" integer value={inch} onValueChange={setInch} onBlur={commit} />
+        <NumberField
+          label="Height"
+          unit="ft"
+          integer
+          value={ft}
+          onValueChange={setFt}
+          onBlur={commit}
+        />
+        <NumberField
+          label="Inches"
+          unit="in"
+          integer
+          value={inch}
+          onValueChange={setInch}
+          onBlur={commit}
+        />
       </div>
-      {!valid ? <p className="text-13 text-danger-ink">Enter feet and inches, for example 5 ft 10 in.</p> : null}
+      {!valid ? (
+        <p className="text-13 text-danger-ink">Enter feet and inches, for example 5 ft 10 in.</p>
+      ) : null}
     </fieldset>
   );
 }
 
-function WeightField({ data, massKg, unit }: { data: UserData; massKg: number; unit: "lb" | "kg" }) {
+function WeightField({
+  data,
+  massKg,
+  unit,
+}: {
+  data: UserData;
+  massKg: number;
+  unit: "lb" | "kg";
+}) {
   const initial = massKg > 0 ? displayMassValue(massKg, unit) : null;
   const [value, setValue] = useState<number | null>(initial);
   const [lo, hi] = unit === "lb" ? [66, 660] : [30, 300];
@@ -210,16 +281,27 @@ function WeightField({ data, massKg, unit }: { data: UserData; massKg: number; u
       maxDecimals={1}
       value={value}
       onValueChange={setValue}
-      error={value !== null && !valid ? `Enter a weight between ${lo} and ${hi} ${unit}.` : undefined}
+      error={
+        value !== null && !valid ? `Enter a weight between ${lo} and ${hi} ${unit}.` : undefined
+      }
       onBlur={() => {
         if (!valid || value === initial) return;
         const kg = fromDisplayMass(value, unit);
         const before = currentProteinTargetG(data, Date.now());
         void setBodyweight(data, kg).then(() => {
-          const after = currentProteinTargetG({ ...data, profile: data.profile ? { ...data.profile, massKg: kg, updatedAt: Date.now() } : null }, Date.now());
+          const after = currentProteinTargetG(
+            {
+              ...data,
+              profile: data.profile ? { ...data.profile, massKg: kg, updatedAt: Date.now() } : null,
+            },
+            Date.now(),
+          );
           toast({
             title: "Weight updated",
-            description: after !== before ? `Protein target is now ${after} g a day.` : "Logged in Body metrics for today.",
+            description:
+              after !== before
+                ? `Protein target is now ${after} g a day.`
+                : "Logged in Body metrics for today.",
           });
         });
       }}

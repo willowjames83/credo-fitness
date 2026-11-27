@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { BodyMetric, CardioSession, ProteinEntry, Workout } from "../types";
 import { parseDayKey } from "../units";
-import { bodyMetricsCsv, cardioCsv, csvField, csvText, proteinCsv, toCsv, workoutsCsv } from "./csv";
+import {
+  bodyMetricsCsv,
+  cardioCsv,
+  csvField,
+  csvText,
+  proteinCsv,
+  toCsv,
+  workoutsCsv,
+} from "./csv";
 
 const at = (day: string, h: number, m = 0) => parseDayKey(day) + h * 3_600_000 + m * 60_000;
 const meta = { createdAt: 0, updatedAt: 0, deletedAt: null };
@@ -29,7 +37,15 @@ describe("csv primitives", () => {
     expect(csvText(null)).toBeNull();
   });
   it("joins header and rows with CRLF", () => {
-    expect(toCsv(["a", "b"], [[1, "x"], [null, "y,z"]])).toBe('a,b\r\n1,x\r\n,"y,z"\r\n');
+    expect(
+      toCsv(
+        ["a", "b"],
+        [
+          [1, "x"],
+          [null, "y,z"],
+        ],
+      ),
+    ).toBe('a,b\r\n1,x\r\n,"y,z"\r\n');
   });
 });
 
@@ -58,7 +74,9 @@ describe("workoutsCsv", () => {
     ],
   };
   it("writes one row per set in pounds", () => {
-    const [header, ...rows] = lines(workoutsCsv([w, { ...w, id: "gone", deletedAt: 9 }], { mass: "lb", distance: "mi" }));
+    const [header, ...rows] = lines(
+      workoutsCsv([w, { ...w, id: "gone", deletedAt: 9 }], { mass: "lb", distance: "mi" }),
+    );
     expect(header).toBe(
       "Date,Start time,Workout,Exercise,Set,Set type,Weight (lb),Reps,Duration (s),Distance (m),RIR,Completed,Workout notes",
     );
@@ -99,7 +117,13 @@ describe("cardioCsv", () => {
 
 describe("proteinCsv", () => {
   it("sorts by day and time and keeps labels safe", () => {
-    const e = (id: string, day: string, h: number, grams: number, label?: string): ProteinEntry => ({
+    const e = (
+      id: string,
+      day: string,
+      h: number,
+      grams: number,
+      label?: string,
+    ): ProteinEntry => ({
       ...meta,
       id,
       day,
@@ -107,21 +131,43 @@ describe("proteinCsv", () => {
       grams,
       label: label ?? null,
     });
-    const [header, ...rows] = lines(proteinCsv([e("b", "2026-11-22", 8, 30, "Shake, vanilla"), e("a", "2026-11-21", 19, 42), e("c", "2026-11-22", 7, 20)]));
+    const [header, ...rows] = lines(
+      proteinCsv([
+        e("b", "2026-11-22", 8, 30, "Shake, vanilla"),
+        e("a", "2026-11-21", 19, 42),
+        e("c", "2026-11-22", 7, 20),
+      ]),
+    );
     expect(header).toBe("Date,Time,Protein (g),Label");
-    expect(rows).toEqual(["2026-11-21,19:00,42,", "2026-11-22,07:00,20,", '2026-11-22,08:00,30,"Shake, vanilla"']);
+    expect(rows).toEqual([
+      "2026-11-21,19:00,42,",
+      "2026-11-22,07:00,20,",
+      '2026-11-22,08:00,30,"Shake, vanilla"',
+    ]);
   });
 });
 
 describe("bodyMetricsCsv", () => {
   it("shows weight and waist in the user's units", () => {
-    const m = (id: string, kind: BodyMetric["kind"], value: number): BodyMetric => ({ ...meta, id, day: "2026-11-23", kind, value, source: "manual" });
-    const csv = bodyMetricsCsv([m("1", "weight", 80), m("2", "waist", 86.36), m("3", "resting_hr", 52.4)], { mass: "lb", distance: "mi" });
+    const m = (id: string, kind: BodyMetric["kind"], value: number): BodyMetric => ({
+      ...meta,
+      id,
+      day: "2026-11-23",
+      kind,
+      value,
+      source: "manual",
+    });
+    const csv = bodyMetricsCsv(
+      [m("1", "weight", 80), m("2", "waist", 86.36), m("3", "resting_hr", 52.4)],
+      { mass: "lb", distance: "mi" },
+    );
     const [header, ...rows] = lines(csv);
     expect(header).toBe("Date,Metric,Value,Unit,Source");
     expect(rows).toContain("2026-11-23,Weight,176.4,lb,manual");
     expect(rows).toContain("2026-11-23,Waist,34,in,manual");
     expect(rows).toContain("2026-11-23,Resting heart rate,52,bpm,manual");
-    expect(lines(bodyMetricsCsv([m("1", "weight", 80)], { mass: "kg", distance: "km" }))[1]).toBe("2026-11-23,Weight,80,kg,manual");
+    expect(lines(bodyMetricsCsv([m("1", "weight", 80)], { mass: "kg", distance: "km" }))[1]).toBe(
+      "2026-11-23,Weight,80,kg,manual",
+    );
   });
 });

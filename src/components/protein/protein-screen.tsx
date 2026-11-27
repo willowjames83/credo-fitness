@@ -5,7 +5,13 @@ import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { Button, IconButton, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
-import { addDaysToKey, currentProteinTargetG, dayKey, type DayKey, type ProteinEntry } from "@/domain";
+import {
+  addDaysToKey,
+  currentProteinTargetG,
+  dayKey,
+  type DayKey,
+  type ProteinEntry,
+} from "@/domain";
 import { loggedAtFor } from "@/domain/nutrition/pacing";
 import { ClientOnly } from "@/components/you/client-only";
 import { addEntry, sortPresets } from "./actions";
@@ -58,7 +64,10 @@ function ProteinScreenInner() {
   const [pulse, setPulse] = useState<{ key: number; grams: number } | null>(null);
   const [sheet, setSheet] = useState<"custom" | "lookup" | "presets" | null>(null);
 
-  const liveIds = useMemo(() => new Set(data.proteinEntries.map((e) => e.id)), [data.proteinEntries]);
+  const liveIds = useMemo(
+    () => new Set(data.proteinEntries.map((e) => e.id)),
+    [data.proteinEntries],
+  );
   // Once the live query has an entry, drop its optimistic copy, so a later delete of that entry
   // does not bring the copy back.
   if (pending.some((p) => liveIds.has(p.id))) setPending(pending.filter((p) => !liveIds.has(p.id)));
@@ -109,7 +118,11 @@ function ProteinScreenInner() {
       <PageHeader title="Protein" eyebrow={longDayLabel(day)} />
 
       <nav aria-label="Day" className="-mt-1 mb-2 flex items-center justify-between gap-2">
-        <IconButton label="Previous day" icon={<ChevronLeft />} onClick={() => setSelected(addDaysToKey(day, -1))} />
+        <IconButton
+          label="Previous day"
+          icon={<ChevronLeft />}
+          onClick={() => setSelected(addDaysToKey(day, -1))}
+        />
         <div className="flex min-w-0 flex-1 flex-col items-center">
           <span className="text-15 font-semibold text-text" aria-live="polite">
             {relativeDayLabel(day, today)}
@@ -135,17 +148,29 @@ function ProteinScreenInner() {
       <ProteinHero eaten={eaten} target={target} isToday={isToday} now={now} pulse={pulse} />
 
       <section aria-labelledby="add-heading" className="mt-8">
-        <SectionHeader title={<span id="add-heading">{isToday ? "Add protein" : `Add to ${relativeDayLabel(day, today).toLowerCase()}`}</span>} />
-        <QuickAdd
-          presets={presets}
-          onAdd={add}
-          onManagePresets={() => setSheet("presets")}
+        <SectionHeader
+          title={
+            <span id="add-heading">
+              {isToday ? "Add protein" : `Add to ${relativeDayLabel(day, today).toLowerCase()}`}
+            </span>
+          }
         />
+        <QuickAdd presets={presets} onAdd={add} onManagePresets={() => setSheet("presets")} />
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button variant="secondary" size="lg" leadingIcon={<Plus />} onClick={() => setSheet("custom")}>
+          <Button
+            variant="secondary"
+            size="lg"
+            leadingIcon={<Plus />}
+            onClick={() => setSheet("custom")}
+          >
             Custom
           </Button>
-          <Button variant="secondary" size="lg" leadingIcon={<Search />} onClick={() => setSheet("lookup")}>
+          <Button
+            variant="secondary"
+            size="lg"
+            leadingIcon={<Search />}
+            onClick={() => setSheet("lookup")}
+          >
             Look up food
           </Button>
         </div>
@@ -161,13 +186,33 @@ function ProteinScreenInner() {
       />
 
       <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-6">
-        <ProteinWeekCard data={data} entries={entries} today={today} now={now} target={currentProteinTargetG(data, now)} />
+        <ProteinWeekCard
+          data={data}
+          entries={entries}
+          today={today}
+          now={now}
+          target={currentProteinTargetG(data, now)}
+        />
         <ProteinTargetCard data={data} now={now} />
       </div>
 
-      <CustomAmountSheet open={sheet === "custom"} onOpenChange={(o) => setSheet(o ? "custom" : null)} onAdd={add} presets={presets} />
-      <LookupSheet open={sheet === "lookup"} onOpenChange={(o) => setSheet(o ? "lookup" : null)} onAdd={add} presets={presets} />
-      <PresetsSheet open={sheet === "presets"} onOpenChange={(o) => setSheet(o ? "presets" : null)} presets={presets} />
+      <CustomAmountSheet
+        open={sheet === "custom"}
+        onOpenChange={(o) => setSheet(o ? "custom" : null)}
+        onAdd={add}
+        presets={presets}
+      />
+      <LookupSheet
+        open={sheet === "lookup"}
+        onOpenChange={(o) => setSheet(o ? "lookup" : null)}
+        onAdd={add}
+        presets={presets}
+      />
+      <PresetsSheet
+        open={sheet === "presets"}
+        onOpenChange={(o) => setSheet(o ? "presets" : null)}
+        presets={presets}
+      />
     </>
   );
 }

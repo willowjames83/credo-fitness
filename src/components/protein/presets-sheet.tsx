@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { Button, IconButton, ListGroup, Sheet, Stepper, TextField } from "@/components/ui";
 import type { ProteinPreset } from "@/domain";
 import { createPreset, deletePreset, movePreset, updatePreset } from "./actions";
+import { Grams } from "./grams";
 
 type Mode = { kind: "list" } | { kind: "edit"; preset: ProteinPreset | null };
 
@@ -20,7 +21,8 @@ export function PresetsSheet({
 }) {
   const [mode, setMode] = useState<Mode>({ kind: "list" });
   // A new user opens straight into the form.
-  const effective: Mode = mode.kind === "list" && presets.length === 0 ? { kind: "edit", preset: null } : mode;
+  const effective: Mode =
+    mode.kind === "list" && presets.length === 0 ? { kind: "edit", preset: null } : mode;
 
   function close(next: boolean) {
     onOpenChange(next);
@@ -65,7 +67,13 @@ export function PresetsSheet({
       title="Presets"
       description="Tap a preset to edit it. Use the arrows to reorder."
       footer={
-        <Button variant="secondary" size="lg" block leadingIcon={<Plus />} onClick={() => setMode({ kind: "edit", preset: null })}>
+        <Button
+          variant="secondary"
+          size="lg"
+          block
+          leadingIcon={<Plus />}
+          onClick={() => setMode({ kind: "edit", preset: null })}
+        >
           New preset
         </Button>
       }
@@ -78,8 +86,10 @@ export function PresetsSheet({
               onClick={() => setMode({ kind: "edit", preset: p })}
               className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
             >
-              <span className="min-w-0 flex-1 truncate text-15 font-medium text-text">{p.name}</span>
-              <span className="shrink-0 font-mono text-15 text-text-2 tabular-nums">{Math.round(p.grams)} g</span>
+              <span className="min-w-0 flex-1 truncate text-15 font-medium text-text">
+                {p.name}
+              </span>
+              <Grams value={p.grams} className="shrink-0 text-15 text-text-2" />
             </button>
             <IconButton
               label={`Move ${p.name} up`}
@@ -116,7 +126,8 @@ function PresetForm({
   const [name, setName] = useState(preset?.name ?? "");
   const [grams, setGrams] = useState<number>(preset ? Math.round(preset.grams) : 30);
   const [touched, setTouched] = useState(false);
-  const nameError = touched && !name.trim() ? "Give it a short name, like “Morning shake”." : undefined;
+  const nameError =
+    touched && !name.trim() ? "Give it a short name, like “Morning shake”." : undefined;
 
   return (
     <form
@@ -138,7 +149,17 @@ function PresetForm({
         maxLength={40}
         autoFocus={!preset}
       />
-      <Stepper label="Protein" value={grams} onValueChange={setGrams} step={5} min={1} max={300} unit="g" size="lg" integer />
+      <Stepper
+        label="Protein"
+        value={grams}
+        onValueChange={setGrams}
+        step={5}
+        min={1}
+        max={300}
+        unit="g"
+        size="lg"
+        integer
+      />
       <div className="flex flex-col gap-2 pt-1">
         <Button type="submit" variant="ember" size="lg" block>
           {preset ? "Save preset" : "Create preset"}
@@ -148,7 +169,12 @@ function PresetForm({
             Cancel
           </Button>
           {onDelete ? (
-            <Button type="button" variant="secondary" className="text-danger-ink" onClick={() => void onDelete()}>
+            <Button
+              type="button"
+              variant="secondary"
+              className="text-danger-ink"
+              onClick={() => void onDelete()}
+            >
               Delete
             </Button>
           ) : null}
