@@ -6,6 +6,17 @@ Playwright at a phone viewport (390×844), default worker count, one dev server:
 PORT=3211 npm run test:e2e          # starts `next dev -p 3211`, or reuses one already running there
 ```
 
+Billing modes (as CI runs them):
+
+```bash
+CREDO_BILLING_FAKE=0 PORT=3211 npx playwright test $(ls e2e/*.spec.ts | grep -v billing.spec.ts)
+CREDO_BILLING_FAKE=1 PORT=3212 npx playwright test e2e/billing.spec.ts   # or the whole suite
+```
+
+The variable must reach the dev server (start it with the same environment, or let Playwright
+start it); `.env.local` values are overridden by the shell. `a11y.spec.ts` runs axe-core over the
+main routes in both themes.
+
 `e2e/global-setup.ts` requests every route once before the workers start, so `next dev`'s
 first-hit compiles never eat a test's timeout. Nothing in a spec sleeps; wait on the UI.
 

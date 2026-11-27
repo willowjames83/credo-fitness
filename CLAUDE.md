@@ -1,15 +1,17 @@
 # Credo
 
-Longevity fitness web app. Read `docs/PLAN.md` before changing anything: it defines scope,
-architecture, domain decisions and the design system. `docs/PRD-adaptive-training-engine.md` is the
-original product spec for the training engine.
+Longevity fitness web app. Read `docs/PLAN.md` before changing anything: it is the build record
+(scope as shipped, architecture, domain decisions, the design system). `docs/PROGRAMMING.md` is the
+strength engine's design (it supersedes `docs/PRD-adaptive-training-engine.md`, the original
+spec). `docs/LAUNCH.md` lists what still needs a human before going live.
 
 ## Commands
 
 - `npm run dev` — dev server
 - `npm run check` — typecheck + lint + unit tests (run before every commit)
 - `npm run build` — production build
-- `npm run test:e2e` — Playwright (uses the preinstalled Chromium; never run `playwright install`)
+- `npm run test:e2e` — Playwright (uses the preinstalled Chromium; never run `playwright install`);
+  see `e2e/README.md` for billing modes and writing specs
 
 ## Rules
 
@@ -25,10 +27,12 @@ original product spec for the training engine.
 - Mobile first: design at 375 px, touch targets ≥ 44 px, inputs ≥ 16 px, safe-area insets.
 - Accessibility: real buttons and links, labels on inputs, visible focus, reduced-motion support.
 - API references: `src/domain/README.md` (engine), `src/data/README.md` (local database),
-  `src/components/README.md` (design system). Shared screen hooks live in `src/lib/app-hooks.ts`
+  `src/components/README.md` (design system), `src/server/README.md` (server). Programming
+  decisions (preference defaults, band status, plan analysis) live in `src/domain`;
+  `src/lib/programming.ts` is wording only. Shared screen hooks live in `src/lib/app-hooks.ts`
   (`useScores`, `useUnits`, `useNow`, `useToday`, `useExerciseSetting`) — use them instead of
   re-deriving.
-- `legacy/` and `ios/` are read-only reference. Do not import from them.
+- `ios/` (the previous native app) is read-only reference. Do not import from it or change it.
 - This Next.js version differs from older ones — see `AGENTS.md` and the docs in
   `node_modules/next/dist/docs/`.
 

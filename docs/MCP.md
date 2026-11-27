@@ -3,7 +3,7 @@
 Credo exposes a remote [Model Context Protocol](https://modelcontextprotocol.io) server so a user
 can connect Claude (claude.ai, Claude Desktop, Claude Code, or any MCP client) to **their own**
 Credo data: ask about training, log sessions by talking, review progress. It replaces the old
-local stdio server in `legacy/mcp-server`, which could read any account by email.
+local stdio server of the previous app (now removed), which could read any account by email.
 
 | | |
 |---|---|

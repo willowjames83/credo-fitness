@@ -33,8 +33,10 @@ Browser (PWA)                                   Server (Next.js route handlers, 
 - **Server-side gates.** Pro features are enforced on the server (`assertCan` in
   `src/server/billing`); with billing unconfigured everything is unlocked.
 
-More: `docs/PLAN.md` (scope, architecture, design system), `docs/BILLING.md`, `docs/MCP.md`,
-`docs/DEPLOY.md`, `docs/SECURITY.md`, `docs/PROGRAMMING.md`.
+More: `docs/PLAN.md` (the build record: scope as shipped, architecture, design system),
+`docs/PROGRAMMING.md` (the strength engine), `docs/BILLING.md`, `docs/MCP.md`, `docs/DEPLOY.md`,
+`docs/SECURITY.md`, and `docs/LAUNCH.md` (what a human must configure and verify before going
+live).
 
 ## Local development
 
@@ -105,8 +107,10 @@ Development-only screens: `/app/dev/seed` (replaces local data with an eight-wee
 - **End to end** (`e2e/`): Playwright with the preinstalled Chromium (never run
   `playwright install` on the shared dev machine). It uses dev-only routes (`/app/dev/seed`), so
   it runs against `next dev`, with `CREDO_AI_FAKE=1`. Run `e2e/billing.spec.ts` with
-  `CREDO_BILLING_FAKE=1` and the other specs without it (they assume billing off). CI does both;
-  see `.github/workflows/ci.yml`.
+  `CREDO_BILLING_FAKE=1` and the other specs without it (they assume billing off; they also pass
+  with the fake on, as every spec seeds its plan). CI does both; see `.github/workflows/ci.yml`.
+  `e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A/AA) over the public and app routes in both themes;
+  `src/app/contrast.test.ts` computes AA contrast for the real token pairs.
 
 ## Where things live
 
@@ -117,5 +121,5 @@ Development-only screens: `/app/dev/seed` (replaces local data with an eight-wee
 | `src/components` | Design system (`ui/`) and feature components. `src/components/README.md`. |
 | `src/server` | Database, auth, sync, billing, coach, MCP and OAuth (server only). `src/server/README.md`. |
 | `src/app` | Routes: marketing, blog, `/app` product, `/api`, `/oauth`, `/s/[code]`. |
-| `docs/` | Plan, billing, MCP, deployment, security. |
-| `legacy/`, `ios/` | Read-only reference from the previous app. |
+| `docs/` | Build record (PLAN), programming, billing, MCP, deployment, security, launch checklist. |
+| `ios/` | The previous native app, kept as read-only reference. |

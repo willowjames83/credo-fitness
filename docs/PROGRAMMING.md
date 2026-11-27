@@ -196,7 +196,12 @@ alternates a heavier day (lower half of the range) and a volume day (upper half)
 intermediate and advanced lifters. Age adjustments: from 50 main lifts floor at 5 reps and
 accessories at 8; from 60 at 6 and 10, one extra warm-up ramp and a weekly light power movement.
 Main lifts never rotate (rotation is for accessories and secondary work). Favourites-first and
-avoided exercises work as before; slots a favourite fits are filled first.
+avoided exercises work as before; slots a favourite fits are filled first. A favourite fits a
+slot only when the slot's **role** suits it (`suitsRole` in `roles.ts`): power slots take only
+explosive, submaximal, low-fatigue movements (swings, throws, jumps, cleans), never a heavy
+strength lift like a trap-bar deadlift; a power movement never fills a main, secondary or
+accessory slot. The same rule holds in generation, weekly rotation and the swap for an
+unavailable exercise; a plan without roles infers a power role for power-tagged exercises.
 
 ### 3.4 Progression (`engine/progression.ts`)
 
@@ -455,11 +460,25 @@ Volume view, the coach context and the MCP tools:
   sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{ muscle, sets, min, max,
   status }], patterns, sessionsDetail }] }` (oldest first; the last is the week in progress).
 - `plannedVsLogged(data, asOf)` → `{ week, programId, planned, logged, remaining, projected,
-  totals, remainingDayIds }`.
+  totals, remainingDayIds }`. **Logged** is every completed strength session this ISO week,
+  whichever program (or none) it came from — switching program mid-week does not reset the week.
+  **Remaining** is the active plan's next days, one per session the lifter is still likely to
+  train: the plan's days per week minus the strength sessions already done this week, never more
+  than the calendar days left (and not a second one today once a session is logged).
+
+All selectors take `asOf` as inclusive to the end of its minute (`throughMinute`): screens pass a
+time rounded down to the minute and a session started earlier in that minute still counts.
 
 A logged set is hard at RIR ≤ 4 or unknown (own RIR, else the exercise RIR on its last set);
 primer and power are not hard sets. Volume load = Σ load × reps in kg; per-side exercises count
 both sides; bodyweight exercises count only added load; holds and carries add none.
+
+**AI plans** (`coach/plan.ts` `planIssues`): one rule set. A plan from the model must match what
+was asked (days, session length, a 3–8 week block) and pass `auditProgram` for the request's
+goal — the same audit the generator runs on its own plans — so a carry, bracing core and a power
+movement are required for longevity and general fitness, not for hypertrophy or strength. The
+superset style ("mostly" = built from pairs) is the one preference rule on top
+(`src/server/coach/plan-rules.ts`). The fake provider returns engine-built plans unchanged.
 
 **Coach context** (`coach/context.ts`): `buildCoachContext(data, asOf, { training: true })` adds
 a bounded `training` section (`buildCoachTraining`): this ISO week's hard sets per muscle —

@@ -1,5 +1,5 @@
 /**
- * Tier labels (legacy/web/src/lib/constants.ts `SCORE_TIERS`), composite weights (PLAN §4)
+ * Tier labels (the previous web app's `SCORE_TIERS`), composite weights (PLAN §4)
  * and the shared target-to-score curve (CardioScoreCalculator.swift `scoreFromTarget`).
  */
 import type { Pillar, ScoreDomain } from "../types";

@@ -1,8 +1,11 @@
-# Credo — rebuild plan
+# Credo — rebuild plan and build record
 
 Credo is a longevity fitness app: four pillars (strength, stability, cardio, nutrition) and one
-composite Credo Score. This document is the plan for rebuilding it from scratch as a mobile-first
-web app, and the brief every build agent works from.
+composite Credo Score. This document was the plan for rebuilding it from scratch as a mobile-first
+web app and the brief every build agent worked from. **The build is complete; this is now the
+record of what was built and why.** Where the shipped product differs from the original plan,
+the text below says what shipped. What a human must still configure and verify before going live
+is in `docs/LAUNCH.md`; the strength engine's full design is in `docs/PROGRAMMING.md`.
 
 ## 1. Why a rebuild
 
@@ -17,8 +20,8 @@ The review of the existing code found a strong concept and no working product be
 | PRD engine | The adaptive training engine in `docs/PRD-adaptive-training-engine.md` was never built. |
 | Tests | None, anywhere. |
 
-The old code is parked in `legacy/` (web, backend, MCP server) and `ios/` as porting reference.
-`legacy/` is deleted at the end of the build. `ios/` is left untouched.
+The old web app, backend and MCP server were kept in `legacy/` as porting reference during the
+build and deleted at the end of it. `ios/` (the old native app) is left untouched.
 
 ## 2. What we are building
 
@@ -37,7 +40,7 @@ sync across devices. No feature runs on mock data.
    earn it. Never a placeholder number.
 5. **Thumb-first.** Designed at 375 px for one-handed use between sets, then scaled up.
 
-### Feature scope (v1)
+### Feature scope (v1, as shipped)
 
 **Onboarding** — welcome; name, age, sex, height, weight, units; experience; goal; days per week
 and session length; equipment (creates the first gym profile); optional known 1RMs; plan choice
@@ -64,15 +67,25 @@ this week's cardio minutes and protein; quick actions.
   in under 70% of planned volume. The app says why whenever it moves or skips one.
 - Effort standard: working sets are trained to 1–2 reps in reserve, every week. Never to failure
   by design. Only warm-ups, the primer, power work, carries, first exposures, the first week back
-  from a layoff and deload weeks are easier.
+  from a layoff, run-down days (one more rep in reserve) and deload weeks are easier.
+- Readiness: an optional one-tap check-in before a session. "Run down" adds a rep in reserve and
+  trims the session — one set off exercises with three or more sets, accessories first, never more
+  than ~25% of the session's working sets. Three run-down sessions in a row bring the deload
+  forward. "Great" never adds load.
+- Layoffs: after 10, 21 and 43 days away the first week back starts lighter (with one set fewer
+  and 2–3 in reserve) and the longest gaps restart the six-week block.
 - Volume is a first-class number. The plan shows weekly hard sets per muscle against the target
   band; the Train hub shows this week's sets per muscle, planned versus logged; Progress has a
   Volume page with weekly sets per muscle, sets per movement pattern and volume load over time;
   each session summary shows what it added. The full programming design is in
   `docs/PROGRAMMING.md`.
-- Session generation per PRD §3.1: exercise selection by equipment and difficulty, recommended
-  load from history (Epley e1RM, goal-based intensity, RIR-based progression), warm-up sets for
-  the first two compounds, supersets, rotation of accessories every 3 weeks, scheduled deloads.
+- Session generation (`docs/PROGRAMMING.md`): exercise selection by equipment, difficulty, role
+  and favourites; per-set targets from each exercise's progression mode (linear, double, top set
+  with back-offs, reps then harder, time/distance) and history (RIR-aware Epley e1RM); warm-up
+  ramps scaled to load and bodyweight for the first compound of each body region; supersets per
+  the lifter's style; accessory rotation (never main lifts) on the chosen variety; stall
+  responses and bodyweight ladders; deloads, layoffs and readiness applied. Every plan — engine,
+  library, custom or AI — is checked by one audit (`auditProgram`) against the lifter's goal.
 - Logger: large weight/reps steppers, previous-session values inline, tap to complete a set,
   auto rest timer with haptics and sound, add/remove/reorder sets and exercises, swap for a
   same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry
@@ -83,8 +96,10 @@ this week's cardio minutes and protein; quick actions.
     sheet — one tap, no confirmation. A Favourites shelf sits at the top of the library.
   - Favourites drive recommendations. Wherever Credo picks an exercise (plan generation, weekly
     rotation, swap suggestions, AI plans), an eligible favourite wins the slot over any
-    non-favourite; the only limits are equipment, the slot's movement pattern and muscles, and
-    not repeating the same exercise within a session. Plans show why ("Because it's a favourite").
+    non-favourite; the only limits are equipment, the slot's movement pattern, muscles and role,
+    and not repeating the same exercise within a session. The role matters: a heavy strength lift
+    is never placed in the power slot (power work is explosive, submaximal and low-fatigue), and
+    a power movement never fills a strength slot. Plans show why ("Because it's a favourite").
   - "Don't recommend": the opposite switch. Avoided exercises are never chosen automatically.
   - Finding things: instant search across names and aliases, filter chips for muscle, equipment
     and movement pattern, an "At my gym" toggle, browse by muscle group, and sorting by
@@ -112,8 +127,11 @@ with all ten benchmarks loggable and scored; PR timeline; workout history and ca
 weight and health metrics.
 
 **Coach** — streaming chat with Claude, grounded in the user's real data (profile, scores, 1RMs,
-recent sessions, cardio, protein, insights). Server-side key, rate limited. Reachable from
-Today and from inside a workout.
+recent sessions, cardio, protein, insights, this week's volume and block position). Server-side
+key, rate limited. Reachable from Today and from inside a workout. The coach also designs plans
+("Generate with AI"): the model's answer is converted, audited with the same rules as engine
+plans, repaired once, and falls back to the engine when it still fails; the preview is the same
+as "Build my plan" (days, weekly volume table, balance checks).
 
 **You** — profile, units (lb/kg, mi/km), theme, gym profiles, targets, account and sync status,
 export (JSON and CSV), import, delete all data.
@@ -135,7 +153,9 @@ programming, the full Credo Score and all pillar scores, generated warm-ups, gui
 protocols, the Credo Ten, advanced analytics, the coach, unlimited programs and MCP access. Gating
 is one `can(feature)` check backed by a single entitlement table; locked surfaces show what Pro
 adds and never hide the user's own logged data. Without Stripe keys the app runs with every
-feature unlocked (development and self-hosting).
+feature unlocked (development and self-hosting). A 14-day Pro trial, no card, starts at the
+device's onboarding (accounts: the earliest trustworthy signal; it can never restart or be
+extended — `docs/BILLING.md`).
 
 **MCP server** — a remote MCP endpoint (`/api/mcp`, Streamable HTTP) so a user can connect Claude
 to their own Credo data. Authenticated per user (OAuth where the client supports it, personal
@@ -214,7 +234,7 @@ These settle the places where the old copies disagreed or were unfinished.
 
 - **Composite weights**: strength 35%, cardio 35%, stability 15%, nutrition 15% (the most recent
   decision, commit `b7522e0`). Pillars with no data are excluded and the rest re-normalised.
-- **Tier labels**: as in `legacy/web/src/lib/constants.ts` (`SCORE_TIERS`).
+- **Tier labels**: as in the previous web app's `SCORE_TIERS` (now `src/domain/scoring/tiers.ts`).
 - **Strength Score**: 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
   from `ios/Credo/Credo/Scoring/StrengthStandards.swift` (ratios of 1RM to bodyweight by sex and
   age bracket). Fixes: Upper Pull counts bodyweight pull-ups; Core uses plank or hanging knee
@@ -325,3 +345,4 @@ waves.
 | 3 | I · Payments | Stripe Checkout, portal and webhooks, entitlements, `can(feature)` gating across the app, pricing and upgrade screens. |
 | 3 | J · MCP server | `/api/mcp` endpoint, per-user auth and tokens, read and write tools on the synced data, the Connections screen. |
 | 4 | K · Integration and QA | Cross-feature wiring, end-to-end tests, accessibility, performance, design polish from screenshots, README, CI, removal of `legacy/`. |
+| 5 | Final QA (done) | Engine fixes (favourites by role, planned vs logged across program switches, one AI-plan rule set, readiness cap, inclusive volume selectors), the trial-start fix, logger layout at every viewport, axe and contrast checks, `legacy/` removed, `docs/LAUNCH.md`. |
