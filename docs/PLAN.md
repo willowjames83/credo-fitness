@@ -94,14 +94,30 @@ posts preserved with their URLs, metadata and JSON-LD; calls to action lead into
 
 **PWA** — manifest, icons, offline app shell, install prompt, wake lock, rest-timer notification.
 
+**Plans and payments** — Free and Pro, with the existing pricing: Pro at $19.99/month,
+$149.99/year or $299.99 lifetime. Stripe Checkout for purchase, the Stripe customer portal for
+managing or cancelling, webhooks as the source of truth for entitlements. Free keeps logging, two
+programs, the Strength Score, basic charts and protein tracking. Pro adds adaptive and AI
+programming, the full Credo Score and all pillar scores, generated warm-ups, guided cardio
+protocols, the Credo Ten, advanced analytics, the coach, unlimited programs and MCP access. Gating
+is one `can(feature)` check backed by a single entitlement table; locked surfaces show what Pro
+adds and never hide the user's own logged data. Without Stripe keys the app runs with every
+feature unlocked (development and self-hosting).
+
+**MCP server** — a remote MCP endpoint (`/api/mcp`, Streamable HTTP) so a user can connect Claude
+to their own Credo data. Authenticated per user (OAuth where the client supports it, personal
+access tokens created in You → Connections otherwise) and scoped to that user only. Tools cover
+what the old stdio server offered, on the new data model: read profile, scores, workout history,
+1RMs and PRs, cardio, nutrition and the active program; search exercises; log a workout, a cardio
+session, a nutrition entry and a benchmark; update the program. Writes go through the same
+validation and sync path as the app. Pro feature.
+
 ### Out of scope for v1 (and why)
 
 | Item | Reason |
 |---|---|
 | Apple Health / Watch live sync | Not reachable from a browser. Health metrics are entered manually; an Apple Health export import is the follow-up. |
 | Strava and Peloton | Need API credentials and app review. The data model already has `source: "import"`. |
-| Payments | The PRD rules pricing out of scope. Pricing copy stays on the landing page. |
-| MCP server | Depends on accounts and sync being live in production first. Follow-up. |
 | Hosted exercise videos | PRD decision 5: text cues first. Exercises link out to a demo where one exists. |
 | Server push notifications | Local notifications cover the rest timer. |
 
@@ -114,7 +130,7 @@ src/
     (auth)/            login, signup
     app/               the product (client-heavy)      /app, /app/train, /app/fuel, …
     s/[code]/          public share pages
-    api/               auth, sync, coach, programs/generate, share
+    api/               auth, sync, coach, programs/generate, share, billing, mcp
   domain/              pure TypeScript, no React, no DOM, no I/O — fully unit tested
     types.ts           THE data model contract (already written; change only with a note)
     units.ts           SI ⇄ display conversion, rounding to plates
@@ -153,7 +169,8 @@ account on first sign-in.
 **Runs with zero configuration.** With no environment variables the app works fully in local
 mode. `DATABASE_URL` + `BETTER_AUTH_SECRET` enable accounts and sync. `ANTHROPIC_API_KEY` enables
 the coach and AI plans; without it those surfaces explain that they are unavailable and the
-rule-based plan generator still works.
+rule-based plan generator still works. `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and the three
+price ids enable billing; without them every feature is unlocked.
 
 **Units.** Stored in SI. Displayed in the user's units and rounded to real plates
 (nearest 5 lb / 2.5 kg for barbells, per-exercise increments otherwise).
@@ -266,4 +283,6 @@ waves.
 | 2 | F · Fuel and You | Nutrition tracking, targets, foods and meals; profile, settings, gym profiles, export/import. |
 | 2 | G · Server | Postgres schema, auth, sync endpoint and client, coach, AI plan generation, share links and share cards. |
 | 2 | H · Marketing and PWA | Landing page, blog, SEO, manifest, icons, service worker, install prompt. |
-| 3 | I · Integration and QA | Cross-feature wiring, end-to-end tests, accessibility, performance, design polish from screenshots, README, CI, removal of `legacy/`. |
+| 3 | I · Payments | Stripe Checkout, portal and webhooks, entitlements, `can(feature)` gating across the app, pricing and upgrade screens. |
+| 3 | J · MCP server | `/api/mcp` endpoint, per-user auth and tokens, read and write tools on the synced data, the Connections screen. |
+| 4 | K · Integration and QA | Cross-feature wiring, end-to-end tests, accessibility, performance, design polish from screenshots, README, CI, removal of `legacy/`. |
