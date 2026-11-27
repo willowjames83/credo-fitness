@@ -57,6 +57,9 @@ this week's cardio minutes and protein; quick actions.
   - emphasis: strength, hypertrophy or balanced;
   - preferred rep range: 4–6, 7–12 or 8–15 (accessories sit one band higher);
   - superset style: none, some, or mostly supersets (the session is built as A1/A2, B1/B2 pairs).
+- Effort standard: working sets are trained to 1–2 reps in reserve, every week. Never to failure
+  by design. Only warm-ups, the primer, power work, carries, first exposures, the first week back
+  from a layoff and deload weeks are easier.
 - Volume is a first-class number. The plan shows weekly hard sets per muscle against the target
   band; the Train hub shows this week's sets per muscle, planned versus logged; Progress has a
   Volume page with weekly sets per muscle, sets per movement pattern and volume load over time;
