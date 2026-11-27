@@ -49,9 +49,11 @@ export function contentSecurityPolicy({ dev, https }: SecurityHeaderOptions): st
 }
 
 /**
- * Only what the app uses is allowed (screen wake lock in the logger, Web Share for share cards,
- * clipboard for copying tokens and links, fullscreen for guided timers); sensors, camera,
- * microphone, location and payment APIs are denied to the app and to anything it might embed.
+ * Only what the app uses is allowed (screen wake lock in the logger, clipboard for copying
+ * tokens and links, fullscreen for guided timers); sensors, camera, microphone, location and
+ * payment APIs are denied to the app and to anything it might embed. Web Share (share cards) is
+ * same-origin by default; `web-share` and `bluetooth` are left out because Chromium logs
+ * "Unrecognized feature" console errors for them. Only names Chromium recognises are listed.
  */
 export const PERMISSIONS_POLICY = [
   "camera=()",
@@ -62,14 +64,12 @@ export const PERMISSIONS_POLICY = [
   "serial=()",
   "hid=()",
   "midi=()",
-  "bluetooth=()",
   "display-capture=()",
   "accelerometer=()",
   "gyroscope=()",
   "magnetometer=()",
   "browsing-topics=()",
   "screen-wake-lock=(self)",
-  "web-share=(self)",
   "clipboard-write=(self)",
   "fullscreen=(self)",
 ].join(", ");

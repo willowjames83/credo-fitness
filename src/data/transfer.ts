@@ -1,3 +1,5 @@
+// First: no `eval` probe in the browser under the CSP (see the file).
+import "@/lib/zod-config";
 import { z } from "zod";
 import { COLLECTION_NAMES, type CollectionName, type Collections } from "@/domain/types";
 import { allDataTables, getDb, table, type DirtyRow } from "./db";

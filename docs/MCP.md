@@ -87,7 +87,7 @@ spec with SDK v2, so a small, self-contained server was built instead, reusing t
 | RFC 7591 dynamic registration | `POST /api/mcp/oauth/register` — public clients only (`token_endpoint_auth_method: "none"`); redirect URIs must be https, `http://localhost`/`127.0.0.1`/`[::1]`, or a reverse-domain private-use scheme; 20 per hour per IP |
 | Authorization endpoint | `GET /oauth/authorize` — the consent page (sign in, choose read or read and write, Allow / Cancel); validation happens server-side in `POST /api/mcp/oauth/authorize` (same-origin, session cookie) |
 | PKCE | Required, `S256` only |
-| Redirect URIs | Exact match; loopback URIs match on any port (RFC 8252 §7.3). An unknown client or unregistered redirect URI is shown as an error, never redirected to |
+| Redirect URIs | Exact match; loopback URIs match on any port (RFC 8252 §7.3). An unknown client, an unregistered redirect URI, **and an invalid request from a registered client** are shown as an error on Credo, never redirected to (open registration makes a registered URI untrusted; RFC 9700 §4.11.2). Only Allow / Cancel by the signed-in user redirects |
 | RFC 8707 resource indicators | `resource` must be `APP_URL/api/mcp`; every code and token is bound to it and checked on use |
 | Token endpoint | `POST /api/mcp/oauth/token` — `authorization_code` and `refresh_token`; access tokens 1 h (`credo_oat_…`), refresh tokens 30 days (`credo_ort_…`), codes 10 min, single use (`credo_oac_…`); all stored hashed |
 | Refresh rotation | Every refresh issues a new pair; reusing a rotated-out refresh token, or replaying a used code, revokes the whole connection |
@@ -107,17 +107,25 @@ asks again).
   Postgres-backed, holds across instances) → `429` with `Retry-After`.
 - OAuth endpoints: register 20/h, token 60/min, revoke 60/min per IP; consent approvals 20/min per
   user; token creation 20/h per user.
-- `assertMcpAllowed(userId)` in `src/server/mcp/auth.ts` runs after authentication. It allows
-  everyone today; the payments work plugs the Pro entitlement check in there.
+- At most 10 tool calls per HTTP request (a JSON-RPC batch); the rest answer a tool error.
+- MCP is a Pro feature (`assertMcpAllowed` in `src/server/mcp/entitlement.ts`; billing off ⇒
+  everyone). Authentication does not check the plan, so a Free user's client still connects and
+  lists tools; **every tool call** answers a tool error explaining that MCP is part of Pro, with
+  the upgrade URL. OAuth consent answers 402 (`entitlement` in the `inspect` answer lets the screen
+  say so first), and the token endpoint refuses code exchange and refresh with `invalid_grant`
+  and the same message (a refused refresh token is not consumed, so it works again after
+  upgrading). Creating a personal access token answers 402; listing and revoking stay open.
 
 ## Units and time
 
 Credo stores SI. Tools speak the user's profile units (`lb`/`kg`, `mi`/`km`) and accept
 `unit` / `distance_unit` overrides; conversions go through `src/domain/units`. Carry and set
 distances are always metres; body-metric waist is cm, or inches when the weight unit is lb.
-Timestamps are ISO 8601 UTC. Day inputs (`YYYY-MM-DD`) are the user's local date; when a tool
-defaults to "today" it uses the server's calendar day (the domain's day keys are local to the
-process), so clients should pass the user's date.
+Timestamps are ISO 8601 UTC. Day inputs (`YYYY-MM-DD`) are the user's local date. Tools that
+default to "today" (`log_protein`, `log_body_metric`, `get_protein`) also take `timezone` (IANA,
+e.g. `America/New_York`): "today" is then the user's date there. Without either, "today" is the
+server's calendar day; a day up to UTC+14 ahead of the server is still accepted as not in the
+future.
 
 ## Tools
 
@@ -147,7 +155,7 @@ with a message the model can act on; unknown exercise ids include suggestions.
 | `list_cardio_sessions` | `from?`, `to?`, `limit?`, `cursor?`, `distance_unit?` | sessions with Zone 2+ minutes |
 | `get_cardio_summary` | `weeks?` (4) | this week's Zone 2+ vs target and suggestion, weekly history, VO₂ max + percentile, HR zones, Cardio Score components |
 | `get_stability_summary` | — | Stability Score components, mobility/warm-up sessions (14 days) |
-| `get_protein` | `day?` or `from?`/`to?` (≤ 90 days) | grams per day, target, % and hit, entries (single day), streak, average |
+| `get_protein` | `day?` or `from?`/`to?` (≤ 90 days), `timezone?` | grams per day, target, % and hit, entries (single day), streak, average |
 | `list_benchmarks` | `unit?` | all 13 benchmarks: latest and best result, percentile, how to test |
 | `search_exercises` | `query?`, `muscle?`, `include_secondary?`, `equipment?`, `pattern?`, `at_my_gym?`, `favorites_only?`, `limit?`, `cursor?` | exercises with favourite / don't-recommend flags |
 | `get_exercise` | `exercise_id`, `unit?` | cues, mistakes, note, best e1RM, alternatives at the user's gym, similar exercises |
@@ -162,9 +170,9 @@ next sync.
 |---|---|---|
 | `log_workout` | `exercises[{exercise_id, sets[{weight?, reps?, duration_s?, distance_m?, rir?, warmup?}], rir?, notes?}]`, `name?`, `started_at?`, `duration_min?`, `notes?`, `program_day_id?`, `unit?` | Sets validated per tracking mode; completed workout with bodyweight at the time; returns PRs; advances the program when `program_day_id` is its next day |
 | `log_cardio_session` | `type`, `duration_min`, `protocol?`, `started_at?`, `distance?`, `avg_hr?`, `max_hr?`, `rpe?`, `avg_watts?`, `calories?`, `notes?`, `distance_unit?` | Returns this week's Zone 2+ minutes |
-| `log_protein` | `grams`, `label?`, `day?` | Returns the day's total vs target |
+| `log_protein` | `grams`, `label?`, `day?`, `timezone?` | Returns the day's total vs target |
 | `log_benchmark` | `benchmark_id`, `value?`, `weight?`, `reps?`, `tested_at?`, `notes?`, `unit?` | Lifts: weight × reps → Epley e1RM; farmer carry: weight per hand; others: `value` in the benchmark's unit. Returns the percentile |
-| `log_body_metric` | `kind`, `value`, `day?`, `unit?` | weight, body_fat, waist, resting_hr, hrv, sleep, steps, with range checks |
+| `log_body_metric` | `kind`, `value`, `day?`, `timezone?`, `unit?` | weight, body_fat, waist, resting_hr, hrv, sleep, steps, with range checks |
 | `set_exercise_preference` | `exercise_id`, `favorite?`, `avoid?`, `note?` (null clears) | Favourite and avoid are mutually exclusive |
 | `set_active_program` | `program_id` | A user program or a library template id (copied into the user's programs); starts at week 1 |
 | `create_program` | `name`, `days[{label, exercises[{exercise_id, sets, rep_min, rep_max, rest_s?, superset_group?, notes?}]}]`, `summary?`, `goal?`, `difficulty?`, `progression?`, `block_weeks?`, `activate?` | Unknown exercise ids rejected with suggestions |
@@ -222,7 +230,9 @@ Migration `drizzle/0001_mcp.sql` (schema `src/server/db/schema/mcp.ts`); every t
 - OAuth: PKCE S256 mandatory, exact redirect URIs registered by the client, resource-bound
   tokens, short-lived access tokens, rotating refresh tokens with reuse detection.
 - Consent shows the client's self-declared name **and** the redirect host it returns to; the
-  name alone is not trusted.
+  name alone is not trusted (`verified: false` in the consent API). Names are normalised and
+  stripped of control and bidi/zero-width characters at registration and display.
+- Registrations that never led to a grant are deleted after 30 days.
 - Revoking a token or disconnecting an app takes effect on the next request.
 
 ## Testing locally
