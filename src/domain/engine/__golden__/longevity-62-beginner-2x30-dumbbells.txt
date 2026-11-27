@@ -1,0 +1,56 @@
+Full Body · 2 days
+A 2-day full body plan for longevity, 30-minute sessions, built for your equipment. 30-minute sessions: this is a minimum-dose plan — enough to keep making progress, with some muscles below their ideal weekly volume.
+progression: linear · deload after 6 training weeks
+minimum dose: true · short days: false
+
+Full Body A — about 45 min
+    Bird Dog                        1 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      1 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Dumbbell Push Press             2 × 5–8     RIR 3    rest  90 s  power     double
+    Goblet Squat                    3 × 7–12    RIR 2    rest 120 s  main      linear
+    Dumbbell Floor Press            4 × 7–12    RIR 2    rest 120 s  main      linear
+    B-Stance Romanian Deadlift      2 × 7–12    RIR 2    rest  60 s  secondary double
+    Dumbbell Bent-Over Row          2 × 7–12    RIR 2    rest  60 s  secondary double
+    Farmer Carry                    2 × 40 m    RIR 2    rest  90 s  carry     time_distance
+
+Full Body B — about 40 min
+    Bird Dog                        1 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      1 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Dumbbell Romanian Deadlift      3 × 7–12    RIR 2    rest 120 s  main      linear
+    Doorframe Row                   3 × 10–15   RIR 2    rest 120 s  main      reps_to_load
+    Walking Lunge                   2 × 7–12    RIR 2    rest  60 s  secondary double
+    Dumbbell Overhead Press         2 × 7–12    RIR 2    rest  60 s  secondary double
+    Suitcase Carry                  2 × 30–40 m RIR 2    rest  90 s  carry     time_distance
+
+Weekly hard sets (band) status
+  chest           4  (6–10)  below  max/session 4
+  back          7.5  (6–10)  in  max/session 4.5
+  shoulders       5  (6–10)  below  max/session 3
+  biceps        2.5  (6–8)  below_floor  max/session 1.5
+  triceps         5  (6–8)  below  max/session 4
+  forearms        8  (6–8)  in  max/session 5
+  traps           3  (6–8)  below_floor  max/session 2
+  core          6.5  (6–10)  in  max/session 4
+  quads           5  (6–10)  below  max/session 3
+  hamstrings    7.5  (6–10)  in  max/session 4
+  glutes         11  (6–10)  above  max/session 6
+  calves          0  (6–8)  below_floor
+Patterns: push 6, pull 5, hinge 5, squat 3, lunge 2, carry 4, power 2
+Planes: push_horizontal 4, push_vertical 2, pull_horizontal 5, pull_vertical 0
+Balance: Pull ≥ push: note; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: note; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
+Errors: none
+Notes: 
+  - Chest: 4 sets a week, under the 6–10 band.
+  - Shoulders: 5 sets a week, under the 6–10 band.
+  - Biceps gets 2.5 hard sets a week (below 4); fine if it is not a priority.
+  - Triceps: 5 sets a week, under the 6–8 band.
+  - Traps gets 3 hard sets a week (below 4); fine if it is not a priority.
+  - Quads: 5 sets a week, under the 6–10 band.
+  - Glutes: 11 sets a week, above the 6–10 band.
+  - Calves gets 0 hard sets a week (below 4); fine if it is not a priority.
+  - Only 5 pulling sets against 6 pushing — pull at least as much as you push.
+  - No vertical (pull-up or pulldown) work this week — a door-frame pull-up bar or bands would add it.
+  - Full Body A runs about 45 min — longer than your 30.
+  - Full Body B runs about 40 min — longer than your 30.

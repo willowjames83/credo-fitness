@@ -23,8 +23,8 @@ import type {
 import { FAVORITE_RATIONALE } from "./generator";
 import { goalRepRange, recommendedLoad } from "./weights";
 
-/** Rest between superset partners (one rest per round, after the last partner). */
-export const SUPERSET_TRANSITION_S = 15;
+/** Rest between superset partners (owner spec: 30–45 s; one full rest per round, after the last partner). */
+export const SUPERSET_TRANSITION_S = 30;
 /** Rest after a warm-up set. */
 export const WARMUP_REST_S = 60;
 

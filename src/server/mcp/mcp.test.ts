@@ -11,15 +11,31 @@ import {
   secretKind,
 } from "./tokens";
 import {
+  DEFAULT_CLIENT_NAME,
   authorizationServerMetadata,
+  cleanClientName,
   pkceChallenge,
+  pkceMatches,
   protectedResourceMetadata,
   redirectUriMatches,
   redirectUriProblem,
   scopeFromOauth,
   scopeToOauth,
 } from "./oauth";
-import { dayRange, distanceToM, groupLabels, mass, massToKg, ordinal, page, parseWhen, requireExercise } from "./format";
+import {
+  dayRange,
+  distanceToM,
+  groupLabels,
+  isTimeZone,
+  latestDay,
+  mass,
+  massToKg,
+  ordinal,
+  page,
+  parseWhen,
+  requireExercise,
+  todayIn,
+} from "./format";
 import { ALL_TOOLS, MCP_INSTRUCTIONS } from "./server";
 import { ToolFailure } from "./tools/define";
 import { mcpUrls, sameResource } from "./urls";
@@ -113,7 +129,55 @@ describe("oauth helpers", () => {
     const as = authorizationServerMetadata(urls);
     expect(as.code_challenge_methods_supported).toEqual(["S256"]);
     expect(as.token_endpoint_auth_methods_supported).toEqual(["none"]);
+    expect(as.authorization_response_iss_parameter_supported).toBe(true);
+    expect(as.issuer).toBe(urls.origin);
     expect(sameResource("https://x/api/mcp/", "https://x/api/mcp")).toBe(true);
+  });
+
+  it("compares PKCE verifiers in constant time and only on an exact match", () => {
+    const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+    expect(pkceMatches(verifier, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")).toBe(true);
+    expect(pkceMatches(verifier, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cN")).toBe(false);
+    expect(pkceMatches(verifier, "short")).toBe(false);
+    // `plain` (challenge = verifier) is never accepted.
+    expect(pkceMatches(verifier, verifier)).toBe(false);
+  });
+
+  it("cleans attacker-controlled client names for the consent screen", () => {
+    expect(cleanClientName("Claude")).toBe("Claude");
+    // Bidi overrides and zero-width characters that disguise a name are removed.
+    expect(cleanClientName("Cla‮edu‬")).toBe("Claedu");
+    expect(cleanClientName("Cl​aude")).toBe("Claude");
+    expect(cleanClientName("  Many\n\tspaces  ")).toBe("Many spaces");
+    expect(cleanClientName("\u0000\u0007")).toBe(DEFAULT_CLIENT_NAME);
+    expect(cleanClientName(undefined)).toBe(DEFAULT_CLIENT_NAME);
+    expect([...cleanClientName("x".repeat(500))]).toHaveLength(60);
+    // Markup stays inert text (React escapes it); nothing here is HTML.
+    expect(cleanClientName("<img src=x onerror=alert(1)>")).toBe("<img src=x onerror=alert(1)>");
+  });
+});
+
+describe("days and time zones", () => {
+  // 2026-11-27 23:30 UTC: already the 28th in Auckland, still the 27th in New York.
+  const now = Date.UTC(2026, 10, 27, 23, 30);
+
+  it("knows IANA zones", () => {
+    expect(isTimeZone("America/New_York")).toBe(true);
+    expect(isTimeZone("Pacific/Auckland")).toBe(true);
+    expect(isTimeZone("Mars/Olympus")).toBe(false);
+  });
+
+  it("computes today in the user's zone", () => {
+    expect(todayIn(now, "Pacific/Auckland")).toBe("2026-11-28");
+    expect(todayIn(now, "America/New_York")).toBe("2026-11-27");
+    expect(todayIn(now, "UTC")).toBe("2026-11-27");
+  });
+
+  it("never calls the user's today 'in the future'", () => {
+    expect(latestDay(now, "Pacific/Auckland")).toBe("2026-11-28");
+    expect(latestDay(now, "America/New_York")).toBe("2026-11-27");
+    // Without a zone, a day up to UTC+14 ahead of the server is accepted.
+    expect(latestDay(now) >= "2026-11-28").toBe(true);
   });
 });
 

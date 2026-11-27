@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { at, benchmark, workout } from "../testing/fixtures";
-import { bestE1rm, e1rmSources, epley, exerciseHistory, loadForReps, loggedExerciseIds, setE1rm } from "./e1rm";
+import { bestE1rm, e1rmSources, effectiveReps, epley, exerciseHistory, loadForReps, loggedExerciseIds, performedE1rm, setE1rm, setRirs } from "./e1rm";
 
 describe("epley", () => {
   it("follows w × (1 + r/30) with a single as the load itself", () => {
@@ -93,5 +93,26 @@ describe("exerciseHistory", () => {
     expect(pull.bestSet).toEqual({ massKg: 0, reps: 8 });
     expect(exerciseHistory([w], "plank")[0]!.maxDurationS).toBe(75);
     expect(loggedExerciseIds([w]).sort()).toEqual(["plank", "pullup"]);
+  });
+});
+
+describe("RIR-aware e1RM", () => {
+  it("credits reps in reserve, capped at 12 total, and leaves RIR-less sets and benchmarks alone", () => {
+    expect(effectiveReps(8, 2)).toBe(10);
+    expect(effectiveReps(10, 4)).toBe(12);
+    expect(effectiveReps(15, 2)).toBe(15);
+    expect(effectiveReps(5, null)).toBe(5);
+    expect(setE1rm({ massKg: 100, reps: 5, rir: 2 })).toBeCloseTo(100 * (1 + 7 / 30), 6);
+    expect(setE1rm({ massKg: 100, reps: 5 })).toBeCloseTo(100 * (1 + 5 / 30), 6);
+    expect(performedE1rm({ massKg: 100, reps: 5 })).toBeCloseTo(116.667, 3);
+  });
+
+  it("uses the exercise RIR on the last set when sets have none", () => {
+    const w = workout(at(2026, 1, 5), [{ id: "bench_press", sets: [[100, 5], [100, 5]], rir: 3 }]);
+    expect(setRirs(w.exercises[0]!.sets.map(() => ({ rir: null })), 3)).toEqual([null, 3]);
+    expect(bestE1rm([w], "bench_press")!.e1rmKg).toBeCloseTo(100 * (1 + 8 / 30), 6);
+    const h = exerciseHistory([w], "bench_press")[0]!;
+    expect(h.performedE1rmKg).toBeCloseTo(116.667, 3);
+    expect(h.e1rmKg).toBeCloseTo(126.667, 3);
   });
 });

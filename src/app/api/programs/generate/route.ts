@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AiError } from "@/server/ai/provider";
+import { assertCan } from "@/server/billing";
+import { enforceRateLimit } from "@/server/rate-limit";
 import { quotaExceeded, requireAi } from "@/server/coach/http";
 import { generatePlan } from "@/server/coach/plan";
 import { planBodySchema } from "@/server/coach/schema";
@@ -11,6 +13,7 @@ import { requireUser } from "@/server/session";
 /**
  * `POST /api/programs/generate` `{ request: PlanRequest, context }` →
  * `{ program, origin: "ai" | "repaired" | "fallback", notice, warnings, quota }`.
+ * Needs the `ai_plans` feature (402 `payment_required` otherwise).
  *
  * The program is a plain `Program` (source `"ai"`, or `"adaptive"` for the rule-based fallback)
  * that the client saves to its local database like any other. Nothing is stored server-side.
@@ -21,6 +24,8 @@ export async function POST(request: Request) {
     assertSameOrigin(request);
     const user = await requireUser(request);
     const provider = requireAi();
+    await assertCan(user.id, "ai_plans");
+    await enforceRateLimit(`plan:${user.id}`, { windowMs: 60_000, max: 6 });
 
     const parsed = planBodySchema.safeParse(await readJson(request, 96_000));
     if (!parsed.success) {
@@ -65,8 +70,9 @@ export async function POST(request: Request) {
         { headers: quotaHeaders(quota) },
       );
     } catch (error) {
-      await refundQuota(user.id, consumed.usageId).catch(() => {});
+      // A client abort is not refunded (the model call already ran; see streamCoachReply).
       if (error instanceof AiError && error.code === "aborted") return new Response(null, { status: 499 });
+      await refundQuota(user.id, consumed.usageId).catch(() => {});
       throw error;
     }
   });

@@ -1,0 +1,185 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  check:
+    name: Typecheck, lint, unit + integration tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: credo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Integration tests create and drop one throwaway database per file from this URL.
+      - name: npm run check
+        run: npm run check
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/credo_test
+      # Zero-config build: no environment at all must still build (local-only mode).
+      - name: Build (no environment)
+        run: npm run build
+      - name: Dependency audit (production dependencies, report only)
+        run: npm audit --omit=dev || true
+
+  production-smoke:
+    name: Production build smoke test (headers, guards, MCP metadata)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: credo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/credo
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-0123456789
+      NEXT_PUBLIC_APP_URL: http://localhost:3200
+      # Requested on purpose: a production server must ignore both.
+      CREDO_AI_FAKE: "1"
+      CREDO_BILLING_FAKE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
+      - run: npm run build
+      - name: Start next start
+        run: |
+          PORT=3200 npm start > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://localhost:3200/api/features > /dev/null && break; sleep 1; done
+      - name: Check headers and production guards
+        run: |
+          set -eu
+          B=http://localhost:3200
+          # has <path> <regex>: the response headers of GET <path> match <regex> (case-insensitive).
+          has() { curl -sS -D - -o /dev/null "$B$1" > headers.txt; grep -qiE "$2" headers.txt || { echo "missing on $1: $2"; cat headers.txt; exit 1; }; }
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          has / "^content-security-policy:.*frame-ancestors 'none'"
+          has / "^content-security-policy:.*object-src 'none'"
+          has / '^x-frame-options: DENY'
+          has / '^x-content-type-options: nosniff'
+          has / '^strict-transport-security: max-age='
+          has / '^permissions-policy:.*camera=\(\)'
+          has /oauth/authorize '^referrer-policy: no-referrer'
+          has /sw.js '^service-worker-allowed: /'
+          # API answers are never cacheable.
+          has /api/features '^cache-control: no-store'
+          has /api/auth/get-session '^cache-control: no-store'
+          # The fakes and dev pages do not exist in production.
+          curl -sS $B/api/features > features.json
+          grep -q '"ai":false' features.json || { cat features.json; exit 1; }
+          test "$(code $B/app/dev/seed)" = 404
+          test "$(code -X POST -H 'content-type: application/json' -H "origin: $B" -d '{"action":"state"}' $B/api/billing/fake/control)" = 404
+          # MCP: 401 with discovery; metadata carries the configured issuer.
+          curl -s -D headers.txt -o /dev/null -X POST -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' $B/api/mcp
+          grep -qiE '^www-authenticate: Bearer .*resource_metadata=' headers.txt
+          curl -sS $B/.well-known/oauth-authorization-server > as.json
+          grep -q '"issuer":"http://localhost:3200"' as.json
+          echo "production smoke test passed"
+      - name: Server log
+        if: always()
+        run: cat next.log || true
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: credo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-0123456789
+      CREDO_AI_FAKE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Install Chromium system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      # Two databases: each run has its own accounts and its own auth rate-limit buckets.
+      - name: Databases
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c 'create database credo_billing'
+          DATABASE_URL=postgres://postgres:postgres@localhost:5432/credo npm run db:migrate
+          DATABASE_URL=postgres://postgres:postgres@localhost:5432/credo_billing npm run db:migrate
+      # The suite seeds through dev-only routes (`/app/dev/seed`) and the fakes, which a production
+      # build refuses by design, so Playwright starts `next dev` (see playwright.config.ts).
+      # The production build is covered by the production-smoke job.
+      - name: E2E — billing off (all specs except billing)
+        run: npx playwright test $(ls e2e/*.spec.ts | grep -v 'e2e/billing.spec.ts') --workers=2
+        env:
+          PORT: "3100"
+          NEXT_PUBLIC_APP_URL: http://localhost:3100
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/credo
+      - name: E2E — fake billing
+        run: npx playwright test e2e/billing.spec.ts --workers=1
+        env:
+          PORT: "3101"
+          NEXT_PUBLIC_APP_URL: http://localhost:3101
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/credo_billing
+          CREDO_BILLING_FAKE: "1"
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

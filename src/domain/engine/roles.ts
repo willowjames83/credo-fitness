@@ -1,0 +1,182 @@
+/**
+ * Exercise classification shared by the volume audit, the generator, superset pairing, the time
+ * model and progression: roles, movement planes, fatigue and station traits, and the default
+ * progression mode for an exercise.
+ */
+import { getExercise, type CustomLookup } from "../catalog/exercises";
+import type {
+  ExerciseDefinition,
+  ExerciseRole,
+  ExperienceLevel,
+  Id,
+  ProgramExercise,
+  ProgressionMode,
+  TrainingEmphasis,
+  TrainingGoal,
+} from "../types";
+
+export const ROLES: readonly ExerciseRole[] = ["primer", "power", "main", "secondary", "accessory", "core", "carry"];
+
+/** Session order: primer → power → main → secondary → accessory → core → carry. */
+export function roleRank(r: ExerciseRole): number {
+  return ROLES.indexOf(r);
+}
+
+/** Vertical pulls (the rest of the `pull` pattern that trains the back is horizontal). */
+const VERTICAL_PULL = new Set<Id>([
+  "pullup",
+  "weighted_pullup",
+  "chin_up",
+  "assisted_pullup",
+  "lat_pulldown",
+  "band_lat_pulldown",
+  "neutral_grip_pullup",
+  "negative_pullup",
+  "band_assisted_pullup",
+  "single_arm_lat_pulldown",
+  "scapular_pull_up",
+  "straight_arm_pulldown",
+  "band_straight_arm_pulldown",
+]);
+
+export type Plane = "push_horizontal" | "push_vertical" | "pull_horizontal" | "pull_vertical";
+
+/** Plane of an upper-body push or pull; null for everything else. */
+export function planeOf(def: ExerciseDefinition): Plane | null {
+  if (def.id === "push_press" || def.id === "db_push_press") return "push_vertical";
+  if (def.pattern === "push") return def.primaryMuscles[0] === "shoulders" ? "push_vertical" : "push_horizontal";
+  if (def.pattern === "pull" || VERTICAL_PULL.has(def.id)) {
+    if (def.tracking === "duration") return null; // hangs train grip, not a pulling plane
+    return VERTICAL_PULL.has(def.id) ? "pull_vertical" : "pull_horizontal";
+  }
+  return null;
+}
+
+/** Core work that resists extension (planks, dead bugs, rollouts, McGill curl-up). */
+const ANTI_EXTENSION = new Set<Id>([
+  "plank",
+  "dead_bug",
+  "hollow_hold",
+  "barbell_rollout",
+  "bear_plank",
+  "mcgill_curlup",
+  "plank_shoulder_tap",
+  "bird_dog",
+  "copenhagen_plank",
+  "mountain_climber",
+]);
+
+/** Bracing core work for the longevity balance rule: anti-rotation or anti-extension. */
+export function isBracingCore(def: ExerciseDefinition): boolean {
+  return (def.tags ?? []).includes("anti_rotation") || ANTI_EXTENSION.has(def.id);
+}
+
+export function isPower(def: ExerciseDefinition): boolean {
+  return def.pattern === "power" || (def.tags ?? []).includes("power");
+}
+
+export function isUnilateralLower(def: ExerciseDefinition): boolean {
+  return (
+    (def.tags ?? []).includes("unilateral") &&
+    ["lunge", "squat", "hinge"].includes(def.pattern) &&
+    def.primaryMuscles.some((m) => ["quads", "glutes", "hamstrings"].includes(m))
+  );
+}
+
+/** Heavy spinal (axial) loading: barbell squats and hinges, trap-bar work. Never paired together. */
+export function isAxiallyLoaded(def: ExerciseDefinition): boolean {
+  if (!(def.pattern === "squat" || def.pattern === "hinge" || def.pattern === "lunge")) return false;
+  if (def.equipment.includes("trap_bar")) return true;
+  if (def.equipment.includes("barbell") && def.compound && def.id !== "hip_thrust" && def.id !== "landmine_squat") return true;
+  return false;
+}
+
+/** Lifts limited by grip: deadlift family, heavy pulls, carries, hangs. Never paired together. */
+export function isGripLimited(def: ExerciseDefinition): boolean {
+  if ((def.tags ?? []).includes("grip")) return def.pattern !== "isolation" || def.id === "shrug" || def.id === "db_shrug";
+  if (def.pattern === "carry") return true;
+  if (def.pattern === "pull" && def.compound) return true;
+  return false;
+}
+
+/** Where an exercise is done, for "practical at one station" pairing. */
+export type Station = "barbell" | "machine" | "cable" | "free" | "floor";
+
+export function stationOf(def: ExerciseDefinition): Station {
+  if (def.equipment.includes("barbell") || def.equipment.includes("trap_bar") || def.equipment.includes("rack")) return "barbell";
+  if (def.equipment.includes("machine")) return "machine";
+  if (def.equipment.includes("cable")) return "cable";
+  if (def.equipment.some((e) => e === "dumbbell" || e === "kettlebell" || e === "medicine_ball" || e === "bands")) return "free";
+  return "floor";
+}
+
+/** Upper / lower / core classification for pairing and splits. */
+export function bodyHalf(def: ExerciseDefinition): "upper" | "lower" | "core" {
+  if (def.pattern === "core") return "core";
+  if (def.pattern === "carry") return "core";
+  const lower = ["quads", "hamstrings", "glutes", "calves"];
+  const lowerHits = def.primaryMuscles.filter((m) => lower.includes(m)).length;
+  return lowerHits * 2 >= def.primaryMuscles.length && lowerHits > 0 ? "lower" : "upper";
+}
+
+/**
+ * Role of a program exercise that does not say: McGill drills at the start are the primer,
+ * then by pattern and position — the first one or two big compounds of the day are main lifts.
+ */
+export function inferRole(exercises: readonly ProgramExercise[], index: number, custom?: CustomLookup): ExerciseRole {
+  const pe = exercises[index]!;
+  if (pe.role) return pe.role;
+  const def = getExercise(pe.exerciseId, custom);
+  if (!def) return "accessory";
+  const leadingPrimer = exercises.slice(0, index + 1).every((e) => {
+    const d = getExercise(e.exerciseId, custom);
+    return !!d && (d.tags ?? []).includes("mcgill");
+  });
+  if (leadingPrimer) return "primer";
+  if (def.pattern === "carry") return "carry";
+  if (def.pattern === "power") return "power";
+  if (def.pattern === "core") return def.compound && def.tracking === "weight_reps" ? "secondary" : "core";
+  if (!def.compound || def.pattern === "isolation") return "accessory";
+  if (def.tracking !== "weight_reps" && def.tracking !== "bodyweight_reps") return "accessory";
+  // Main: one of the first two loaded compounds of the day.
+  let compoundsBefore = 0;
+  for (let i = 0; i < index; i++) {
+    const d = getExercise(exercises[i]!.exerciseId, custom);
+    if (d && d.compound && ["push", "pull", "squat", "hinge", "lunge"].includes(d.pattern)) compoundsBefore++;
+  }
+  if (compoundsBefore < 2 && (def.staple || def.equipment.includes("barbell") || def.equipment.includes("trap_bar") || compoundsBefore === 0)) return "main";
+  return "secondary";
+}
+
+/** Default training emphasis for a goal. */
+export function emphasisForGoal(goal: TrainingGoal): TrainingEmphasis {
+  if (goal === "increase_strength") return "strength";
+  if (goal === "build_muscle") return "hypertrophy";
+  return "balanced";
+}
+
+/**
+ * Progression mode chosen per exercise (§3.4): reps → load for bodyweight reps, time/distance for
+ * holds and carries, linear for beginners' main lifts. Main lifts with fine increments (barbell,
+ * trap bar, machine): top set + back-offs with a strength emphasis and for advanced lifters with
+ * a balanced one; double progression with a hypertrophy emphasis and for intermediates with a
+ * balanced one (the spec lists intermediates' main lifts under both; the emphasis decides).
+ * Everything else: double progression.
+ */
+export function progressionModeFor(
+  def: ExerciseDefinition,
+  role: ExerciseRole,
+  experience: ExperienceLevel,
+  emphasis: TrainingEmphasis = "balanced",
+): ProgressionMode {
+  if (def.tracking === "duration" || def.tracking === "carry") return "time_distance";
+  if (def.tracking === "bodyweight_reps") return "reps_to_load";
+  if (role === "main") {
+    if (experience === "beginner") return "linear";
+    const fineIncrements = def.equipment.includes("barbell") || def.equipment.includes("trap_bar") || def.equipment.includes("machine");
+    if (emphasis === "hypertrophy" || !fineIncrements) return "double";
+    if (emphasis === "balanced" && experience === "intermediate") return "double";
+    return "top_set";
+  }
+  return "double";
+}

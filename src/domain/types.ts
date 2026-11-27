@@ -77,6 +77,23 @@ export type Equipment =
   | "rower"
   | "bike";
 
+/**
+ * What an exercise does in a session (PROGRAMMING.md §3.3). Drives sets, rest, target effort,
+ * warm-ups, superset pairing and which levers the time fit may pull.
+ */
+export type ExerciseRole = "primer" | "power" | "main" | "secondary" | "accessory" | "core" | "carry";
+
+/** How an exercise progresses from session to session (PROGRAMMING.md §3.4). */
+export type ProgressionMode = "linear" | "double" | "top_set" | "reps_to_load" | "time_distance";
+
+/** One-tap readiness check-in before a session. */
+export type Readiness = "great" | "normal" | "low";
+
+export type SupersetStyle = "none" | "some" | "mostly";
+export type SplitPreference = "auto" | "full_body" | "upper_lower" | "push_pull" | "push_pull_legs";
+export type TrainingEmphasis = "strength" | "hypertrophy" | "balanced";
+export type RepRangePreference = "4-6" | "7-12" | "8-15";
+
 export type MovementPattern =
   | "push"
   | "pull"
@@ -131,6 +148,11 @@ export interface ExerciseDefinition {
   videoUrl?: string;
   /** Used by the stability score and by warm-up generation. */
   tags?: Array<"mcgill" | "unilateral" | "anti_rotation" | "grip" | "balance" | "power">;
+  /**
+   * Bodyweight progression ladder this exercise belongs to, ordered easier → harder ids
+   * (e.g. incline push-up → push-up → decline push-up). Every rung is a catalogue id.
+   */
+  ladder?: Id[];
 }
 
 export interface MobilityDrill {
@@ -215,6 +237,14 @@ export interface Preferences extends SyncMeta {
   daysPerWeek: 2 | 3 | 4 | 5 | 6;
   sessionMinutes: 30 | 45 | 60 | 75 | 90;
   enableSupersets: boolean;
+  /** How much of a session is paired. When set it wins over `enableSupersets` (true ≈ "some"). */
+  supersetStyle?: SupersetStyle | null;
+  /** Weekly split; "auto" (or absent) uses the recommended split for the day count. */
+  split?: SplitPreference | null;
+  /** Training emphasis; absent → derived from `Profile.goal`. */
+  emphasis?: TrainingEmphasis | null;
+  /** Rep range for main and secondary compounds; absent → derived from the emphasis. */
+  repRange?: RepRangePreference | null;
   variety: "low" | "medium" | "high";
   focusMuscles: MuscleGroup[];
   excludeMuscles: MuscleGroup[];
@@ -250,6 +280,12 @@ export interface ProgramExercise {
   notes?: string;
   /** Why the engine chose this exercise (e.g. "Because it's a favourite"). Set by generated plans. */
   rationale?: string | null;
+  /** Role in the session (set by generated and library plans; inferred when absent). */
+  role?: ExerciseRole | null;
+  /** Progression mode (set by generated and library plans; inferred when absent). */
+  progression?: ProgressionMode | null;
+  /** Fixed reps-in-reserve target that overrides the block's effort ramp. */
+  targetRir?: number | null;
 }
 
 export interface ProgramDay {
@@ -298,6 +334,10 @@ export interface WorkoutSet {
   distanceM?: number | null;
   /** Reps in reserve for this set, when the user reports it. */
   rir?: number | null;
+  /** Prescribed reps for this set (seconds for holds, metres for carries). */
+  targetReps?: number | null;
+  /** Prescribed reps in reserve for this set. */
+  targetRir?: number | null;
   /** Set when the user checks the set off. Unchecked sets are ignored by all calculations. */
   completedAt?: Timestamp | null;
 }
@@ -316,6 +356,8 @@ export interface WorkoutExercise {
   rir?: number | null;
   notes?: string;
   skipped?: boolean;
+  role?: ExerciseRole | null;
+  progression?: ProgressionMode | null;
 }
 
 export interface Workout extends SyncMeta {
@@ -332,6 +374,10 @@ export interface Workout extends SyncMeta {
   bodyMassKg: number;
   /** Linked warm-up routine was completed before this session. */
   warmupDone: boolean;
+  /** Readiness check-in before the session, when given. */
+  readiness?: Readiness | null;
+  /** Built as a deload session (scheduled or reactive). */
+  isDeload?: boolean | null;
   exercises: WorkoutExercise[];
   notes?: string;
 }

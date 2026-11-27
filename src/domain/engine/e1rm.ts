@@ -1,6 +1,15 @@
 /**
  * Estimated one-rep max (Epley) and per-exercise history. Logged sets and lift benchmark
  * results (including onboarding 1RMs) are treated uniformly as e1RM sources.
+ *
+ * RIR-aware (PROGRAMMING.md §3.4): a set of r reps with k reps in reserve counts as r + k reps
+ * for estimation, capped at 12 total (Epley drifts high beyond ~12 reps; a set already above 12
+ * keeps its own reps). k is the set's own RIR when logged, else the exercise's post-exercise RIR
+ * applied to its last completed working set (the RIR question asks about the hardest set, which is
+ * almost always the last). Sets with no RIR and benchmark results are unchanged.
+ *
+ * Personal records are judged on the *performed* e1RM (reps actually done, no RIR credit) so a
+ * PR is always a better performance, never just a higher reported RIR — see `performedE1rm`.
  */
 import { BENCHMARK_BY_ID } from "../catalog/benchmarks";
 import { getExercise, type CustomLookup } from "../catalog/exercises";
@@ -21,9 +30,35 @@ export function loadForReps(e1rmKg: number, reps: number): number {
   return e1rmKg / (1 + reps / 30);
 }
 
-/** e1RM of a set's external load (0 for unloaded or rep-less sets). */
-export function setE1rm(set: Pick<WorkoutSet, "massKg" | "reps">): number {
+/** Rep total used for estimation is capped here (§3.4). */
+export const RIR_E1RM_REP_CAP = 12;
+
+/** Reps credited for estimation: reps + RIR, capped at 12 (never fewer than the reps done). */
+export function effectiveReps(reps: number, rir: number | null | undefined): number {
+  if (!(reps > 0)) return 0;
+  if (rir == null || !(rir > 0)) return reps;
+  return Math.max(reps, Math.min(RIR_E1RM_REP_CAP, reps + rir));
+}
+
+/**
+ * e1RM of a set's external load (0 for unloaded or rep-less sets), crediting the set's RIR (or
+ * `fallbackRir` when the set has none).
+ */
+export function setE1rm(set: Pick<WorkoutSet, "massKg" | "reps"> & { rir?: number | null }, fallbackRir?: number | null): number {
+  return epley(set.massKg, effectiveReps(set.reps ?? 0, set.rir ?? fallbackRir ?? null));
+}
+
+/** e1RM from the reps actually performed (no RIR credit). Used for PRs. */
+export function performedE1rm(set: Pick<WorkoutSet, "massKg" | "reps">): number {
   return epley(set.massKg, set.reps ?? 0);
+}
+
+/**
+ * RIR to credit to each set of an exercise entry: the set's own RIR, else the exercise RIR on
+ * the last set only.
+ */
+export function setRirs(sets: readonly Pick<WorkoutSet, "rir">[], exerciseRir: number | null | undefined): Array<number | null> {
+  return sets.map((s, i) => s.rir ?? (i === sets.length - 1 ? exerciseRir ?? null : null));
 }
 
 export interface E1rmSource {
@@ -54,10 +89,12 @@ export function e1rmSources(workouts: readonly Workout[], exerciseId: Id, q: E1r
   for (const w of workoutsAsOf(workouts, asOf)) {
     for (const ex of w.exercises) {
       if (ex.exerciseId !== exerciseId) continue;
-      for (const s of completedWorkingSetsAsOf(ex, w, asOf)) {
+      const done = completedWorkingSetsAsOf(ex, w, asOf);
+      const rirs = setRirs(done, ex.rir);
+      for (const [i, s] of done.entries()) {
         const at = setTime(s, w);
         if (at < since) continue;
-        const e = setE1rm(s);
+        const e = setE1rm({ ...s, rir: rirs[i] });
         if (e > 0) {
           out.push({
             at,
@@ -97,8 +134,10 @@ export interface ExerciseSession {
   at: Timestamp;
   /** Set with the highest e1RM (loaded sets), else the set with the most reps. */
   bestSet: { massKg: number; reps: number } | null;
-  /** 0 when no set carried external load. */
+  /** RIR-aware best e1RM; 0 when no set carried external load. */
   e1rmKg: number;
+  /** Best e1RM from reps actually performed (no RIR credit); used for PRs and stall checks. */
+  performedE1rmKg: number;
   /** Heaviest completed working load. */
   topMassKg: number;
   /** Σ load × reps (× 2 for per-side exercises). */
@@ -112,6 +151,8 @@ export interface ExerciseSession {
   rir: number | null;
   /** Reps of every completed working set, in order. */
   reps: number[];
+  /** Per-set RIR as logged (null where the set has none), in order. */
+  setRirs: Array<number | null>;
   /** Reps of the sets performed at `topMassKg`, in order. */
   topSetReps: number[];
   /** Target the session was prescribed, when known. */
@@ -134,14 +175,21 @@ export function exerciseHistory(
   for (const w of workoutsAsOf(workouts, asOf)) {
     const entries = w.exercises.filter((e) => e.exerciseId === exerciseId);
     if (entries.length === 0) continue;
-    const sets = entries.flatMap((e) => completedWorkingSetsAsOf(e, w, asOf));
+    const perEntry = entries.map((e) => {
+      const done = completedWorkingSetsAsOf(e, w, asOf);
+      return { done, rirs: setRirs(done, e.rir) };
+    });
+    const sets = perEntry.flatMap((p) => p.done);
+    const rirs = perEntry.flatMap((p) => p.rirs);
     if (sets.length === 0) continue;
     let bestSet: ExerciseSession["bestSet"] = null;
     let bestE = 0;
+    let bestPerformed = 0;
     let maxReps = 0;
-    for (const s of sets) {
+    for (const [i, s] of sets.entries()) {
       const reps = s.reps ?? 0;
-      const e = setE1rm(s);
+      const e = setE1rm({ ...s, rir: rirs[i] });
+      bestPerformed = Math.max(bestPerformed, performedE1rm(s));
       if (e > bestE) {
         bestE = e;
         bestSet = { massKg: s.massKg, reps };
@@ -153,13 +201,14 @@ export function exerciseHistory(
       bestSet = { massKg: s?.massKg ?? 0, reps: maxReps };
     }
     const exRir = entries.map((e) => e.rir).find((r) => r != null);
-    const setRirs = sets.map((s) => s.rir).filter((r): r is number => r != null);
+    const loggedRirs = sets.map((s) => s.rir).filter((r): r is number => r != null);
     const first = entries[0];
     out.push({
       workoutId: w.id,
       at: Math.max(...sets.map((s) => setTime(s, w))),
       bestSet,
       e1rmKg: bestE,
+      performedE1rmKg: bestPerformed,
       topMassKg: Math.max(0, ...sets.map((s) => s.massKg)),
       volumeKg: sets.reduce((acc, s) => acc + s.massKg * (s.reps ?? 0) * sideFactor, 0),
       sets: sets.length,
@@ -167,8 +216,9 @@ export function exerciseHistory(
       maxReps,
       maxDurationS: Math.max(0, ...sets.map((s) => s.durationS ?? 0)),
       maxDistanceM: Math.max(0, ...sets.map((s) => s.distanceM ?? 0)),
-      rir: exRir ?? (setRirs.length > 0 ? Math.min(...setRirs) : null),
+      rir: exRir ?? (loggedRirs.length > 0 ? Math.min(...loggedRirs) : null),
       reps: sets.map((s) => s.reps ?? 0),
+      setRirs: sets.map((s) => s.rir ?? null),
       topSetReps: (() => {
         const top = Math.max(0, ...sets.map((s) => s.massKg));
         return sets.filter((s) => Math.abs(s.massKg - top) < 1e-6).map((s) => s.reps ?? 0);

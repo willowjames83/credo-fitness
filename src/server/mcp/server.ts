@@ -22,7 +22,7 @@ Credo scores four pillars and combines them into one Credo Score (0–100): stre
 - Stability: warm-ups, core work, single-leg/balance work, mobility practice.
 - Nutrition is protein only: daily grams vs a target. Credo has no calories, macros or food diary — don't offer them; when the user describes food, estimate the protein grams and say so.
 
-Units: Credo stores SI (kg, m, s, cm). Tools speak the user's units (profile setting, from get_profile) for weights and distances, unless you pass \`unit\` / \`distance_unit\`. Carry distances and set distances are metres. Times are ISO 8601 (UTC); pass the user's local date (YYYY-MM-DD) for day-based inputs.
+Units: Credo stores SI (kg, m, s, cm). Tools speak the user's units (profile setting, from get_profile) for weights and distances, unless you pass \`unit\` / \`distance_unit\`. Carry distances and set distances are metres. Times are ISO 8601 (UTC). For day-based inputs pass the user's local date (YYYY-MM-DD), or their IANA \`timezone\` (e.g. America/New_York) where a tool offers it; otherwise "today" means the server's calendar day, which may not be the user's.
 
 Good habits: start with get_profile (units, goal) and get_scores. Use search_exercises to find exercise ids before logging or building a program. Before a write, make sure the details are right; confirm anything you had to guess. Everything you write syncs to the user's devices on their next sync. delete_record can undo records created through Claude in the last 24 hours, nothing else. If the connection is read-only, write tools say so — tell the user how to allow writing instead of retrying.`;
 
@@ -36,12 +36,12 @@ export const ALL_TOOLS: ToolDefinition[] = [
 ] as ToolDefinition[];
 
 /** A fresh server for one request (stateless transport), bound to the authenticated principal. */
-export function createCredoMcpServer(principal: McpPrincipal, now: number = Date.now()): McpServer {
+export function createCredoMcpServer(principal: McpPrincipal, now: number = Date.now(), origin?: string): McpServer {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, title: "Credo", version: MCP_SERVER_VERSION, websiteUrl: "https://credo.fit" },
     { instructions: MCP_INSTRUCTIONS, capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } } },
   );
-  const ctx = new ToolContext(principal, now);
+  const ctx = new ToolContext(principal, now, origin);
   for (const tool of ALL_TOOLS) registerTool(server, tool, ctx);
   registerPrompts(server);
   return server;

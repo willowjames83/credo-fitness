@@ -44,3 +44,13 @@ describe("personalRecords", () => {
     expect(prsForWorkout([w1, w2, w3], w3.id).map((p) => p.exerciseId)).toEqual(["back_squat"]);
   });
 });
+
+describe("PR honesty", () => {
+  it("a higher reported RIR on the same performance is not a PR", () => {
+    const a = workout(at(2026, 1, 5), [{ id: "bench_press", sets: [[100, 5, 0]] }]);
+    const b = workout(at(2026, 1, 8), [{ id: "bench_press", sets: [[100, 5, 3]] }]);
+    expect(personalRecords([a, b])).toEqual([]);
+    const c = workout(at(2026, 1, 12), [{ id: "bench_press", sets: [[100, 6, 0]] }]);
+    expect(personalRecords([a, b, c]).map((p) => p.workoutId)).toEqual([c.id]);
+  });
+});

@@ -20,10 +20,44 @@ import { LEG_EXERCISES } from "./exercise-data/legs";
 import { PULL_EXERCISES } from "./exercise-data/pull";
 import { PUSH_EXERCISES } from "./exercise-data/push";
 
+/**
+ * Bodyweight progression ladders (PROGRAMMING.md §3.4, "reps → load"), ordered easier → harder.
+ * Each list is the path an exercise climbs when every set reaches the top of its rep range; an
+ * exercise's `ladder` is the first list that contains it. A rung the gym cannot support, or that
+ * is two difficulty levels above the lifter, is skipped (see `engine/progression.ts`).
+ *
+ * Orderings follow common calisthenics progressions: incline → floor → feet-elevated → archer
+ * push-ups; machine/band assistance → eccentric-only → full → weighted pull-ups; bench dips
+ * before parallel-bar dips; two-leg → split → single-leg box → pistol squats; door-frame → table
+ * → bar rows; plank → hollow body; two-leg → single-leg bridges → single-leg hip thrust;
+ * slider curls before Nordics.
+ */
+export const LADDERS: readonly (readonly Id[])[] = [
+  ["incline_push_up", "push_up", "decline_push_up", "archer_push_up"],
+  ["assisted_pullup", "band_assisted_pullup", "negative_pullup", "pullup", "weighted_pullup"],
+  ["assisted_pullup", "band_assisted_pullup", "negative_pullup", "chin_up"],
+  ["assisted_pullup", "band_assisted_pullup", "negative_pullup", "neutral_grip_pullup"],
+  ["bench_dip", "dip"],
+  ["bodyweight_squat", "split_squat", "single_leg_box_squat", "pistol_squat"],
+  ["doorway_row", "table_row", "inverted_row"],
+  ["plank", "hollow_hold"],
+  ["glute_bridge", "single_leg_glute_bridge", "single_leg_hip_thrust"],
+  ["band_leg_curl", "slider_leg_curl", "nordic_curl"],
+];
+
+function ladderFor(id: Id): Id[] | undefined {
+  // Prefer the ladder where the exercise is the destination (chin-up → its own path), else the first.
+  const own = LADDERS.find((l) => l[l.length - 1] === id) ?? LADDERS.find((l) => l.includes(id));
+  return own ? [...own] : undefined;
+}
+
 function withAliases(e: ExerciseDefinition): ExerciseDefinition {
   const extra = EXTRA_ALIASES[e.id] ?? [];
   const aliases = [...new Set([...(e.aliases ?? []), ...extra])];
-  return aliases.length > 0 ? { ...e, aliases } : e;
+  const out = aliases.length > 0 ? { ...e, aliases } : { ...e };
+  const ladder = ladderFor(e.id);
+  if (ladder) out.ladder = ladder;
+  return out;
 }
 
 export const EXERCISES: readonly ExerciseDefinition[] = [

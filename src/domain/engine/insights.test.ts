@@ -53,13 +53,15 @@ describe("progressionInsights", () => {
     expect(progressionInsights(withBench, T0 + DAY).some((i) => i.kind === "pr")).toBe(true);
   });
 
-  it("suggests an increase with kg steps after easy sessions", () => {
-    const ws = series("back_squat", 3, () => [100, 5, 3]);
+  // The increase now mirrors the engine's own next-session target (double progression: every set
+  // at the top of the 6–8 range at 3 RIR → +5%, at 2 RIR → +2.5%), so the sessions hit 8 reps.
+  it("reports the increase the engine applies next session", () => {
+    const ws = series("back_squat", 3, () => [100, 8, 3]);
     const ins = progressionInsights(emptyData({ workouts: ws }), ws[2]!.startedAt + DAY);
     const inc = ins.find((i) => i.kind === "increase")!;
     expect(inc.currentKg).toBe(100);
     expect(inc.suggestedKg).toBe(105);
-    const upper = progressionInsights(emptyData({ workouts: series("bench_press", 3, () => [80, 5, 2]) }), T0 + 7 * DAY);
+    const upper = progressionInsights(emptyData({ workouts: series("bench_press", 3, () => [80, 8, 2]) }), T0 + 7 * DAY);
     expect(upper.find((i) => i.kind === "increase")!.suggestedKg).toBe(82.5);
   });
 
@@ -81,9 +83,9 @@ describe("progressionInsights", () => {
   });
 
   it("formats in the user's unit", () => {
-    const ws = series("back_squat", 3, () => [102.0582, 5, 3]);
+    const ws = series("back_squat", 3, () => [102.0582, 8, 3]);
     const ins = progressionInsights(emptyData({ workouts: ws }), ws[2]!.startedAt + DAY, { unit: "lb" });
-    expect(ins.find((i) => i.kind === "increase")!.title).toBe("Ready for 235 lb");
+    expect(ins.find((i) => i.kind === "increase")!.title).toBe("Up to 235 lb");
   });
 
   it("returns nothing without history", () => {

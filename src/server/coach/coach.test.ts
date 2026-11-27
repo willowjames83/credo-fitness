@@ -118,6 +118,19 @@ describe("streamCoachReply", () => {
     expect(refunded).toBe(1);
   });
 
+  it("does not refund a client abort, even before the first token (quota bypass)", async () => {
+    const client = new AbortController();
+    let refunded = 0;
+    const slow = createFakeProvider({ chunkDelayMs: 200 });
+    const res = streamCoachReply({ provider: slow, request, clientSignal: client.signal, onEmptyFailure: async () => void refunded++ });
+    const reader = res.body!.getReader();
+    const pending = reader.read();
+    client.abort();
+    await pending.catch(() => {});
+    await new Promise((r) => setTimeout(r, 300));
+    expect(refunded).toBe(0);
+  });
+
   it("aborts upstream when the client disconnects", async () => {
     const client = new AbortController();
     let sawAbort = false;

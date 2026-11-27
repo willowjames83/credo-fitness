@@ -1,11 +1,21 @@
 import type { NextConfig } from "next";
+import { securityHeaderRules } from "./src/server/security-headers";
+
+/**
+ * `headers()` is evaluated at build time (`next build`) and baked into the route manifest, so
+ * "https" is decided by the build's environment: an https `NEXT_PUBLIC_APP_URL`, or a Vercel
+ * build. See `src/server/security-headers.ts` for the policy and its trade-offs.
+ */
+const dev = process.env.NODE_ENV === "development";
+const https = (process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https:") || process.env.VERCEL === "1";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
-  // The product is a private app shell: keep it out of search results.
+  poweredByHeader: false,
   async headers() {
     return [
+      ...securityHeaderRules({ dev, https }),
+      // The product is a private app shell: keep it out of search results.
       { source: "/app", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/app/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];

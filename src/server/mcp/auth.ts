@@ -62,14 +62,8 @@ export async function authenticateMcpRequest(request: Request, urls: McpUrls, no
     throw unauthorized(urls, { code: "invalid_token", description: "The token is invalid, expired or revoked." });
   }
   await enforceRateLimit(`mcp:${principal.principal}`, MCP_RATE_LIMIT);
-  await assertMcpAllowed(principal.userId);
+  // No plan check here: it runs per tool call (`assertMcpAllowed`, see `entitlement.ts`).
   return principal;
 }
 
-/**
- * Entitlement gate for MCP access (a Pro feature in the plan). Always allows for now; the
- * payments work plugs the `can("mcp")` check in here (async, so it can read the entitlement table). Throw an `HttpError` 403 to refuse.
- */
-export async function assertMcpAllowed(userId: string): Promise<void> {
-  void userId;
-}
+export { assertMcpAllowed } from "./entitlement";

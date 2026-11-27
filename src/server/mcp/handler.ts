@@ -82,7 +82,7 @@ export async function handleMcpPost(request: Request): Promise<Response> {
     return jsonRpcError(500, -32603, "Internal error.");
   }
 
-  const server = createCredoMcpServer(principal);
+  const server = createCredoMcpServer(principal, Date.now(), urls.origin);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

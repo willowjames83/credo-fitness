@@ -1,3 +1,5 @@
+// First: no `eval` probe in the browser under the CSP (see the file).
+import "@/lib/zod-config";
 import { z } from "zod";
 import {
   COLLECTION_NAMES,
@@ -84,6 +86,8 @@ const movementPattern = z.enum([
   "power",
   "isolation",
 ]);
+const exerciseRole = z.enum(["primer", "power", "main", "secondary", "accessory", "core", "carry"]);
+const progressionMode = z.enum(["linear", "double", "top_set", "reps_to_load", "time_distance"]);
 const trackingMode = z.enum(["weight_reps", "bodyweight_reps", "duration", "carry"]);
 const benchmarkId = z.enum([
   "hex_bar_deadlift",
@@ -133,6 +137,7 @@ export const exerciseDefinitionSchema = z.strictObject({
     .array(z.enum(["mcgill", "unilateral", "anti_rotation", "grip", "balance", "power"]))
     .max(6)
     .optional(),
+  ladder: z.array(id).max(20).optional(),
 });
 
 // ───────────────────────────── collections ─────────────────────────────
@@ -155,6 +160,10 @@ export const preferencesSchema = z.strictObject({
   daysPerWeek: z.literal([2, 3, 4, 5, 6]),
   sessionMinutes: z.literal([30, 45, 60, 75, 90]),
   enableSupersets: z.boolean(),
+  supersetStyle: z.enum(["none", "some", "mostly"]).nullish(),
+  split: z.enum(["auto", "full_body", "upper_lower", "push_pull", "push_pull_legs"]).nullish(),
+  emphasis: z.enum(["strength", "hypertrophy", "balanced"]).nullish(),
+  repRange: z.enum(["4-6", "7-12", "8-15"]).nullish(),
   variety: z.enum(["low", "medium", "high"]),
   focusMuscles: z.array(muscleGroup).max(12),
   excludeMuscles: z.array(muscleGroup).max(12),
@@ -184,6 +193,9 @@ const programExerciseSchema = z.strictObject({
   optional: z.boolean().optional(),
   notes: note.optional(),
   rationale: z.string().max(500).nullish(),
+  role: exerciseRole.nullish(),
+  progression: progressionMode.nullish(),
+  targetRir: z.number().min(0).max(10).nullish(),
 });
 
 const programDaySchema = z.strictObject({
@@ -224,6 +236,8 @@ const workoutSetSchema = z.strictObject({
   durationS: seconds.nullish(),
   distanceM: metres.nullish(),
   rir: z.number().min(0).max(10).nullish(),
+  targetReps: count(10_000).nullish(),
+  targetRir: z.number().min(0).max(10).nullish(),
   completedAt: timestamp.nullish(),
 });
 
@@ -238,6 +252,8 @@ const workoutExerciseSchema = z.strictObject({
   rir: z.number().min(0).max(10).nullish(),
   notes: note.optional(),
   skipped: z.boolean().optional(),
+  role: exerciseRole.nullish(),
+  progression: progressionMode.nullish(),
 });
 
 export const workoutSchema = z.strictObject({
@@ -253,6 +269,8 @@ export const workoutSchema = z.strictObject({
   gymProfileId: id.nullish(),
   bodyMassKg: z.number().min(0).max(700),
   warmupDone: z.boolean(),
+  readiness: z.enum(["great", "normal", "low"]).nullish(),
+  isDeload: z.boolean().nullish(),
   exercises: z.array(workoutExerciseSchema).max(100),
   notes: note.optional(),
 });

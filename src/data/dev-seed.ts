@@ -1,6 +1,7 @@
 /**
  * Development-only demo data: eight weeks of a consistent user ending today, built with the real
- * engine (generated plan, recommended loads, progression). Used by `/app/dev/seed`, by screenshots
+ * engine (generated plan, per-set targets, progression). Week 7 is the deload the engine schedules
+ * after six training weeks. Used by `/app/dev/seed`, by screenshots
  * and by end-to-end tests. Never imported by product code.
  */
 import {
@@ -30,8 +31,12 @@ function meta(id: string, at: number): SyncMeta {
   return { id, createdAt: at, updatedAt: at, deletedAt: null };
 }
 
-/** Log every prescribed set at the recommended load, top of the rep range, two reps in reserve. */
-function complete(workout: Workout, end: number): Workout {
+/**
+ * Log every prescribed set at its target load and reps with the reserve the engine asked for —
+ * and, every other session, one rep more on the first set (a lifter who is getting stronger).
+ * Deload sessions are logged as prescribed.
+ */
+function complete(workout: Workout, end: number, beat: boolean): Workout {
   let t = workout.startedAt;
   return {
     ...workout,
@@ -41,14 +46,19 @@ function complete(workout: Workout, end: number): Workout {
     warmupDone: true,
     exercises: workout.exercises.map((exercise) => {
       const def = getExercise(exercise.exerciseId);
+      let first = true;
       return {
         ...exercise,
         rir: 2,
         sets: exercise.sets.map((set) => {
           t += 2 * 60_000;
-          if (def?.tracking === "duration") return { ...set, durationS: exercise.target.repMax, completedAt: t };
-          if (def?.tracking === "carry") return { ...set, distanceM: exercise.target.repMax, completedAt: t };
-          return { ...set, reps: set.kind === "warmup" ? set.reps : exercise.target.repMax, completedAt: t };
+          const target = set.targetReps ?? exercise.target.repMax;
+          if (def?.tracking === "duration") return { ...set, durationS: target, completedAt: t };
+          if (def?.tracking === "carry") return { ...set, distanceM: target, completedAt: t };
+          if (set.kind === "warmup") return { ...set, completedAt: t };
+          const extra = beat && first && !workout.isDeload ? 1 : 0;
+          first = false;
+          return { ...set, reps: target + extra, rir: set.targetRir ?? 2, completedAt: t };
         }),
       };
     }),
@@ -129,7 +139,7 @@ export function buildDemoData(now: number = Date.now(), weeks: number = 8): User
       const next = nextSession(data, t);
       if (!next) continue;
       const built = buildWorkout(data, { programDay: next.day, now: t, newId: () => id("w") });
-      const done = complete(built, t + HOUR);
+      const done = complete(built, t + HOUR, data.workouts.length % 2 === 1);
       data = {
         ...data,
         workouts: [...data.workouts, done],

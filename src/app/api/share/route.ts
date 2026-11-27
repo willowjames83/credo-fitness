@@ -1,3 +1,4 @@
+import { assertCan } from "@/server/billing";
 import { getEnv, getFeatures } from "@/server/env";
 import { HttpError, accountsDisabled, assertSameOrigin, handle, json, readJson } from "@/server/http";
 import { enforceRateLimit } from "@/server/rate-limit";
@@ -22,12 +23,17 @@ export async function GET(request: Request) {
   });
 }
 
-/** `POST /api/share` `{ snapshot }` → `{ code, url }`. The snapshot is a self-contained copy. */
+/**
+ * `POST /api/share` `{ snapshot }` → `{ code, url }`. The snapshot is a self-contained copy.
+ * Needs the `share_links` feature (402 `payment_required` otherwise).
+ */
 export async function POST(request: Request) {
   return handle(async () => {
     if (!getFeatures().accounts) throw accountsDisabled();
     assertSameOrigin(request);
     const user = await requireUser(request);
+    // Creating public links is Pro; reading a link and revoking your own stay open on any plan.
+    await assertCan(user.id, "share_links");
     await enforceRateLimit(`share:${user.id}`, CREATE_LIMIT);
     const parsed = createShareSchema.safeParse(await readJson(request, SHARE_MAX_BODY_BYTES));
     if (!parsed.success) {

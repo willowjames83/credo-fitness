@@ -65,8 +65,8 @@ export function sessionsThisWeek(data: Pick<UserData, "workouts" | "cardioSessio
   return { strength, cardio, mobility, total: strength + cardio + mobility };
 }
 
-/** Volume per ISO week for the last `weeks` weeks, oldest first (current week last). */
-export function weeklyVolume(
+/** Tonnage per ISO week for the last `weeks` weeks, oldest first (current week last). Renamed from `weeklyVolume`, which is now the plan volume model in `engine/volume.ts`. */
+export function weeklyTonnage(
   data: Pick<UserData, "workouts" | "customExercises">,
   asOf: Timestamp,
   weeks = 8,

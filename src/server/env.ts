@@ -24,6 +24,10 @@ const envSchema = z.object({
   STRIPE_PRICE_PRO_MONTHLY: optional(z.string()),
   STRIPE_PRICE_PRO_YEARLY: optional(z.string()),
   STRIPE_PRICE_PRO_LIFETIME: optional(z.string()),
+  /** Comma-separated headers that carry the client IP (see `ip.ts`). Default `x-forwarded-for`. */
+  CREDO_CLIENT_IP_HEADERS: optional(z.string().max(500)),
+  /** Comma-separated IPs/CIDRs of proxies that append to `X-Forwarded-For` (see `ip.ts`). */
+  CREDO_TRUSTED_PROXIES: optional(z.string().max(2_000)),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;

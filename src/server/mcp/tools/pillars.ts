@@ -28,7 +28,7 @@ import {
 import { DEFAULT_ZONE2_TARGET_MIN } from "@/domain";
 import { weeklyCardioPlan } from "@/domain/cardio/weekly-plan";
 import { defineTool, ToolFailure } from "./define";
-import { ordinal, cursorInput, dayInput, dayRange, distance, distanceUnitInput, iso, limitInput, mass, page, unitInput } from "../format";
+import { ordinal, cursorInput, dayInput, dayRange, distance, distanceUnitInput, iso, limitInput, mass, page, timezoneInput, todayIn, unitInput } from "../format";
 import type { MassUnit } from "@/domain";
 
 // ───────────────────────────── cardio ─────────────────────────────
@@ -221,9 +221,10 @@ export const getProtein = defineTool({
     "Defaults to today.",
   kind: "read",
   input: {
-    day: dayInput.optional().describe("One day (YYYY-MM-DD). Default today. Ignored when from/to are given."),
+    day: dayInput.optional().describe("One day (YYYY-MM-DD). Default: today in `timezone`. Ignored when from/to are given."),
     from: dayInput.optional().describe("Range start (YYYY-MM-DD), inclusive."),
-    to: dayInput.optional().describe("Range end (YYYY-MM-DD), inclusive. Default today."),
+    to: dayInput.optional().describe("Range end (YYYY-MM-DD), inclusive. Default: today in `timezone`."),
+    timezone: timezoneInput,
   },
   output: {
     targetGrams: z.number().nullable(),
@@ -238,11 +239,11 @@ export const getProtein = defineTool({
     let fromDay: string;
     let toDay: string;
     if (args.from || args.to) {
-      toDay = args.to ?? dayKey(ctx.now);
+      toDay = args.to ?? todayIn(ctx.now, args.timezone);
       fromDay = args.from ?? addDaysToKey(toDay, -6);
       if (fromDay > toDay) throw new ToolFailure("`from` is after `to`.");
     } else {
-      fromDay = toDay = args.day ?? dayKey(ctx.now);
+      fromDay = toDay = args.day ?? todayIn(ctx.now, args.timezone);
     }
     const days: { day: string; grams: number; percentOfTarget: number | null; hit: boolean }[] = [];
     for (let d = fromDay, i = 0; d <= toDay; d = addDaysToKey(d, 1), i++) {

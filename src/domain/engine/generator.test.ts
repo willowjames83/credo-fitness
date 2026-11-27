@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvailable } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
-import { FAVORITE_RATIONALE, exerciseCountFor, generateProgram, splitFor } from "./generator";
+import { FAVORITE_RATIONALE, exerciseCountFor, generateProgram, generateProgramWithReport, splitFor } from "./generator";
+import { estimateSessionMinutes } from "./time";
 
 const DAYS: Preferences["daysPerWeek"][] = [2, 3, 4, 5, 6];
 const MINUTES: Preferences["sessionMinutes"][] = [30, 45, 60, 75, 90];
@@ -71,10 +72,16 @@ describe("generator invariants", () => {
     for (const id of ids(p)) expect(difficultyRank(getExercise(id)!.difficulty), id).toBe(0);
   });
 
-  it("fits the session length", () => {
+  // Changed with PROGRAMMING.md §3.2: sessions are fitted by the time model (±10%), not by
+  // counting ~8 minutes per exercise.
+  it("fits the session length with the time model", () => {
     for (const m of MINUTES) {
-      const p = gen({ goal: "build_muscle" }, { daysPerWeek: 4, sessionMinutes: m });
-      for (const d of p.days) expect(d.exercises.length).toBeLessThanOrEqual(exerciseCountFor(m));
+      const r = generateProgramWithReport(profile({ goal: "build_muscle" }), preferences({ daysPerWeek: 4, sessionMinutes: m }), ALL_EQUIPMENT, { now: 1000, id: "plan" });
+      for (const d of r.program.days) {
+        const minutes = estimateSessionMinutes(d.exercises, { custom: [] });
+        if (!r.minimumDose) expect(minutes, `${m} min ${d.label}`).toBeLessThanOrEqual(Math.ceil(m * 1.1));
+        if (!r.shortDays) expect(minutes, `${m} min ${d.label}`).toBeGreaterThanOrEqual(Math.floor(m * 0.9));
+      }
     }
   });
 
@@ -101,7 +108,8 @@ describe("generator invariants", () => {
     expect(adv.days[0]!.exercises[0]!.repMax).toBe(6);
     expect(beg.days[0]!.exercises[0]!.repMax).toBe(12);
     expect(beg.progression).toBe("linear");
-    expect(adv.blockWeeks).toBe(4);
+    // Owner rule: every plan deloads after six training weeks.
+    expect(adv.blockWeeks).toBe(6);
   });
 
   it("adds McGill Big 3 to every day and a carry for longevity goals", () => {

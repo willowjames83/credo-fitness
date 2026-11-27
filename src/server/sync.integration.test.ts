@@ -15,7 +15,7 @@ import {
   readUserData,
   writeRecords,
 } from "./records";
-import { syncForUser, type SyncResponse } from "./sync";
+import { SYNC_LIMITS, currentEpoch, syncForUser, type SyncResponse } from "./sync";
 import { setupTestDatabase, teardownTestDatabase } from "./test/pg";
 
 const reachable = await setupTestDatabase();
@@ -250,6 +250,53 @@ describe.skipIf(!reachable)("sync against Postgres", () => {
     expect(data.workouts).toEqual([all.workouts]);
     expect("coachMessages" in data).toBe(false);
     expect(await readCollection(uid, "coachMessages")).toEqual([all.coachMessages]);
+  });
+
+  it("returns the database epoch and resets a cursor from another epoch or beyond the server's data", async () => {
+    const uid = await createUser();
+    const first = await syncForUser(uid, { cursor: 0, changes: { proteinPresets: [samples.proteinPresets] } });
+    expect(first.epoch).toMatch(/^[0-9a-f-]{16,}$/);
+    expect(first.cursorReset).toBeUndefined();
+    const epoch = first.epoch!;
+    expect(await currentEpoch()).toBe(epoch);
+
+    // Same epoch, valid cursor: an ordinary pull.
+    const again = await syncForUser(uid, { cursor: first.cursor, epoch });
+    expect(again).toMatchObject({ changes: {}, cursor: first.cursor });
+    expect(again.cursorReset).toBeUndefined();
+
+    // A cursor beyond anything this account stored (server restored from an older backup).
+    const beyond = await syncForUser(uid, { cursor: first.cursor + 1_000_000, epoch });
+    expect(beyond.cursorReset).toBe(true);
+    expect(beyond.changes.proteinPresets?.map((r) => r.id)).toEqual([samples.proteinPresets.id]);
+    expect(beyond.cursor).toBe(first.cursor);
+
+    // A cursor from another database (epoch differs), even though it is in range.
+    const other = await syncForUser(uid, { cursor: first.cursor, epoch: "some-other-database" });
+    expect(other.cursorReset).toBe(true);
+    expect(other.changes.proteinPresets).toHaveLength(1);
+
+    // Cursor 0 never resets, and an older client without an epoch only gets the cursor check.
+    expect((await syncForUser(uid, { cursor: 0, epoch: "x" })).cursorReset).toBeUndefined();
+    expect((await syncForUser(uid, { cursor: first.cursor })).cursorReset).toBeUndefined();
+  });
+
+  it("refuses pushes beyond the per-account storage limit", async () => {
+    const uid = await createUser();
+    const limits = SYNC_LIMITS as { maxStoredRecords: number };
+    const original = limits.maxStoredRecords;
+    limits.maxStoredRecords = 2;
+    try {
+      const s = samples;
+      await syncForUser(uid, { cursor: 0, changes: { proteinPresets: [s.proteinPresets, { ...s.proteinPresets, id: "pp-2" }] } });
+      const err = await syncForUser(uid, { cursor: 0, changes: { proteinPresets: [{ ...s.proteinPresets, id: "pp-3" }] } }).catch((e) => e);
+      expect(err).toBeInstanceOf(HttpError);
+      expect(err).toMatchObject({ status: 413, code: "payload_too_large" });
+      // Pulling still works at the limit.
+      expect((await syncForUser(uid, { cursor: 0 })).changes.proteinPresets).toHaveLength(2);
+    } finally {
+      limits.maxStoredRecords = original;
+    }
   });
 
   it("deleteAccount removes the user and all their records", async () => {

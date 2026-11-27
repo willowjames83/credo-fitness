@@ -9,7 +9,6 @@ import {
   ageFrom,
   currentBodyMassKg,
   currentProteinTargetG,
-  dayKey,
   epley,
   estimateDurationMin,
   getProgramTemplate,
@@ -43,11 +42,14 @@ import {
   exerciseName,
   fmtMass,
   iso,
+  latestDay,
   mass,
   massToKg,
   ordinal,
   parseWhen,
   requireExercise,
+  timezoneInput,
+  todayIn,
   unitInput,
   whenInput,
 } from "../format";
@@ -303,14 +305,14 @@ export const logProtein = defineTool({
   input: {
     grams: z.number().min(1).max(500).describe("Grams of protein."),
     label: z.string().trim().max(120).optional().describe("What it was, e.g. \"Greek yogurt\"."),
-    day: dayInput.optional().describe("Day it counts toward (YYYY-MM-DD, user's local date). Default today."),
+    day: dayInput.optional().describe("Day it counts toward (YYYY-MM-DD, user's local date). Default: today in `timezone`."),
+    timezone: timezoneInput,
   },
   output: { entryId: z.string(), day: z.string(), dayTotalGrams: z.number(), targetGrams: z.number().nullable() },
   async run(args, ctx) {
     const data = await ctx.data();
-    const today = dayKey(ctx.now);
-    const day = args.day ?? today;
-    if (day > today) throw new ToolFailure("That day is in the future.");
+    const day = args.day ?? todayIn(ctx.now, args.timezone);
+    if (day > latestDay(ctx.now, args.timezone)) throw new ToolFailure("That day is in the future.");
     const entry: ProteinEntry = {
       ...meta(ctx.now),
       day,
@@ -409,15 +411,15 @@ export const logBodyMetric = defineTool({
   input: {
     kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "steps"]),
     value: z.number().min(0).max(1_000_000),
-    day: dayInput.optional().describe("Day measured (YYYY-MM-DD). Default today."),
+    day: dayInput.optional().describe("Day measured (YYYY-MM-DD, user's local date). Default: today in `timezone`."),
+    timezone: timezoneInput,
     unit: unitInput.describe("Weight unit for `weight` (and inches vs cm for `waist`: lb → inches). Defaults to the user's setting."),
   },
   output: { metricId: z.string(), kind: z.string(), day: z.string(), storedValue: z.number(), storedUnit: z.string() },
   async run(args, ctx) {
     const { mass: unit } = await ctx.units({ mass: args.unit });
-    const today = dayKey(ctx.now);
-    const day = args.day ?? today;
-    if (day > today) throw new ToolFailure("That day is in the future.");
+    const day = args.day ?? todayIn(ctx.now, args.timezone);
+    if (day > latestDay(ctx.now, args.timezone)) throw new ToolFailure("That day is in the future.");
     let value = args.value;
     let storedUnit = "";
     const range = (min: number, max: number, label: string) => {

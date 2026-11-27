@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import { getExercise } from "../catalog/exercises";
+import { at, DAY, profile, workout } from "../testing/fixtures";
+import type { ExerciseDefinition, Workout } from "../types";
+import { lbToKg } from "../units";
+import { layoffState } from "./block";
+import { detectStall, linearTarget, recommendSets, type ProgressionContext } from "./progression";
+import { exerciseHistory } from "./e1rm";
+
+const ex = (id: string): ExerciseDefinition => getExercise(id)!;
+const NOW = at(2026, 3, 2);
+const ctx = (over: Partial<ProgressionContext> = {}): ProgressionContext => ({ workouts: [], profile: profile(), bodyMassKg: 84, asOf: NOW, ...over });
+
+/** n weekly sessions of one exercise with per-set [kg, reps, rir]. */
+function weekly(id: string, rows: Array<Array<[number, number, number?]>>, target: { repMin: number; repMax: number }, start = NOW - rows.length * 7 * DAY): Workout[] {
+  return rows.map((sets, i) => workout(start + i * 7 * DAY, [{ id, sets, target }]));
+}
+
+describe("double progression", () => {
+  const t = { repMin: 8, repMax: 12 };
+  it("holds the load and adds reps, then adds the smallest increment at the top", () => {
+    const mid = recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 9, 2], [80, 9, 2], [80, 9, 2]]], t), target: t, sets: 3, role: "secondary" }));
+    expect(mid.mode).toBe("double");
+    expect(mid.massKg).toBe(80);
+    expect(mid.sets.map((s) => s.reps).every((r) => r >= 10)).toBe(true);
+    expect(mid.sets.every((s) => s.rir === 2)).toBe(true);
+    const top = recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[80, 12, 2], [80, 12, 2], [80, 12, 2]]], t), target: t, sets: 3, role: "secondary" }));
+    expect(top.massKg).toBe(82.5);
+    expect(top.rationale).toMatch(/82\.5 kg/);
+  });
+
+  it("widens the range before a big dumbbell jump (light dumbbells)", () => {
+    // 2 kg on 10 kg is 20%: build to 15 first.
+    const atTop = recommendSets(ex("lateral_raise"), ctx({ workouts: weekly("lateral_raise", [[[10, 12, 1], [10, 12, 1], [10, 12, 1]]], t), target: t, sets: 3, role: "accessory" }));
+    expect(atTop.massKg).toBe(10);
+    expect(atTop.repRange.repMax).toBe(15);
+    expect(atTop.rationale).toMatch(/big jump/);
+    const widened = recommendSets(ex("lateral_raise"), ctx({ workouts: weekly("lateral_raise", [[[10, 15, 1], [10, 15, 1], [10, 15, 1]]], t), target: t, sets: 3, role: "accessory" }));
+    expect(widened.massKg).toBe(12);
+    expect(widened.sets.every((s) => s.reps >= t.repMin)).toBe(true);
+  });
+
+  it("never jumps more than 10% when the increment allows it, and speeds up when too easy", () => {
+    const easy = recommendSets(ex("bench_press"), ctx({ workouts: weekly("bench_press", [[[40, 9, 3], [40, 9, 3], [40, 9, 3]]], t), target: t, sets: 3, role: "secondary" }));
+    expect(easy.massKg).toBe(42.5);
+    expect(easy.massKg / 40).toBeLessThanOrEqual(1.1);
+  });
+
+  it("reports in the user's units", () => {
+    const r = recommendSets(ex("bench_press"), ctx({ unit: "lb", workouts: weekly("bench_press", [[[lbToKg(185), 12, 2], [lbToKg(185), 12, 2]]], t), target: t, sets: 2, role: "secondary" }));
+    expect(r.rationale).toContain("185 lb");
+    expect(r.rationale).toContain("190 lb");
+  });
+});
+
+describe("linear progression", () => {
+  const t = { repMin: 5, repMax: 5 };
+  it("adds an increment after a full session, repeats after a miss, resets after three", () => {
+    expect(linearTarget({ repMin: 8, repMax: 12 })).toBe(10);
+    const ok = recommendSets(ex("back_squat"), ctx({ profile: profile({ experience: "beginner" }), workouts: weekly("back_squat", [[[60, 5, 2], [60, 5, 2], [60, 5, 2]]], t), target: t, sets: 3, role: "main" }));
+    expect(ok.mode).toBe("linear");
+    expect(ok.massKg).toBe(62.5);
+    const miss = recommendSets(ex("back_squat"), ctx({ profile: profile({ experience: "beginner" }), workouts: weekly("back_squat", [[[60, 5, 1], [60, 4, 0], [60, 3, 0]]], t), target: t, sets: 3, role: "main" }));
+    expect(miss.massKg).toBe(60);
+    const three = weekly("back_squat", [0, 1, 2].map(() => [[60, 5, 0], [60, 4, 0], [60, 4, 0]] as Array<[number, number, number]>), t);
+    const reset = recommendSets(ex("back_squat"), ctx({ profile: profile({ experience: "beginner" }), workouts: three, target: t, sets: 3, role: "main" }));
+    expect(reset.massKg).toBe(52.5);
+    expect(reset.stall?.action).toBe("reset");
+  });
+});
+
+describe("top set + back-offs", () => {
+  it("builds a top set from the RIR-aware e1RM and back-offs at 90%", () => {
+    const t = { repMin: 4, repMax: 6 };
+    const r = recommendSets(ex("back_squat"), ctx({ profile: profile({ experience: "advanced" }), emphasis: "strength", workouts: weekly("back_squat", [[[140, 5, 2], [125, 6, 3], [125, 6, 3]]], t), target: t, sets: 3, role: "main" }));
+    expect(r.mode).toBe("top_set");
+    expect(r.sets[0]).toMatchObject({ kind: "top", reps: 4, rir: 2 });
+    expect(r.sets[0]!.massKg).toBeGreaterThan(140);
+    expect(r.sets[0]!.massKg).toBeLessThanOrEqual(154);
+    expect(r.sets[1]!.kind).toBe("backoff");
+    expect(r.sets[1]!.massKg).toBeLessThanOrEqual(r.sets[0]!.massKg * 0.9 + 1e-6);
+  });
+});
+
+describe("reps → load and ladders", () => {
+  it("adds reps, then climbs the ladder", () => {
+    const t = { repMin: 8, repMax: 15 };
+    const more = recommendSets(ex("push_up"), ctx({ workouts: weekly("push_up", [[[0, 10, 2], [0, 10, 2]]], t), target: t, sets: 2, role: "secondary", equipment: ["bodyweight"] }));
+    expect(more.mode).toBe("reps_to_load");
+    expect(more.sets.map((s) => s.reps)).toEqual([11, 11]);
+    const up = recommendSets(ex("push_up"), ctx({ workouts: weekly("push_up", [[[0, 15, 1], [0, 15, 1]]], t), target: t, sets: 2, role: "secondary", equipment: ["bodyweight"] }));
+    expect(up.exerciseId).toBe("decline_push_up");
+    expect(up.ladder).toMatchObject({ from: "push_up", to: "decline_push_up", direction: "up" });
+    expect(up.rationale).toMatch(/moving up to Decline Push-?up/i);
+    // The next session continues on the new rung.
+    const later = [...weekly("push_up", [[[0, 15, 1], [0, 15, 1]]], t), workout(at(2026, 1, 20), [{ id: "decline_push_up", sets: [[0, 9, 2], [0, 9, 2]] }])];
+    expect(recommendSets(ex("push_up"), ctx({ workouts: later, target: t, sets: 2, role: "secondary", equipment: ["bodyweight"] })).exerciseId).toBe("decline_push_up");
+  });
+
+  it("pull-ups climb from assistance and add load at the top", () => {
+    const t = { repMin: 5, repMax: 8 };
+    const neg = recommendSets(ex("pullup"), ctx({ workouts: weekly("negative_pullup", [[[0, 6, 1], [0, 6, 1]]], { repMin: 3, repMax: 6 }), target: t, sets: 2, role: "main", equipment: ["pull_up_bar", "bands"] }));
+    expect(neg.exerciseId).toBe("pullup");
+    const weighted = recommendSets(ex("weighted_pullup"), ctx({ workouts: weekly("weighted_pullup", [[[10, 8, 3], [10, 8, 3]]], t), target: t, sets: 2, role: "main" }));
+    expect(weighted.massKg).toBe(12.5);
+  });
+
+  it("every ladder rung is in the catalogue and ordered easier → harder", () => {
+    for (const id of ["push_up", "pullup", "chin_up", "dip", "bodyweight_squat", "doorway_row", "plank", "glute_bridge", "nordic_curl"]) {
+      const l = ex(id).ladder!;
+      expect(l, id).toBeDefined();
+      expect(l).toContain(id);
+      for (const r of l) expect(getExercise(r), r).toBeDefined();
+      const ranks = l.map((r) => ["beginner", "intermediate", "advanced"].indexOf(getExercise(r)!.difficulty));
+      expect(ranks[ranks.length - 1]!).toBeGreaterThanOrEqual(ranks[0]!);
+    }
+  });
+});
+
+describe("time / distance", () => {
+  it("adds seconds to the cap and load to carries", () => {
+    const plank = recommendSets(ex("plank"), ctx({ workouts: weekly("plank", [[{ durationS: 40 } as never]], { repMin: 30, repMax: 60 }), target: { repMin: 30, repMax: 60 }, sets: 2, role: "core" }));
+    expect(plank.mode).toBe("time_distance");
+    expect(plank.sets[0]!.reps).toBe(45);
+    const carry = recommendSets(ex("farmer_carry"), ctx({ workouts: [workout(at(2026, 3, 1), [{ id: "farmer_carry", sets: [{ kg: 24, distanceM: 40 }, { kg: 24, distanceM: 40 }], rir: 2 }])], target: { repMin: 40, repMax: 40 }, sets: 2, role: "carry" }));
+    expect(carry.massKg).toBeGreaterThan(24);
+    expect(carry.massKg).toBeLessThanOrEqual(26.4);
+  });
+});
+
+describe("layoffs and stalls", () => {
+  const t = { repMin: 6, repMax: 8 };
+  it("starts lighter by tier after a break, framed as a welcome back", () => {
+    const ws = weekly("bench_press", [[[100, 8, 2], [100, 8, 2]]], t, at(2026, 1, 5));
+    const asOf = at(2026, 1, 5) + 25 * DAY;
+    const r = recommendSets(ex("bench_press"), ctx({ workouts: ws, asOf, target: t, sets: 3, role: "main", layoff: layoffState(ws, asOf) }));
+    expect(r.massKg).toBeLessThanOrEqual(80);
+    expect(r.sets).toHaveLength(2); // one fewer set the first week back
+    expect(r.rationale).toMatch(/^Welcome back/);
+    expect(r.sets[0]!.rir).toBe(3);
+  });
+
+  it("detects a stall (three flat sessions at 0–1 in reserve) and responds", () => {
+    const rows = [[[80, 8, 2]], [[82.5, 8, 1]], [[82.5, 8, 0]], [[82.5, 8, 0]], [[82.5, 8, 1]]] as Array<Array<[number, number, number]>>;
+    const ws = weekly("db_bench_press", rows.map((r) => [r[0]!, r[0]!, r[0]!]), t);
+    const h = exerciseHistory(ws, "db_bench_press");
+    expect(detectStall(ex("db_bench_press"), h, new Map(ws.map((w) => [w.id, w])), 6).stalled).toBe(true);
+    const r = recommendSets(ex("db_bench_press"), ctx({ workouts: ws, target: t, sets: 3, role: "secondary" }));
+    expect(r.stall?.action).toBe("drop_and_shift");
+    expect(r.massKg).toBeLessThan(82.5);
+    expect(r.repRange).toEqual({ repMin: 8, repMax: 10 });
+  });
+});
+
+describe("starting loads", () => {
+  it("first sets land at ~2 RIR from a known 1RM and stay conservative without one", () => {
+    const fromBench = recommendSets(ex("bench_press"), ctx({ benchmarks: [{ id: "b", createdAt: 0, updatedAt: 0, benchmarkId: "bench_press", value: 100, testedAt: at(2026, 1, 1), bodyMassKg: 84 }], target: { repMin: 8, repMax: 12 }, sets: 3, role: "main" }));
+    // Epley load for 8 + 2 reps = 75 kg.
+    expect(fromBench.massKg).toBe(75);
+    expect(fromBench.firstExposure).toBe(true);
+    expect(fromBench.sets[0]!.rir).toBe(3);
+  });
+});

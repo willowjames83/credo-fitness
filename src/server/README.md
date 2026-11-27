@@ -14,7 +14,9 @@ logged by name and treated as unset). See `.env.example`.
 | `NEXT_PUBLIC_APP_URL` | Canonical origin: trusted origin for auth + CSRF checks; `https` ⇒ Secure cookies |
 | `ANTHROPIC_API_KEY` | `ai`: coach, AI plans |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_{MONTHLY,YEARLY,LIFETIME}` | `billing` (off ⇒ everything unlocked) |
-| `CREDO_BILLING_FAKE=1` | Development/tests only: the fake Stripe in `billing/fake.ts` (see `docs/BILLING.md`) |
+| `CREDO_BILLING_FAKE=1` | Development/tests only: the fake Stripe in `billing/fake.ts` (see `docs/BILLING.md`); ignored in production |
+| `CREDO_AI_FAKE=1` | Development/tests only: the deterministic AI provider in `ai/fake.ts`; ignored in production |
+| `CREDO_CLIENT_IP_HEADERS`, `CREDO_TRUSTED_PROXIES` | Where the client IP for rate limits comes from (`ip.ts`, `docs/DEPLOY.md`) |
 | `DATABASE_POOL_MAX` | Pool size per instance (default 5) |
 
 ```ts
@@ -49,6 +51,10 @@ export async function POST(request: Request) {
   them inside `<Suspense>`, they read cookies at request time).
 - `requireUser(source?)` → `SessionUser`, or throws `HttpError` 401/503.
 - Take the user id **only** from the session. Every query must filter by it.
+- Rate limits keyed on an address use `clientIp(request)` from `ip.ts`, never a raw
+  `X-Forwarded-For` (its leftmost entry is client-controlled).
+- Security headers (CSP, framing, HSTS, …) come from `next.config.ts` via `security-headers.ts`;
+  `json()` adds `Cache-Control: no-store` and `nosniff` to every JSON answer.
 - Responses never include stack traces or internal messages; error bodies are
   `{ error: <code>, ...details }` with codes from `ErrorCode` in `http.ts`.
 
@@ -72,8 +78,18 @@ copies. Soft-delete by writing the record with `deletedAt` set; never hard-delet
 
 ## Billing and entitlements (`billing/`)
 
-Who has Pro, for any route that serves a Pro feature (coach, AI plans, share links, MCP). Full
-model, Stripe setup and testing: `docs/BILLING.md`.
+Who has Pro, for any route that serves a Pro feature. Full model, Stripe setup and testing:
+`docs/BILLING.md`. Enforced server-side today:
+
+| Surface | Feature | Where |
+|---|---|---|
+| `POST /api/coach` (`GET` reports `entitlement`) | `coach` | route |
+| `POST /api/programs/generate` | `ai_plans` | route |
+| `POST /api/share` (reading and revoking stay open) | `share_links` | route |
+| MCP tool calls, OAuth consent, OAuth code exchange and refresh, PAT creation | `mcp` | `assertMcpAllowed` in `mcp/entitlement.ts` |
+
+Everything else Pro (scores, warm-ups, guided cardio, …) is computed on the device and gated in
+the UI; the server never serves it.
 
 ```ts
 import { assertCan, getEntitlement, userCan } from "@/server/billing";
@@ -122,12 +138,16 @@ change email) and Better Auth's own delete-user are disabled; account deletion i
 
 ## Sync protocol (`sync.ts`, `POST /api/sync`)
 
-Request `{ cursor, changes?: { [collection]: Record[] }, userId? }` (≤ 5 MB, ≤ 1000 records,
-120 requests/min per user). One transaction: validate all (400 `invalid_record` with
-`collection, id, index, path, message` on the first bad one), lock the user, LWW upsert, then
-return `{ cursor, changes, accepted, hasMore, userId }`: rows with `seq > cursor` (≤ 500 rows /
-~2 MB per page) minus this request's own stored rows, plus the server copy of every pushed
-record that lost. `userId` ≠ session ⇒ 409 `user_mismatch`. Client: `src/data/sync/`.
+Request `{ cursor, changes?: { [collection]: Record[] }, userId?, epoch? }` (≤ 5 MB, ≤ 1000
+records, 120 requests/min per user, ≤ 250 000 stored records per account). One transaction:
+validate all (400 `invalid_record` with `collection, id, index, path, message` on the first bad
+one), lock the user, LWW upsert, then return `{ cursor, changes, accepted, hasMore, userId,
+epoch, cursorReset? }`: rows with `seq > cursor` (≤ 500 rows / ~2 MB per page) minus this
+request's own stored rows, plus the server copy of every pushed record that lost. `userId` ≠
+session ⇒ 409 `user_mismatch`. `epoch` names the database (`sync_epoch`, migration 0004); a
+client epoch that differs, or a cursor beyond the account's highest `seq`, answers
+`cursorReset: true` with a page from zero, and the client re-pushes everything. Client:
+`src/data/sync/`.
 
 ## Migrations
 
@@ -143,7 +163,11 @@ never edit an applied one). Tests migrate `credo_test` themselves.
 
 ## Tests
 
-- `lww.test.ts`, `local-mode.test.ts` — pure / no database.
+- `lww.test.ts`, `local-mode.test.ts`, `security.test.ts` (headers, client IP, the fakes in
+  production) — pure / no database.
+- `entitlements.integration.test.ts` — every Pro gate through the real routes (Free after the
+  trial, trial, Pro, billing off). `accounts.integration.test.ts` — CSRF, cookies, session
+  rotation, caching.
 - `sync.integration.test.ts` — real Postgres (`credo_test`, override with `TEST_DATABASE_URL`);
   skipped with a message when Postgres is unreachable.
 - `e2e/sync.spec.ts` — Playwright against the dev server + dev database.

@@ -1,0 +1,59 @@
+Upper/Lower · 4 days
+A 4-day upper/lower plan for strength, 75-minute sessions, built for your equipment. 75-minute sessions: this is a minimum-dose plan — enough to keep making progress, with some muscles below their ideal weekly volume. Some days finish under 75 minutes: more sets would push weekly volume past what you can recover from at your level.
+progression: undulating · deload after 6 training weeks
+minimum dose: true · short days: true
+
+Upper A — about 69 min
+    Barbell Row                     5 × 4–6     RIR 2    rest 240 s  main      top_set
+    Bench Press                     5 × 4–6     RIR 2    rest 240 s  main      top_set
+    Pull-up                         2 × 6–8     RIR 2    rest 150 s  secondary reps_to_load
+    Incline DB Press                2 × 4–6     RIR 2    rest 150 s  secondary double
+    Dumbbell Overhead Press         2 × 4–6     RIR 2    rest 150 s  secondary double
+    Barbell Shrug                   3 × 8–12    RIR 1    rest  75 s  accessory double
+    Tricep Pushdown                 3 × 8–12    RIR 1    rest  75 s  accessory double
+
+Lower A — about 46 min
+    Back Squat                      5 × 4–6     RIR 2    rest 240 s  main      top_set
+    Romanian Deadlift               3 × 4–6     RIR 2    rest 150 s  secondary double
+    Leg Curl                        3 × 8–12    RIR 1    rest  90 s  accessory double
+    Face Pull                       2 × 8–12    RIR 1    rest  75 s  accessory double
+    Seated Calf Raise               3 × 8–12    RIR 1    rest  90 s  accessory double
+
+Upper B — about 58 min
+    Pull-up                         5 × 6–8     RIR 2    rest 240 s  main      reps_to_load
+    Overhead Press                  5 × 4–6     RIR 2    rest 240 s  main      top_set
+    Cable Row                       2 × 4–6     RIR 2    rest 150 s  secondary double
+    Incline Bench Press             2 × 4–6     RIR 2    rest 150 s  secondary double
+    Dumbbell Curl                   3 × 8–12    RIR 1    rest  90 s  accessory double
+
+Lower B — about 44 min
+    Trap Bar Deadlift               5 × 4–6     RIR 2    rest 240 s  main      top_set
+    Bulgarian Split Squat           3 × 4–6     RIR 2    rest 150 s  secondary double
+    Calf Raise                      3 × 8–12    RIR 1    rest  90 s  accessory double
+    Pallof Press                    3 × 12      RIR 2    rest  60 s  core      double
+
+Weekly hard sets (band) status
+  chest           9  (10–16)  below  max/session 7
+  back           19  (10–16)  above  max/session 7
+  shoulders      15  (10–16)  in  max/session 6
+  biceps         10  (10–13)  in  max/session 6.5
+  triceps        11  (10–13)  in  max/session 7.5
+  forearms     12.5  (10–13)  in  max/session 5
+  traps         6.5  (10–13)  below  max/session 3
+  core           12  (10–16)  in  max/session 4.5
+  quads          13  (10–16)  in  max/session 8
+  hamstrings   12.5  (10–16)  in  max/session 8.5
+  glutes         16  (10–16)  in  max/session 8
+  calves          6  (10–13)  below  max/session 3
+Patterns: push 16, pull 16, hinge 8, squat 5, lunge 3, core 3, isolation 18
+Planes: push_horizontal 9, push_vertical 7, pull_horizontal 9, pull_vertical 7
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
+Errors: none
+Notes: 
+  - Chest: 9 sets a week, under the 10–16 band.
+  - Back: 19 sets a week, above the 10–16 band.
+  - Traps: 6.5 sets a week, under the 10–13 band.
+  - Calves: 6 sets a week, under the 10–13 band.
+  - Lower A takes about 46 min, shorter than your 75.
+  - Upper B takes about 58 min, shorter than your 75.
+  - Lower B takes about 44 min, shorter than your 75.

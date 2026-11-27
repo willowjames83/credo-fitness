@@ -4,6 +4,7 @@ import { requireDb } from "../db";
 import { mcpWrites } from "../db/schema";
 import { ChangeSetError, RecordValidationError, readUserData, writeRecords, type ChangeSet } from "../records";
 import type { McpPrincipal } from "./auth";
+import { mcpAllowed, mcpUpgradeMessage } from "./entitlement";
 import { ToolFailure } from "./tools/define";
 
 /**
@@ -21,14 +22,28 @@ export interface Units {
 
 export class ToolContext {
   private cache: Promise<UserData> | null = null;
+  private gate: Promise<string | null> | null = null;
+  /** Tool calls served in this HTTP request (a JSON-RPC batch can carry many). */
+  calls = 0;
 
   constructor(
     readonly principal: McpPrincipal,
     readonly now: number = Date.now(),
+    /** The app origin, for links in messages (the upgrade page). */
+    readonly origin?: string,
   ) {}
 
   get userId(): string {
     return this.principal.userId;
+  }
+
+  /**
+   * `null` when the user's plan includes MCP, else the upgrade message to return as the tool
+   * error. Checked once per request (every tool call goes through it, see `registerTool`).
+   */
+  entitlementProblem(): Promise<string | null> {
+    this.gate ??= mcpAllowed(this.userId).then((ok) => (ok ? null : mcpUpgradeMessage(this.origin)));
+    return this.gate;
   }
 
   data(): Promise<UserData> {
