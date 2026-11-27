@@ -104,6 +104,7 @@ export function ExercisePicker({
                 key={e.id}
                 exercise={e}
                 avoided={avoided.has(e.id)}
+                windowed
                 onSelect={() => onPick(e)}
                 selectLabel={`${pickLabel} ${e.name}`}
               />

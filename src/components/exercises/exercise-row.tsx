@@ -20,8 +20,11 @@ export function ExerciseRow({
   avoided,
   trailing,
   selectLabel,
+  windowed,
   className,
 }: {
+  /** Skip rendering work while off-screen (long lists). */
+  windowed?: boolean;
   exercise: ExerciseDefinition;
   href?: string;
   onSelect?: () => void;
@@ -48,7 +51,7 @@ export function ExerciseRow({
     <div
       className={cn(
         "flex items-center gap-1 pr-1.5 transition-colors duration-100 has-[>a:active]:bg-surface-2 has-[>button:first-child:active]:bg-surface-2",
-        "[content-visibility:auto] [contain-intrinsic-size:auto_60px]",
+        windowed && "[content-visibility:auto] [contain-intrinsic-size:auto_60px]",
         className,
       )}
     >

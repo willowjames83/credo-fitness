@@ -6,7 +6,6 @@ import { motion, useReducedMotion } from "motion/react";
 import { Stat } from "@/components/ui/stat";
 import {
   computeScores,
-  formatMass,
   getExercise,
   nextSession,
   prsForWorkout,
@@ -17,7 +16,7 @@ import {
   type Workout,
 } from "@/domain";
 import { cn } from "@/lib/cn";
-import { durationText, massNumber, setText, volumeText } from "./format";
+import { durationText, e1rmNumber, massNumber, setText, volumeText } from "./format";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -123,7 +122,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
                     </span>
                   </div>
                   <p className="mt-1 font-mono text-13 text-text-2">
-                    e1RM {formatMass(pr.e1rmKg, unit)}
+                    e1RM {e1rmNumber(pr.e1rmKg, unit)} {unit}
                     {gain != null && gain > 0 ? <span className="text-ember-ink"> · +{massNumber(gain, unit)} {unit}</span> : null}
                   </p>
                 </motion.li>
@@ -160,7 +159,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
                 </div>
                 {e.e1rm > 0 ? (
                   <div className="shrink-0 text-right">
-                    <p className="font-mono text-15 text-text">{massNumber(e.e1rm, unit)}</p>
+                    <p className="font-mono text-15 text-text">{e1rmNumber(e.e1rm, unit)}</p>
                     <p className="text-11 text-text-3">e1RM {unit}</p>
                   </div>
                 ) : null}

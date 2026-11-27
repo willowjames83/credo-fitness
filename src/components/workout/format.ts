@@ -75,3 +75,8 @@ export function sessionBestText(
   if (h.bestSet) return setText(h.bestSet, tracking, unit);
   return `${h.sets} sets`;
 }
+
+/** Whole-number e1RM in the display unit. */
+export function e1rmNumber(kg: number, unit: MassUnit): string {
+  return String(Math.round(displayMassValue(kg, unit)));
+}
