@@ -15,6 +15,13 @@
       "when": 1795797332298,
       "tag": "0001_mcp",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795799511616,
+      "tag": "0002_coach_and_shares",
+      "breakpoints": true
     }
   ]
 }

@@ -16,3 +16,5 @@
 export * from "./auth";
 export * from "./sync";
 export * from "./mcp";
+export * from "./coach";
+export * from "./shares";
