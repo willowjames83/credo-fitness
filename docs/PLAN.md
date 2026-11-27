@@ -57,6 +57,8 @@ this week's cardio minutes and protein; quick actions.
   - emphasis: strength, hypertrophy or balanced;
   - preferred rep range: 4–6, 7–12 or 8–15 (accessories sit one band higher);
   - superset style: none, some, or mostly supersets (the session is built as A1/A2, B1/B2 pairs).
+- Block length: six training weeks, then a deload week (about half the sets, ~90% loads, easy
+  effort), then the cycle repeats. A deload can come early if performance or readiness drops.
 - Effort standard: working sets are trained to 1–2 reps in reserve, every week. Never to failure
   by design. Only warm-ups, the primer, power work, carries, first exposures, the first week back
   from a layoff and deload weeks are easier.
