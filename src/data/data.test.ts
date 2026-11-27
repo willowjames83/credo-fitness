@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { BodyMetric, NutritionEntry } from "@/domain/types";
+import type { BodyMetric, ProteinEntry } from "@/domain/types";
 import { getDb, getDeviceId, resetDbForTests } from "./db";
 import {
   create,
@@ -20,17 +20,13 @@ import {
 import { applyRemote, countDirty, getDirty, hasAnyData, markClean } from "./sync-support";
 import { exportAll, importAll, ImportError, wipeAll } from "./transfer";
 
-function entry(overrides: Partial<NutritionEntry> = {}): Omit<NutritionEntry, "id" | "createdAt" | "updatedAt" | "deletedAt"> {
+function entry(overrides: Partial<ProteinEntry> = {}): Omit<ProteinEntry, "id" | "createdAt" | "updatedAt" | "deletedAt"> {
   return {
     day: "2026-11-27",
     loggedAt: 1_700_000_000_000,
-    meal: "lunch",
-    name: "Greek yoghurt",
-    servings: 1,
-    calories: 150,
-    proteinG: 20,
-    carbsG: 8,
-    fatG: 4,
+    grams: 20,
+    label: "Greek yoghurt",
+    sourceId: null,
     ...overrides,
   };
 }
@@ -56,44 +52,44 @@ afterEach(async () => {
 
 describe("repo", () => {
   it("creates records with id and timestamps", async () => {
-    const r = await create("nutritionEntries", entry());
+    const r = await create("proteinEntries", entry());
     expect(r.id).toMatch(/^[0-9a-f-]{36}$/);
     expect(r.createdAt).toBe(r.updatedAt);
     expect(r.deletedAt).toBeNull();
-    expect(await get("nutritionEntries", r.id)).toEqual(r);
+    expect(await get("proteinEntries", r.id)).toEqual(r);
   });
 
   it("updates with a patch or a function and restamps updatedAt", async () => {
-    const r = await create("nutritionEntries", entry());
-    const a = await update("nutritionEntries", r.id, { proteinG: 30 });
-    expect(a?.proteinG).toBe(30);
+    const r = await create("proteinEntries", entry());
+    const a = await update("proteinEntries", r.id, { grams: 30 });
+    expect(a?.grams).toBe(30);
     expect(a!.updatedAt).toBeGreaterThan(r.updatedAt);
     expect(a!.createdAt).toBe(r.createdAt);
-    const b = await update("nutritionEntries", r.id, (cur) => ({ servings: cur.servings + 1 }));
-    expect(b?.servings).toBe(2);
-    expect(await update("nutritionEntries", "missing", { proteinG: 1 })).toBeUndefined();
+    const b = await update("proteinEntries", r.id, (cur) => ({ grams: cur.grams + 1 }));
+    expect(b?.grams).toBe(31);
+    expect(await update("proteinEntries", "missing", { grams: 1 })).toBeUndefined();
   });
 
   it("put inserts or replaces, preserving createdAt", async () => {
-    const first = await put("nutritionEntries", { ...entry(), id: "fixed" });
-    const second = await put("nutritionEntries", { ...entry({ name: "Eggs" }), id: "fixed" });
+    const first = await put("proteinEntries", { ...entry(), id: "fixed" });
+    const second = await put("proteinEntries", { ...entry({ label: "Eggs" }), id: "fixed" });
     expect(second.createdAt).toBe(first.createdAt);
     expect(second.updatedAt).toBeGreaterThan(first.updatedAt);
-    expect((await get("nutritionEntries", "fixed"))?.name).toBe("Eggs");
+    expect((await get("proteinEntries", "fixed"))?.label).toBe("Eggs");
   });
 
   it("soft deletes: hidden from get/list, kept with includeDeleted", async () => {
-    const a = await create("nutritionEntries", entry());
-    const b = await create("nutritionEntries", entry({ name: "Eggs" }));
-    await remove("nutritionEntries", a.id);
-    expect(await get("nutritionEntries", a.id)).toBeUndefined();
-    expect((await list("nutritionEntries")).map((r) => r.id)).toEqual([b.id]);
-    const raw = await get("nutritionEntries", a.id, { includeDeleted: true });
+    const a = await create("proteinEntries", entry());
+    const b = await create("proteinEntries", entry({ label: "Eggs" }));
+    await remove("proteinEntries", a.id);
+    expect(await get("proteinEntries", a.id)).toBeUndefined();
+    expect((await list("proteinEntries")).map((r) => r.id)).toEqual([b.id]);
+    const raw = await get("proteinEntries", a.id, { includeDeleted: true });
     expect(raw?.deletedAt).toBeTypeOf("number");
     expect(raw!.updatedAt).toBe(raw!.deletedAt);
-    expect(await list("nutritionEntries", { includeDeleted: true })).toHaveLength(2);
+    expect(await list("proteinEntries", { includeDeleted: true })).toHaveLength(2);
     // Updating a deleted record is a no-op.
-    expect(await update("nutritionEntries", a.id, { proteinG: 99 })).toBeUndefined();
+    expect(await update("proteinEntries", a.id, { grams: 99 })).toBeUndefined();
   });
 
   it("uses secondary indexes", async () => {
@@ -132,58 +128,58 @@ describe("repo", () => {
 
 describe("dirty tracking", () => {
   it("marks every mutation dirty", async () => {
-    const a = await create("nutritionEntries", entry());
+    const a = await create("proteinEntries", entry());
     await saveProfile(profileData);
     expect(await countDirty()).toBe(2);
     const dirty = await getDirty();
-    expect(dirty.nutritionEntries?.map((r) => r.id)).toEqual([a.id]);
+    expect(dirty.proteinEntries?.map((r) => r.id)).toEqual([a.id]);
     expect(dirty.profile?.[0]?.name).toBe("Sam");
 
-    await markClean("nutritionEntries", [a.id], { [a.id]: a.updatedAt });
+    await markClean("proteinEntries", [a.id], { [a.id]: a.updatedAt });
     expect(await countDirty()).toBe(1);
 
-    await remove("nutritionEntries", a.id);
+    await remove("proteinEntries", a.id);
     const after = await getDirty();
-    expect(after.nutritionEntries?.[0]?.deletedAt).toBeTypeOf("number");
+    expect(after.proteinEntries?.[0]?.deletedAt).toBeTypeOf("number");
   });
 
   it("keeps the flag when the record changed after the push", async () => {
-    const a = await create("nutritionEntries", entry());
+    const a = await create("proteinEntries", entry());
     const pushedAt = a.updatedAt;
-    await update("nutritionEntries", a.id, { proteinG: 40 });
-    await markClean("nutritionEntries", [a.id], { [a.id]: pushedAt });
+    await update("proteinEntries", a.id, { grams: 40 });
+    await markClean("proteinEntries", [a.id], { [a.id]: pushedAt });
     expect(await countDirty()).toBe(1);
   });
 });
 
 describe("applyRemote", () => {
   it("is last-write-wins on updatedAt and never marks dirty", async () => {
-    const local = await create("nutritionEntries", entry());
-    await markClean("nutritionEntries", [local.id], { [local.id]: local.updatedAt });
+    const local = await create("proteinEntries", entry());
+    await markClean("proteinEntries", [local.id], { [local.id]: local.updatedAt });
 
-    const older = { ...local, name: "Older", updatedAt: local.updatedAt - 10 };
-    expect(await applyRemote("nutritionEntries", [older])).toBe(0);
-    expect((await get("nutritionEntries", local.id))?.name).toBe("Greek yoghurt");
+    const older = { ...local, label: "Older", updatedAt: local.updatedAt - 10 };
+    expect(await applyRemote("proteinEntries", [older])).toBe(0);
+    expect((await get("proteinEntries", local.id))?.label).toBe("Greek yoghurt");
 
-    const newer = { ...local, name: "Newer", updatedAt: local.updatedAt + 10 };
-    const fresh = { ...local, id: "remote-only", name: "Remote" };
-    expect(await applyRemote("nutritionEntries", [newer, fresh])).toBe(2);
-    expect((await get("nutritionEntries", local.id))?.name).toBe("Newer");
-    expect((await get("nutritionEntries", "remote-only"))?.name).toBe("Remote");
+    const newer = { ...local, label: "Newer", updatedAt: local.updatedAt + 10 };
+    const fresh = { ...local, id: "remote-only", label: "Remote" };
+    expect(await applyRemote("proteinEntries", [newer, fresh])).toBe(2);
+    expect((await get("proteinEntries", local.id))?.label).toBe("Newer");
+    expect((await get("proteinEntries", "remote-only"))?.label).toBe("Remote");
     expect(await countDirty()).toBe(0);
   });
 
   it("drops a superseded local dirty flag and applies remote deletes", async () => {
-    const local = await create("nutritionEntries", entry());
+    const local = await create("proteinEntries", entry());
     const remoteDelete = { ...local, deletedAt: local.updatedAt + 5, updatedAt: local.updatedAt + 5 };
-    await applyRemote("nutritionEntries", [remoteDelete]);
-    expect(await get("nutritionEntries", local.id)).toBeUndefined();
+    await applyRemote("proteinEntries", [remoteDelete]);
+    expect(await get("proteinEntries", local.id)).toBeUndefined();
     expect(await countDirty()).toBe(0);
   });
 
   it("reports whether there is any data", async () => {
     expect(await hasAnyData()).toBe(false);
-    await create("nutritionEntries", entry());
+    await create("proteinEntries", entry());
     expect(await hasAnyData()).toBe(true);
   });
 });
@@ -191,9 +187,9 @@ describe("applyRemote", () => {
 describe("export / import", () => {
   it("round-trips through JSON in replace mode", async () => {
     await saveProfile(profileData);
-    const a = await create("nutritionEntries", entry());
-    const gone = await create("nutritionEntries", entry({ name: "Deleted" }));
-    await remove("nutritionEntries", gone.id);
+    const a = await create("proteinEntries", entry());
+    const gone = await create("proteinEntries", entry({ label: "Deleted" }));
+    await remove("proteinEntries", gone.id);
 
     const file = JSON.stringify(await exportAll());
     await wipeAll();
@@ -201,33 +197,33 @@ describe("export / import", () => {
 
     const result = await importAll(file, "replace");
     expect(result.total).toBe(2);
-    expect(await get("nutritionEntries", a.id)).toEqual(a);
-    expect(await get("nutritionEntries", gone.id, { includeDeleted: true })).toBeUndefined();
+    expect(await get("proteinEntries", a.id)).toEqual(a);
+    expect(await get("proteinEntries", gone.id, { includeDeleted: true })).toBeUndefined();
     expect((await getProfile())?.name).toBe("Sam");
     expect(await countDirty()).toBe(2);
   });
 
   it("accepts a Blob", async () => {
-    await create("nutritionEntries", entry());
+    await create("proteinEntries", entry());
     const blob = new Blob([JSON.stringify(await exportAll())], { type: "application/json" });
     await wipeAll();
     expect((await importAll(blob, "replace")).total).toBe(1);
   });
 
   it("merges by updatedAt", async () => {
-    const a = await create("nutritionEntries", entry());
+    const a = await create("proteinEntries", entry());
     const snapshot = await exportAll();
-    await update("nutritionEntries", a.id, { name: "Edited locally" });
-    const b = await create("nutritionEntries", entry({ name: "Local only" }));
+    await update("proteinEntries", a.id, { label: "Edited locally" });
+    const b = await create("proteinEntries", entry({ label: "Local only" }));
 
     const result = await importAll(snapshot, "merge");
     expect(result.total).toBe(0); // the export is older than the local edit
-    expect((await get("nutritionEntries", a.id))?.name).toBe("Edited locally");
-    expect(await get("nutritionEntries", b.id)).toBeDefined();
+    expect((await get("proteinEntries", a.id))?.label).toBe("Edited locally");
+    expect(await get("proteinEntries", b.id)).toBeDefined();
   });
 
   it("rejects invalid files without writing", async () => {
-    await create("nutritionEntries", entry());
+    await create("proteinEntries", entry());
     await expect(importAll("not json", "replace")).rejects.toBeInstanceOf(ImportError);
     await expect(importAll({ format: "other" }, "replace")).rejects.toBeInstanceOf(ImportError);
     await expect(
@@ -236,6 +232,6 @@ describe("export / import", () => {
         "replace",
       ),
     ).rejects.toThrow(/collections\.workouts/);
-    expect(await list("nutritionEntries")).toHaveLength(1);
+    expect(await list("proteinEntries")).toHaveLength(1);
   });
 });

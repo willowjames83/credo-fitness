@@ -52,9 +52,8 @@ export const SCHEMA: Record<CollectionName, string> = {
   cardioSessions: `${BASE}, startedAt`,
   mobilitySessions: `${BASE}, startedAt, workoutId`,
   benchmarkResults: `${BASE}, benchmarkId, testedAt`,
-  nutritionEntries: `${BASE}, day, loggedAt`,
-  customFoods: BASE,
-  savedMeals: BASE,
+  proteinEntries: `${BASE}, day, loggedAt`,
+  proteinPresets: BASE,
   bodyMetrics: `${BASE}, day, [kind+day]`,
   coachMessages: `${BASE}, threadId, [threadId+createdAt]`,
 };

@@ -185,9 +185,7 @@ export function defaultPreferences(): PreferencesData {
     autoStartRestTimer: true,
     zone2TargetMinPerWeek: 150,
     maxHrOverride: null,
-    nutritionMode: "protein",
     proteinTargetG: null,
-    calorieTarget: null,
     warmupBeforeWorkout: true,
   };
 }

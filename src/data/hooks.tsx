@@ -70,9 +70,8 @@ const EMPTY: UserData = {
   cardioSessions: [],
   mobilitySessions: [],
   benchmarkResults: [],
-  nutritionEntries: [],
-  customFoods: [],
-  savedMeals: [],
+  proteinEntries: [],
+  proteinPresets: [],
   bodyMetrics: [],
 };
 
@@ -93,9 +92,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const cardioSessions = useAll("cardioSessions");
   const mobilitySessions = useAll("mobilitySessions");
   const benchmarkResults = useAll("benchmarkResults");
-  const nutritionEntries = useAll("nutritionEntries");
-  const customFoods = useAll("customFoods");
-  const savedMeals = useAll("savedMeals");
+  const proteinEntries = useAll("proteinEntries");
+  const proteinPresets = useAll("proteinPresets");
   const bodyMetrics = useAll("bodyMetrics");
 
   const value = useMemo<UserDataValue>(() => {
@@ -110,9 +108,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       cardioSessions,
       mobilitySessions,
       benchmarkResults,
-      nutritionEntries,
-      customFoods,
-      savedMeals,
+      proteinEntries,
+      proteinPresets,
       bodyMetrics,
     ];
     const loading = parts.some((p) => p === undefined);
@@ -129,9 +126,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         cardioSessions: cardioSessions ?? EMPTY.cardioSessions,
         mobilitySessions: mobilitySessions ?? EMPTY.mobilitySessions,
         benchmarkResults: benchmarkResults ?? EMPTY.benchmarkResults,
-        nutritionEntries: nutritionEntries ?? EMPTY.nutritionEntries,
-        customFoods: customFoods ?? EMPTY.customFoods,
-        savedMeals: savedMeals ?? EMPTY.savedMeals,
+        proteinEntries: proteinEntries ?? EMPTY.proteinEntries,
+        proteinPresets: proteinPresets ?? EMPTY.proteinPresets,
         bodyMetrics: bodyMetrics ?? EMPTY.bodyMetrics,
       },
     };
@@ -146,9 +142,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     cardioSessions,
     mobilitySessions,
     benchmarkResults,
-    nutritionEntries,
-    customFoods,
-    savedMeals,
+    proteinEntries,
+    proteinPresets,
     bodyMetrics,
   ]);
 
