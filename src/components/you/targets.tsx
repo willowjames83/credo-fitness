@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CalendarRange, RotateCcw } from "lucide-react";
-import { Button, ListGroup, ListRow, Select, Stepper, Switch } from "@/components/ui";
+import { RotateCcw } from "lucide-react";
+import { Button, ListGroup, Select, Stepper, Switch } from "@/components/ui";
 import { updatePreferences } from "@/data/repo";
 import {
   ageFrom,
@@ -20,10 +20,7 @@ import { SettingsCard, SettingsScreen, SettingsSection } from "./settings-screen
 
 export function TargetsScreen() {
   return (
-    <SettingsScreen
-      title="Targets"
-      description="What Credo measures you against. Suggested values follow your profile."
-    >
+    <SettingsScreen title="Targets">
       {({ data, now }) => <Targets data={data} now={now} />}
     </SettingsScreen>
   );
@@ -74,10 +71,7 @@ function Targets({ data, now }: { data: UserData; now: number }) {
 
   return (
     <>
-      <SettingsSection
-        title="Protein"
-        note="Your daily protein ring, the 7-day view and the nutrition score all use this number."
-      >
+      <SettingsSection title="Protein">
         <SettingsCard>
           <Stepper
             label="Daily protein target"
@@ -110,10 +104,7 @@ function Targets({ data, now }: { data: UserData; now: number }) {
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection
-        title="Cardio"
-        note="Zone 2 is easy, conversational effort. 150 minutes a week is the common longevity guideline. Max heart rate sets your zones."
-      >
+      <SettingsSection title="Cardio">
         <SettingsCard>
           <Stepper
             label="Zone 2 per week"
@@ -146,20 +137,19 @@ function Targets({ data, now }: { data: UserData; now: number }) {
                 <span className="font-mono text-text tabular-nums">{predictedHr} bpm</span>
               </>
             ) : (
-              <>Age-predicted for {age} (208 − 0.7 × age). Set it if you have measured yours.</>
+              <>Predicted for age {age}. Set it if you have measured yours.</>
             )}
           </Suggested>
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection title="Workouts" note="These apply to every plan.">
+      <SettingsSection title="Workouts">
         <ListGroup>
           <div className="px-4">
             <Switch
               checked={prefs?.autoStartRestTimer ?? true}
               onCheckedChange={(v) => void updatePreferences({ autoStartRestTimer: v })}
               label="Start rest timer automatically"
-              description="When you check off a set."
             />
           </div>
           <div className="px-4 py-3">
@@ -170,7 +160,6 @@ function Targets({ data, now }: { data: UserData; now: number }) {
                 void updatePreferences({ defaultRestS: v === "default" ? null : Number(v) })
               }
               options={REST_OPTIONS}
-              hint="Compound lifts default to longer rests than accessories."
             />
           </div>
           <div className="px-4">
@@ -178,20 +167,10 @@ function Targets({ data, now }: { data: UserData; now: number }) {
               checked={prefs?.warmupBeforeWorkout ?? true}
               onCheckedChange={(v) => void updatePreferences({ warmupBeforeWorkout: v })}
               label="Warm up before workouts"
-              description="Offers a short warm-up built from the session's lifts."
             />
           </div>
         </ListGroup>
       </SettingsSection>
-
-      <ListGroup>
-        <ListRow
-          href="/app/train/programs"
-          leading={<CalendarRange />}
-          title="Training plan"
-          description="Days per week, session length and programs"
-        />
-      </ListGroup>
     </>
   );
 }

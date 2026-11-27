@@ -130,12 +130,9 @@ export function PlanScreen() {
         <section className="rounded-card border border-border bg-surface p-5">
           <p className="label-caps text-text-2">Your plan</p>
           <h2 className="mt-1.5 font-display display-tight text-44 text-text">All features</h2>
-          <p className="mt-2 text-15 text-text-2">
-            Billing isn&rsquo;t set up on this server, so every Pro feature is enabled: the full Credo Score,
-            adaptive plans, guided cardio, the Credo Ten and the rest.
-          </p>
+          <p className="mt-1 text-15 text-text">Every Pro feature is included, free.</p>
         </section>
-        <Included />
+        <Included paid />
       </div>
     );
   }
@@ -200,7 +197,7 @@ export function PlanScreen() {
             </p>
           ) : (
             <p className="mt-3 text-center text-13 text-text-2">
-              Pro belongs to your account, so it follows you to every device. Already have one?{" "}
+              Already have an account?{" "}
               <a
                 href={`/login?next=${encodeURIComponent(`/app/you/plan?interval=${interval}`)}`}
                 className="font-semibold text-text underline-offset-4 hover:underline"
@@ -215,11 +212,10 @@ export function PlanScreen() {
       <Included paid={paid} />
 
       {e.signedIn ? (
-        <div className="flex flex-col items-center gap-1 pb-2">
+        <div className="flex justify-center pb-2">
           <Button variant="ghost" size="sm" leadingIcon={<RefreshCw />} loading={busy === "refresh"} disabled={offline} onClick={refresh}>
             Restore purchases
           </Button>
-          <p className="text-13 text-text-3">Checks Stripe for anything bought on this account.</p>
         </div>
       ) : null}
     </div>
@@ -259,7 +255,7 @@ function CurrentPlan({
     title = "Pro trial";
     const d = e.trialDaysLeft ?? 0;
     line = `${d <= 1 ? "Last day" : `${d} days left`} · ends ${e.trialEndsAt ? shortDate.format(e.trialEndsAt) : "soon"}`;
-    note = "No card needed. When it ends you move to Free, and nothing you've logged is lost.";
+    note = "No card needed. Then you move to Free and keep everything you've logged.";
   } else {
     title = "Free";
     line =
@@ -318,17 +314,15 @@ function CheckoutReturn({ state, onRefresh, busy }: { state: "waiting" | "done" 
           <p className="flex items-center gap-2 text-17 font-semibold text-success-ink">
             <Check aria-hidden className="size-5" /> Pro is on. Thank you.
           </p>
-          <p className="mt-1 text-15 text-success-ink">Every pillar, protocol and plan is unlocked on all your devices.</p>
         </>
       ) : state === "waiting" ? (
         <>
           <p className="text-17 font-semibold text-text">Thank you. Unlocking Pro…</p>
-          <p className="mt-1 text-15 text-text-2">Stripe is confirming your payment. This takes a few seconds.</p>
         </>
       ) : (
         <>
           <p className="text-17 font-semibold text-text">Payment received. Your plan is still updating.</p>
-          <p className="mt-1 text-15 text-text-2">It usually lands within a minute. Nothing more to pay.</p>
+          <p className="mt-1 text-15 text-text-2">Usually within a minute. Nothing more to pay.</p>
           <Button variant="secondary" size="sm" leadingIcon={<RefreshCw />} className="mt-3" loading={busy} onClick={onRefresh}>
             Check again
           </Button>
@@ -338,35 +332,47 @@ function CheckoutReturn({ state, onRefresh, busy }: { state: "waiting" | "done" 
   );
 }
 
+/** How many items each list shows before "See everything". */
+const SHORT_LIST = 5;
+
 function Included({ paid = false }: { paid?: boolean }) {
+  const [all, setAll] = useState(false);
+  const pro = all ? PRO_INCLUDES : PRO_INCLUDES.slice(0, SHORT_LIST);
+  const free = all ? FREE_INCLUDES : FREE_INCLUDES.slice(0, SHORT_LIST);
   return (
     <section aria-labelledby="included" className="flex flex-col gap-6">
       <div>
         <h2 id="included" className="text-17 font-semibold text-text">
-          {paid ? "Your Pro includes" : "What Pro adds"}
+          {paid ? "Pro includes" : "What Pro adds"}
         </h2>
-        <ul className="mt-3 flex flex-col gap-2.5">
-          {PRO_INCLUDES.map((f) => (
-            <li key={f} className="flex gap-3 text-15 text-text">
-              <Check aria-hidden className="mt-[3px] size-4 shrink-0 text-text" />
-              {f}
-            </li>
-          ))}
-        </ul>
+        <FeatureList items={pro} strong />
       </div>
       <div>
         <h3 className="text-15 font-semibold text-text-2">Always free</h3>
-        <ul className="mt-3 flex flex-col gap-2.5">
-          {FREE_INCLUDES.map((f) => (
-            <li key={f} className="flex gap-3 text-15 text-text-2">
-              <Check aria-hidden className="mt-[3px] size-4 shrink-0 text-text-3" />
-              {f}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-13 text-text-3">Your logged data is yours on every plan, and exports always include everything.</p>
+        <FeatureList items={free} />
+        {all ? (
+          <p className="mt-4 text-13 text-text-3">Your data is yours on every plan, and exports always include everything.</p>
+        ) : null}
       </div>
+      {all ? null : (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setAll(true)}>
+          See everything
+        </Button>
+      )}
     </section>
+  );
+}
+
+function FeatureList({ items, strong = false }: { items: readonly string[]; strong?: boolean }) {
+  return (
+    <ul className="mt-3 flex flex-col gap-2.5">
+      {items.map((f) => (
+        <li key={f} className={cn("flex gap-3 text-15", strong ? "text-text" : "text-text-2")}>
+          <Check aria-hidden className={cn("mt-[3px] size-4 shrink-0", strong ? "text-text" : "text-text-3")} />
+          {f}
+        </li>
+      ))}
+    </ul>
   );
 }
 

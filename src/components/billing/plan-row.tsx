@@ -14,7 +14,13 @@ export function PlanRow() {
       href="/app/you/plan"
       leading={<CreditCard />}
       title="Plan and billing"
-      description={e.known && e.paymentProblem && e.source === "subscription" ? "Payment needs attention" : label}
+      trailing={
+        e.known ? (
+          <span className="max-w-[10rem] truncate">
+            {e.paymentProblem && e.source === "subscription" ? "Payment needs attention" : label}
+          </span>
+        ) : undefined
+      }
     />
   );
 }

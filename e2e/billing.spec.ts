@@ -161,7 +161,7 @@ test("with billing not configured there is no upgrade UI at all", async ({ page 
       await expect(page.getByText(/^Pro$/), path).toHaveCount(0);
     }
     await page.goto("/app/you/plan");
-    await expect(page.getByTestId("plan-unconfigured")).toContainText("every Pro feature is enabled");
+    await expect(page.getByTestId("plan-unconfigured")).toContainText("Every Pro feature is included");
     await expect(page.getByTestId("plan-purchase")).toHaveCount(0);
   } finally {
     await control(page, { action: "mode", mode: null });

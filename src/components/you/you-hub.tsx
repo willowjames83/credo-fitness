@@ -1,17 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
-  BookOpen,
   CalendarRange,
   Cloud,
   Database,
-  Dumbbell,
-  FileText,
   Plug,
   Ruler,
   Scale,
-  Shield,
   Target,
   UserRound,
   Warehouse,
@@ -20,12 +17,10 @@ import { ListGroup, ListRow, PageHeader, SectionHeader, Skeleton } from "@/compo
 import { PlanRow } from "@/components/billing/plan-row";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
-import { currentProteinTargetG, totalStats } from "@/domain";
+import { currentProteinTargetG } from "@/domain";
 import { BrowserOnly } from "@/components/app/browser-only";
 import { InstallPrompt } from "@/components/app/install-prompt";
 import { GOAL_LABEL } from "./labels";
-
-const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
 
 /**
  * Rows mounted by other features inside the hub's first group: "Install Credo" (PWA), which
@@ -68,37 +63,23 @@ function Hub({ version }: { version: string }) {
   if (loading) return <HubSkeleton />;
 
   const profile = data.profile;
-  const stats = totalStats(data, now);
-  const since = profile?.onboardedAt ?? profile?.createdAt ?? null;
-  const sessions = stats.workouts + stats.cardioSessions + stats.mobilitySessions;
   const activeGym =
     data.gymProfiles.find((g) => g.id === data.preferences?.activeGymProfileId) ??
     data.gymProfiles[0];
+  const activeProgram = data.programs.find((p) => p.id === data.programState?.activeProgramId);
   const units = profile ? `${profile.units.mass} · ${profile.units.distance}` : undefined;
-
-  const summary = [
-    since ? `Member since ${monthYear.format(since)}` : null,
-    sessions === 0
-      ? "No sessions yet"
-      : `${sessions} ${sessions === 1 ? "session" : "sessions"} logged`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const protein = currentProteinTargetG(data, now);
 
   return (
     <>
-      <PageHeader title={profile?.name?.trim() || "You"} eyebrow="You" description={summary} />
+      <PageHeader title={profile?.name?.trim() || "You"} />
 
       <Group title="Personal">
         <ListRow
           href="/app/you/profile"
           leading={<UserRound />}
           title="Profile"
-          description={
-            profile
-              ? `${GOAL_LABEL[profile.goal]} · ${profile.experience[0]!.toUpperCase()}${profile.experience.slice(1)}`
-              : undefined
-          }
+          trailing={profile ? <Value>{GOAL_LABEL[profile.goal]}</Value> : undefined}
         />
         <ListRow
           href="/app/you/units"
@@ -111,63 +92,55 @@ function Hub({ version }: { version: string }) {
 
       <Group title="Training">
         <ListRow
+          href="/app/train/programs"
+          leading={<CalendarRange />}
+          title="Training plan"
+          trailing={activeProgram ? <Value>{activeProgram.name}</Value> : undefined}
+        />
+        <ListRow
           href="/app/you/gyms"
           leading={<Warehouse />}
           title="Gyms and equipment"
-          trailing={
-            activeGym ? <span className="max-w-[9rem] truncate">{activeGym.name}</span> : undefined
-          }
+          trailing={activeGym ? <Value>{activeGym.name}</Value> : undefined}
         />
         <ListRow
           href="/app/you/targets"
           leading={<Target />}
           title="Targets"
-          description={`Protein ${currentProteinTargetG(data, now) || "—"} g · Zone 2 ${data.preferences?.zone2TargetMinPerWeek ?? 150} min a week`}
+          trailing={protein ? <Value>{protein} g protein</Value> : undefined}
         />
-        <ListRow
-          href="/app/train/programs"
-          leading={<CalendarRange />}
-          title="Training plan"
-          description="Programs, days and session length"
-        />
-        <ListRow
-          href="/app/progress/body"
-          leading={<Scale />}
-          title="Body metrics"
-          description="Weight, waist, resting heart rate"
-        />
+        <ListRow href="/app/progress/body" leading={<Scale />} title="Body metrics" />
       </Group>
 
       <Group title="Account">
         <ListRow href="/app/you/account" leading={<Cloud />} title="Account and sync" />
         <PlanRow />
-        <ListRow
-          href="/app/you/connections"
-          leading={<Plug />}
-          title="Connect Claude"
-          description="Use your Credo data from Claude"
-        />
-        <ListRow
-          href="/app/you/data"
-          leading={<Database />}
-          title="Data"
-          description="Export, import, delete"
-        />
+        <ListRow href="/app/you/connections" leading={<Plug />} title="Connect Claude" />
+        <ListRow href="/app/you/data" leading={<Database />} title="Data" />
       </Group>
 
-      <Group title="About">
-        <ListRow
-          leading={<Dumbbell />}
-          title="Credo"
-          trailing={<span className="font-mono text-13 tabular-nums">v{version}</span>}
-        />
-        <ListRow href="/blog" leading={<BookOpen />} title="Blog" />
-        <ListRow href="/privacy" leading={<Shield />} title="Privacy" />
-        <ListRow href="/terms" leading={<FileText />} title="Terms" />
-      </Group>
-      <p className="mt-6 mb-2 text-center text-13 text-text-3">
-        Your data lives on this device first.
-      </p>
+      <footer className="mt-8 mb-2 flex flex-wrap items-center justify-center gap-x-1 text-13 text-text-3">
+        <span className="px-2 font-mono tabular-nums">Credo v{version}</span>
+        <FooterLink href="/blog">Blog</FooterLink>
+        <FooterLink href="/privacy">Privacy</FooterLink>
+        <FooterLink href="/terms">Terms</FooterLink>
+      </footer>
     </>
+  );
+}
+
+/** A current value at the right of a row, truncated so the title keeps its room. */
+function Value({ children }: { children: ReactNode }) {
+  return <span className="max-w-[9rem] truncate">{children}</span>;
+}
+
+function FooterLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-11 items-center rounded-control px-2 underline-offset-4 hover:text-text hover:underline"
+    >
+      {children}
+    </Link>
   );
 }
