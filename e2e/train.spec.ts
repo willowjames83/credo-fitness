@@ -105,7 +105,7 @@ test.describe("Train · the plan's intent", () => {
     await page.goto("/app/train/session?start=next");
     // Skip the readiness check-in; find a loaded lift with several working sets.
     await page.getByRole("button", { name: "Skip readiness check" }).click();
-    await page.getByRole("button", { name: /^4\. Trap Bar Deadlift/ }).click();
+    await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
     await expect(page.getByTestId("effort-target")).toContainText("in reserve");
     await expect(page.getByTestId("set-target").first()).toContainText(/Aim \d+/);
     await expect(page.getByTestId("progression-mode")).toBeVisible();
@@ -163,6 +163,32 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, (0:[4-5]\d|1:\d\d|2:\d\d) left/);
   });
+
+  for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [1280, 800]] as const) {
+    test(`the rest bar and the primary action never cover the set being edited (${width}×${height})`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await seed(page);
+      await page.goto("/app/train/session?start=next");
+      await page.getByRole("button", { name: "Skip readiness check" }).click();
+      const clear = async () => {
+        const box = await page.evaluate(() => {
+          const set = document.querySelector("[data-active-set]")!.getBoundingClientRect();
+          const dock = document.querySelector("[data-dock]")!.getBoundingClientRect();
+          const header = document.querySelector("[data-logger-header]")!.getBoundingClientRect();
+          return { setTop: set.top, setBottom: set.bottom, dockTop: dock.top, headerBottom: header.bottom };
+        });
+        expect(box.setBottom, JSON.stringify(box)).toBeLessThanOrEqual(box.dockTop + 0.5);
+        expect(box.setTop, JSON.stringify(box)).toBeGreaterThanOrEqual(box.headerBottom - 0.5);
+      };
+      for (let i = 0; i < 4; i++) {
+        await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+        await expect(page.getByRole("timer")).toBeVisible();
+        // Let the (smooth) scroll settle, then check.
+        await page.waitForFunction(() => new Promise<boolean>((r) => { const y = window.scrollY; setTimeout(() => r(window.scrollY === y), 250); }));
+        await clear();
+      }
+    });
+  }
 
   test("the hub shows the block position and planned vs logged volume that updates after a session", async ({ page }) => {
     await seed(page);

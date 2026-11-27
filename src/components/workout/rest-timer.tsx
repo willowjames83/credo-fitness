@@ -152,19 +152,24 @@ export function RestBar({
         role="timer"
         aria-label={done ? "Rest over" : `Rest, ${formatClock(left)} left`}
         className={cn(
-          "flex items-center gap-3 rounded-card border bg-surface px-3 py-2.5 shadow-float transition-colors duration-200",
+          "flex items-center gap-2 rounded-card border bg-surface px-3 py-2.5 shadow-float transition-colors duration-200 min-[360px]:gap-3 [@media(max-height:700px)]:py-1.5",
           done ? "border-success" : "border-border",
         )}
       >
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-left"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control text-left min-[360px]:gap-3"
           aria-label="Rest timer settings"
         >
-          <CountdownRing fraction={restFractionLeft(timer, now)} done={done} />
+          <span className="hidden min-[360px]:contents">
+            <CountdownRing fraction={restFractionLeft(timer, now)} done={done} />
+          </span>
+          <span className="min-[360px]:hidden">
+            <CountdownRing fraction={restFractionLeft(timer, now)} done={done} size={36} />
+          </span>
           <span className="flex min-w-0 flex-col">
-            <span className={cn("font-mono text-30 leading-none font-medium tracking-tight", done ? "text-success-ink" : "text-text")}>
+            <span className={cn("font-mono text-22 leading-none font-medium tracking-tight whitespace-nowrap min-[360px]:text-30", done ? "text-success-ink" : "text-text")}>
               {done ? "Go" : formatClock(left)}
             </span>
             <span className="mt-1 truncate text-13 text-text-2">
@@ -172,13 +177,13 @@ export function RestBar({
             </span>
           </span>
         </button>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 min-[360px]:gap-1.5">
           <button
             type="button"
             onClick={() => onAdjust(-REST_ADJUST_S)}
             disabled={done}
             aria-label={`${REST_ADJUST_S} seconds less`}
-            className="h-11 min-w-11 rounded-control bg-surface-2 px-2 font-mono text-13 font-medium text-text active:bg-border disabled:opacity-35"
+            className="h-11 min-w-11 rounded-control bg-surface-2 px-1.5 font-mono text-13 font-medium text-text active:bg-border disabled:opacity-35 min-[360px]:px-2"
           >
             −15
           </button>
@@ -186,14 +191,14 @@ export function RestBar({
             type="button"
             onClick={() => onAdjust(REST_ADJUST_S)}
             aria-label={`${REST_ADJUST_S} seconds more`}
-            className="h-11 min-w-11 rounded-control bg-surface-2 px-2 font-mono text-13 font-medium text-text active:bg-border"
+            className="h-11 min-w-11 rounded-control bg-surface-2 px-1.5 font-mono text-13 font-medium text-text active:bg-border min-[360px]:px-2"
           >
             +15
           </button>
           <button
             type="button"
             onClick={onSkip}
-            className="h-11 rounded-control px-2.5 text-13 font-semibold text-text-2 active:bg-surface-2"
+            className="h-11 min-w-11 rounded-control px-1.5 text-13 font-semibold text-text-2 active:bg-surface-2 min-[360px]:px-2.5"
           >
             {done ? "Close" : "Skip"}
           </button>
@@ -267,7 +272,7 @@ export function RestSettingsSheet({
           checked={askReadiness}
           onCheckedChange={setAskReadiness}
           label="Ask how I feel before a session"
-          description="Run down trims a set per exercise and adds a rep in reserve."
+          description="Run down trims a few sets (accessories first) and adds a rep in reserve."
         />
         {perm === "unsupported" ? null : perm === "granted" ? (
           <p className="flex items-center gap-2 text-15 text-text-2">

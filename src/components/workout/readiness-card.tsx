@@ -17,7 +17,7 @@ export function ReadinessCard({ onAnswer, onSkip, onNever }: { onAnswer: (r: Rea
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-15 font-semibold text-text">How do you feel today?</h2>
-          <p className="text-13 text-text-2">Run down trims a set from each exercise and adds a rep in reserve. Feeling great never adds load.</p>
+          <p className="text-13 text-text-2">Run down trims a few sets, accessories first, and adds a rep in reserve. Feeling great never adds load.</p>
         </div>
         <IconButton label="Skip readiness check" icon={<X />} size="sm" onClick={onSkip} className="-mt-1 -mr-1" />
       </div>

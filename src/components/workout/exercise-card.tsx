@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, Ellipsis, Info, TrendingDown, TrendingUp, Undo2, Weight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -98,7 +98,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
   const mode = ex.progression ? { name: progressionName(ex.progression), line: progressionLine(ex.progression) } : null;
 
   return (
-    <article aria-label={name} className="animate-rise">
+    <article aria-label={name} data-exercise-card className="animate-rise">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 pt-1">
           <p className="label-caps text-text-2">
@@ -316,15 +316,12 @@ function SetRow({
 }) {
   const done = !!set.completedAt;
   const warm = set.kind === "warmup";
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (selected) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [selected]);
+  // The logger keeps the selected set clear of the header and the bottom dock (`useRevealActiveSet`).
   return (
     <div
-      ref={ref}
+      data-active-set={selected ? "" : undefined}
       className={cn(
-        "scroll-mt-36 scroll-mb-56 rounded-card border transition-[background-color,border-color] duration-150",
+        "rounded-card border transition-[background-color,border-color] duration-150",
         selected ? "border-text bg-surface shadow-float" : warm ? "border-dashed border-border bg-transparent" : "border-border bg-surface",
       )}
     >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
@@ -143,6 +143,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const [plateKg, setPlateKg] = useState(0);
   const [confirm, setConfirm] = useState<"finish" | "discard" | "remove" | null>(null);
 
+  const dockRef = useRef<HTMLDivElement>(null);
   const [rest, setRest] = useRestTimer(initial.id, (t) => {
     const n = nameOf(t.nextExerciseId);
     return n;
@@ -168,7 +169,6 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const focusExercise = (id: Id | null) => {
     setFocusId(id);
     setSelectedSetId(null);
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // ───────────── actions ─────────────
@@ -195,10 +195,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     if (set.kind === "working" && workingSetsDone(updated) && updated.rir == null && tracking !== "duration") setRirFor(ex.id);
     const f = focusAfterSet(next, ex.id, set.id);
     setSelectedSetId(null);
-    if (f.exerciseId && f.exerciseId !== ex.id) {
-      setFocusId(f.exerciseId);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    // The next exercise's card and set are revealed by `useRevealActiveSet`.
+    if (f.exerciseId && f.exerciseId !== ex.id) setFocusId(f.exerciseId);
     const auto = data.preferences?.autoStartRestTimer ?? true;
     if (auto && f.exerciseId && f.restS > 0) {
       setRest(startRest(t, f.restS, { exerciseId: ex.id, nextExerciseId: f.exerciseId, partner: f.partner }));
@@ -351,18 +349,24 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const fresh = progress.completedSets === 0;
   const showReadiness = askReadiness && !readinessSkipped && fresh && !!workout.programId && workout.readiness == null;
   const elapsed = elapsedSeconds(workout.startedAt, clock);
+  const dockHeight = useRevealActiveSet(dockRef, [focused?.id, selectedSet?.id, !!rest, rirFor, !!readinessUndo, showReadiness, keyboard]);
 
   return (
-    <div className={cn(rest ?"pb-[calc(184px+var(--safe-bottom))]" : "pb-[calc(112px+var(--safe-bottom))]")}>
+    // Room under the content for the dock (rest bar + primary action), measured, so nothing sits under it.
+    <div style={{ paddingBottom: `calc(${Math.max(dockHeight, 96)}px + 24px)` }}>
       {/* Header */}
-      <header className="sticky top-0 z-30 -mx-gutter border-b border-border bg-bg/90 px-gutter pt-safe backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:px-8">
+      <header data-logger-header className="sticky top-0 z-30 -mx-gutter border-b border-border bg-bg/90 px-gutter pt-safe backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:px-8">
         <div className="flex h-14 items-center gap-1">
           <IconButton label="Minimise workout" icon={<ChevronDown />} href="/app/train" className="-ml-2.5" />
           <div className="min-w-0 flex-1 px-1">
             <p className="truncate text-15 font-semibold text-text">{workout.name}</p>
-            <p className="font-mono text-13 text-text-2" aria-label={`Elapsed ${formatClock(elapsed)}`}>
+            <p className="truncate font-mono text-13 text-text-2" aria-label={`Elapsed ${formatClock(elapsed)}`}>
               {formatClock(elapsed)}
-              <span className="text-text-3"> · {progress.completedSets}/{progress.totalSets} sets</span>
+              <span className="text-text-3">
+                {" "}
+                · {progress.completedSets}/{progress.totalSets}
+                <span className="max-[359px]:hidden"> sets</span>
+              </span>
             </p>
           </div>
           <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={() => setConfirm("finish")}>
@@ -488,8 +492,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
 
       {/* Bottom dock: rest timer + the one primary action */}
       {!keyboard && list.length > 0 ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg via-bg/85 to-transparent pt-8 pb-safe">
-          <div className="pointer-events-auto mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3">
+        <div ref={dockRef} className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg via-bg/85 to-transparent pt-8 pb-safe">
+          <div data-dock className="pointer-events-auto mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3 [@media(max-height:700px)]:gap-1.5 [@media(max-height:700px)]:pb-2">
             {rest ? (
               <RestBar
                 timer={rest}
@@ -501,11 +505,11 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             ) : null}
             <div className="rounded-[14px] bg-bg/80 backdrop-blur-xl">
               {allDone ? (
-                <Button variant="ember" size="lg" block className="h-15 text-17" leadingIcon={<Check />} onClick={() => setConfirm("finish")}>
+                <Button variant="ember" size="lg" block className="h-15 text-17 [@media(max-height:700px)]:h-13" leadingIcon={<Check />} onClick={() => setConfirm("finish")}>
                   Finish workout
                 </Button>
               ) : selectedSet && !focused?.skipped ? (
-                <Button variant="ember" size="lg" block className="h-15 text-17" leadingIcon={<Check />} onClick={completeSelected}>
+                <Button variant="ember" size="lg" block className="h-15 text-17 [@media(max-height:700px)]:h-13" leadingIcon={<Check />} onClick={completeSelected}>
                   {selectedLabel}
                 </Button>
               ) : (
@@ -513,7 +517,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
                   variant="ember"
                   size="lg"
                   block
-                  className="h-15 text-17"
+                  className="h-15 text-17 [@media(max-height:700px)]:h-13"
                   onClick={() => {
                     const i = firstOpenExercise(workout, focusIndex + 1);
                     if (i >= 0) focusExercise(list[i]!.id);
@@ -676,11 +680,18 @@ function ExerciseRail({
   onAdd: () => void;
 }) {
   const activeRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    // Scroll only the rail, sideways: scrollIntoView would also touch the page's scroll and cancel
+    // the logger's own reveal of the set being edited.
+    const el = activeRef.current;
+    const rail = navRef.current;
+    if (!el || !rail) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    rail.scrollTo({ left: el.offsetLeft - (rail.clientWidth - el.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
   }, [activeId]);
   return (
-    <nav aria-label="Exercises" className="-mx-gutter overflow-x-auto px-gutter pb-3 [scrollbar-width:none] lg:-mx-8 lg:px-8">
+    <nav ref={navRef} aria-label="Exercises" className="-mx-gutter overflow-x-auto px-gutter pb-3 [scrollbar-width:none] lg:-mx-8 lg:px-8">
       <ol className="flex w-max gap-2">
         {items.map((it) => {
           const active = it.id === activeId;
@@ -768,4 +779,85 @@ function EmptyWorkout({ onAdd }: { onAdd: () => void }) {
       </Button>
     </div>
   );
+}
+
+/**
+ * Keeps the set being edited fully visible between the sticky header and the bottom dock (rest
+ * bar + primary action) at every viewport, with or without the on-screen keyboard: on a new
+ * exercise or set, when the rest bar appears or the dock changes size, when a prompt above it
+ * appears, and when focus moves into the set editor. Shows the exercise title too when it fits.
+ * Returns the dock's measured height for the content's bottom padding.
+ */
+function useRevealActiveSet(dockRef: React.RefObject<HTMLDivElement | null>, deps: unknown[]): number {
+  const [dockHeight, setDockHeight] = useState(0);
+  const reveal = useCallback((smooth: boolean) => {
+    const el = document.querySelector<HTMLElement>("[data-active-set]");
+    if (!el) return;
+    const vv = window.visualViewport;
+    const headerBottom = document.querySelector("[data-logger-header]")?.getBoundingClientRect().bottom ?? 0;
+    const dock = dockRef.current?.querySelector<HTMLElement>("[data-dock]");
+    const viewBottom = dock ? dock.getBoundingClientRect().top : vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const top = headerBottom + 12;
+    const bottom = viewBottom - 12;
+    const r = el.getBoundingClientRect();
+    const card = el.closest("[data-exercise-card]")?.getBoundingClientRect();
+    let delta = 0;
+    // Prefer the exercise title in view as well, when the title and the set both fit.
+    if (card && r.bottom - card.top <= bottom - top) {
+      if (card.top < top) delta = card.top - top;
+      else if (r.bottom > bottom) delta = r.bottom - bottom;
+    } else if (r.bottom > bottom) delta = Math.min(r.bottom - bottom, r.top - top);
+    else if (r.top < top) delta = r.top - top;
+    if (Math.abs(delta) < 1) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: window.scrollY + delta, behavior: smooth && !reduced ? "smooth" : "auto" });
+  }, [dockRef]);
+
+  // After every change that moves the set or the dock (layout is final here, before paint) —
+  // including the content's bottom padding growing with the dock, which may make room to scroll.
+  useLayoutEffect(() => {
+    reveal(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, dockHeight]);
+
+  // The dock grows (rest bar), shrinks or hides (keyboard): re-measure and reveal again.
+  useLayoutEffect(() => {
+    const node = dockRef.current;
+    if (!node) {
+      setDockHeight(0);
+      return;
+    }
+    const measure = () => {
+      setDockHeight(node.getBoundingClientRect().height);
+      reveal(true);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  // Focus into the set editor (typing a weight): once the keyboard has settled, keep it in view.
+  useEffect(() => {
+    let timer = 0;
+    const onFocus = (e: FocusEvent) => {
+      if (!(e.target instanceof HTMLElement) || !e.target.closest("[data-active-set]")) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => reveal(false), 320);
+    };
+    const vv = window.visualViewport;
+    const onViewport = () => reveal(false);
+    document.addEventListener("focusin", onFocus);
+    vv?.addEventListener("resize", onViewport);
+    window.addEventListener("orientationchange", onViewport);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("focusin", onFocus);
+      vv?.removeEventListener("resize", onViewport);
+      window.removeEventListener("orientationchange", onViewport);
+    };
+  }, [reveal]);
+
+  return dockHeight;
 }

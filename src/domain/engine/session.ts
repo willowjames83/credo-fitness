@@ -163,7 +163,7 @@ export interface BuildWorkoutOptions {
   week?: number;
   /** Override the deload decision (defaults to `deloadStatus` for the program as of `now`). */
   isDeload?: boolean;
-  /** Readiness check-in: "low" drops a set per exercise and adds a rep in reserve. */
+  /** Readiness check-in: "low" trims the session (`lowReadinessTrim`) and adds a rep in reserve. */
   readiness?: Readiness | null;
   /** Gym to train in (defaults to the active gym profile, else everything). */
   gym?: GymProfile | null;
