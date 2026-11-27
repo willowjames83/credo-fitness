@@ -408,7 +408,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     }
     const best = isCarry ? last.maxDistanceM : last.maxDurationS;
     let L = last.topMassKg;
-    if (ctx.layoff && ctx.layoff.tier !== "none" && ctx.layoff.lastBefore != null && last.at <= ctx.layoff.lastBefore) {
+    if (ctx.layoff && ctx.layoff.tier !== "none" && last.at < (ctx.layoff.returnedAt ?? Number.POSITIVE_INFINITY)) {
       L = L > 0 ? floorLoad(L * (1 - ctx.layoff.loadCut), def, unit) : 0;
       const t = Math.max(range.repMin, Math.round(best * (1 - ctx.layoff.loadCut)));
       return build(L, Math.min(cap, t), `Welcome back — ${ctx.layoff.gapDays} days off, so this starts ${Math.round(ctx.layoff.loadCut * 100)}% easier.`, "history");
@@ -484,7 +484,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const base = `Last time ${fmt(L)} × ${lastReps.join(", ")}${lastRir != null ? ` at ${lastRir} RIR` : ""}`;
 
   // Layoff: exercise last trained before the gap → re-base from e1RM with the tier's cut.
-  if (ctx.layoff && ctx.layoff.tier !== "none" && ctx.layoff.lastBefore != null && lastLoaded.at <= ctx.layoff.lastBefore) {
+  if (ctx.layoff && ctx.layoff.tier !== "none" && lastLoaded.at < (ctx.layoff.returnedAt ?? Number.POSITIVE_INFINITY)) {
     const e = lastLoaded.e1rmKg;
     const kg = Math.min(floorLoad(loadForReps(e, repTarget + rir(0)) * (1 - ctx.layoff.loadCut), def, unit), floorLoad(L * (1 - ctx.layoff.loadCut), def, unit));
     const why = `Welcome back — ${ctx.layoff.gapDays} days since you last trained, so we start ${Math.round(ctx.layoff.loadCut * 100)}% lighter (${fmt(kg)}) and build back up.`;

@@ -71,36 +71,93 @@ kg per hand over 40 m; `row_1000m` = seconds (lower is better); `norwegian_4x4` 
 
 ## `catalog/programs.ts`
 
-`PROGRAM_TEMPLATES` (6 library programs), `getProgramTemplate(id)`,
+`PROGRAM_TEMPLATES` (8 library programs, each passing `auditProgram`, `blockWeeks: 6`, roles and
+progression modes on every exercise), `PROGRAM_ALIASES` (retired id → current id; ids are
+stable so far), `getProgramTemplate(id)` (follows aliases),
 `instantiateProgram(template, now, {id?}) → Program` (source `"library"`, namespaced day ids).
-Invariant: `days.length === daysPerWeek`.
+Invariant: `days.length === daysPerWeek`. Names are descriptive (no people or products) — see
+`docs/PROGRAMMING.md` §3.8 for the renames.
+
+Exercises: `LADDERS` (bodyweight progressions, easier → harder) and `ExerciseDefinition.ladder`
+on every member of a ladder.
 
 *(Also in `catalog/`: `mobility.ts` and `protein-sources.ts`, owned by the stability/protein workstream.)*
 
 ## `engine/`
 
+The strength engine is specified in `docs/PROGRAMMING.md`. Effort target: 1–2 reps in reserve;
+deload after six training weeks; everything below is pure and takes `asOf`/`now`.
+
+### `roles.ts`
+`ROLES`, `roleRank(role)`, `inferRole(exercises, index, custom?)` (role for plans that do not
+say), `progressionModeFor(def, role, experience, emphasis?)`, `emphasisForGoal(goal)`,
+`planeOf(def)` (push/pull × horizontal/vertical), `isBracingCore`, `isPower`,
+`isUnilateralLower`, `isAxiallyLoaded`, `isGripLimited`, `stationOf`, `bodyHalf`.
+
+### `volume.ts` — volume model and plan audit
+| Export | Description |
+|---|---|
+| `VOLUME_BANDS`, `SMALL_MUSCLES`, `MAJOR_MUSCLES`, `EMPHASIS_TARGET`, `MIN_EFFECTIVE_SETS` (4), `SESSION_SET_SOFT_CAP` (10), `SESSION_SET_HARD_CAP` (14), `EXCESSIVE_FACTOR` (1.5) | Tuning constants with sources in the file. |
+| `volumeTargets({goal, experience, emphasis?, focusMuscles?, excludeMuscles?}) → Record<muscle, {min, max, target, focus, excluded}>` | Weekly bands. |
+| `weeklyVolume(program, custom?) → {muscles, patterns, planes, perDay, totalSets, hardSets}` | Hard sets (primary 1.0, secondary 0.5; primer and power excluded). |
+| `auditProgram(program, {goal, experience, emphasis?, focusMuscles?, excludeMuscles?, equipment?, sessionMinutes?, age?, custom?}) → ProgramAudit` | `{ok, volume: [{muscle, sets, min, max, target, status, maxPerSession}], patterns, planes, dayMinutes: [{dayId, label, minutes}], balance: [{key, label, status, detail}], errors: [{level, code, message}], notes, totalSets, hardSets}`. Use on generated, library, custom and AI plans. |
+| `creditSets`, `exerciseCredit`, `zeroMuscles` | Helpers. |
+
+### `time.ts` — the time model
+`estimateSessionMinutes(dayOrWorkoutOrExercises, {custom?, age?})` (the single source for every
+screen), `estimateSessionSeconds(...) → {totalS, blocks: [{exerciseIds, seconds}]}`,
+`fitsSession(minutes, sessionMinutes)`, `predictedWarmups`, `rampCount(load ÷ bodyweight)`,
+`setSeconds`, `sidesPerSet`, `timedItems`, and the constants (`SECONDS_PER_REP` 3.5,
+`TRANSITION_S` 90, `SUPERSET_PARTNER_REST_S` 30, …).
+
+### `block.ts` — blocks, effort, deloads, layoffs
+| Export | Description |
+|---|---|
+| `deloadStatus(data, program, asOf) → DeloadStatus` | `{isDeload, reason: "scheduled"\|"regression"\|"readiness"\|null, skipped: null\|"light_week"\|"low_volume"\|"layoff", weekInBlock: 1…6 \| "deload", blockNumber, weeksUntilDeload, trainingWeeks, blockWeeks, plannedWeeklySets, detail, history: [{start, kind, hardSets, fraction}], position}` — derived from logged calendar weeks. |
+| `blockStatus(data, asOf)` | `deloadStatus` for the active program (or null). |
+| `blockPosition(programState, program, data?, asOf?)` / `blockPosition(week, blockWeeks)` | `{weekInBlock, blockNumber, weeksUntilDeload, isDeload, detail}`. |
+| `targetRirForSet(i, sets, ctx)`, `targetRirs`, `RIR_TARGET`, `rirPhrase(rir)` | Effort targets (1–2 in reserve and the exceptions). |
+| `layoffState(workouts, asOf, daysPerCycle?) → {tier, gapDays, returnedAt, sessionsSince, loadCut, firstWeek, restartBlock, repeatWeekOne, lastBefore}` | 10/21/43-day tiers. |
+| `deloadSets`, `DELOAD_SET_FACTOR`, `DELOAD_LOAD_FACTOR`, `LIGHT_WEEK_FRACTION` (0.6), `LOW_VOLUME_FRACTION` (0.7), `REGRESSION_DROP`, `LOW_READINESS_RUN`, `positionFromWeek`, `isScheduledDeloadWeek` | Constants and helpers. |
+
+### `progression.ts` — per-set targets
+`recommendSets(exercise, ctx) → {exerciseId, mode, massKg, sets: [{kind: "top"|"backoff"|"straight", massKg, reps, rir}], repRange, rationale, source, ladder, stall, firstExposure}`.
+`ctx` extends the load context with `role`, `progression`, `emphasis`, `sets`, `position`,
+`deload`, `layoff`, `lowReadiness`, `targetRir`, `equipment`, `usedIds`, `avoid`. Also
+`detectStall`, `estimateStart`, `linearTarget`, `stepKg`, `MAX_JUMP` (10%), `LARGE_JUMP` (7.5%),
+`WIDEN_REPS`, `BACKOFF_FACTOR`, `STALL_DROP`, `RESTART_FLOOR`, `START_RIR`, and the start factors
+(`EXPERIENCE_FACTOR`, `CONSERVATIVE_START`, `sexFactor`, `ageFactor`, `DERIVED_RATIOS`).
+
+### `supersets.ts`
+`supersetStyleOf(prefs)`, `applySupersetStyle(exercises, style, {emphasis?})` (none / some /
+mostly pairing rules), `compatiblePartners(a, b)`, `pairScore(a, b)`, `groupSupersets`.
+
 ### `e1rm.ts`
 | Export | Description |
 |---|---|
-| `epley(kg, reps)`, `loadForReps(e1rm, reps)`, `setE1rm(set)` | Epley and its inverse. |
+| `epley(kg, reps)`, `loadForReps(e1rm, reps)` | Epley and its inverse. |
+| `setE1rm(set, fallbackRir?)` | RIR-aware: reps + RIR, capped at 12 total. `effectiveReps(reps, rir)`, `RIR_E1RM_REP_CAP`. |
+| `performedE1rm(set)` | Reps actually done (used for PRs). `setRirs(sets, exerciseRir)`. |
 | `e1rmSources(workouts, exerciseId, {since, asOf, benchmarks}) → E1rmSource[]` | Every data point (sets and lift benchmarks), with bodyweight at the time. |
 | `bestE1rm(workouts, exerciseId, query) → E1rmSource \| null` | Best in a window. |
-| `exerciseHistory(workouts, exerciseId, {asOf, custom}) → ExerciseSession[]` | Per session: best set, e1RM, top load, volume, sets, reps, RIR, max hold/distance, target. |
+| `exerciseHistory(workouts, exerciseId, {asOf, custom}) → ExerciseSession[]` | Per session: best set, e1RM (RIR-aware), `performedE1rmKg`, top load, volume, sets, reps, `setRirs`, RIR, max hold/distance, target. |
 | `loggedExerciseIds(workouts, asOf?)` | Exercises with any completed set. |
 
 ### `prs.ts`
-`personalRecords(workouts, {asOf, benchmarks}) → PersonalRecord[]` (new all-time best e1RM of an
-exercise that already had one; benchmarks are baselines), `prsForWorkout(workouts, workoutId, benchmarks?)`.
+`personalRecords(workouts, {asOf, benchmarks}) → PersonalRecord[]` (new all-time best
+*performed* e1RM of an exercise that already had one; benchmarks are baselines; a higher reported
+RIR alone is never a PR), `prsForWorkout(workouts, workoutId, benchmarks?)`.
 
 ### `weights.ts`
 | Export | Description |
 |---|---|
-| `recommendedLoad(exercise, ctx: LoadContext) → {massKg, rationale, source}` | History (RIR progression) → stale/changed-range e1RM × intensity → derived from a parent lift → conservative bodyweight estimate. `ctx = {workouts, benchmarks?, profile, bodyMassKg, asOf, unit?, target?, custom?}`. |
-| `goalRepRange(goal, exercise)`, `targetIntensity(goal, repMax)`, `GOAL_SCHEMES` | PRD step 4 rep ranges and intensity bands. |
-| `autoregulate(set, target, {exercise?, unit?}) → {action, suggestedKg?, message}` | −10% next set at 2+ under the floor; flag an increase at 2+ over the ceiling. |
-| `warmupSets(workingKg, exercise, unit?)` | 50% × 5, 70% × 3 (bar floor, de-duplicated). |
-| `loadStepKg(exercise, unit)`, `displayLoad(rec, unit)` | Logger helpers. |
-| `EXPERIENCE_FACTOR`, `CONSERVATIVE_START`, `sexFactor`, `ageFactor`, `DERIVED_RATIOS`, `DERIVED_START_CAP` | Tuning constants. |
+| `recommendedLoad(exercise, ctx) → {massKg, rationale, source}` | The first working set of `recommendSets` (double progression when the context has no role or mode). |
+| `repRangeFor(exercise, {repRange, role, age?})`, `REP_RANGES`, `defaultRepRange(emphasis)`, `ageRepFloor(age, kind)` | Preferred rep ranges and age floors. |
+| `goalRepRange(goal, exercise)`, `targetIntensity(goal, repMax)`, `GOAL_SCHEMES` | Goal defaults (hand-added exercises). |
+| `autoregulate(set, target, {exercise?, unit?, rir?, targetReps?, targetRir?}) → {action: "reduce"\|"increase"\|"increase_next_session"\|"hold", suggestedKg?, message}` | Live hint after a set. |
+| `autoregulateExercise(workoutExercise, setId, {def?, unit?}) → {exercise, hint}` | Applies the hint to the remaining sets; recomputes back-offs from an actual top set. |
+| `warmupSets(workingKg, exercise, unit?, {bodyMassKg?, age?})`, `WARMUP_RAMPS` | Ramps by load relative to bodyweight (legacy 50/70% without `bodyMassKg`). |
+| `loadStepKg(exercise, unit)`, `displayLoad(rec, unit)`, `DERIVED_START_CAP` | Logger helpers. |
 
 ### `recovery.ts`
 `regionRecovery(workouts, asOf, {custom?}) → RegionRecovery[]` (six regions), `regionOf(muscle)`,
@@ -110,25 +167,39 @@ exercise that already had one; benchmarks are baselines), `prsForWorkout(workout
 `rotateExercises(day, {week, variety, equipment?, excludeMuscles?, maxDifficulty?, custom?, exercisePrefs?}) → ExerciseSlot[]`
 (`{originalExerciseId, exerciseId, pinned, rotated, favorite}`), `rotationCycle(week, variety)`,
 `rotationPeriodWeeks(variety)` (low: never, medium: 3 weeks, high: 2 weeks), `isPinned(id)`, `PINNED_EXERCISE_IDS`.
+`buildWorkout` never rotates a main lift.
 
 ### `generator.ts`
 `generateProgram(profile, preferences, gym | equipment[], {now?, id?, exercisePrefs?}) → Program`
-(source `"adaptive"`; `now` defaults to `preferences.updatedAt`). `splitFor(daysPerWeek)`,
-`exerciseCountFor(minutes)`, `FAVORITE_RATIONALE` (set on `ProgramExercise.rationale`).
+and `generateProgramWithReport(...) → {program, audit, dayMinutes, minimumDose, shortDays, notes}`.
+`profile` takes `experience`, `goal` and optionally `birthYear` (age adjustments); `preferences`
+optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWeek, split?)`,
+`DEFAULT_BLOCK_WEEKS` (6), `exerciseCountFor(minutes)` (legacy), `FAVORITE_RATIONALE`.
 
 ### `session.ts`
 | Export | Description |
 |---|---|
-| `nextSession(data, asOf) → {program, day, dayIndex, week, isDeload} \| null` | The active program's next day. |
-| `buildWorkout(data, {programDay, program?, week?, isDeload?, gym?, now, newId}) → Workout` | Ready-to-log active workout: rotation + favourites, unavailable exercises swapped, loads + rationale, warm-ups for the first two loaded compounds, −40% sets in deload weeks. |
+| `nextSession(data, asOf) → {program, day, dayIndex, week, isDeload, deload: DeloadStatus, layoff: LayoffState} \| null` | The active program's next day; deload and layoff from the log and `asOf`. |
+| `buildWorkout(data, {programDay, program?, week?, isDeload?, readiness?, gym?, now, newId}) → Workout` | Ready-to-log workout: rotation + favourites, unavailable exercises swapped, per-set targets (`WorkoutSet.massKg/reps/targetReps/targetRir`), `WorkoutExercise.role/progression`, ladder moves and stall responses, scaled warm-ups, deload/layoff/readiness applied, `Workout.isDeload` and `readiness` stamped. |
+| `applyReadiness(workout, readiness, {data, now?})` | Readiness check-in on a built workout. |
 | `advanceProgramState(state, program, now?)` | Next day; new week after a full cycle. |
-| `swapExercise(workout, workoutExerciseId, newExerciseId, {data, now, newId})` | Replace one exercise (fresh sets and load). |
-| `estimateDurationMin(exercises, custom?)` | Minutes for `ProgramExercise[]` or `WorkoutExercise[]`. |
-| `isDeloadWeek(week, blockWeeks)`, `DELOAD_VOLUME` | Deload rule. |
+| `swapExercise(workout, workoutExerciseId, newExerciseId, {data, now, newId})` | Replace one exercise (fresh sets and targets). |
+| `estimateDurationMin(exercises, custom?)` | Delegates to `estimateSessionMinutes`. |
+| `isDeloadWeek(week, blockWeeks)`, `DELOAD_VOLUME` (0.5) | Positional helper (the engine's deload decision is `deloadStatus`). |
 
 ### `insights.ts`
 `progressionInsights(data, asOf, {unit?}) → ProgressionInsight[]` sorted pr → increase → deload →
-plateau → milestone; `insightsFor(data, exerciseId, asOf)`; `detectDeload(sessions)`, `detectPlateau(sessions, asOf, compound)`.
+plateau → milestone. Messages report what the engine does on its own: "increase" is the engine's
+own next-session target, "deload" a stall reset already applied. `insightsFor(data, exerciseId, asOf)`;
+`detectDeload(sessions)`, `detectPlateau(sessions, asOf, compound)`.
+
+### `logging.ts`
+Live-logger helpers (unchanged API); `SUPERSET_TRANSITION_S` is now 30 s (owner: 30–45 s between
+partners).
+
+### Test-only: `engine/simulate.ts`, `testing/render-plan.ts`
+`runSimulation({profile, preferences, equipment, start, weeks, lifter?, program?})` and
+`renderPlan(program, audit, {experience, age})` — not exported from `@/domain`.
 
 ## `cardio/`
 
@@ -170,5 +241,6 @@ for the "why" breakdown.
 |---|---|
 | `current.ts` | `currentBodyMassKg(data, asOf)`, `latestBodyMetric(data, kind, asOf)`. |
 | `exercises.ts` | `favoriteIds(data)`, `avoidedIds(data)`, `isFavorite`, `isAvoided`, `exerciseNote`, `exerciseUsage(workouts, asOf?) → Map<id, {sessions, lastUsedAt}>`, `sortByMostUsed`, `sortByRecentlyUsed`, `lastUsedMap`, `exercisePreferences(data, asOf?)` (pass to the generator/rotation). |
-| `activity.ts` | `trainingStreakWeeks(data, asOf)`, `sessionsThisWeek(data, asOf)`, `weeklyVolume(data, asOf, weeks?)`, `totalStats(data, asOf)`, `favouriteExercise(workouts, asOf?)`, `calendarActivity(data, {from, to})`, `proteinStreakDays(data, asOf)` (days at ≥ 90% of target), `workoutVolumeKg(workout)`. |
+| `volume.ts` | Logged volume (PROGRAMMING.md §8): `sessionVolume(workout, custom?) → {workoutId, startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg, isDeload}`, `loggedVolume(data, {asOf, weeks}) → {asOf, weeks: [{week, start, end, sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{muscle, sets, min, max, status}], patterns, sessionsDetail}]}`, `plannedVsLogged(data, asOf) → {week, programId, planned, logged, remaining, projected, totals, remainingDayIds}`, `weekVolume`, `strengthSessionsBetween`, `HARD_SET_MAX_RIR` (4). Plain serialisable objects. |
+| `activity.ts` | `trainingStreakWeeks(data, asOf)`, `sessionsThisWeek(data, asOf)`, `weeklyTonnage(data, asOf, weeks?)` (renamed from `weeklyVolume`), `totalStats(data, asOf)`, `favouriteExercise(workouts, asOf?)`, `calendarActivity(data, {from, to})`, `proteinStreakDays(data, asOf)` (days at ≥ 90% of target), `workoutVolumeKg(workout)`. |
 | `history.ts` | `scoreHistory(data, {weeks, asOf}) → ScorePoint[]` (recomputed at each week end; 52 weeks over hundreds of workouts in well under a second), `weekOverWeekDelta(data, asOf)`. |

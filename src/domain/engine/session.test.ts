@@ -4,7 +4,7 @@ import { getProgramTemplate, instantiateProgram } from "../catalog/programs";
 import { at, emptyData, gym, preferences, profile, setting, uid, workout } from "../testing/fixtures";
 import type { Program, ProgramState, UserData } from "../types";
 import { FAVORITE_RATIONALE } from "./generator";
-import { DELOAD_VOLUME, advanceProgramState, buildWorkout, estimateDurationMin, isDeloadWeek, nextSession, swapExercise } from "./session";
+import { DELOAD_VOLUME, advanceProgramState, applyReadiness, buildWorkout, estimateDurationMin, isDeloadWeek, nextSession, swapExercise } from "./session";
 
 const NOW = at(2026, 3, 2, 18);
 const newId = () => uid("gen");
@@ -183,5 +183,33 @@ describe("estimateDurationMin", () => {
     const skipped = { ...w, exercises: w.exercises.map((e) => ({ ...e, skipped: true })) };
     expect(estimateDurationMin(skipped.exercises)).toBe(1);
     expect(estimateDurationMin(w.exercises)).toBeGreaterThan(30);
+  });
+});
+
+describe("readiness and layoffs", () => {
+  it("applyReadiness('low') drops a set and adds a rep in reserve; 'great' changes nothing", () => {
+    const { data, program } = setup();
+    const w = buildWorkout(data, { programDay: program.days[0]!, now: NOW, newId });
+    const low = applyReadiness(w, "low", { data });
+    const bench = (x: typeof w) => x.exercises.find((e) => e.exerciseId === "bench_press")!;
+    expect(bench(low).sets.filter((s) => s.kind === "working")).toHaveLength(3);
+    expect(bench(low).sets.find((s) => s.kind === "working")!.targetRir).toBe((bench(w).sets.find((s) => s.kind === "working")!.targetRir ?? 0) + 1);
+    expect(bench(low).recommendedKg!).toBeLessThanOrEqual(bench(w).recommendedKg!);
+    expect(low.readiness).toBe("low");
+    const great = applyReadiness(w, "great", { data });
+    expect(great.exercises).toEqual(w.exercises);
+    expect(great.readiness).toBe("great");
+  });
+
+  it("nextSession reports a layoff by days since the last strength session", () => {
+    const { data, program } = setup();
+    const past = workout(NOW - 30 * 86_400_000, [{ id: "bench_press", sets: [[80, 8], [80, 8]] }], { programId: program.id });
+    const n = nextSession({ ...data, workouts: [past] }, NOW)!;
+    expect(n.layoff).toMatchObject({ tier: "medium", loadCut: 0.2 });
+    expect(n.isDeload).toBe(false);
+    const w = buildWorkout({ ...data, workouts: [past] }, { programDay: program.days[0]!, now: NOW, newId });
+    const bench = w.exercises.find((e) => e.exerciseId === "bench_press")!;
+    expect(bench.rationale).toContain("Welcome back");
+    expect(bench.recommendedKg!).toBeLessThanOrEqual(80 * 0.8);
   });
 });

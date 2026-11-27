@@ -4,6 +4,10 @@ import { at, benchmark, profile, workout } from "../testing/fixtures";
 import type { ExerciseDefinition } from "../types";
 import { displayMassValue, lbToKg } from "../units";
 import {
+  REP_RANGES,
+  ageRepFloor,
+  autoregulateExercise,
+  repRangeFor,
   GOAL_SCHEMES,
   ageFactor,
   autoregulate,
@@ -211,5 +215,58 @@ describe("warmupSets", () => {
   it("exposes the logger step", () => {
     expect(loadStepKg(ex("bench_press"), "kg")).toBe(2.5);
     expect(displayMassValue(loadStepKg(ex("bench_press"), "lb"), "lb")).toBe(5);
+  });
+});
+
+describe("preferred rep ranges", () => {
+  it("compounds take the preference, accessories one band higher, age floors on top", () => {
+    expect(REP_RANGES["7-12"]).toEqual({ compound: [7, 12], accessory: [10, 15] });
+    expect(repRangeFor(ex("bench_press"), { repRange: "4-6", role: "main" })).toEqual({ repMin: 4, repMax: 6 });
+    expect(repRangeFor(ex("lateral_raise"), { repRange: "4-6", role: "accessory" })).toEqual({ repMin: 8, repMax: 12 });
+    expect(repRangeFor(ex("lateral_raise"), { repRange: "8-15", role: "accessory" })).toEqual({ repMin: 12, repMax: 20 });
+    expect(repRangeFor(ex("plank"), { repRange: "4-6", role: "core" })).toEqual({ repMin: 30, repMax: 60 });
+    expect(repRangeFor(ex("bench_press"), { repRange: "4-6", role: "main", age: 62 })).toEqual({ repMin: 6, repMax: 8 });
+    expect(repRangeFor(ex("lateral_raise"), { repRange: "4-6", role: "accessory", age: 52 })).toEqual({ repMin: 8, repMax: 12 });
+    expect([45, 55, 65].map((a) => ageRepFloor(a, "main"))).toEqual([0, 5, 6]);
+  });
+});
+
+describe("in-session autoregulation", () => {
+  it("raises the next set when clearly above target at the target RIR", () => {
+    const h = autoregulate({ massKg: 100, reps: 10 }, target68, { exercise: ex("back_squat"), targetReps: 7, rir: 2, targetRir: 2 });
+    expect(h.action).toBe("increase");
+    expect(h.suggestedKg).toBe(102.5);
+    const exactlyTwoUnder = autoregulate({ massKg: 100, reps: 5 }, target68, { exercise: ex("back_squat"), targetReps: 7 });
+    expect(exactlyTwoUnder).toMatchObject({ action: "reduce", suggestedKg: 95 });
+  });
+
+  it("recomputes back-offs from the actual top set", () => {
+    const set = (id: string, kg: number, extra = {}) => ({ id, kind: "working" as const, massKg: kg, reps: 5, targetReps: 5, targetRir: 2, ...extra });
+    const exercise = {
+      id: "x",
+      exerciseId: "back_squat",
+      progression: "top_set" as const,
+      target: { sets: 3, repMin: 4, repMax: 6, restS: 180 },
+      sets: [set("t", 140, { reps: 8, rir: 2, completedAt: 1 }), set("b1", 125), set("b2", 125)],
+    };
+    const r = autoregulateExercise(exercise, "t", { def: ex("back_squat") });
+    expect(r.hint.action).toBe("increase");
+    expect(r.exercise.sets[1]!.massKg).toBeGreaterThan(125);
+    expect(r.exercise.sets[1]!.massKg).toBeLessThanOrEqual(125 * 1.1);
+    const worse = autoregulateExercise({ ...exercise, sets: [set("t", 140, { reps: 3, rir: 0, completedAt: 1 }), set("b1", 125), set("b2", 125)] }, "t", { def: ex("back_squat") });
+    expect(worse.exercise.sets[1]!.massKg).toBeLessThan(125);
+  });
+});
+
+describe("scaled warm-ups", () => {
+  it("ramp by load relative to bodyweight, one extra from 60", () => {
+    expect(warmupSets(30, ex("db_bench_press"), "kg", { bodyMassKg: 84 })).toHaveLength(1); // 60 kg total ≈ 0.7×
+    expect(warmupSets(25, ex("bench_press"), "kg", { bodyMassKg: 84 })).toEqual([]); // under 0.4×
+    expect(warmupSets(100, ex("back_squat"), "kg", { bodyMassKg: 84 })).toEqual([
+      { massKg: 50, reps: 5 },
+      { massKg: 75, reps: 3 },
+    ]);
+    expect(warmupSets(140, ex("deadlift"), "kg", { bodyMassKg: 84 })).toHaveLength(3);
+    expect(warmupSets(100, ex("back_squat"), "kg", { bodyMassKg: 84, age: 64 })).toHaveLength(3);
   });
 });
