@@ -25,7 +25,7 @@ import { BrowserOnly } from "@/components/app/browser-only";
 import { InstallPrompt } from "@/components/app/install-prompt";
 import { GOAL_LABEL } from "./labels";
 
-const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
+const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
 
 /**
  * Rows mounted by other features inside the hub's first group: "Install Credo" (PWA), which

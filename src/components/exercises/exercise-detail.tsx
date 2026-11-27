@@ -37,8 +37,8 @@ import { ExerciseRow } from "./exercise-row";
 import { FavoriteToggle } from "./favorite-toggle";
 import { EQUIPMENT_LABEL, PATTERN_LABEL, exerciseMeta, muscleLabel } from "./labels";
 
-const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const longDate = new Intl.DateTimeFormat("en-US", {
+const dateFmt = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
+const longDate = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   day: "numeric",
   year: "numeric",

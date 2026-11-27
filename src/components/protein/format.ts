@@ -1,19 +1,19 @@
 import { addDaysToKey, parseDayKey, type DayKey } from "@/domain";
 
-const dayFormat = new Intl.DateTimeFormat("en-US", {
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
-  month: "short",
+  month: "long",
   day: "numeric",
 });
-const shortDayFormat = new Intl.DateTimeFormat("en-US", {
+const shortDayFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   month: "short",
   day: "numeric",
 });
-const weekdayLetter = new Intl.DateTimeFormat("en-US", { weekday: "narrow" });
-const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+const weekdayLetter = new Intl.DateTimeFormat("en-GB", { weekday: "narrow" });
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit" });
 
-/** "Today", "Yesterday", or "Wed, Nov 25". */
+/** "Today", "Yesterday", or "Wed 25 Nov". */
 export function relativeDayLabel(day: DayKey, today: DayKey): string {
   if (day === today) return "Today";
   if (day === addDaysToKey(today, -1)) return "Yesterday";

@@ -1,4 +1,4 @@
-import { expect, seed, test } from "./fixtures";
+import { expect, onboard, seed, test } from "./fixtures";
 
 // Plan: trial (every Pro surface open). Free is covered in billing.spec.ts.
 test.beforeEach(async ({ page }) => {
@@ -18,17 +18,30 @@ test("the seeded user sees a Credo Score, pillar cards and today's session", asy
   await expect(page.getByRole("heading", { name: "Muscle recovery" })).toBeVisible();
 });
 
-test("Today and Train show the same session and time", async ({ page }) => {
-  const card = page.getByRole("region", { name: "Today's session" });
-  test.skip(!(await card.isVisible()), "the demo week is already done today");
-  const meta = (await card.getByText(/~\d+ min/).textContent())!;
-  const minutes = meta.match(/~(\d+) min/)![1];
-  const first = (await card.locator("li span").first().textContent())!.trim();
+test.describe("a new user", () => {
+  // Overrides the seed above: a freshly onboarded device, so today's session is always open.
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/app/you/data");
+    await page.getByRole("button", { name: "Delete all data on this device" }).click();
+    const wipe = page.getByRole("dialog", { name: "Delete all data?" });
+    await wipe.getByLabel("Type DELETE to confirm").fill("DELETE");
+    await wipe.getByRole("button", { name: "Delete everything" }).click();
+    await onboard(page);
+    await page.waitForURL((u) => u.pathname === "/app");
+  });
 
-  await page.getByRole("link", { name: "Train", exact: true }).click();
-  await expect(page.locator("#next-session-title")).toBeVisible();
-  await expect(page.getByText(`~${minutes} min`)).toBeVisible();
-  await expect(page.locator("ol li").filter({ hasText: first }).first()).toBeVisible();
+  test("Today and Train show the same session and time", async ({ page }) => {
+    const card = page.getByRole("region", { name: "Today's session" });
+    await expect(card).toBeVisible();
+    const minutes = (await card.getByText(/~\d+ min/).textContent())!.match(/~(\d+) min/)![1];
+    const first = (await card.locator("li span").first().textContent())!.trim();
+
+    await page.getByRole("link", { name: "Train", exact: true }).click();
+    await expect(page.locator("#next-session-title")).toBeVisible();
+    const next = page.locator("section[aria-labelledby=next-session-title]");
+    await expect(next.getByText(`~${minutes} min`)).toBeVisible();
+    await expect(next.locator("ol li").filter({ hasText: first }).first()).toBeVisible();
+  });
 });
 
 test("quick-add protein updates today's number", async ({ page }) => {

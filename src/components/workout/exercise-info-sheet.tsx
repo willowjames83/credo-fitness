@@ -10,7 +10,7 @@ import { ExerciseNote } from "@/components/exercises/exercise-note";
 import { exerciseMeta } from "@/components/exercises/labels";
 import { sessionBestText } from "./format";
 
-const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const dateFmt = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
 
 /** Cues, mistakes, demo link, the user's note and recent history — without leaving the workout. */
 export function ExerciseInfoSheet({

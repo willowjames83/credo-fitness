@@ -153,14 +153,15 @@ export function TodayScreen() {
       <PageHeader
         eyebrow={fmtLongDate(now)}
         title={name ? `${greeting(now)}, ${name}` : greeting(now)}
-        size="md"
         actions={
-          fullScore && scores?.credo != null && model ? (
+          !fullScore ? undefined : scores?.credo != null && model ? (
             <ShareButton
               target={{ kind: "score", scores, delta: model.delta.credo }}
               label="Share your Credo Score"
             />
-          ) : undefined
+          ) : (
+            <span aria-hidden className="size-11" />
+          )
         }
       />
       {!model || !scores ? (

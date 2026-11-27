@@ -102,7 +102,7 @@ export function relativeTime(ts: number, now: number = Date.now()): string {
     const d = Math.round(s / 86_400);
     return d === 1 ? "yesterday" : `${d} days ago`;
   }
-  return new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric" }).format(ts);
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(ts);
 }
 
 export async function copyText(text: string): Promise<boolean> {

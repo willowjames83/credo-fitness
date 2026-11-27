@@ -181,8 +181,9 @@ npx vitest run src/lib/entitlements.test.ts src/server/billing   # unit + Postgr
 PORT=3209 npm run test:e2e -- e2e/billing.spec.ts                # needs CREDO_BILLING_FAKE=1 in .env.local
 ```
 
-The e2e spec flips the server to "billing off" for its last test; the other e2e specs assume the
-seeded demo user sees every feature, so run them without `CREDO_BILLING_FAKE` (billing off).
+The e2e spec flips the server to "billing off" for its last test. Every spec states the plan it
+assumes (`seed(page, { plan: "trial" | "free" })`, see `e2e/README.md`), so the whole suite
+passes with billing off and with the fake on.
 
 **Stripe test mode**: use test keys and test prices, then forward webhooks with the Stripe CLI:
 

@@ -19,7 +19,7 @@ function Fallback() {
 export default function Page() {
   return (
     <Screen>
-      <PageHeader title="Plan" back="/app/you" />
+      <PageHeader title="Plan" back="/app/you" backLabel="You" size="md" />
       <BrowserOnly fallback={<Fallback />}>
         <PlanScreen />
       </BrowserOnly>

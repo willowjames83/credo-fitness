@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Account" };
 export default function Page() {
   return (
     <Screen>
-      <PageHeader title="Account" back="/app/you" />
+      <PageHeader title="Account" back="/app/you" backLabel="You" size="md" />
       <AccountScreen />
     </Screen>
   );

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Connect Claude" };
 export default function Page() {
   return (
     <Screen>
-      <PageHeader title="Connect Claude" eyebrow="You" back="/app/you" />
+      <PageHeader title="Connect Claude" back="/app/you" backLabel="You" size="md" />
       <ConnectionsScreen />
     </Screen>
   );

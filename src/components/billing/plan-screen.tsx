@@ -19,8 +19,8 @@ import {
 } from "@/lib/entitlements";
 import { clientEntitlement, refreshBillingStatus, useEntitlement, type ClientEntitlement } from "./use-entitlement";
 
-const longDate = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
-const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const longDate = new Intl.DateTimeFormat("en-GB", { month: "long", day: "numeric", year: "numeric" });
+const shortDate = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
 
 const POLL_MS = 1_500;
 const POLL_TRIES = 12;

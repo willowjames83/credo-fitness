@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/cn";
 import { e1rmNumber, massNumber, setText, volumeText } from "./format";
 
-const dateFmt = new Intl.DateTimeFormat("en-US", {
+const dateFmt = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   month: "long",
   day: "numeric",

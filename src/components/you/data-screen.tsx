@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Activity, Download, Dumbbell, Egg, FileJson, Scale, Trash2, Upload } from "lucide-react";
 import {
   Button,
@@ -64,7 +63,7 @@ interface Preview {
 }
 
 const BOM = "﻿";
-const dateTime = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
@@ -110,7 +109,6 @@ async function readPreview(file: File): Promise<Preview> {
 }
 
 function DataBody({ data }: { data: UserData }) {
-  const router = useRouter();
   const units = {
     mass: data.profile?.units.mass ?? "lb",
     distance: data.profile?.units.distance ?? "mi",
@@ -210,8 +208,9 @@ function DataBody({ data }: { data: UserData }) {
     setBusy("wipe");
     try {
       await wipeAll();
-      setWipeOpen(false);
-      router.replace("/app/onboarding");
+      // A full load, not a client navigation: nothing from before (kept-alive screens, an open
+      // sheet's scroll lock, cached plan status) survives the wipe, and onboarding starts clean.
+      window.location.replace("/app/onboarding");
     } catch {
       toast({ title: "Couldn't delete your data", description: "Try again.", type: "error" });
       setBusy(null);

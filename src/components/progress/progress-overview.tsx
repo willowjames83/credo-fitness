@@ -99,12 +99,14 @@ export function ProgressOverview() {
       <PageHeader
         title="Progress"
         actions={
-          fullScore && scores?.credo != null ? (
+          !fullScore ? undefined : scores?.credo != null ? (
             <ShareButton
               target={{ kind: "score", scores, delta: delta.credo }}
               label="Share your Credo Score"
             />
-          ) : undefined
+          ) : (
+            <span aria-hidden className="size-11" />
+          )
         }
       />
 
