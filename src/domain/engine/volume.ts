@@ -27,7 +27,7 @@ import type {
   TrainingEmphasis,
   TrainingGoal,
 } from "../types";
-import { emphasisForGoal, inferRole, isBracingCore, isPower, isUnilateralLower, planeOf, type Plane } from "./roles";
+import { countsAsPull, emphasisForGoal, inferRole, isBracingCore, isPower, isUnilateralLower, planeOf, type Plane } from "./roles";
 import { estimateSessionMinutes } from "./time";
 
 /** Hard-set credit for a primary and a secondary muscle. */
@@ -53,8 +53,21 @@ export const VOLUME_BANDS: Readonly<Record<TrainingGoal, Record<ExperienceLevel,
   get_lean: { beginner: [6, 10], intermediate: [8, 12], advanced: [10, 14] },
 };
 
-/** Muscles with heavy indirect work from compounds: they take the lower half of the band. */
-export const SMALL_MUSCLES: ReadonlySet<MuscleGroup> = new Set(["biceps", "triceps", "forearms", "traps", "calves"]);
+/** Small muscles with plenty of indirect work from compounds: they take the lower half of the band. */
+export const SMALL_MUSCLES: ReadonlySet<MuscleGroup> = new Set(["biceps", "triceps", "calves"]);
+/**
+ * Muscles trained mostly as a by-product: grip and traps work hard in every pull, hinge and
+ * carry, recover quickly, and coaches rarely program them directly. Their band runs from the
+ * minimum effective dose (4) to the band top, and the generator aims at the bottom of it: it
+ * never adds direct trap or forearm work just to climb inside the band.
+ */
+export const INDIRECT_MUSCLES: ReadonlySet<MuscleGroup> = new Set(["forearms", "traps"]);
+/**
+ * "Core" is the whole trunk — abs, obliques and spinal erectors — braced in nearly every standing
+ * lift, so half-credit from squats, presses, rows, hinges and carries piles up fast. Trunk muscles
+ * recover quickly from isometric bracing; their band top sits 25% higher than other muscles'.
+ */
+export const CORE_TOP_FACTOR = 1.25;
 /** Muscles whose absence is a programming error, not a detail. */
 export const MAJOR_MUSCLES: ReadonlySet<MuscleGroup> = new Set(["chest", "back", "shoulders", "quads", "hamstrings", "glutes", "core"]);
 
@@ -87,10 +100,12 @@ export function volumeTargets(ctx: VolumeContext): Record<MuscleGroup, MuscleTar
   for (const m of ALL_MUSCLE_GROUPS) {
     const excluded = (ctx.excludeMuscles ?? []).includes(m);
     const focus = !excluded && (ctx.focusMuscles ?? []).includes(m);
-    const min = SMALL_MUSCLES.has(m) ? lo : lo;
-    const max = SMALL_MUSCLES.has(m) ? Math.round((lo + hi) / 2) : hi;
+    const indirect = INDIRECT_MUSCLES.has(m);
+    const min = indirect ? Math.min(lo, MIN_EFFECTIVE_SETS) : lo;
+    // A focus muscle trains like a large one: a small muscle in focus gets the whole band.
+    const max = SMALL_MUSCLES.has(m) && !focus ? Math.round((lo + hi) / 2) : m === "core" ? Math.round(hi * CORE_TOP_FACTOR) : hi;
     if (excluded) out[m] = { min: 0, max: 0, target: 0, focus: false, excluded: true };
-    else out[m] = { min, max, target: focus ? max : min + (max - min) * pos, focus, excluded: false };
+    else out[m] = { min, max, target: focus ? max : indirect ? min : min + (max - min) * pos, focus, excluded: false };
   }
   return out;
 }
@@ -108,21 +123,56 @@ export interface WeeklyVolume {
   totalSets: number;
   /** Hard sets in the week. */
   hardSets: number;
+  /** Pulling sets for the pull ≥ push rule: the pull pattern plus scapular isolation (rear-delt flies, Y raises). Optional, additive. */
+  pullForBalance?: number;
 }
 
+/** A zero per muscle group (a literal: this sits on the generator's hot path). */
 function zeroMuscles(): Record<MuscleGroup, number> {
-  return Object.fromEntries(ALL_MUSCLE_GROUPS.map((m) => [m, 0])) as Record<MuscleGroup, number>;
+  return { chest: 0, back: 0, shoulders: 0, biceps: 0, triceps: 0, forearms: 0, traps: 0, core: 0, quads: 0, hamstrings: 0, glutes: 0, calves: 0 };
+}
+
+/**
+ * Glutes assist rather than lead in bilateral squats (the quads lead) and in hinges led by the
+ * hamstrings or the back (RDLs, deadlifts, trap-bar pulls). Counting them as a full set in every
+ * squat, lunge and hinge made glute volume roughly quads + hamstrings — every plan "over" on
+ * glutes with no direct glute work at all. Lunges, single-leg squats and glute-led hinges (hip
+ * thrusts, bridges, swings, sumo) still count 1.0.
+ */
+export function glutesAssist(def: ExerciseDefinition): boolean {
+  if (!def.primaryMuscles.includes("glutes")) return false;
+  if (def.pattern === "squat") return !(def.tags ?? []).includes("unilateral");
+  if (def.pattern === "hinge") return def.primaryMuscles[0] !== "glutes";
+  return false;
+}
+
+/**
+ * Rows: the mid traps and rhomboids are prime movers of scapular retraction. The catalogue files
+ * them under "back"; the traps group gets the usual secondary 0.5 from every row.
+ */
+export function rowsTrainTraps(def: ExerciseDefinition): boolean {
+  return def.compound && planeOf(def) === "pull_horizontal" && !def.primaryMuscles.includes("traps") && !def.secondaryMuscles.includes("traps");
+}
+
+/** Hard-set credit one set of `def` gives `muscle` (0 when it does not train it). */
+export function muscleCredit(def: ExerciseDefinition, muscle: MuscleGroup): number {
+  if (def.primaryMuscles.includes(muscle)) {
+    // Hinges load the back (erectors) isometrically; lat and upper-back growth comes from pulling,
+    // so a hinge's "back" counts as secondary work.
+    if (muscle === "back" && def.pattern === "hinge") return SECONDARY_CREDIT;
+    if (muscle === "glutes" && glutesAssist(def)) return SECONDARY_CREDIT;
+    return PRIMARY_CREDIT;
+  }
+  if (def.secondaryMuscles.includes(muscle)) return SECONDARY_CREDIT;
+  if (muscle === "traps" && rowsTrainTraps(def)) return SECONDARY_CREDIT;
+  return 0;
 }
 
 /** Credit `sets` hard sets of `def` into `into`. */
 export function creditSets(into: Record<MuscleGroup, number>, def: ExerciseDefinition, sets: number): void {
-  for (const m of def.primaryMuscles) {
-    // Hinges load the back (erectors) isometrically; lat and upper-back growth comes from pulling,
-    // so a hinge's "back" counts as secondary work.
-    const credit = m === "back" && def.pattern === "hinge" ? SECONDARY_CREDIT : PRIMARY_CREDIT;
-    into[m] += sets * credit;
-  }
+  for (const m of def.primaryMuscles) into[m] += sets * muscleCredit(def, m);
   for (const m of def.secondaryMuscles) if (!def.primaryMuscles.includes(m)) into[m] += sets * SECONDARY_CREDIT;
+  if (rowsTrainTraps(def)) into.traps += sets * SECONDARY_CREDIT;
 }
 
 /** Hard-set and pattern accounting for a plan's week (one pass through `days`). */
@@ -135,6 +185,7 @@ export function weeklyVolume(program: Pick<Program, "days">, custom?: CustomLook
   const perDay: WeeklyVolume["perDay"] = [];
   let totalSets = 0;
   let hardSets = 0;
+  let pullForBalance = 0;
   for (const day of program.days) {
     const d = zeroMuscles();
     day.exercises.forEach((pe, i) => {
@@ -149,6 +200,7 @@ export function weeklyVolume(program: Pick<Program, "days">, custom?: CustomLook
         return;
       }
       patterns[def.pattern] += pe.sets;
+      if (countsAsPull(def)) pullForBalance += pe.sets;
       const plane = planeOf(def);
       if (plane) planes[plane] += pe.sets;
       hardSets += pe.sets;
@@ -157,7 +209,7 @@ export function weeklyVolume(program: Pick<Program, "days">, custom?: CustomLook
     for (const m of ALL_MUSCLE_GROUPS) muscles[m] += d[m];
     perDay.push(d);
   }
-  return { muscles, patterns, planes, perDay, totalSets, hardSets };
+  return { muscles, patterns, planes, perDay, totalSets, hardSets, pullForBalance };
 }
 
 // ───────────────────────────── audit ─────────────────────────────
@@ -308,8 +360,10 @@ export function auditProgram(program: Pick<Program, "days">, ctx: AuditContext):
 
   // Pull ≥ push (shoulder health; most people are over-pressed already).
   if (!allExcluded(["back"]) && !allExcluded(["chest", "shoulders"])) {
-    const status = p.pull >= p.push ? "pass" : p.pull >= p.push * 0.8 ? "note" : "error";
-    add({ key: "pull_vs_push", label: "Pull ≥ push", status, detail: status === "pass" ? `${p.pull} pull vs ${p.push} push sets.` : `Only ${p.pull} pulling sets against ${p.push} pushing — pull at least as much as you push.` });
+    // Rows, pulldowns and face pulls, plus rear-delt and scapular isolation (see `countsAsPull`).
+    const pull = wv.pullForBalance ?? p.pull;
+    const status = pull >= p.push ? "pass" : pull >= p.push * 0.8 ? "note" : "error";
+    add({ key: "pull_vs_push", label: "Pull ≥ push", status, detail: status === "pass" ? `${pull} pull vs ${p.push} push sets.` : `Only ${pull} pulling sets against ${p.push} pushing — pull at least as much as you push.` });
   }
   // Hinge within 30% of squat + lunge.
   const knee = p.squat + p.lunge;

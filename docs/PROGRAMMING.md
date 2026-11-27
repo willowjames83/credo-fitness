@@ -45,9 +45,22 @@ marked **(owner)**; deliberate deviations from the first draft are collected in 
 
 - A **hard set** is a working set within about 4 reps of failure. Count 1.0 for each primary
   muscle and 0.5 for each secondary muscle. Primer (McGill) and power sets are not hard sets —
-  they are kept far from failure by design. Carries and core work are hard sets. A hinge's "back"
-  counts 0.5: hinges load the erectors isometrically, while lat and upper-back growth comes from
-  pulling (without this, deadlift days made "pull ≥ push" impossible to meet inside the back band).
+  they are kept far from failure by design. Carries and core work are hard sets. Three
+  accounting rules (`muscleCredit`):
+  - A hinge's "back" counts 0.5: hinges load the erectors isometrically, while lat and
+    upper-back growth comes from pulling (without this, deadlift days made "pull ≥ push"
+    impossible to meet inside the back band).
+  - **Glutes assist** (0.5) in bilateral squats (the quads lead) and in hinges led by the
+    hamstrings or the back (RDL, deadlift, trap bar). Counting a full glute set in every squat,
+    lunge and hinge made glute volume ≈ quads + hamstrings — every plan "over" on glutes with no
+    direct glute work at all. Lunges, single-leg squats and glute-led hinges (hip thrust, bridge,
+    swing, sumo) still count 1.0. (`glutesAssist`)
+  - **Rows train the traps** (0.5): the mid traps and rhomboids are prime movers of scapular
+    retraction; the catalogue files them under "back". (`rowsTrainTraps`)
+- **Pull ≥ push** counts the pull pattern plus scapular isolation — rear-delt flies, Y raises,
+  snow angels, straight-arm pulldowns (`countsAsPull`). They are exactly what the rule protects
+  (the posterior shoulder against pressing), and without them a dumbbell-only lifter could only
+  satisfy it with more rows, pushing the back over its band.
 - Weekly targets per muscle group (hard sets), by goal and experience (`VOLUME_BANDS`):
 
 | Goal | Beginner | Intermediate | Advanced |
@@ -58,10 +71,21 @@ marked **(owner)**; deliberate deviations from the first draft are collected in 
 | Get lean | 6–10 | 8–12 | 10–14 |
 
   Sources: Schoenfeld, Ogborn & Krieger 2017 (dose–response), Baz-Valle et al. 2022, Pelland et
-  al. 2024. Small muscles that get heavy indirect work (biceps, triceps, forearms, traps, calves)
-  take the lower half. The **emphasis** picks the target inside the band (strength 25%, balanced
-  50%, hypertrophy 80% of the way up); focus muscles target the top; excluded muscles zero. A floor
-  of 4 sets is the minimum effective dose.
+  al. 2024. Per muscle:
+  - **Biceps, triceps, calves** take the lower half of the band (they get indirect work, or in
+    the calves' case need little); a small muscle in **focus** gets the whole band.
+  - **Traps and forearms** (`INDIRECT_MUSCLES`) run from the 4-set floor to the band top and the
+    generator aims at the floor: grip and upper back work hard in every pull, hinge and carry,
+    recover quickly, and coaches rarely program them directly (RP's landmarks put their MEV at
+    ~0). The old lower-half band (12–15 for an intermediate building muscle) could only be met by
+    programming shrugs and wrist curls nobody needs; the new band never forces sets.
+  - **Core** (the whole trunk: abs, obliques, erectors) is braced in nearly every standing lift,
+    so its half-credits pile up; its band top sits 25% higher (`CORE_TOP_FACTOR`).
+  The **emphasis** picks the target inside the band (strength 25%, balanced 50%, hypertrophy 80%
+  of the way up); focus muscles target the top; excluded muscles zero. A floor of 4 sets is the
+  minimum effective dose: an audit error for major muscles, a note for small ones — but past
+  the compact session length the generator treats a small muscle under the floor as an error too,
+  whenever the equipment can train it directly.
 - **Balance rules** over the week: pull ≥ push sets (note within 20%, error beyond); hinge within
   30% of squat + lunge (note to 60%, error beyond); a unilateral lower-body movement (error for
   longevity / general fitness, note otherwise); vertical and horizontal work on both push and
@@ -94,15 +118,37 @@ Calibration: a stopwatch-timed intermediate 60-minute session (squat 4×6 at 3 m
 ≈ 16 min with ramps). `estimateSessionMinutes` is the single source; `estimateDurationMin`
 delegates to it, so Today, Train, the program pages and the plan builder agree.
 
-The generator fits each day to the session length **within ±10%**, in this order: supersets per
-the lifter's style (§7), trim accessory and secondary sets toward the band floor, drop the
-lowest-priority accessories (small muscles first), shorten accessory then secondary rests, trim
-remaining sets (mains not below 3), shorten long main-lift rests. It never drops a main lift, the
-McGill primer or the carry. Time left over goes to volume first (sets for muscles still below
-their target, keeping pull ≥ push and hinge ≈ squat), and only on a day under 90% to fuller rests.
-When time forces a major muscle below its band, or a day over +10%, the summary says so
-("30-minute sessions: this is a minimum-dose plan…"). When a day is short because more sets would
-exceed the bands (frequent, long sessions for beginners), the summary says that instead.
+**Every day fits the session length within ±10%** — 30, 45, 60, 75 and 90 minutes, every split,
+goal, level, equipment, age and superset style. No day ever runs long; the only exception is a
+*short* day, when more sets would push the week past the volume bands (the summary says so). The
+anchors are **elastic** rather than fixed:
+
+- **Rotation across the week** (longevity work still covered weekly). Up to 50 minutes the full
+  McGill Big 3 runs on alternate days and one primer movement (rotating bird dog → curl-up → side
+  plank) on the others; in compact sessions (≤ 35 minutes) the full primer runs once a week
+  (twice at 4+ days). One round of the Big 3 up to 45 minutes, two from 60. Up to 50 minutes the
+  carry goes on alternate days and the weekly power movement on a day without a carry. A carry can
+  close the day paired with a core or small finisher ("some" and "mostly").
+- **Fewer, shorter anchors in compact sessions**: one main lift and one secondary compound a day
+  (the day's third anchor heads the fill pool), main lifts at most 3 sets, two hard sets (the
+  minimum effective dose) for everything else, one single-leg slot a week (per-side work costs
+  double the time), bilateral options preferred elsewhere, and shorter base rests (main 90–150 s,
+  secondary 75 s, accessory 45 s, core 30 s; also used up to 50 minutes).
+- **The hard time fit** (`fitTime`), for any day over +10%, applies the first step that helps and
+  does not create an audit error: "some" supersets escalate to "mostly" (never when the lifter
+  chose "none" — shorter rests and fewer exercises instead); trim accessory/core/secondary sets
+  toward 2 while the muscle stays in band; drop the lowest-priority accessory (favourites last);
+  shorten accessory, then secondary rests; allow compound tri-sets; trim any sets to the minimum
+  dose; shorten main rests (to 90 s compact/hypertrophy, else 120 s); abbreviate the primer when
+  another day keeps it in full; move the carry or the power movement to a day with room, or drop
+  it when another day has one; drop a secondary compound; demote a second main lift; main lifts
+  to 2 sets.
+
+Time left over goes to volume (§3.3), and only on a day still under 90% to fuller rests. When the
+time holds a major muscle below its band the summary says it is a minimum-dose plan and names the
+muscles ("30-minute sessions: this is a minimum-dose plan — two hard sets of the essentials, …
+with Quads and Glutes below their ideal weekly volume because that is what fits the time"), and
+when the longevity work rotates it says where the full primer runs.
 
 ### 3.3 Building the plan (`engine/generator.ts`)
 
@@ -110,18 +156,41 @@ exceed the bands (frequent, long sessions for beginners), the summary says that 
 2. Anchors per day: the primer (longevity), the day's main lifts and the secondary compounds a
    day of that type always needs (a full-body day squats or hinges, presses and rows), the carry
    (longevity: every full-body or lower day; general fitness: once a week) and one power movement
-   a week for longevity, general fitness and every lifter 60+ (light loaded options first).
+   a week for longevity, general fitness and every lifter 60+ (light loaded options first). In
+   sessions up to 50 minutes these rotate across the week, and compact days keep one main and one
+   secondary lift (§3.2).
 3. Fill by **volume deficit**, round-robin over the days: each day takes the slot whose
    exercise best closes the weekly deficit of the muscles it trains (weighted: large movers 1.0,
    shoulders/glutes 0.8, arms 0.6, calves and core 0.5, forearms and traps 0.3), counting what the
    other days already provide, penalising sets past the band top and refusing more than 10 hard
    sets for a muscle in one session. Sets come from the deficit spread over the days left (2–5).
-4. Repair balance (pull ≥ push, hinge ≈ knee), the minimum effective dose, and excess volume,
-   then fit to time (§3.2) and run a final audit-driven repair. The result passes its own audit
-   with no errors — across the whole test matrix (§4).
+4. Repair the requirements (longevity basics, single-leg work, pull ≥ push — rear-delt pulling and
+   trimmed pressing before more rows — hinge ≈ knee, major-muscle floors), then fit every day to
+   time (§3.2).
+5. **Rebalance the week against the bands** (`optimize`, a greedy local search). The cost of a
+   plan is, per muscle, the distance from its target inside the band (cheap; cheaper above the
+   target than below) plus a steep slope outside the band (steeper past +15% or under the 4-set
+   floor), session-cap overflow, the balance rules with a flat cost on top (and a large one past
+   the audit's error lines), a small cost per exercise (fewer, fuller exercises beat two-set
+   fragments), and time (nothing inside ±10%, a gentle pull toward the requested length when a
+   day is short, prohibitive past +10%). Moves: ± one set; a press with a pull or a squat set with
+   a hinge set together; shift a set between two exercises (same pattern, or same day); add an
+   exercise from the day's pool; trade a set for a new exercise of the same pattern (a row set for
+   face pulls); swap one exercise for another; drop one. Moves are estimated from credit vectors
+   (so secondary contributions count: direct work for a muscle already in band from indirect work
+   is trimmed, and its time goes to muscles below target), then verified exactly with the time
+   model; removals may not introduce a new kind of audit error. Disjoint improving moves are
+   accepted together. Main lifts keep their prescribed set count as a ceiling; favourites and day
+   anchors are never dropped; grip and traps never get direct work above their floor-level target.
+6. Equalise superset partners' set counts where one more set (or one fewer) keeps every muscle in
+   band and the balance rules intact, run a final audit-driven repair (coverage, floors, small
+   muscles under the floor when the equipment can train them), fit to time again, and repeat until
+   nothing moves. The result passes its own audit with no errors — across the whole test matrix
+   (§4).
 
 Main sets: beginner 3, intermediate 4, advanced 5, +1 with a strength emphasis, −1 at 5–6 days
-(3–5). Rests by role and emphasis (main 120/150/180–240 s for hypertrophy/balanced/strength).
+(3–5; at most 3 in compact sessions); the rebalancing may trim them to 3 (2 in compact sessions
+or at 4+ days a week), never raise them. Rests by role and emphasis (main 120/150/180–240 s for hypertrophy/balanced/strength).
 Each `ProgramExercise` records its `role` and `progression`. A lift on two or more days
 alternates a heavier day (lower half of the range) and a volume day (upper half) for
 intermediate and advanced lifters. Age adjustments: from 50 main lifts floor at 5 reps and
@@ -248,12 +317,20 @@ deadlifts so every major muscle gets the minimum dose.
 
 ## 4. Proof
 
-- **Audit matrix** (`generator.audit.test.ts`): 2–6 days × 30–90 minutes × five goals × three
-  experience levels × three equipment presets × three ages (2,025 plans): no audit errors; every
-  day within ±10% or the plan is flagged (minimum dose for over-time days, short days when the
-  bands cap the volume). **Preferences matrix** (`generator.preferences.test.ts`): 2/3/4 days ×
-  every split × three rep ranges × three superset styles × strength/hypertrophy × 45/60 min ×
-  full gym/dumbbells (1,080 plans). Library programs pass the audit (`programs.test.ts`).
+- **Audit matrix** (`generator.audit*.test.ts`, `testing/plan-checks.ts`): 2–6 days × 30–90
+  minutes × five goals × three experience levels × three equipment presets × three ages (3,375
+  plans), with the split and the superset style rotating through the cells so every combination
+  appears. Hard assertions: no audit errors; **no day over +10%** at any day count; a day under
+  −10% only as a flagged short day; for 45 minutes and up at 3–4 days, no muscle more than 15%
+  above its band top, none under the 4-set floor, and at least 90% of muscle rows in band.
+  **Preferences matrix** (`generator.preferences.test.ts`): 2/3/4 days × every split × every
+  superset style × strength/hypertrophy × 30–90 min × full gym/dumbbells with the rep range
+  rotating (900 plans), same assertions. Library programs pass the audit (`programs.test.ts`).
+- Result on the test matrices (2–4 days; volume rows at 45 min+, 3–4 days), before → after this
+  revision: days over +10%: 129 (98 plans, 128 of them 30-minute days) → 0; plans with audit
+  errors under rotating splits/styles: 20 → 0; muscle rows in band 49.8% (68.0% when the old plans
+  are scored with the new accounting) → 93.9%; rows more than 15% over the band top 1,251 (568) →
+  0; rows under the 4-set floor 1,227 (351) → 0.
 - **Simulation harness** (`engine/simulate.ts`, test-only): a lifter with a simple
   strength-response model (true capacity set so the first prescription leaves ~4 in reserve; target
   reps done when able, half a rep of fatigue per later set; honest RIR reported as 0–3; +0.8%
@@ -306,6 +383,16 @@ Derived state stays derived. New stored fields are optional and additive:
   derived from history, not stored).
 - **`selectors/activity.weeklyVolume`** (tonnage per week) was renamed `weeklyTonnage` so the
   spec's `weeklyVolume(program)` could take the name.
+- **Short sessions** (second revision): the first version kept the primer, power, carry and three
+  anchor lifts fixed in every day, so a 2 × 30 plan for a 62-year-old estimated at 45 and 40
+  minutes and was merely flagged. Anchors are now elastic and rotate across the week (§3.2), and
+  "runs long but flagged" no longer exists. The same plan now runs 31 and 33 minutes.
+- **Accounting and bands** (second revision): glutes assist in bilateral squats and
+  hamstring/back-led hinges; rows credit the traps; traps and forearms run from the floor to the
+  band top; the core band top is 25% higher; scapular isolation counts as pulling (§3.1).
+- **Volume by search, not by fill order** (second revision): the deficit fill alone overshot back,
+  glutes, hamstrings and shoulders (half-credits from later picks were not foreseen) and satisfied
+  pull ≥ push by adding rows. The rebalancing search (§3.3) fixes both.
 
 ## 7. Lifter preferences
 
@@ -316,16 +403,25 @@ behaviour.
   "some", false = "none"; `supersetStyle` wins when set). "some": antagonist accessories only.
   "mostly": after the primer the day is organised as A1/A2, B1/B2… pairs by greedy best-score
   matching. Prefer antagonists (horizontal push + pull, vertical push + pull, quads + hamstrings,
-  biceps + triceps), then non-competing upper + lower pairs, then core; prefer one-station pairs
-  (barbell or machine lift with a dumbbell, bodyweight, band or cable move). Never pair two
-  exercises sharing a primary muscle, two heavily spine-loaded lifts, two grip-limited lifts, or
-  two main lifts; partners within one set (a partner two sets short gains a set so the session can
-  be paired). With a strength emphasis the first main lift stays straight with full rest; other
-  mains pair only with a low-fatigue or non-competing movement (or their antagonist press/pull).
-  Primer and power stay straight. A leftover small isolation or core move joins a pair as a
-  tri-set. Rest: 30 s between partners, then 60 s (accessory pair), 75 s (compound pair), 90 s
-  with a main lift (120 s with a strength emphasis). The time model counts the saving, and the
-  generator spends it on volume. Favourites-first is untouched (pairing never changes a choice).
+  biceps + triceps; flies count as pressing and rear-delt flies as pulling), then non-competing
+  upper + lower pairs, then core. Never pair two exercises sharing a primary muscle, two heavily
+  spine-loaded lifts, two grip-limited lifts, or two main lifts. **Never let a partner degrade a
+  heavy lift** (`degradesLift`): no core or carry work next to a free-weight squat or hinge (a
+  Pallof press with the leg press is fine, with the deadlift it is not), no grip work (curls,
+  rows, forearm work) next to a hinge held in the hands. **One station** (`stationsCompatible`):
+  a barbell, machine or cable station pairs with portable work (dumbbells, kettlebells, bands,
+  medicine ball, bodyweight, pull-up bar) and two cable moves share a stack; never two barbells,
+  two machines, or a bar with a machine or cable. With a strength emphasis the first main lift
+  stays straight with full rest; other mains pair only with a low-fatigue or non-competing
+  movement (or their antagonist press/pull). Primer and power stay straight. A leftover small
+  isolation or core move joins a pair of small moves as a tri-set; a compound with two
+  isolations only when time requires it. The generator equalises partners' set counts where one
+  more (or one fewer) set keeps every muscle in band (partners two sets apart pair as they are).
+  Blocks run in role order and **the day never ends on a main lift, a heavy squat or hinge, or
+  power work** when lighter work exists. Rest: 30 s between partners, then 60 s (accessory pair),
+  75 s (compound pair), 90 s with a main lift (120 s with a strength emphasis). The time model
+  counts the saving, and the generator spends it on volume. Favourites-first is untouched
+  (pairing never changes a choice). "some" also pairs a carry with a core or small finisher.
 - **Split** `split: "auto" | "full_body" | "upper_lower" | "push_pull" | "push_pull_legs"`.
   2 days: full body ×2 (auto), upper/lower, push/pull. 3 days: full body A/B/C (auto),
   push/pull/legs, upper/lower/full. 4 days: upper/lower ×2 (auto), push/pull ×2, full body ×4,
@@ -358,3 +454,26 @@ Volume view, the coach context and the MCP tools:
 A logged set is hard at RIR ≤ 4 or unknown (own RIR, else the exercise RIR on its last set);
 primer and power are not hard sets. Volume load = Σ load × reps in kg; per-side exercises count
 both sides; bodyweight exercises count only added load; holds and carries add none.
+
+**Coach context** (`coach/context.ts`): `buildCoachContext(data, asOf, { training: true })` adds
+a bounded `training` section (`buildCoachTraining`): this ISO week's hard sets per muscle —
+planned for the full week, logged so far, projected with the sessions still to come — against the
+band with a status for each, totals, the block position and deload status with its reason and
+plain-language detail, the programming preferences (and a one-line summary) and the effort
+standard (1–2 reps in reserve). One row per muscle group, clipped text, about 2 KB. It is opt-in
+because the server validates the context with a strict schema: the client passes the option and
+the server schema adds the field.
+
+## 9. Wording helpers
+
+- `formatTarget(range | n, unit)` / `formatRange(min, max)` / `targetUnitFor(def)`
+  (`engine/format.ts`): the single formatter for rep, time and distance targets — "8–12 reps",
+  "1 rep", "20 s", "30–40 m", never "8–8". Every rationale in `progression.ts` and `weights.ts`, the
+  coach context and the plan renderer use it.
+- `describePlanPreferences(prefs, { goal, withMinutes })` (`engine/describe.ts`): "Full body, 3
+  days, hypertrophy, 7–12 reps, mostly supersets", resolving unset preferences the way the
+  generator does. `describeProgression(mode)`: one plain line per progression mode.
+- **Bodyweight** (`selectors/current.ts`): the newest explicit weight entry on or before the day
+  wins (latest day, then latest edit); the profile's `massKg` is only the fallback (onboarding, or
+  someone who never logs a weight). Editing an unrelated profile field no longer lets an old
+  profile weight win.

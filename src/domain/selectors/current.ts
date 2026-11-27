@@ -4,9 +4,11 @@ import type { Timestamp, UserData } from "../types";
 import { dayKey } from "../units";
 
 /**
- * Bodyweight at `asOf`: the latest `weight` body metric on or before that day, unless the
- * profile weight was edited more recently (and that edit is already in the past). Falls back
- * to the profile weight, then to the most recent workout's recorded bodyweight; 0 if none.
+ * Bodyweight at `asOf`: the newest explicit `weight` body metric on or before that day (latest
+ * day, then latest edit). The profile's `massKg` is only the fallback — the onboarding value, or
+ * the weight for someone who never logs one — so editing an unrelated profile field never lets an
+ * old profile weight win over a newer weigh-in. Then the most recent workout's recorded
+ * bodyweight; 0 if none.
  */
 export function currentBodyMassKg(data: Pick<UserData, "profile" | "bodyMetrics" | "workouts">, asOf: Timestamp): number {
   const today = dayKey(asOf);
@@ -15,10 +17,9 @@ export function currentBodyMassKg(data: Pick<UserData, "profile" | "bodyMetrics"
     if (!isLive(m) || m.kind !== "weight" || m.day > today || !(m.value > 0)) continue;
     if (!latest || m.day > latest.day || (m.day === latest.day && m.updatedAt > latest.updatedAt)) latest = m;
   }
-  const profile = data.profile;
-  if (latest && (!profile || latest.updatedAt >= profile.updatedAt || profile.updatedAt > asOf)) return latest.value;
-  if (profile && profile.massKg > 0) return profile.massKg;
   if (latest) return latest.value;
+  const profile = data.profile;
+  if (profile && profile.massKg > 0) return profile.massKg;
   const w = [...data.workouts].filter((x) => isLive(x) && x.startedAt <= asOf && x.bodyMassKg > 0).sort((a, b) => b.startedAt - a.startedAt)[0];
   return w?.bodyMassKg ?? 0;
 }
