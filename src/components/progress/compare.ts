@@ -26,16 +26,23 @@ export interface WeekNumbers {
 }
 
 function weekNumbers(
-  data: Pick<UserData, "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises">,
+  data: Pick<
+    UserData,
+    "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises"
+  >,
   from: Timestamp,
   to: Timestamp,
 ): WeekNumbers {
   const inRange = (t: Timestamp) => t >= from && t <= to;
-  const workouts = data.workouts.filter((w) => isLive(w) && isCompletedSession(w) && inRange(w.startedAt));
+  const workouts = data.workouts.filter(
+    (w) => isLive(w) && isCompletedSession(w) && inRange(w.startedAt),
+  );
   const cardio = data.cardioSessions.filter((c) => isLive(c) && inRange(c.startedAt));
   const fromKey = dayKey(from);
   const toKey = dayKey(to);
-  const days = [...proteinByDay(data.proteinEntries)].filter(([d, g]) => d >= fromKey && d <= toKey && g > 0);
+  const days = [...proteinByDay(data.proteinEntries)].filter(
+    ([d, g]) => d >= fromKey && d <= toKey && g > 0,
+  );
   return {
     strength: workouts.length,
     volumeKg: workouts.reduce((a, w) => a + workoutVolumeKg(w, data.customExercises), 0),
@@ -46,12 +53,18 @@ function weekNumbers(
 }
 
 export function weekVsLastWeek(
-  data: Pick<UserData, "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises">,
+  data: Pick<
+    UserData,
+    "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises"
+  >,
   asOf: Timestamp,
 ): { thisWeek: WeekNumbers; lastWeek: WeekNumbers } {
   const start = startOfIsoWeek(asOf);
   const prevStart = startOfIsoWeek(addDays(start, -3));
-  return { thisWeek: weekNumbers(data, start, asOf), lastWeek: weekNumbers(data, prevStart, start - 1) };
+  return {
+    thisWeek: weekNumbers(data, start, asOf),
+    lastWeek: weekNumbers(data, prevStart, start - 1),
+  };
 }
 
 export interface ActivityCell {
@@ -62,14 +75,21 @@ export interface ActivityCell {
   current: boolean;
 }
 
-const CELL_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const CELL_DATE = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
 
 /**
  * `weeks` full ISO weeks ending with the current one, column-major (Mon…Sun per week) for the
  * HeatStrip grid. A day with one session is 0.5; two or more is 1.
  */
 export function activityCells(
-  data: Pick<UserData, "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises">,
+  data: Pick<
+    UserData,
+    "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises"
+  >,
   asOf: Timestamp,
   weeks: number,
 ): ActivityCell[] {

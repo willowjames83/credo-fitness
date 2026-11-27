@@ -11,7 +11,9 @@ test("the seeded user sees a Credo Score, pillar cards and today's session", asy
   for (const pillar of ["strength", "cardio", "stability", "nutrition"]) {
     await expect(page.locator(`a[href="/app/progress/${pillar}"]`).first()).toBeVisible();
   }
-  const session = page.getByRole("region", { name: /Today's session|Done for today|Week complete/ });
+  const session = page.getByRole("region", {
+    name: /Today's session|Done for today|Week complete/,
+  });
   await expect(session).toBeVisible();
   await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Muscle recovery" })).toBeVisible();

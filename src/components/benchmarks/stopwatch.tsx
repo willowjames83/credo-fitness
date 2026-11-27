@@ -37,7 +37,8 @@ export function Stopwatch({ onStop }: { onStop: (seconds: number) => void }) {
     setRunning(true);
   }
   function stop() {
-    const total = base.current + (started.current != null ? performance.now() - started.current : 0);
+    const total =
+      base.current + (started.current != null ? performance.now() - started.current : 0);
     base.current = total;
     started.current = null;
     setElapsed(total);
@@ -53,19 +54,43 @@ export function Stopwatch({ onStop }: { onStop: (seconds: number) => void }) {
 
   return (
     <div className="flex flex-col items-center gap-4 rounded-card bg-surface-2 px-4 py-5">
-      <span role="timer" aria-live="off" aria-label="Stopwatch" className="font-mono text-44 tracking-[-0.03em] text-text tabular-nums">
+      <span
+        role="timer"
+        aria-live="off"
+        aria-label="Stopwatch"
+        className="font-mono text-44 tracking-[-0.03em] text-text tabular-nums"
+      >
         {fmt(elapsed)}
       </span>
       <div className="flex w-full gap-2">
-        <Button variant="secondary" size="lg" className="flex-1" onClick={reset} disabled={elapsed === 0 && !running} leadingIcon={<RotateCcw />}>
+        <Button
+          variant="secondary"
+          size="lg"
+          className="flex-1"
+          onClick={reset}
+          disabled={elapsed === 0 && !running}
+          leadingIcon={<RotateCcw />}
+        >
           Reset
         </Button>
         {running ? (
-          <Button variant="primary" size="lg" className="flex-[2]" onClick={stop} leadingIcon={<Pause />}>
+          <Button
+            variant="primary"
+            size="lg"
+            className="flex-[2]"
+            onClick={stop}
+            leadingIcon={<Pause />}
+          >
             Stop
           </Button>
         ) : (
-          <Button variant="primary" size="lg" className="flex-[2]" onClick={start} leadingIcon={<Play />}>
+          <Button
+            variant="primary"
+            size="lg"
+            className="flex-[2]"
+            onClick={start}
+            leadingIcon={<Play />}
+          >
             {elapsed > 0 ? "Resume" : "Start timer"}
           </Button>
         )}

@@ -33,7 +33,11 @@ export interface BenchmarkNormInfo {
 export function benchmarkNormInfo(id: BenchmarkId): BenchmarkNormInfo {
   const norm = NORM_OF[id];
   if (!norm) {
-    return { table: "standards", estimate: false, source: "Strength standards: 1RM (or load per hand) relative to bodyweight, by sex and age." };
+    return {
+      table: "standards",
+      estimate: false,
+      source: "Strength standards: 1RM (or load per hand) relative to bodyweight, by sex and age.",
+    };
   }
   const spec = NORMS[norm];
   return { table: norm, estimate: spec.estimate, source: spec.source };

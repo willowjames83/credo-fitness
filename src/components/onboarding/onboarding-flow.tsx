@@ -14,7 +14,14 @@ import { TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
 import { ScoreRing } from "@/components/charts/score-ring";
 import { useProfile } from "@/data/hooks";
-import { create, defaultPreferences, put, saveProfile, updateProgramState, newId } from "@/data/repo";
+import {
+  create,
+  defaultPreferences,
+  put,
+  saveProfile,
+  updateProgramState,
+  newId,
+} from "@/data/repo";
 import {
   ALL_EQUIPMENT,
   EQUIPMENT_PRESETS,
@@ -90,7 +97,9 @@ export function OnboardingFlow() {
   const profile = useProfile();
   const requested = params.get("step");
   const step: StepId = isStep(requested) ? requested : "welcome";
-  const [draft, setDraft] = useState<OnboardingDraft>(() => restoreDraft(readStored(), navigator.language));
+  const [draft, setDraft] = useState<OnboardingDraft>(() =>
+    restoreDraft(readStored(), navigator.language),
+  );
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
   const finishing = useRef(false);
@@ -106,8 +115,11 @@ export function OnboardingFlow() {
       if (keys.length === 0) return e;
       const copy = { ...e };
       for (const k of keys) delete copy[k as keyof DraftErrors];
-      if (p.lifts) for (const k of Object.keys(copy)) if (k.startsWith("lift:")) delete copy[k as keyof DraftErrors];
-      if (p.heightCm !== undefined || p.heightFt !== undefined || p.heightIn !== undefined) delete copy.height;
+      if (p.lifts)
+        for (const k of Object.keys(copy))
+          if (k.startsWith("lift:")) delete copy[k as keyof DraftErrors];
+      if (p.heightCm !== undefined || p.heightFt !== undefined || p.heightIn !== undefined)
+        delete copy.height;
       if (p.weight !== undefined || p.massUnit !== undefined) delete copy.weight;
       if (p.equipment !== undefined || p.equipmentPreset !== undefined) delete copy.equipment;
       return copy;
@@ -143,6 +155,12 @@ export function OnboardingFlow() {
     const e = validateStep(step, draft);
     if (Object.keys(e).length > 0) {
       setErrors(e);
+      // Bring the first problem into view and focus it, so the message is read out.
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.focus({ preventScroll: true });
+        first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
       return;
     }
     const i = STEPS.indexOf(step);
@@ -160,7 +178,11 @@ export function OnboardingFlow() {
   }
 
   async function finish() {
-    const e = { ...validateStep("about", draft), ...validateStep("experience", draft), ...validateStep("lifts", draft) };
+    const e = {
+      ...validateStep("about", draft),
+      ...validateStep("experience", draft),
+      ...validateStep("lifts", draft),
+    };
     if (Object.keys(e).length > 0) {
       const gap = firstInvalidStep(draft, "plan");
       if (gap) go(gap);
@@ -170,12 +192,20 @@ export function OnboardingFlow() {
     finishing.current = true;
     try {
       const now = Date.now();
-      const records = buildOnboardingRecords(draft, defaultPreferences(), now, { gym: newId(), program: newId() });
+      const records = buildOnboardingRecords(draft, defaultPreferences(), now, {
+        gym: newId(),
+        program: newId(),
+      });
       await put("gymProfiles", records.gym);
       await put("preferences", { ...records.preferences, id: "me" });
       for (const b of records.benchmarks) await create("benchmarkResults", b);
       await put("programs", records.program);
-      await updateProgramState({ activeProgramId: records.program.id, startedAt: now, week: 1, nextDayIndex: 0 });
+      await updateProgramState({
+        activeProgramId: records.program.id,
+        startedAt: now,
+        week: 1,
+        nextDayIndex: 0,
+      });
       await saveProfile(records.profile);
       writeStored(null);
       try {
@@ -187,7 +217,11 @@ export function OnboardingFlow() {
     } catch {
       finishing.current = false;
       setSaving(false);
-      toast({ title: "Could not save your plan", description: "Your answers are kept. Try again.", type: "error" });
+      toast({
+        title: "Could not save your plan",
+        description: "Your answers are kept. Try again.",
+        type: "error",
+      });
     }
   }
 
@@ -199,12 +233,18 @@ export function OnboardingFlow() {
         <header className="sticky top-0 z-20 -mx-gutter bg-bg/92 px-gutter pt-safe backdrop-blur-xl lg:-mx-8 lg:px-8">
           <div className="flex h-14 items-center gap-2">
             <IconButton label="Back" icon={<ChevronLeft />} onClick={back} className="-ml-2.5" />
-            <ol aria-label={`Step ${index + 1} of ${QUESTION_STEPS.length}`} className="flex flex-1 gap-1">
+            <ol
+              aria-label={`Step ${index + 1} of ${QUESTION_STEPS.length}`}
+              className="flex flex-1 gap-1"
+            >
               {QUESTION_STEPS.map((s, i) => (
                 <li
                   key={s}
                   aria-current={i === index ? "step" : undefined}
-                  className={cn("h-1 flex-1 rounded-full transition-colors duration-300", i <= index ? "bg-text" : "bg-border")}
+                  className={cn(
+                    "h-1 flex-1 rounded-full transition-colors duration-300",
+                    i <= index ? "bg-text" : "bg-border",
+                  )}
                 />
               ))}
             </ol>
@@ -216,7 +256,9 @@ export function OnboardingFlow() {
 
         <div key={step} className="flex flex-1 animate-rise flex-col pt-6 pb-8">
           {step === "about" ? <AboutStep d={draft} patch={patch} errors={errors} /> : null}
-          {step === "experience" ? <ExperienceStep d={draft} patch={patch} errors={errors} /> : null}
+          {step === "experience" ? (
+            <ExperienceStep d={draft} patch={patch} errors={errors} />
+          ) : null}
           {step === "goal" ? <GoalStep d={draft} patch={patch} /> : null}
           {step === "schedule" ? <ScheduleStep d={draft} patch={patch} /> : null}
           {step === "equipment" ? <EquipmentStep d={draft} patch={patch} errors={errors} /> : null}
@@ -272,41 +314,74 @@ function StepTitle({ title, body }: { title: ReactNode; body?: ReactNode }) {
   );
 }
 
-type StepProps = { d: OnboardingDraft; patch: (p: Partial<OnboardingDraft>) => void; errors?: DraftErrors };
+type StepProps = {
+  d: OnboardingDraft;
+  patch: (p: Partial<OnboardingDraft>) => void;
+  errors?: DraftErrors;
+};
 
 // ───────────────────────────── welcome ─────────────────────────────
 
 const PILLARS: Array<{ pillar: Pillar; name: string; line: string; dot: string }> = [
-  { pillar: "strength", name: "Strength", line: "Lift, carry and get up off the floor for decades.", dot: "bg-strength" },
-  { pillar: "cardio", name: "Cardio", line: "Zone 2 base and a VO₂ max that keeps you capable.", dot: "bg-cardio" },
-  { pillar: "stability", name: "Stability", line: "Balance, core and mobility that keep you unbroken.", dot: "bg-stability" },
-  { pillar: "nutrition", name: "Protein", line: "One number a day to hold on to muscle.", dot: "bg-nutrition" },
+  {
+    pillar: "strength",
+    name: "Strength",
+    line: "Lift, carry and get up off the floor for decades.",
+    dot: "bg-strength",
+  },
+  {
+    pillar: "cardio",
+    name: "Cardio",
+    line: "Zone 2 base and a VO₂ max that keeps you capable.",
+    dot: "bg-cardio",
+  },
+  {
+    pillar: "stability",
+    name: "Stability",
+    line: "Balance, core and mobility that keep you unbroken.",
+    dot: "bg-stability",
+  },
+  {
+    pillar: "nutrition",
+    name: "Protein",
+    line: "One number a day to hold on to muscle.",
+    dot: "bg-nutrition",
+  },
 ];
 
 function Welcome({ onStart }: { onStart: () => void }) {
   const ring = useMemo(
     () =>
-      Object.fromEntries(PILLARS.map((p) => [p.pillar, { score: 100, weight: PILLAR_WEIGHTS[p.pillar] }])) as Record<
-        Pillar,
-        { score: number; weight: number }
-      >,
+      Object.fromEntries(
+        PILLARS.map((p) => [p.pillar, { score: 100, weight: PILLAR_WEIGHTS[p.pillar] }]),
+      ) as Record<Pillar, { score: number; weight: number }>,
     [],
   );
   return (
     <Screen>
       <div className="flex min-h-[calc(100dvh-var(--safe-bottom))] flex-col pt-safe">
         <div className="flex flex-1 flex-col items-center pt-10 text-center">
-          <ScoreRing score={null} tier="Your Credo Score" pillars={ring} size={200} label="Credo Score, four pillars" />
+          <ScoreRing
+            score={null}
+            tier="Your Credo Score"
+            pillars={ring}
+            size={200}
+            label="Credo Score, four pillars"
+          />
           <h1 className="mt-10 font-display display-tight text-balance text-44 text-text">
             Train for the body you want today, and need at 80.
           </h1>
           <p className="mt-4 max-w-sm text-15 text-text-2">
-            Credo scores four pillars of a long, capable life and plans the training that moves them.
+            Credo scores four pillars of a long, capable life and plans the training that moves
+            them.
           </p>
           <ul className="mt-10 w-full max-w-md divide-y divide-border border-y border-border text-left">
             {PILLARS.map((p) => (
               <li key={p.pillar} className="flex items-baseline gap-3 py-3.5">
-                <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 self-start rounded-full", p.dot)} />
+                <span
+                  aria-hidden
+                  className={cn("mt-1.5 size-2 shrink-0 self-start rounded-full", p.dot)}
+                />
                 <span className="w-20 shrink-0 text-15 font-semibold text-text">{p.name}</span>
                 <span className="text-15 text-text-2">{p.line}</span>
               </li>
@@ -317,7 +392,10 @@ function Welcome({ onStart }: { onStart: () => void }) {
           <Button variant="ember" size="lg" block onClick={onStart}>
             Get started
           </Button>
-          <Link href="/login" className="flex min-h-11 items-center px-3 text-15 text-text-2 underline-offset-4 hover:text-text hover:underline">
+          <Link
+            href="/login"
+            className="flex min-h-11 items-center px-3 text-15 text-text-2 underline-offset-4 hover:text-text hover:underline"
+          >
             I already have an account
           </Link>
         </div>
@@ -331,7 +409,10 @@ function Welcome({ onStart }: { onStart: () => void }) {
 function AboutStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle title="About you" body="So Credo can compare you with people like you and set sensible starting loads." />
+      <StepTitle
+        title="About you"
+        body="So Credo can compare you with people like you and set sensible starting loads."
+      />
       <div className="flex flex-col gap-6">
         <TextField
           label="Name"
@@ -341,7 +422,16 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
           placeholder="What should we call you?"
           error={errors.name}
         />
-        <NumberField label="Age" value={d.age} onValueChange={(v) => patch({ age: v })} integer min={0} max={120} unit="years" error={errors.age} />
+        <NumberField
+          label="Age"
+          value={d.age}
+          onValueChange={(v) => patch({ age: v })}
+          integer
+          min={0}
+          max={120}
+          unit="years"
+          error={errors.age}
+        />
         <div>
           <span className="mb-2 block text-15 font-medium text-text">Compare me with</span>
           <BigPicker
@@ -353,7 +443,10 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
             className="grid-cols-2"
             textClassName="font-sans text-15 font-medium"
           />
-          <p className="mt-2 text-13 text-text-2">Strength and fitness norms differ by sex. Pick the standards you want to be measured against.</p>
+          <p className="mt-2 text-13 text-text-2">
+            Strength and fitness norms differ by sex. Pick the standards you want to be measured
+            against.
+          </p>
           {errors.sex ? (
             <p role="alert" className="mt-1 text-13 text-danger-ink">
               {errors.sex}
@@ -406,8 +499,25 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
           <fieldset>
             <legend className="sr-only">Height (optional)</legend>
             <div className="grid grid-cols-2 gap-3">
-              <NumberField label="Height (optional)" value={d.heightFt} onValueChange={(v) => patch({ heightFt: v })} integer min={0} max={8} unit="ft" error={errors.height} />
-              <NumberField label="Inches" value={d.heightIn} onValueChange={(v) => patch({ heightIn: v })} min={0} max={11.9} maxDecimals={1} unit="in" />
+              <NumberField
+                label="Height (optional)"
+                value={d.heightFt}
+                onValueChange={(v) => patch({ heightFt: v })}
+                integer
+                min={0}
+                max={8}
+                unit="ft"
+                error={errors.height}
+              />
+              <NumberField
+                label="Inches"
+                value={d.heightIn}
+                onValueChange={(v) => patch({ heightIn: v })}
+                min={0}
+                max={11.9}
+                maxDecimals={1}
+                unit="in"
+              />
             </div>
           </fieldset>
         )}
@@ -430,7 +540,12 @@ function ChoiceSegment<V extends string>({
   return (
     <div className="flex flex-col gap-2">
       <span className="text-15 font-medium text-text">{label}</span>
-      <SegmentedControl label={label} value={(value ?? "") as V} options={options} onValueChange={onChange} />
+      <SegmentedControl
+        label={label}
+        value={(value ?? "") as V}
+        options={options}
+        onValueChange={onChange}
+      />
     </div>
   );
 }
@@ -438,33 +553,85 @@ function ChoiceSegment<V extends string>({
 // ───────────────────────────── experience, goal, schedule ─────────────────────────────
 
 const EXPERIENCE: Array<{ value: ExperienceLevel; title: string; description: string }> = [
-  { value: "beginner", title: "Beginner", description: "New to lifting, or back after a long break. We'll teach the patterns and start light." },
-  { value: "intermediate", title: "Intermediate", description: "You've trained consistently for a year or more and know the main lifts." },
-  { value: "advanced", title: "Advanced", description: "Several years of structured training. You know your numbers and how to push them." },
+  {
+    value: "beginner",
+    title: "Beginner",
+    description:
+      "New to lifting, or back after a long break. We'll teach the patterns and start light.",
+  },
+  {
+    value: "intermediate",
+    title: "Intermediate",
+    description: "You've trained consistently for a year or more and know the main lifts.",
+  },
+  {
+    value: "advanced",
+    title: "Advanced",
+    description:
+      "Several years of structured training. You know your numbers and how to push them.",
+  },
 ];
 
 function ExperienceStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle title="How much have you trained?" body="This sets exercise difficulty and how conservative your first loads are." />
-      <ChoiceList label="Experience" value={d.experience} onValueChange={(v) => patch({ experience: v })} options={EXPERIENCE} error={errors.experience} />
+      <StepTitle
+        title="How much have you trained?"
+        body="This sets exercise difficulty and how conservative your first loads are."
+      />
+      <ChoiceList
+        label="Experience"
+        value={d.experience}
+        onValueChange={(v) => patch({ experience: v })}
+        options={EXPERIENCE}
+        error={errors.experience}
+      />
     </>
   );
 }
 
 const GOALS: Array<{ value: TrainingGoal; title: string; description: string; tag?: string }> = [
-  { value: "longevity", title: "Longevity", description: "Balanced strength, cardio and stability for a long, capable life.", tag: "Recommended" },
-  { value: "build_muscle", title: "Build muscle", description: "More volume in the 8–12 rep range, more protein." },
-  { value: "increase_strength", title: "Increase strength", description: "Heavier compound lifts in lower rep ranges." },
-  { value: "get_lean", title: "Get lean", description: "Keep muscle while you lose fat, with denser sessions." },
-  { value: "general_fitness", title: "General fitness", description: "A bit of everything, nothing extreme." },
+  {
+    value: "longevity",
+    title: "Longevity",
+    description: "Balanced strength, cardio and stability for a long, capable life.",
+    tag: "Recommended",
+  },
+  {
+    value: "build_muscle",
+    title: "Build muscle",
+    description: "More volume in the 8–12 rep range, more protein.",
+  },
+  {
+    value: "increase_strength",
+    title: "Increase strength",
+    description: "Heavier compound lifts in lower rep ranges.",
+  },
+  {
+    value: "get_lean",
+    title: "Get lean",
+    description: "Keep muscle while you lose fat, with denser sessions.",
+  },
+  {
+    value: "general_fitness",
+    title: "General fitness",
+    description: "A bit of everything, nothing extreme.",
+  },
 ];
 
 function GoalStep({ d, patch }: StepProps) {
   return (
     <>
-      <StepTitle title="What are you training for?" body="Your goal shapes rep ranges, intensity and your protein target." />
-      <ChoiceList label="Goal" value={d.goal} onValueChange={(v) => patch({ goal: v })} options={GOALS} />
+      <StepTitle
+        title="What are you training for?"
+        body="Your goal shapes rep ranges, intensity and your protein target."
+      />
+      <ChoiceList
+        label="Goal"
+        value={d.goal}
+        onValueChange={(v) => patch({ goal: v })}
+        options={GOALS}
+      />
     </>
   );
 }
@@ -475,16 +642,29 @@ const MINUTES: Array<Preferences["sessionMinutes"]> = [30, 45, 60, 75, 90];
 function ScheduleStep({ d, patch }: StepProps) {
   return (
     <>
-      <StepTitle title="How much time do you have?" body="Be realistic. A plan you keep beats a plan you skip." />
+      <StepTitle
+        title="How much time do you have?"
+        body="Be realistic. A plan you keep beats a plan you skip."
+      />
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-3">
           <span className="text-15 font-medium text-text">Strength days per week</span>
-          <BigPicker label="Days per week" options={DAYS} value={d.daysPerWeek} onChange={(v) => patch({ daysPerWeek: v })} />
+          <BigPicker
+            label="Days per week"
+            options={DAYS}
+            value={d.daysPerWeek}
+            onChange={(v) => patch({ daysPerWeek: v })}
+          />
           <p className="text-13 text-text-2">{scheduleNote(d.daysPerWeek)}</p>
         </div>
         <div className="flex flex-col gap-3">
           <span className="text-15 font-medium text-text">Minutes per session</span>
-          <BigPicker label="Session length in minutes" options={MINUTES} value={d.sessionMinutes} onChange={(v) => patch({ sessionMinutes: v })} />
+          <BigPicker
+            label="Session length in minutes"
+            options={MINUTES}
+            value={d.sessionMinutes}
+            onChange={(v) => patch({ sessionMinutes: v })}
+          />
         </div>
       </div>
     </>
@@ -528,7 +708,9 @@ function BigPicker<V extends string | number>({
             onClick={() => onChange(o)}
             className={cn(
               "flex h-16 items-center justify-center rounded-card border font-mono text-22 transition-[background-color,border-color,color,transform] duration-150 active:scale-95",
-              selected ? "border-text bg-text text-bg" : "border-border bg-surface text-text hover:border-border-strong",
+              selected
+                ? "border-text bg-text text-bg"
+                : "border-border bg-surface text-text hover:border-border-strong",
               textClassName,
             )}
           >
@@ -560,16 +742,31 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
 };
 
 const PRESETS: Array<{ value: EquipmentPreset; title: string; description: string }> = [
-  { value: "full_gym", title: "Full gym", description: "Barbells, racks, dumbbells, cables and machines." },
-  { value: "dumbbells_home", title: "Home with dumbbells", description: "A pair of dumbbells and your bodyweight." },
-  { value: "bodyweight_only", title: "Bodyweight only", description: "No equipment. Anywhere, any time." },
+  {
+    value: "full_gym",
+    title: "Full gym",
+    description: "Barbells, racks, dumbbells, cables and machines.",
+  },
+  {
+    value: "dumbbells_home",
+    title: "Home with dumbbells",
+    description: "A pair of dumbbells and your bodyweight.",
+  },
+  {
+    value: "bodyweight_only",
+    title: "Bodyweight only",
+    description: "No equipment. Anywhere, any time.",
+  },
 ];
 
 function EquipmentStep({ d, patch, errors = {} }: StepProps) {
   const choices = ALL_EQUIPMENT.filter((e) => e !== "bodyweight");
   return (
     <>
-      <StepTitle title="Where do you train?" body="Pick the closest match, then adjust. Credo only plans exercises you can do." />
+      <StepTitle
+        title="Where do you train?"
+        body="Pick the closest match, then adjust. Credo only plans exercises you can do."
+      />
       <ChoiceList
         label="Equipment preset"
         value={d.equipmentPreset}
@@ -577,6 +774,9 @@ function EquipmentStep({ d, patch, errors = {} }: StepProps) {
         options={PRESETS}
       />
       <div className="mt-8">
+        <p aria-hidden className="mb-3 text-15 font-medium text-text">
+          Equipment you have
+        </p>
         <ChipGroup
           label="Equipment you have"
           multiple
@@ -612,7 +812,8 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
         {KNOWN_LIFTS.map((l) => {
           const v = d.lifts[l.id];
           const e1rm = liftE1rmKg(v, d.massUnit);
-          const set = (p: Partial<typeof v>) => patch({ lifts: { ...d.lifts, [l.id]: { ...v, ...p } } });
+          const set = (p: Partial<typeof v>) =>
+            patch({ lifts: { ...d.lifts, [l.id]: { ...v, ...p } } });
           const err = errors[`lift:${l.id}`];
           return (
             <fieldset key={l.id} className="rounded-card border border-border bg-surface p-4">
@@ -621,14 +822,38 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
                 <span aria-hidden className="text-17 font-semibold text-text">
                   {l.name}
                 </span>
-                <span className="font-mono text-13 text-text-2">{e1rm ? `≈ ${formatMass(e1rm, d.massUnit)} 1RM` : ""}</span>
+                <span className="font-mono text-13 text-text-2">
+                  {e1rm ? `≈ ${formatMass(e1rm, d.massUnit)} 1RM` : ""}
+                </span>
               </div>
               <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                <NumberField className="min-w-0" label={`${l.name} weight`} hideLabel value={v.weight} onValueChange={(x) => set({ weight: x })} min={0} max={2000} maxDecimals={1} unit={d.massUnit} placeholder="Weight" />
+                <NumberField
+                  className="min-w-0"
+                  label={`${l.name} weight`}
+                  hideLabel
+                  value={v.weight}
+                  onValueChange={(x) => set({ weight: x })}
+                  min={0}
+                  max={2000}
+                  maxDecimals={1}
+                  unit={d.massUnit}
+                  placeholder="Weight"
+                />
                 <span aria-hidden className="pb-3.5 text-17 text-text-3">
                   ×
                 </span>
-                <NumberField className="min-w-0" label={`${l.name} reps`} hideLabel value={v.reps} onValueChange={(x) => set({ reps: x })} integer min={0} max={50} unit="reps" placeholder="Reps" />
+                <NumberField
+                  className="min-w-0"
+                  label={`${l.name} reps`}
+                  hideLabel
+                  value={v.reps}
+                  onValueChange={(x) => set({ reps: x })}
+                  integer
+                  min={0}
+                  max={50}
+                  unit="reps"
+                  placeholder="Reps"
+                />
               </div>
               {err ? (
                 <p role="alert" className="mt-2 text-13 text-danger-ink">
@@ -644,6 +869,8 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
 }
 
 // ───────────────────────────── plan ─────────────────────────────
+
+const MCGILL = new Set(["bird_dog", "mcgill_curlup", "side_plank"]);
 
 function PlanStep({ d, patch }: StepProps) {
   const [browsing, setBrowsing] = useState(d.plan !== "adaptive");
@@ -664,11 +891,16 @@ function PlanStep({ d, patch }: StepProps) {
 
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="text-17 font-semibold text-text">{program.name}</h2>
-        <span className="label-caps text-text-2">{program.daysPerWeek} days a week</span>
+        <span className="label-caps text-text-2">{program.days.length} sessions a week</span>
       </div>
       <ol className="flex flex-col gap-3">
         {program.days.map((day, i) => {
           const minutes = estimateDurationMin(day.exercises);
+          const primer = day.exercises.filter((e) => MCGILL.has(e.exerciseId));
+          const main =
+            primer.length === 3
+              ? day.exercises.filter((e) => !MCGILL.has(e.exerciseId))
+              : day.exercises;
           return (
             <li key={day.id} className="rounded-card border border-border bg-surface p-4">
               <div className="flex items-baseline justify-between gap-3">
@@ -678,8 +910,11 @@ function PlanStep({ d, patch }: StepProps) {
                 </span>
                 <span className="shrink-0 font-mono text-13 text-text-2">~{minutes} min</span>
               </div>
-              <p className="mt-1.5 text-13 leading-5 text-text-2">
-                {day.exercises.map((e) => getExercise(e.exerciseId)?.name ?? e.exerciseId).join(" · ")}
+              {primer.length > 0 ? (
+                <p className="mt-1.5 text-13 text-text-3">Starts with the McGill Big 3</p>
+              ) : null}
+              <p className="mt-1 text-13 leading-5 text-text-2">
+                {main.map((e) => getExercise(e.exerciseId)?.name ?? e.exerciseId).join(" · ")}
               </p>
             </li>
           );
@@ -693,7 +928,12 @@ function PlanStep({ d, patch }: StepProps) {
             value={d.plan}
             onValueChange={(v) => patch({ plan: v })}
             options={[
-              { value: "adaptive", title: "Your adaptive plan", tag: "Recommended", description: "Generated for your answers. Adapts every session." },
+              {
+                value: "adaptive",
+                title: "Your adaptive plan",
+                tag: "Recommended",
+                description: "Generated for your answers. Adapts every session.",
+              },
               ...PROGRAM_TEMPLATES.map((t) => ({
                 value: t.id,
                 title: t.name,

@@ -67,7 +67,9 @@ export function TodayScreen() {
     const allScored = Object.values(scores.pillars).every((p) => p.score != null);
     const flagged: Pillar | null = weakest;
 
-    const pillars: PillarCardData[] = (["strength", "cardio", "stability", "nutrition"] as const).map((p) => {
+    const pillars: PillarCardData[] = (
+      ["strength", "cardio", "stability", "nutrition"] as const
+    ).map((p) => {
       const s = scores.pillars[p];
       let metric: string;
       if (p === "strength") metric = `${week.strength} of ${planned} sessions this week`;
@@ -75,7 +77,11 @@ export function TodayScreen() {
       else if (p === "stability") {
         const core = s.components.find((c) => c.key === "core");
         metric = `${week.mobility} mobility this week${core ? ` · core ${core.score}%` : ""}`;
-      } else metric = proteinTarget > 0 ? `${Math.round(proteinToday)} of ${proteinTarget} g protein today` : "Protein today";
+      } else
+        metric =
+          proteinTarget > 0
+            ? `${Math.round(proteinToday)} of ${proteinTarget} g protein today`
+            : "Protein today";
       return {
         pillar: p,
         score: s.score,
@@ -89,10 +95,16 @@ export function TodayScreen() {
 
     const active = data.workouts.find((w) => w.deletedAt == null && w.status === "active") ?? null;
     const doneToday = data.workouts.some(
-      (w) => w.deletedAt == null && w.status === "completed" && new Date(w.startedAt).toDateString() === today.toDateString(),
+      (w) =>
+        w.deletedAt == null &&
+        w.status === "completed" &&
+        new Date(w.startedAt).toDateString() === today.toDateString(),
     );
     const warmedToday = data.mobilitySessions.some(
-      (m) => m.deletedAt == null && m.kind === "warmup" && new Date(m.startedAt).toDateString() === today.toDateString(),
+      (m) =>
+        m.deletedAt == null &&
+        m.kind === "warmup" &&
+        new Date(m.startedAt).toDateString() === today.toDateString(),
     );
 
     return {
@@ -103,7 +115,12 @@ export function TodayScreen() {
       next,
       active,
       doneToday,
-      warmupPrompt: (data.preferences?.warmupBeforeWorkout ?? true) && !!next && !doneToday && !warmedToday && !active?.warmupDone,
+      warmupPrompt:
+        (data.preferences?.warmupBeforeWorkout ?? true) &&
+        !!next &&
+        !doneToday &&
+        !warmedToday &&
+        !active?.warmupDone,
       week,
       planned,
       zone2,
@@ -133,7 +150,10 @@ export function TodayScreen() {
         <TodaySkeleton />
       ) : (
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:gap-y-10">
-          <section aria-label="Credo Score" className="flex flex-col items-center lg:col-span-2 lg:flex-row lg:items-center lg:gap-10">
+          <section
+            aria-label="Credo Score"
+            className="flex flex-col items-center lg:col-span-2 lg:flex-row lg:items-center lg:gap-10"
+          >
             <Link
               href="/app/progress"
               aria-label={`Credo Score ${scores.credo ?? "not scored yet"}, ${scores.label}. Open progress`}
@@ -144,10 +164,19 @@ export function TodayScreen() {
                 tier={scores.label}
                 size={236}
                 pillars={{
-                  strength: { score: scores.pillars.strength.score, weight: PILLAR_WEIGHTS.strength },
+                  strength: {
+                    score: scores.pillars.strength.score,
+                    weight: PILLAR_WEIGHTS.strength,
+                  },
                   cardio: { score: scores.pillars.cardio.score, weight: PILLAR_WEIGHTS.cardio },
-                  stability: { score: scores.pillars.stability.score, weight: PILLAR_WEIGHTS.stability },
-                  nutrition: { score: scores.pillars.nutrition.score, weight: PILLAR_WEIGHTS.nutrition },
+                  stability: {
+                    score: scores.pillars.stability.score,
+                    weight: PILLAR_WEIGHTS.stability,
+                  },
+                  nutrition: {
+                    score: scores.pillars.nutrition.score,
+                    weight: PILLAR_WEIGHTS.nutrition,
+                  },
                 }}
               />
               <ScoreDelta credo={scores.credo} delta={model.delta.credo} />
@@ -160,7 +189,10 @@ export function TodayScreen() {
             <div className="mt-8 w-full lg:mt-0 lg:flex-1">
               <PillarCards pillars={model.pillars} />
               {model.weakestLever && scores.credo != null ? (
-                <WeakestCallout pillar={model.pillars.find((p) => p.weakest)?.pillar ?? null} lever={model.weakestLever} />
+                <WeakestCallout
+                  pillar={model.pillars.find((p) => p.weakest)?.pillar ?? null}
+                  lever={model.weakestLever}
+                />
               ) : null}
             </div>
           </section>
@@ -188,7 +220,12 @@ export function TodayScreen() {
 
           <RecoveryCard recovery={model.recovery} now={now} />
           <InsightsList insights={model.insights} custom={data.customExercises} />
-          <RecentActivity items={model.recent} now={now} unit={units.mass} distanceUnit={units.distance} />
+          <RecentActivity
+            items={model.recent}
+            now={now}
+            unit={units.mass}
+            distanceUnit={units.distance}
+          />
           <CoachEntry />
         </div>
       )}
@@ -202,15 +239,30 @@ function ScoreDelta({ credo, delta }: { credo: number | null; delta: number | nu
   const up = delta > 0;
   const down = delta < 0;
   return (
-    <p className={cn("mt-1 flex items-center gap-1 text-13", up ? "text-success-ink" : down ? "text-danger-ink" : "text-text-2")}>
-      {up ? <ArrowUpRight aria-hidden className="size-3.5" /> : down ? <ArrowDownRight aria-hidden className="size-3.5" /> : null}
+    <p
+      className={cn(
+        "mt-1 flex items-center gap-1 text-13",
+        up ? "text-success-ink" : down ? "text-danger-ink" : "text-text-2",
+      )}
+    >
+      {up ? (
+        <ArrowUpRight aria-hidden className="size-3.5" />
+      ) : down ? (
+        <ArrowDownRight aria-hidden className="size-3.5" />
+      ) : null}
       <span className="font-mono">{fmtSigned(delta)}</span>
       <span className="text-text-3">vs last week</span>
     </p>
   );
 }
 
-function WeakestCallout({ pillar, lever }: { pillar: Pillar | null; lever: { action: string; href: string; why: string } }) {
+function WeakestCallout({
+  pillar,
+  lever,
+}: {
+  pillar: Pillar | null;
+  lever: { action: string; href: string; why: string };
+}) {
   if (!pillar) return null;
   return (
     <Link

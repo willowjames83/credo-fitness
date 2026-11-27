@@ -24,7 +24,10 @@ describe("benchmarkNormInfo", () => {
       const row = findNorm(info.table, who.sex, who.age);
       const raw = row[2];
       const value = b.relativeToBodyweight ? raw * who.bodyMassKg : raw;
-      expect(benchmarkPercentile(b.id, value, who)).toBeCloseTo(normPercentile(raw, row, NORMS[info.table].lowerIsBetter), 6);
+      expect(benchmarkPercentile(b.id, value, who)).toBeCloseTo(
+        normPercentile(raw, row, NORMS[info.table].lowerIsBetter),
+        6,
+      );
     }
   });
 });

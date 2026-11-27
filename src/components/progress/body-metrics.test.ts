@@ -4,7 +4,13 @@ import { METRICS, dailySeries, entriesOf, formatMetric, validateMetric } from ".
 
 const LB = { mass: "lb" as const, distance: "mi" as const };
 const KG = { mass: "kg" as const, distance: "km" as const };
-const m = (id: string, day: string, value: number, updatedAt: number, over: Partial<BodyMetric> = {}): BodyMetric => ({
+const m = (
+  id: string,
+  day: string,
+  value: number,
+  updatedAt: number,
+  over: Partial<BodyMetric> = {},
+): BodyMetric => ({
   id,
   createdAt: updatedAt,
   updatedAt,
@@ -26,7 +32,13 @@ describe("body metrics", () => {
   });
 
   it("orders entries newest first and keeps one point per day for charts", () => {
-    const list = [m("a", "2026-11-01", 80, 1), m("b", "2026-11-03", 79, 2), m("c", "2026-11-03", 78.5, 3), m("d", "2026-11-02", 70, 4, { deletedAt: 5 }), m("e", "2026-11-02", 60, 4, { kind: "steps" })];
+    const list = [
+      m("a", "2026-11-01", 80, 1),
+      m("b", "2026-11-03", 79, 2),
+      m("c", "2026-11-03", 78.5, 3),
+      m("d", "2026-11-02", 70, 4, { deletedAt: 5 }),
+      m("e", "2026-11-02", 60, 4, { kind: "steps" }),
+    ];
     expect(entriesOf(list, "weight").map((x) => x.id)).toEqual(["c", "b", "a"]);
     expect(dailySeries(list, "weight").map((x) => x.value)).toEqual([80, 78.5]);
   });

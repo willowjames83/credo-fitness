@@ -49,7 +49,12 @@ export function SessionDetail() {
 
   async function del(s: SessionItem) {
     setDeleting(true);
-    const collection: CollectionName = s.kind === "strength" ? "workouts" : s.kind === "cardio" ? "cardioSessions" : "mobilitySessions";
+    const collection: CollectionName =
+      s.kind === "strength"
+        ? "workouts"
+        : s.kind === "cardio"
+          ? "cardioSessions"
+          : "mobilitySessions";
     const record = s.record;
     await remove(collection, s.id);
     router.replace("/app/progress/history");
@@ -91,7 +96,14 @@ export function SessionDetail() {
         eyebrow={`${fmtDayShort(item.at)} · ${fmtTime(item.at)}`}
         back="/app/progress/history"
         size="md"
-        actions={<IconButton label="Delete session" icon={<Trash2 />} onClick={() => del(item)} disabled={deleting} />}
+        actions={
+          <IconButton
+            label="Delete session"
+            icon={<Trash2 />}
+            onClick={() => del(item)}
+            disabled={deleting}
+          />
+        }
       />
       {item.kind === "strength" ? <StrengthDetail workout={item.record} item={item} /> : null}
       {item.kind === "cardio" ? <CardioDetail item={item} /> : null}
@@ -104,18 +116,37 @@ function StatRow({ children }: { children: React.ReactNode }) {
   return <div className="mb-10 grid grid-cols-3 gap-4 border-y border-border py-5">{children}</div>;
 }
 
-function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<SessionItem, { kind: "strength" }> }) {
+function StrengthDetail({
+  workout,
+  item,
+}: {
+  workout: Workout;
+  item: Extract<SessionItem, { kind: "strength" }>;
+}) {
   const { data } = useUserData();
   const units = useUnits();
-  const prs = useMemo(() => prsForWorkout(data.workouts, workout.id, data.benchmarkResults), [data.workouts, data.benchmarkResults, workout.id]);
+  const prs = useMemo(
+    () => prsForWorkout(data.workouts, workout.id, data.benchmarkResults),
+    [data.workouts, data.benchmarkResults, workout.id],
+  );
   const [editing, setEditing] = useState<{ exerciseIndex: number; setId: string } | null>(null);
   const vol = toDisplayMass(item.volumeKg, units.mass);
 
   return (
     <>
       <StatRow>
-        <Stat size="sm" label="Time" value={item.durationS ? Math.round(item.durationS / 60) : null} unit="min" />
-        <Stat size="sm" label="Volume" value={item.volumeKg > 0 ? fmtNumber(Math.round(vol)) : null} unit={units.mass} />
+        <Stat
+          size="sm"
+          label="Time"
+          value={item.durationS ? Math.round(item.durationS / 60) : null}
+          unit="min"
+        />
+        <Stat
+          size="sm"
+          label="Volume"
+          value={item.volumeKg > 0 ? fmtNumber(Math.round(vol)) : null}
+          unit={units.mass}
+        />
         <Stat size="sm" label="Sets" value={item.sets} />
       </StatRow>
 
@@ -124,7 +155,10 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
           <SectionHeader title={<span id="prs">Personal records</span>} />
           <ul className="flex flex-col gap-2">
             {prs.map((pr) => (
-              <li key={pr.exerciseId} className="flex items-center gap-3 rounded-card bg-ember-tint px-4 py-3">
+              <li
+                key={pr.exerciseId}
+                className="flex items-center gap-3 rounded-card bg-ember-tint px-4 py-3"
+              >
                 <Trophy aria-hidden className="size-5 shrink-0 text-ember-ink" />
                 <span className="min-w-0 flex-1 text-15 text-text">
                   {getExercise(pr.exerciseId, data.customExercises)?.name}
@@ -133,7 +167,9 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono text-15 text-text">{formatMass(pr.e1rmKg, units.mass)}</span>
+                  <span className="block font-mono text-15 text-text">
+                    {formatMass(pr.e1rmKg, units.mass)}
+                  </span>
                   <span className="block text-13 text-text-2">est. 1RM</span>
                 </span>
               </li>
@@ -143,7 +179,10 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
       ) : null}
 
       <section aria-labelledby="exercises">
-        <SectionHeader title={<span id="exercises">Exercises</span>} description="Tap a set to fix it." />
+        <SectionHeader
+          title={<span id="exercises">Exercises</span>}
+          description="Tap a set to fix it."
+        />
         <div className="flex flex-col gap-3">
           {workout.exercises.map((e, ei) => {
             const def = getExercise(e.exerciseId, data.customExercises);
@@ -153,11 +192,17 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
             return (
               <article key={e.id} className="rounded-card border border-border bg-surface">
                 <header className="flex items-baseline justify-between gap-3 px-4 pt-4 pb-2">
-                  <Link href={`/app/train/exercises/${e.exerciseId}`} className="text-15 font-semibold text-text hover:underline">
+                  <Link
+                    href={`/app/train/exercises/${e.exerciseId}`}
+                    className="text-15 font-semibold text-text hover:underline"
+                  >
                     {def?.name ?? e.exerciseId}
                   </Link>
                   <span className="shrink-0 font-mono text-13 text-text-3">
-                    {e.target.sets} × {e.target.repMin === e.target.repMax ? e.target.repMin : `${e.target.repMin}–${e.target.repMax}`}
+                    {e.target.sets} ×{" "}
+                    {e.target.repMin === e.target.repMax
+                      ? e.target.repMin
+                      : `${e.target.repMin}–${e.target.repMax}`}
                   </span>
                 </header>
                 {e.skipped ? <p className="px-4 pb-4 text-13 text-text-3">Skipped</p> : null}
@@ -172,9 +217,25 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
                           className="flex min-h-12 w-full items-center gap-4 px-4 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
                           aria-label={`Edit set ${label} of ${def?.name ?? "exercise"}: ${setText(s, def, units.mass)}`}
                         >
-                          <span className={cn("w-5 font-mono text-13", s.kind === "warmup" ? "text-text-3" : "text-text-2")}>{label}</span>
-                          <span className={cn("flex-1 font-mono text-15", s.kind === "warmup" ? "text-text-3" : "text-text")}>{setText(s, def, units.mass)}</span>
-                          {s.rir != null ? <span className="font-mono text-13 text-text-3">RIR {s.rir}</span> : null}
+                          <span
+                            className={cn(
+                              "w-5 font-mono text-13",
+                              s.kind === "warmup" ? "text-text-3" : "text-text-2",
+                            )}
+                          >
+                            {label}
+                          </span>
+                          <span
+                            className={cn(
+                              "flex-1 font-mono text-15",
+                              s.kind === "warmup" ? "text-text-3" : "text-text",
+                            )}
+                          >
+                            {setText(s, def, units.mass)}
+                          </span>
+                          {s.rir != null ? (
+                            <span className="font-mono text-13 text-text-3">RIR {s.rir}</span>
+                          ) : null}
                         </button>
                       </li>
                     );
@@ -182,7 +243,11 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
                 </ol>
                 {missed > 0 || e.rir != null || e.notes ? (
                   <p className="border-t border-border px-4 py-3 text-13 text-text-2">
-                    {[missed > 0 ? `${missed} set${missed === 1 ? "" : "s"} not completed` : null, e.rir != null ? `Effort: ${e.rir >= 3 ? "3+" : e.rir} reps in reserve` : null, e.notes || null]
+                    {[
+                      missed > 0 ? `${missed} set${missed === 1 ? "" : "s"} not completed` : null,
+                      e.rir != null ? `Effort: ${e.rir >= 3 ? "3+" : e.rir} reps in reserve` : null,
+                      e.notes || null,
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
@@ -206,26 +271,66 @@ function StrengthDetail({ workout, item }: { workout: Workout; item: Extract<Ses
 }
 
 function setText(s: WorkoutSet, def: ExerciseDefinition | undefined, unit: "lb" | "kg"): string {
-  const load = s.massKg > 0 ? formatMass(s.massKg, unit) : def?.tracking === "bodyweight_reps" || def?.tracking === "duration" ? "Bodyweight" : formatMass(0, unit);
-  if (def?.tracking === "duration") return s.massKg > 0 ? `${load} · ${s.durationS ?? 0} s` : `${s.durationS ?? 0} s`;
-  if (def?.tracking === "carry") return `${load}${def.perSide ? " / hand" : ""} · ${s.distanceM ?? 0} m`;
+  const load =
+    s.massKg > 0
+      ? formatMass(s.massKg, unit)
+      : def?.tracking === "bodyweight_reps" || def?.tracking === "duration"
+        ? "Bodyweight"
+        : formatMass(0, unit);
+  if (def?.tracking === "duration")
+    return s.massKg > 0 ? `${load} · ${s.durationS ?? 0} s` : `${s.durationS ?? 0} s`;
+  if (def?.tracking === "carry")
+    return `${load}${def.perSide ? " / hand" : ""} · ${s.distanceM ?? 0} m`;
   const perSide = def?.perSide && s.massKg > 0 ? " / hand" : "";
   return `${load}${perSide} × ${s.reps ?? 0}`;
 }
 
-function EditSetSheet({ workout, target, onClose }: { workout: Workout; target: { exerciseIndex: number; setId: string } | null; onClose: () => void }) {
+function EditSetSheet({
+  workout,
+  target,
+  onClose,
+}: {
+  workout: Workout;
+  target: { exerciseIndex: number; setId: string } | null;
+  onClose: () => void;
+}) {
   const { data } = useUserData();
   const exercise = target ? workout.exercises[target.exerciseIndex] : undefined;
   const set = exercise?.sets.find((s) => s.id === target?.setId);
   const def = exercise ? getExercise(exercise.exerciseId, data.customExercises) : undefined;
   return (
-    <Sheet open={!!set} onOpenChange={(o) => !o && onClose()} title={def ? `Edit ${def.name}` : "Edit set"}>
-      {set && exercise ? <EditSetForm key={set.id} workout={workout} exerciseId={exercise.id} set={set} def={def} onDone={onClose} /> : null}
+    <Sheet
+      open={!!set}
+      onOpenChange={(o) => !o && onClose()}
+      title={def ? `Edit ${def.name}` : "Edit set"}
+    >
+      {set && exercise ? (
+        <EditSetForm
+          key={set.id}
+          workout={workout}
+          exerciseId={exercise.id}
+          set={set}
+          def={def}
+          onDone={onClose}
+        />
+      ) : null}
     </Sheet>
   );
 }
 
-function EditSetForm({ workout, exerciseId, set, def, onDone }: { workout: Workout; exerciseId: string; set: WorkoutSet; def: ExerciseDefinition | undefined; onDone: () => void }) {
+function EditSetForm({
+  workout,
+  exerciseId,
+  set,
+  def,
+  onDone,
+}: {
+  workout: Workout;
+  exerciseId: string;
+  set: WorkoutSet;
+  def: ExerciseDefinition | undefined;
+  onDone: () => void;
+}) {
   const units = useUnits();
   const [weight, setWeight] = useState<number | null>(displayMassValue(set.massKg, units.mass));
   const [reps, setReps] = useState<number | null>(set.reps ?? null);
@@ -236,12 +341,18 @@ function EditSetForm({ workout, exerciseId, set, def, onDone }: { workout: Worko
 
   async function save() {
     setSaving(true);
-    const patch: Partial<WorkoutSet> = { massKg: weight != null && weight > 0 ? fromDisplayMass(weight, units.mass) : 0 };
+    const patch: Partial<WorkoutSet> = {
+      massKg: weight != null && weight > 0 ? fromDisplayMass(weight, units.mass) : 0,
+    };
     if (tracking === "duration") patch.durationS = seconds ?? 0;
     else if (tracking === "carry") patch.distanceM = distance ?? 0;
     else patch.reps = reps ?? 0;
     await update("workouts", workout.id, (w) => ({
-      exercises: w.exercises.map((e) => (e.id !== exerciseId ? e : { ...e, sets: e.sets.map((s) => (s.id === set.id ? { ...s, ...patch } : s)) })),
+      exercises: w.exercises.map((e) =>
+        e.id !== exerciseId
+          ? e
+          : { ...e, sets: e.sets.map((s) => (s.id === set.id ? { ...s, ...patch } : s)) },
+      ),
     }));
     setSaving(false);
     toast({ title: "Set updated", type: "success" });
@@ -251,16 +362,55 @@ function EditSetForm({ workout, exerciseId, set, def, onDone }: { workout: Worko
   return (
     <div className="flex flex-col gap-5 pb-2">
       <div className="grid grid-cols-2 gap-3">
-        <NumberField label={tracking === "bodyweight_reps" || tracking === "duration" ? "Added weight" : def?.perSide ? "Weight per hand" : "Weight"} value={weight} onValueChange={setWeight} min={0} max={2000} maxDecimals={2} unit={units.mass} />
+        <NumberField
+          label={
+            tracking === "bodyweight_reps" || tracking === "duration"
+              ? "Added weight"
+              : def?.perSide
+                ? "Weight per hand"
+                : "Weight"
+          }
+          value={weight}
+          onValueChange={setWeight}
+          min={0}
+          max={2000}
+          maxDecimals={2}
+          unit={units.mass}
+        />
         {tracking === "duration" ? (
-          <NumberField label="Time" value={seconds} onValueChange={setSeconds} min={0} max={3600} integer unit="s" />
+          <NumberField
+            label="Time"
+            value={seconds}
+            onValueChange={setSeconds}
+            min={0}
+            max={3600}
+            integer
+            unit="s"
+          />
         ) : tracking === "carry" ? (
-          <NumberField label="Distance" value={distance} onValueChange={setDistance} min={0} max={2000} integer unit="m" />
+          <NumberField
+            label="Distance"
+            value={distance}
+            onValueChange={setDistance}
+            min={0}
+            max={2000}
+            integer
+            unit="m"
+          />
         ) : (
-          <NumberField label="Reps" value={reps} onValueChange={setReps} min={0} max={200} integer />
+          <NumberField
+            label="Reps"
+            value={reps}
+            onValueChange={setReps}
+            min={0}
+            max={200}
+            integer
+          />
         )}
       </div>
-      <p className="text-13 text-text-2">Records, estimated 1RMs and scores recalculate from the corrected set.</p>
+      <p className="text-13 text-text-2">
+        Records, estimated 1RMs and scores recalculate from the corrected set.
+      </p>
       <Button variant="primary" size="lg" block loading={saving} onClick={save}>
         Save set
       </Button>
@@ -280,13 +430,24 @@ function CardioDetail({ item }: { item: Extract<SessionItem, { kind: "cardio" }>
     <>
       <StatRow>
         <Stat size="sm" label="Time" value={Math.round(c.durationS / 60)} unit="min" />
-        <Stat size="sm" label="Distance" value={c.distanceM ? formatDistance(c.distanceM, units.distance).split(" ")[0]! : null} unit={units.distance} />
+        <Stat
+          size="sm"
+          label="Distance"
+          value={c.distanceM ? formatDistance(c.distanceM, units.distance).split(" ")[0]! : null}
+          unit={units.distance}
+        />
         <Stat size="sm" label="Avg HR" value={c.avgHr ?? null} unit="bpm" />
       </StatRow>
       <section aria-labelledby="zones" className="mb-10">
         <SectionHeader
           title={<span id="zones">Heart-rate zones</span>}
-          description={zones.source === "recorded" ? "Recorded" : zones.source === "heart_rate" ? "Estimated from average heart rate" : "Estimated from the session type"}
+          description={
+            zones.source === "recorded"
+              ? "Recorded"
+              : zones.source === "heart_rate"
+                ? "Estimated from average heart rate"
+                : "Estimated from the session type"
+          }
         />
         <div className="rounded-card border border-border bg-surface p-4">
           <ZoneBar seconds={zones.seconds} />
@@ -320,9 +481,16 @@ function MobilityDetail({ item }: { item: Extract<SessionItem, { kind: "mobility
       <StatRow>
         <Stat size="sm" label="Time" value={Math.round(m.durationS / 60)} unit="min" />
         <Stat size="sm" label="Drills" value={m.drillIds.length || null} />
-        <Stat size="sm" label="Type" value={m.kind === "foam_roll" ? "Roll" : m.kind.charAt(0).toUpperCase() + m.kind.slice(1)} />
+        <Stat
+          size="sm"
+          label="Type"
+          value={m.kind === "foam_roll" ? "Roll" : m.kind.charAt(0).toUpperCase() + m.kind.slice(1)}
+        />
       </StatRow>
-      <p className="text-15 text-text-2">{fmtMinutes(m.durationS)} of {item.title.toLowerCase()}. Mobility and balance practice count toward your stability score.</p>
+      <p className="text-15 text-text-2">
+        {fmtMinutes(m.durationS)} of {item.title.toLowerCase()}. Mobility and balance practice count
+        toward your stability score.
+      </p>
       {m.notes ? <p className="mt-4 text-15 whitespace-pre-line text-text">{m.notes}</p> : null}
     </>
   );

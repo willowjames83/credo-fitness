@@ -13,16 +13,19 @@ test("log a dead hang and a bench press and see percentiles", async ({ page }) =
   await page.getByRole("button", { name: "Save result" }).click();
   const hang = page.locator('[data-benchmark="dead_hang"]');
   await expect(hang).toContainText("95 s");
-  await expect(hang).toContainText(/\d+(st|nd|rd|th) percentile/);
+  await expect(hang).toContainText(/\d+(st|nd|rd|th)/);
 
-  await page.locator('[data-benchmark="bench_press"]').getByRole("button", { name: "Log Bench Press" }).click();
+  await page
+    .locator('[data-benchmark="bench_press"]')
+    .getByRole("button", { name: "Log Bench Press" })
+    .click();
   await page.getByLabel("Weight", { exact: true }).fill("185");
   await page.getByLabel("Reps", { exact: true }).fill("5");
   await expect(page.getByText(/215\.8 lb/)).toBeVisible();
   await page.getByRole("button", { name: "Save result" }).click();
   const bench = page.locator('[data-benchmark="bench_press"]');
   await expect(bench).toContainText("215.8 lb");
-  await expect(bench).toContainText(/\d+(st|nd|rd|th) percentile/);
+  await expect(bench).toContainText(/\d+(st|nd|rd|th)/);
 });
 
 test("open a past workout, edit a set, delete it and undo", async ({ page }) => {
@@ -37,7 +40,9 @@ test("open a past workout, edit a set, delete it and undo", async ({ page }) => 
   await set.click();
   await page.getByLabel("Reps").fill("12");
   await page.getByRole("button", { name: "Save set" }).click();
-  await expect(page.getByRole("button", { name: /^Edit set 1 of Trap Bar Deadlift: .* × 12$/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Edit set 1 of Trap Bar Deadlift: .* × 12$/ }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Delete session" }).click();
   await page.waitForURL(/\/progress\/history$/);

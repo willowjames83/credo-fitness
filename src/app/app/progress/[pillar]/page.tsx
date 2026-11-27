@@ -10,7 +10,9 @@ export function generateStaticParams() {
   return PILLAR_ORDER.map((pillar) => ({ pillar }));
 }
 
-export async function generateMetadata({ params }: PageProps<"/app/progress/[pillar]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/app/progress/[pillar]">): Promise<Metadata> {
   const { pillar } = await params;
   return { title: isPillar(pillar) ? PILLAR_META[pillar].name : "Not found" };
 }

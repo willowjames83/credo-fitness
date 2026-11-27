@@ -35,11 +35,23 @@ export function PillarCards({ pillars }: { pillars: PillarCardData[] }) {
                 <span className="label-caps text-text-2">{meta.name}</span>
               </span>
               <span className="mt-3 flex items-baseline gap-2">
-                <span className={cn("font-mono text-30 font-medium tracking-[-0.03em]", p.score == null ? "text-text-3" : "text-text")}>
+                <span
+                  className={cn(
+                    "font-mono text-30 font-medium tracking-[-0.03em]",
+                    p.score == null ? "text-text-3" : "text-text",
+                  )}
+                >
                   {p.score ?? "—"}
                 </span>
                 {p.delta != null && p.delta !== 0 ? (
-                  <span className={cn("font-mono text-13", p.delta > 0 ? "text-success-ink" : "text-danger-ink")}>{fmtSigned(p.delta)}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-13",
+                      p.delta > 0 ? "text-success-ink" : "text-danger-ink",
+                    )}
+                  >
+                    {fmtSigned(p.delta)}
+                  </span>
                 ) : null}
               </span>
               {p.score == null ? (

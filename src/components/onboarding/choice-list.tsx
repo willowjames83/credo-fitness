@@ -34,10 +34,18 @@ export function ChoiceList<V extends string>({
   className?: string;
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
-  const active = Math.max(0, options.findIndex((o) => o.value === value));
+  const active = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
 
   function onKeyDown(e: KeyboardEvent, i: number) {
-    const dir = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    const dir =
+      e.key === "ArrowDown" || e.key === "ArrowRight"
+        ? 1
+        : e.key === "ArrowUp" || e.key === "ArrowLeft"
+          ? -1
+          : 0;
     if (!dir) return;
     e.preventDefault();
     const next = (i + dir + options.length) % options.length;
@@ -47,7 +55,12 @@ export function ChoiceList<V extends string>({
 
   return (
     <div className={className}>
-      <div role="radiogroup" aria-label={label} aria-invalid={error ? true : undefined} className="flex flex-col gap-2.5">
+      <div
+        role="radiogroup"
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        className="flex flex-col gap-2.5"
+      >
         {options.map((o, i) => {
           const selected = o.value === value;
           return (
@@ -65,7 +78,9 @@ export function ChoiceList<V extends string>({
               className={cn(
                 "flex min-h-16 w-full items-start gap-3 rounded-card border bg-surface px-4 py-3.5 text-left",
                 "transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.99]",
-                selected ? "border-text ring-1 ring-text" : "border-border hover:border-border-strong",
+                selected
+                  ? "border-text ring-1 ring-text"
+                  : "border-border hover:border-border-strong",
               )}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -73,7 +88,9 @@ export function ChoiceList<V extends string>({
                   {o.title}
                   {o.tag ? <span className="label-caps text-ember-ink">{o.tag}</span> : null}
                 </span>
-                {o.description ? <span className="text-15 text-text-2">{o.description}</span> : null}
+                {o.description ? (
+                  <span className="text-15 text-text-2">{o.description}</span>
+                ) : null}
                 {o.meta ? <span className="mt-1 text-13 text-text-3">{o.meta}</span> : null}
               </span>
               <span

@@ -66,16 +66,26 @@ function Sessions() {
 
   return (
     <div className="flex flex-col gap-8">
-      <ChipGroup label="Filter sessions" value={filter} onValueChange={(v) => setFilter((v as SessionFilter) ?? "all")} layout="scroll">
+      <ChipGroup
+        label="Filter sessions"
+        value={filter}
+        onValueChange={(v) => setFilter((v as SessionFilter) ?? "all")}
+        layout="scroll"
+      >
         <Chip value="all">All</Chip>
         <Chip value="strength">Strength</Chip>
         <Chip value="cardio">Cardio</Chip>
         <Chip value="mobility">Mobility</Chip>
       </ChipGroup>
-      {groups.length === 0 ? <p className="text-15 text-text-2">Nothing of this kind logged yet.</p> : null}
+      {groups.length === 0 ? (
+        <p className="text-15 text-text-2">Nothing of this kind logged yet.</p>
+      ) : null}
       {groups.slice(0, weeks).map((g) => (
         <section key={g.weekStart} aria-label={g.label}>
-          <SectionHeader title={g.label} action={<span className="pr-2 font-mono text-13 text-text-3">{g.items.length}</span>} />
+          <SectionHeader
+            title={g.label}
+            action={<span className="pr-2 font-mono text-13 text-text-3">{g.items.length}</span>}
+          />
           <ListGroup>
             {g.items.map((s) => (
               <ListRow
@@ -104,7 +114,8 @@ function Records() {
   const now = useNow();
   const units = useUnits();
   const prs = useMemo(
-    () => personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).reverse(),
+    () =>
+      personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).reverse(),
     [data.workouts, data.benchmarkResults, now],
   );
   if (prs.length === 0) {
@@ -124,17 +135,30 @@ function Records() {
         return (
           <li key={`${pr.workoutId}-${pr.exerciseId}-${i}`} className="relative pl-7">
             <span aria-hidden className="absolute top-0 bottom-0 left-[5px] w-px bg-border" />
-            <span aria-hidden className="absolute top-5 left-0 size-[11px] rounded-full border-2 border-bg bg-ember" />
-            <Link href={`/app/train/exercises/${pr.exerciseId}`} className="block rounded-control py-3 pr-2 hover:bg-surface-2/60">
+            <span
+              aria-hidden
+              className="absolute top-5 left-0 size-[11px] rounded-full border-2 border-bg bg-ember"
+            />
+            <Link
+              href={`/app/train/exercises/${pr.exerciseId}`}
+              className="block rounded-control py-3 pr-2 hover:bg-surface-2/60"
+            >
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-15 font-medium text-text">{name}</span>
-                <span className="shrink-0 font-mono text-15 text-text">{formatMass(pr.e1rmKg, units.mass)}</span>
+                <span className="shrink-0 font-mono text-15 text-text">
+                  {formatMass(pr.e1rmKg, units.mass)}
+                </span>
               </span>
               <span className="flex items-baseline justify-between gap-3 text-13 text-text-2">
                 <span>
-                  {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} × {pr.set.reps}
+                  {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} ×{" "}
+                  {pr.set.reps}
                 </span>
-                {gain != null ? <span className="shrink-0 font-mono text-success-ink">+{formatMass(gain, units.mass)}</span> : null}
+                {gain != null ? (
+                  <span className="shrink-0 font-mono text-success-ink">
+                    +{formatMass(gain, units.mass)}
+                  </span>
+                ) : null}
               </span>
             </Link>
           </li>

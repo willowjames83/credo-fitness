@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { addDays, startOfIsoWeek, type CardioSession, type MobilitySession, type Workout } from "@/domain";
-import { cardioTitle, filterSessions, findSession, groupByWeek, sessionItems, weekLabel } from "./sessions";
+import {
+  addDays,
+  startOfIsoWeek,
+  type CardioSession,
+  type MobilitySession,
+  type Workout,
+} from "@/domain";
+import {
+  cardioTitle,
+  filterSessions,
+  findSession,
+  groupByWeek,
+  sessionItems,
+  weekLabel,
+} from "./sessions";
 
 const NOW = new Date(2026, 10, 27, 12).getTime(); // Fri 27 Nov 2026
 const meta = (id: string, at: number) => ({ id, createdAt: at, updatedAt: at, deletedAt: null });
@@ -41,10 +54,22 @@ const cardio = (id: string, at: number, over: Partial<CardioSession> = {}): Card
   ...over,
 });
 
-const mobility = (id: string, at: number): MobilitySession => ({ ...meta(id, at), kind: "mobility", startedAt: at, durationS: 600, routineName: null, drillIds: [] });
+const mobility = (id: string, at: number): MobilitySession => ({
+  ...meta(id, at),
+  kind: "mobility",
+  startedAt: at,
+  durationS: 600,
+  routineName: null,
+  drillIds: [],
+});
 
 const data = {
-  workouts: [workout("w1", addDays(NOW, -1)), workout("w2", addDays(NOW, -9)), workout("active", NOW, { status: "active" }), workout("gone", NOW, { deletedAt: NOW })],
+  workouts: [
+    workout("w1", addDays(NOW, -1)),
+    workout("w2", addDays(NOW, -9)),
+    workout("active", NOW, { status: "active" }),
+    workout("gone", NOW, { deletedAt: NOW }),
+  ],
   cardioSessions: [cardio("c1", addDays(NOW, -2))],
   mobilitySessions: [mobility("m1", addDays(NOW, -20))],
   customExercises: [],
@@ -84,7 +109,8 @@ describe("weeks", () => {
     const groups = groupByWeek(sessionItems(data), NOW);
     expect(groups.map((g) => g.label)[0]).toBe("This week");
     expect(groups.flatMap((g) => g.items).length).toBe(4);
-    for (let i = 1; i < groups.length; i++) expect(groups[i - 1]!.weekStart).toBeGreaterThan(groups[i]!.weekStart);
+    for (let i = 1; i < groups.length; i++)
+      expect(groups[i - 1]!.weekStart).toBeGreaterThan(groups[i]!.weekStart);
   });
 });
 

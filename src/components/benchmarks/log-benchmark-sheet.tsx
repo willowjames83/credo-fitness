@@ -21,7 +21,12 @@ import {
 } from "@/domain";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import { ordinal } from "@/components/progress/levers";
-import { formatBenchmarkValue, inputKind, resultFromInputs, type BenchmarkInputs } from "./benchmark-format";
+import {
+  formatBenchmarkValue,
+  inputKind,
+  resultFromInputs,
+  type BenchmarkInputs,
+} from "./benchmark-format";
 import { Stopwatch } from "./stopwatch";
 
 export interface LogBenchmarkSheetProps {
@@ -36,14 +41,26 @@ export interface LogBenchmarkSheetProps {
  * Log one benchmark result with the right inputs for the test (load × reps, reps, a timed hold,
  * a row time, watts or VO₂ max), the how-to-test steps, and a live percentile preview.
  */
-export function LogBenchmarkSheet({ benchmarkId, open, onOpenChange, onSaved }: LogBenchmarkSheetProps) {
+export function LogBenchmarkSheet({
+  benchmarkId,
+  open,
+  onOpenChange,
+  onSaved,
+}: LogBenchmarkSheetProps) {
   return (
     <Sheet
       open={open && benchmarkId != null}
       onOpenChange={onOpenChange}
       title={benchmarkId ? `Log ${getBenchmark(benchmarkId).name.toLowerCase()}` : "Log a result"}
     >
-      {benchmarkId ? <LogForm key={benchmarkId} id={benchmarkId} onDone={() => onOpenChange(false)} onSaved={onSaved} /> : null}
+      {benchmarkId ? (
+        <LogForm
+          key={benchmarkId}
+          id={benchmarkId}
+          onDone={() => onOpenChange(false)}
+          onSaved={onSaved}
+        />
+      ) : null}
     </Sheet>
   );
 }
@@ -52,7 +69,15 @@ function todayInputValue(): string {
   return dayKey(clock());
 }
 
-function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void; onSaved?: (r: BenchmarkResult) => void }) {
+function LogForm({
+  id,
+  onDone,
+  onSaved,
+}: {
+  id: BenchmarkId;
+  onDone: () => void;
+  onSaved?: (r: BenchmarkResult) => void;
+}) {
   const def = getBenchmark(id);
   const kind = inputKind(id);
   const { data } = useUserData();
@@ -68,7 +93,12 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
   };
 
   const parsed = useMemo(() => {
-    const i = kind === "vo2" ? (vo2Mode === "cooper" ? { cooperM: input.cooperM } : { vo2: input.vo2 }) : input;
+    const i =
+      kind === "vo2"
+        ? vo2Mode === "cooper"
+          ? { cooperM: input.cooperM }
+          : { vo2: input.vo2 }
+        : input;
     return resultFromInputs(id, i, units.mass);
   }, [id, kind, input, vo2Mode, units.mass]);
 
@@ -76,7 +106,13 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
   const bodyMassKg = currentBodyMassKg(data, now);
   const profile = data.profile;
   const percentile =
-    parsed.ok && profile ? benchmarkPercentile(id, parsed.value, { sex: profile.sex, age: ageFrom(profile.birthYear, now), bodyMassKg }) : null;
+    parsed.ok && profile
+      ? benchmarkPercentile(id, parsed.value, {
+          sex: profile.sex,
+          age: ageFrom(profile.birthYear, now),
+          bodyMassKg,
+        })
+      : null;
 
   async function save() {
     if (!parsed.ok) {
@@ -101,7 +137,8 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
       });
       toast({
         title: `${def.name}: ${formatBenchmarkValue(def, parsed.value, units.mass)}`,
-        description: percentile != null ? `${ordinal(percentile)} percentile for your age and sex` : undefined,
+        description:
+          percentile != null ? `${ordinal(percentile)} percentile for your age and sex` : undefined,
         type: "success",
       });
       onSaved?.(result);
@@ -115,7 +152,10 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
 
   return (
     <div className="flex flex-col gap-6 pb-2">
-      <details className="group rounded-card border border-border px-4 py-3" open={!data.benchmarkResults.some((r) => r.benchmarkId === id)}>
+      <details
+        className="group rounded-card border border-border px-4 py-3"
+        open={!data.benchmarkResults.some((r) => r.benchmarkId === id)}
+      >
         <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between text-15 font-medium text-text">
           How to test
           <span aria-hidden className="text-13 text-text-3 group-open:hidden">
@@ -134,27 +174,89 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
 
       {kind === "lift" ? (
         <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-          <NumberField label="Weight" className="min-w-0" value={input.weight ?? null} onValueChange={(v) => set({ weight: v })} min={0} max={2000} maxDecimals={1} unit={units.mass} />
+          <NumberField
+            label="Weight"
+            className="min-w-0"
+            value={input.weight ?? null}
+            onValueChange={(v) => set({ weight: v })}
+            min={0}
+            max={2000}
+            maxDecimals={1}
+            unit={units.mass}
+          />
           <span aria-hidden className="pb-3.5 text-17 text-text-3">
             ×
           </span>
-          <NumberField label="Reps" className="min-w-0" value={input.reps ?? null} onValueChange={(v) => set({ reps: v })} integer min={0} max={50} />
+          <NumberField
+            label="Reps"
+            className="min-w-0"
+            value={input.reps ?? null}
+            onValueChange={(v) => set({ reps: v })}
+            integer
+            min={0}
+            max={50}
+          />
         </div>
       ) : null}
       {kind === "carry" ? (
-        <NumberField label="Load in one hand" hint="Carried 40 m unbroken." value={input.weight ?? null} onValueChange={(v) => set({ weight: v })} min={0} max={500} maxDecimals={1} unit={units.mass} />
+        <NumberField
+          label="Load in one hand"
+          hint="Carried 40 m unbroken."
+          value={input.weight ?? null}
+          onValueChange={(v) => set({ weight: v })}
+          min={0}
+          max={500}
+          maxDecimals={1}
+          unit={units.mass}
+        />
       ) : null}
-      {kind === "reps" ? <NumberField label="Reps" value={input.reps ?? null} onValueChange={(v) => set({ reps: v })} integer min={0} max={300} unit="reps" /> : null}
+      {kind === "reps" ? (
+        <NumberField
+          label="Reps"
+          value={input.reps ?? null}
+          onValueChange={(v) => set({ reps: v })}
+          integer
+          min={0}
+          max={300}
+          unit="reps"
+        />
+      ) : null}
       {kind === "hold" ? (
         <>
           <Stopwatch onStop={(s) => set({ seconds: s })} />
-          <NumberField label="Time" hint="Filled in when you stop the timer, or type it." value={input.seconds ?? null} onValueChange={(v) => set({ seconds: v })} min={0} max={3600} maxDecimals={1} unit="s" />
+          <NumberField
+            label="Time"
+            hint="Filled in when you stop the timer, or type it."
+            value={input.seconds ?? null}
+            onValueChange={(v) => set({ seconds: v })}
+            min={0}
+            max={3600}
+            maxDecimals={1}
+            unit="s"
+          />
         </>
       ) : null}
       {kind === "time" ? (
-        <TextField label="Time for 1000 m" inputMode="decimal" placeholder="3:55" value={input.clock ?? ""} onChange={(e) => set({ clock: e.target.value })} hint="Minutes and seconds, as shown on the monitor." />
+        <TextField
+          label="Time for 1000 m"
+          inputMode="decimal"
+          placeholder="3:55"
+          value={input.clock ?? ""}
+          onChange={(e) => set({ clock: e.target.value })}
+          hint="Minutes and seconds, as shown on the monitor."
+        />
       ) : null}
-      {kind === "watts" ? <NumberField label="Average power" value={input.watts ?? null} onValueChange={(v) => set({ watts: v })} integer min={0} max={2000} unit="W" /> : null}
+      {kind === "watts" ? (
+        <NumberField
+          label="Average power"
+          value={input.watts ?? null}
+          onValueChange={(v) => set({ watts: v })}
+          integer
+          min={0}
+          max={2000}
+          unit="W"
+        />
+      ) : null}
       {kind === "vo2" ? (
         <>
           <SegmentedControl
@@ -170,7 +272,15 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
             ]}
           />
           {vo2Mode === "value" ? (
-            <NumberField label="VO₂ max" value={input.vo2 ?? null} onValueChange={(v) => set({ vo2: v })} min={0} max={100} maxDecimals={1} unit="ml/kg/min" />
+            <NumberField
+              label="VO₂ max"
+              value={input.vo2 ?? null}
+              onValueChange={(v) => set({ vo2: v })}
+              min={0}
+              max={100}
+              maxDecimals={1}
+              unit="ml/kg/min"
+            />
           ) : (
             <NumberField
               label="Distance in 12 minutes"
@@ -186,15 +296,25 @@ function LogForm({ id, onDone, onSaved }: { id: BenchmarkId; onDone: () => void;
         </>
       ) : null}
 
-      <TextField label="Date" type="date" value={date} max={todayInputValue()} onChange={(e) => setDate(e.target.value)} />
+      <TextField
+        label="Date"
+        type="date"
+        value={date}
+        max={todayInputValue()}
+        onChange={(e) => setDate(e.target.value)}
+      />
 
       <div aria-live="polite" className="min-h-12 rounded-control bg-surface-2 px-4 py-3 text-15">
         {parsed.ok ? (
           <span className="text-text">
             <span className="font-mono">{formatBenchmarkValue(def, parsed.value, units.mass)}</span>
             {kind === "lift" ? <span className="text-text-2"> estimated 1RM</span> : null}
-            {kind === "vo2" && vo2Mode === "cooper" ? <span className="text-text-2"> ml/kg/min, estimated</span> : null}
-            {percentile != null ? <span className="text-text-2"> · {ordinal(percentile)} percentile</span> : null}
+            {kind === "vo2" && vo2Mode === "cooper" ? (
+              <span className="text-text-2"> ml/kg/min, estimated</span>
+            ) : null}
+            {percentile != null ? (
+              <span className="text-text-2"> · {ordinal(percentile)} percentile</span>
+            ) : null}
             {kind === "lift" && input.weight && input.reps ? (
               <span className="block text-13 text-text-3">
                 From {formatMass(parsed.detail?.massKg ?? 0, units.mass)} × {input.reps} (Epley)

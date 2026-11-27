@@ -7,7 +7,10 @@ async function start(page: Page) {
   await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
 }
 
-async function aboutYou(page: Page, opts: { name: string; age: string; weight: string; unit?: "kg" | "lb" }) {
+async function aboutYou(
+  page: Page,
+  opts: { name: string; age: string; weight: string; unit?: "kg" | "lb" },
+) {
   await page.getByLabel("Name").fill(opts.name);
   await page.getByLabel("Age").fill(opts.age);
   await page.getByRole("radio", { name: "Women's standards" }).click();
@@ -48,7 +51,7 @@ test("a new visitor onboards in kg with known lifts", async ({ page }) => {
   await expect(page.getByText(/≈ 58\.3 kg 1RM/)).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Maya, your first week" })).toBeVisible();
-  await expect(page.getByText("4 days a week")).toBeVisible();
+  await expect(page.getByText("4 sessions a week")).toBeVisible();
   await page.getByRole("button", { name: "Start training" }).click();
   await landsOnToday(page);
   await expect(page.getByRole("heading", { name: /Maya/ })).toBeVisible();
@@ -76,10 +79,16 @@ test("answers survive a reload and going back", async ({ page }) => {
   await page.getByRole("radio", { name: /Advanced/ }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "How much have you trained?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Advanced/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: /Advanced/ })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByLabel("Name")).toHaveValue("Robin");
   await expect(page.getByLabel("Weight", { exact: true })).toHaveValue("80");
   await page.goForward();
-  await expect(page.getByRole("radio", { name: /Advanced/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: /Advanced/ })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
 });

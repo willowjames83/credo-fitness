@@ -70,7 +70,11 @@ export function formatHold(seconds: number): string {
   return seconds < 120 ? `${Math.round(seconds)} s` : formatClock(Math.round(seconds));
 }
 
-export function formatBenchmarkValue(def: Pick<BenchmarkDefinition, "id">, value: number, unit: MassUnit): string {
+export function formatBenchmarkValue(
+  def: Pick<BenchmarkDefinition, "id">,
+  value: number,
+  unit: MassUnit,
+): string {
   switch (inputKind(def.id)) {
     case "lift":
       return formatMass(value, unit);
@@ -85,7 +89,7 @@ export function formatBenchmarkValue(def: Pick<BenchmarkDefinition, "id">, value
     case "watts":
       return `${Math.round(value)} W`;
     case "vo2":
-      return `${value.toFixed(1)}`;
+      return `${value.toFixed(1)} ml/kg/min`;
   }
 }
 
@@ -111,46 +115,63 @@ export interface BenchmarkInputs {
 }
 
 export type ParsedResult =
-  | { ok: true; value: number; detail: BenchmarkResult["detail"] }
-  | { ok: false; error: string };
+  { ok: true; value: number; detail: BenchmarkResult["detail"] } | { ok: false; error: string };
 
 /** Turn the sheet's inputs into the canonical stored value, or a kind error message. */
-export function resultFromInputs(id: BenchmarkId, input: BenchmarkInputs, unit: MassUnit): ParsedResult {
+export function resultFromInputs(
+  id: BenchmarkId,
+  input: BenchmarkInputs,
+  unit: MassUnit,
+): ParsedResult {
   switch (inputKind(id)) {
     case "lift": {
-      if (!(input.weight && input.weight > 0)) return { ok: false, error: "Enter the weight you lifted." };
-      if (!(input.reps && input.reps >= 1)) return { ok: false, error: "Enter how many reps you did." };
-      if (input.reps > 12) return { ok: false, error: "Use a set of 12 reps or fewer for a reliable estimate." };
+      if (!(input.weight && input.weight > 0))
+        return { ok: false, error: "Enter the weight you lifted." };
+      if (!(input.reps && input.reps >= 1))
+        return { ok: false, error: "Enter how many reps you did." };
+      if (input.reps > 12)
+        return { ok: false, error: "Use a set of 12 reps or fewer for a reliable estimate." };
       const kg = fromDisplayMass(input.weight, unit);
-      return { ok: true, value: round2(epley(kg, input.reps)), detail: { massKg: kg, reps: input.reps } };
+      return {
+        ok: true,
+        value: round2(epley(kg, input.reps)),
+        detail: { massKg: kg, reps: input.reps },
+      };
     }
     case "carry": {
-      if (!(input.weight && input.weight > 0)) return { ok: false, error: "Enter the load in one hand." };
+      if (!(input.weight && input.weight > 0))
+        return { ok: false, error: "Enter the load in one hand." };
       const kg = fromDisplayMass(input.weight, unit);
       return { ok: true, value: round2(kg), detail: { massKg: kg, distanceM: 40 } };
     }
     case "reps":
-      if (!(input.reps && input.reps >= 1)) return { ok: false, error: "Enter the number of full reps." };
+      if (!(input.reps && input.reps >= 1))
+        return { ok: false, error: "Enter the number of full reps." };
       return { ok: true, value: Math.round(input.reps), detail: { reps: Math.round(input.reps) } };
     case "hold":
-      if (!(input.seconds && input.seconds >= 1)) return { ok: false, error: "Time the hold, or type the seconds." };
+      if (!(input.seconds && input.seconds >= 1))
+        return { ok: false, error: "Time the hold, or type the seconds." };
       return { ok: true, value: Math.round(input.seconds * 10) / 10, detail: null };
     case "time": {
       const s = parseClock(input.clock ?? "");
       if (s == null) return { ok: false, error: "Enter your time as minutes:seconds, like 3:55." };
-      if (s < 150 || s > 900) return { ok: false, error: "That time looks off for 1000 m. Check minutes and seconds." };
+      if (s < 150 || s > 900)
+        return { ok: false, error: "That time looks off for 1000 m. Check minutes and seconds." };
       return { ok: true, value: s, detail: { distanceM: 1000 } };
     }
     case "watts":
-      if (!(input.watts && input.watts > 0)) return { ok: false, error: "Enter your average watts across the four intervals." };
+      if (!(input.watts && input.watts > 0))
+        return { ok: false, error: "Enter your average watts across the four intervals." };
       return { ok: true, value: Math.round(input.watts), detail: null };
     case "vo2": {
       if (input.cooperM && input.cooperM > 0) {
         const est = estimateFromCooper(input.cooperM);
-        if (est == null) return { ok: false, error: "That distance is too short to estimate VO₂ max." };
+        if (est == null)
+          return { ok: false, error: "That distance is too short to estimate VO₂ max." };
         return { ok: true, value: round2(est), detail: { distanceM: input.cooperM } };
       }
-      if (!(input.vo2 && input.vo2 >= 10 && input.vo2 <= 95)) return { ok: false, error: "Enter a VO₂ max between 10 and 95 ml/kg/min." };
+      if (!(input.vo2 && input.vo2 >= 10 && input.vo2 <= 95))
+        return { ok: false, error: "Enter a VO₂ max between 10 and 95 ml/kg/min." };
       return { ok: true, value: round2(input.vo2), detail: null };
     }
   }
@@ -159,8 +180,13 @@ export function resultFromInputs(id: BenchmarkId, input: BenchmarkInputs, unit: 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Live results for one benchmark, newest first. */
-export function resultsFor(results: readonly BenchmarkResult[], id: BenchmarkId): BenchmarkResult[] {
-  return results.filter((r) => isLive(r) && r.benchmarkId === id).sort((a, b) => b.testedAt - a.testedAt || b.updatedAt - a.updatedAt);
+export function resultsFor(
+  results: readonly BenchmarkResult[],
+  id: BenchmarkId,
+): BenchmarkResult[] {
+  return results
+    .filter((r) => isLive(r) && r.benchmarkId === id)
+    .sort((a, b) => b.testedAt - a.testedAt || b.updatedAt - a.updatedAt);
 }
 
 /** Latest minus previous, and whether that is an improvement. */

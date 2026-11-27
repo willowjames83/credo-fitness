@@ -18,7 +18,12 @@ const sub = (scores: Array<number | null>): StrengthSubscore[] =>
 
 describe("biggestGap", () => {
   it("weighs the shortfall by the component weight", () => {
-    expect(biggestGap([{ key: "a", score: 50, weight: 0.2 }, { key: "b", score: 70, weight: 0.4 }])?.key).toBe("b");
+    expect(
+      biggestGap([
+        { key: "a", score: 50, weight: 0.2 },
+        { key: "b", score: 70, weight: 0.4 },
+      ])?.key,
+    ).toBe("b");
     expect(biggestGap([{ key: "a", score: 100, weight: 1 }])).toBeNull();
   });
 });
@@ -36,9 +41,16 @@ describe("strengthLever", () => {
 });
 
 describe("pillarLever", () => {
-  const cardio = (components: PillarScore["components"]): PillarScore => ({ pillar: "cardio", score: 60, label: "", components });
+  const cardio = (components: PillarScore["components"]): PillarScore => ({
+    pillar: "cardio",
+    score: 60,
+    label: "",
+    components,
+  });
   it("explains how to earn an unscored pillar", () => {
-    expect(pillarLever("nutrition", { pillar: "nutrition", score: null, label: "", components: [] })).toEqual(earnLever("nutrition"));
+    expect(
+      pillarLever("nutrition", { pillar: "nutrition", score: null, label: "", components: [] }),
+    ).toEqual(earnLever("nutrition"));
   });
   it("points at the biggest gap", () => {
     const l = pillarLever(
@@ -59,6 +71,17 @@ describe("pillarLever", () => {
 
 describe("ordinal", () => {
   it("formats ordinals", () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 72.4].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "72nd"]);
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 72.4].map(ordinal)).toEqual([
+      "1st",
+      "2nd",
+      "3rd",
+      "4th",
+      "11th",
+      "12th",
+      "13th",
+      "21st",
+      "22nd",
+      "72nd",
+    ]);
   });
 });

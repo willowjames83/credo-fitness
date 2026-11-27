@@ -19,8 +19,23 @@ describe("weekVsLastWeek", () => {
   });
 
   it("is empty without data", () => {
-    const { thisWeek } = weekVsLastWeek({ workouts: [], cardioSessions: [], mobilitySessions: [], proteinEntries: [], customExercises: [] }, NOW);
-    expect(thisWeek).toEqual({ strength: 0, volumeKg: 0, cardioMin: 0, mobility: 0, proteinAvgG: null });
+    const { thisWeek } = weekVsLastWeek(
+      {
+        workouts: [],
+        cardioSessions: [],
+        mobilitySessions: [],
+        proteinEntries: [],
+        customExercises: [],
+      },
+      NOW,
+    );
+    expect(thisWeek).toEqual({
+      strength: 0,
+      volumeKg: 0,
+      cardioMin: 0,
+      mobility: 0,
+      proteinAvgG: null,
+    });
   });
 });
 

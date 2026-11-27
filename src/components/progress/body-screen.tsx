@@ -15,14 +15,34 @@ import { TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { create, put, remove, update } from "@/data/repo";
-import { addDaysToKey, dayKey, parseDayKey, roundTo, type BodyMetric, type BodyMetricKind } from "@/domain";
+import {
+  addDaysToKey,
+  dayKey,
+  parseDayKey,
+  roundTo,
+  type BodyMetric,
+  type BodyMetricKind,
+} from "@/domain";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
-import { METRICS, SECONDARY_METRICS, dailySeries, entriesOf, formatMetric, validateMetric, type MetricSpec } from "./body-metrics";
+import {
+  METRICS,
+  SECONDARY_METRICS,
+  dailySeries,
+  entriesOf,
+  formatMetric,
+  validateMetric,
+  type MetricSpec,
+} from "./body-metrics";
 import { fmtDate, fmtSigned } from "./format";
 
 /** Add a value for a day: updates that day's entry when there is one, so a day has one value. */
-async function saveMetric(kind: BodyMetricKind, day: string, value: number, existing: BodyMetric | undefined) {
+async function saveMetric(
+  kind: BodyMetricKind,
+  day: string,
+  value: number,
+  existing: BodyMetric | undefined,
+) {
   if (existing) return update("bodyMetrics", existing.id, { value, day });
   return create("bodyMetrics", { kind, day, value, source: "manual" });
 }
@@ -52,7 +72,10 @@ export function BodyScreen() {
   const recent = weights.filter((w) => w.day >= addDaysToKey(today, -90));
   const monthAgo = [...weights].reverse().find((w) => w.day <= addDaysToKey(today, -28));
   const spec = METRICS.weight;
-  const change = latest && monthAgo ? spec.toDisplay(latest.value, units) - spec.toDisplay(monthAgo.value, units) : null;
+  const change =
+    latest && monthAgo
+      ? spec.toDisplay(latest.value, units) - spec.toDisplay(monthAgo.value, units)
+      : null;
 
   const [quick, setQuick] = useState<number | null>(null);
   const [quickError, setQuickError] = useState<string | null>(null);
@@ -72,25 +95,46 @@ export function BodyScreen() {
 
   return (
     <Screen>
-      <PageHeader title="Body" back="/app/progress" description="Bodyweight drives your starting loads, relative strength and protein target. The rest is optional." />
+      <PageHeader
+        title="Body"
+        back="/app/progress"
+        description="Bodyweight drives your starting loads, relative strength and protein target. The rest is optional."
+      />
 
-      <section aria-labelledby="weight-heading" className="rounded-card border border-border bg-surface p-5">
+      <section
+        aria-labelledby="weight-heading"
+        className="rounded-card border border-border bg-surface p-5"
+      >
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 id="weight-heading" className="label-caps text-text-2">
               Weight
             </h2>
             <p className="mt-1 flex items-baseline gap-1.5">
-              <span className={cn("font-mono text-44 tracking-[-0.03em]", latest ? "text-text" : "text-text-3")} data-testid="latest-weight">
-                {latest ? formatMetric(spec, latest.value, units) : data.profile ? formatMetric(spec, data.profile.massKg, units) : "—"}
+              <span
+                className={cn(
+                  "font-mono text-44 tracking-[-0.03em]",
+                  latest ? "text-text" : "text-text-3",
+                )}
+                data-testid="latest-weight"
+              >
+                {latest
+                  ? formatMetric(spec, latest.value, units)
+                  : data.profile
+                    ? formatMetric(spec, data.profile.massKg, units)
+                    : "—"}
               </span>
               <span className="text-15 text-text-2">{units.mass}</span>
             </p>
-            <p className="text-13 text-text-3">{latest ? `Logged ${fmtDate(parseDayKey(latest.day), now)}` : "From your profile"}</p>
+            <p className="text-13 text-text-3">
+              {latest ? `Logged ${fmtDate(parseDayKey(latest.day), now)}` : "From your profile"}
+            </p>
           </div>
           {change != null ? (
             <p className="pb-6 text-right text-13 text-text-2">
-              <span className="block font-mono text-17 text-text">{fmtSigned(roundTo(change, 1), 1)}</span>
+              <span className="block font-mono text-17 text-text">
+                {fmtSigned(roundTo(change, 1), 1)}
+              </span>
               last 4 weeks
             </p>
           ) : null}
@@ -100,13 +144,21 @@ export function BodyScreen() {
           <LineChart
             className="mt-4"
             height={180}
-            series={{ label: "Weight", points: recent.map((w) => ({ x: parseDayKey(w.day), y: roundTo(spec.toDisplay(w.value, units), 1) })) }}
+            series={{
+              label: "Weight",
+              points: recent.map((w) => ({
+                x: parseDayKey(w.day),
+                y: roundTo(spec.toDisplay(w.value, units), 1),
+              })),
+            }}
             formatX={(x) => fmtDate(x, now)}
             formatY={(y) => String(roundTo(y, 1))}
             label={`Weight over the last 90 days, ${recent.length} entries`}
           />
         ) : (
-          <p className="mt-4 rounded-control bg-surface-2 px-4 py-4 text-15 text-text-2">Log your weight once a week and the trend appears here.</p>
+          <p className="mt-4 rounded-control bg-surface-2 px-4 py-4 text-15 text-text-2">
+            Log your weight once a week and the trend appears here.
+          </p>
         )}
 
         <form
@@ -132,20 +184,39 @@ export function BodyScreen() {
             error={quickError ?? undefined}
             className="min-w-0 flex-1"
           />
-          <Button type="submit" variant="primary" size="lg" leadingIcon={<Plus />} className="shrink-0">
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            leadingIcon={<Plus />}
+            className="shrink-0"
+          >
             Log
           </Button>
         </form>
-        <button type="button" onClick={() => setSheet("weight")} className="mt-3 min-h-11 text-15 font-medium text-text-2 hover:text-text">
+        <button
+          type="button"
+          onClick={() => setSheet("weight")}
+          className="mt-3 min-h-11 text-15 font-medium text-text-2 hover:text-text"
+        >
           All entries
         </button>
       </section>
 
       <section aria-labelledby="more-heading" className="mt-10">
-        <SectionHeader title={<span id="more-heading">Health metrics</span>} description="Optional. Enter what your watch, ring or scale tells you." />
+        <SectionHeader
+          title={<span id="more-heading">Health metrics</span>}
+          description="Optional. Enter what your watch, ring or scale tells you."
+        />
         <ul className="grid grid-cols-2 gap-3">
           {SECONDARY_METRICS.map((k) => (
-            <MetricCard key={k} spec={METRICS[k]} entries={dailySeries(data.bodyMetrics, k)} onOpen={() => setSheet(k)} now={now} />
+            <MetricCard
+              key={k}
+              spec={METRICS[k]}
+              entries={dailySeries(data.bodyMetrics, k)}
+              onOpen={() => setSheet(k)}
+              now={now}
+            />
           ))}
         </ul>
       </section>
@@ -155,7 +226,17 @@ export function BodyScreen() {
   );
 }
 
-function MetricCard({ spec, entries, onOpen, now }: { spec: MetricSpec; entries: BodyMetric[]; onOpen: () => void; now: number }) {
+function MetricCard({
+  spec,
+  entries,
+  onOpen,
+  now,
+}: {
+  spec: MetricSpec;
+  entries: BodyMetric[];
+  onOpen: () => void;
+  now: number;
+}) {
   const units = useUnits();
   const latest = entries.at(-1);
   const series = entries.slice(-12).map((e) => spec.toDisplay(e.value, units));
@@ -168,14 +249,23 @@ function MetricCard({ spec, entries, onOpen, now }: { spec: MetricSpec; entries:
       >
         <span className="text-13 font-medium text-text-2">{spec.label}</span>
         <span className="mt-1 flex items-baseline gap-1">
-          <span className={cn("font-mono text-22", latest ? "text-text" : "text-text-3")}>{latest ? formatMetric(spec, latest.value, units) : "—"}</span>
+          <span className={cn("font-mono text-22", latest ? "text-text" : "text-text-3")}>
+            {latest ? formatMetric(spec, latest.value, units) : "—"}
+          </span>
           {latest ? <span className="text-13 text-text-2">{spec.unit(units)}</span> : null}
         </span>
         <span className="mt-auto pt-2">
           {series.length >= 2 ? (
-            <Sparkline data={series} height={24} showLast={false} label={`${spec.label}, last ${series.length} entries`} />
+            <Sparkline
+              data={series}
+              height={24}
+              showLast={false}
+              label={`${spec.label}, last ${series.length} entries`}
+            />
           ) : (
-            <span className="text-13 text-text-3">{latest ? fmtDate(parseDayKey(latest.day), now) : "Tap to add"}</span>
+            <span className="text-13 text-text-3">
+              {latest ? fmtDate(parseDayKey(latest.day), now) : "Tap to add"}
+            </span>
           )}
         </span>
       </button>
@@ -186,7 +276,12 @@ function MetricCard({ spec, entries, onOpen, now }: { spec: MetricSpec; entries:
 function MetricSheet({ kind, onClose }: { kind: BodyMetricKind | null; onClose: () => void }) {
   const spec = kind ? METRICS[kind] : null;
   return (
-    <Sheet open={kind != null} onOpenChange={(o) => !o && onClose()} title={spec?.label ?? ""} description={spec?.hint}>
+    <Sheet
+      open={kind != null}
+      onOpenChange={(o) => !o && onClose()}
+      title={spec?.label ?? ""}
+      description={spec?.hint}
+    >
       {kind ? <MetricEditor key={kind} kind={kind} /> : null}
     </Sheet>
   );
@@ -212,7 +307,11 @@ function MetricEditor({ kind }: { kind: BodyMetricKind }) {
   }
 
   async function save() {
-    const err = validateMetric(spec, value, units) ?? (day > today || !/^\d{4}-\d{2}-\d{2}$/.test(day) ? "Pick a date that isn't in the future." : null);
+    const err =
+      validateMetric(spec, value, units) ??
+      (day > today || !/^\d{4}-\d{2}-\d{2}$/.test(day)
+        ? "Pick a date that isn't in the future."
+        : null);
     if (err) {
       setError(err);
       return;
@@ -242,7 +341,13 @@ function MetricEditor({ kind }: { kind: BodyMetricKind }) {
             integer={spec.decimals === 0}
             unit={spec.unit(units)}
           />
-          <TextField label="Date" type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} />
+          <TextField
+            label="Date"
+            type="date"
+            value={day}
+            max={today}
+            onChange={(e) => setDay(e.target.value)}
+          />
         </div>
         {error ? (
           <p role="alert" className="text-13 text-danger-ink">
@@ -273,15 +378,32 @@ function MetricEditor({ kind }: { kind: BodyMetricKind }) {
       {entries.length > 0 ? (
         <ul className="divide-y divide-border rounded-card border border-border">
           {entries.slice(0, 60).map((e) => (
-            <li key={e.id} className={cn("flex min-h-13 items-center gap-1 pl-4", editing?.id === e.id && "bg-surface-2")}>
+            <li
+              key={e.id}
+              className={cn(
+                "flex min-h-13 items-center gap-1 pl-4",
+                editing?.id === e.id && "bg-surface-2",
+              )}
+            >
               <span className="min-w-0 flex-1">
                 <span className="font-mono text-15 text-text">
-                  {formatMetric(spec, e.value, units)} <span className="text-13 text-text-2">{spec.unit(units)}</span>
+                  {formatMetric(spec, e.value, units)}{" "}
+                  <span className="text-13 text-text-2">{spec.unit(units)}</span>
                 </span>
-                <span className="block text-13 text-text-2">{fmtDate(parseDayKey(e.day), now)}</span>
+                <span className="block text-13 text-text-2">
+                  {fmtDate(parseDayKey(e.day), now)}
+                </span>
               </span>
-              <IconButton label={`Edit ${spec.label.toLowerCase()} on ${fmtDate(parseDayKey(e.day), now)}`} icon={<Pencil />} onClick={() => startEdit(e)} />
-              <IconButton label={`Delete ${spec.label.toLowerCase()} on ${fmtDate(parseDayKey(e.day), now)}`} icon={<Trash2 />} onClick={() => deleteMetric(e, spec.label)} />
+              <IconButton
+                label={`Edit ${spec.label.toLowerCase()} on ${fmtDate(parseDayKey(e.day), now)}`}
+                icon={<Pencil />}
+                onClick={() => startEdit(e)}
+              />
+              <IconButton
+                label={`Delete ${spec.label.toLowerCase()} on ${fmtDate(parseDayKey(e.day), now)}`}
+                icon={<Trash2 />}
+                onClick={() => deleteMetric(e, spec.label)}
+              />
             </li>
           ))}
         </ul>

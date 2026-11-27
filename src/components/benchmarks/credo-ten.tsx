@@ -32,7 +32,12 @@ import { cn } from "@/lib/cn";
 import { fmtDate } from "@/components/progress/format";
 import { ordinal } from "@/components/progress/levers";
 import { PILLAR_META } from "@/components/progress/pillar-meta";
-import { changeSincePrevious, formatBenchmarkValue, formatChange, resultsFor } from "./benchmark-format";
+import {
+  changeSincePrevious,
+  formatBenchmarkValue,
+  formatChange,
+  resultsFor,
+} from "./benchmark-format";
 import { LogBenchmarkSheet } from "./log-benchmark-sheet";
 
 const SUPPLEMENTARY = BENCHMARKS.filter((b) => !b.inCredoTen);
@@ -43,7 +48,11 @@ function isBenchmarkId(x: string | null): x is BenchmarkId {
 
 function percentileOf(r: BenchmarkResult, profile: Profile | null): number | null {
   if (!profile) return null;
-  return benchmarkPercentile(r.benchmarkId, r.value, { sex: profile.sex, age: ageFrom(profile.birthYear, r.testedAt), bodyMassKg: r.bodyMassKg });
+  return benchmarkPercentile(r.benchmarkId, r.value, {
+    sex: profile.sex,
+    age: ageFrom(profile.birthYear, r.testedAt),
+    bodyMassKg: r.bodyMassKg,
+  });
 }
 
 export function CredoTen() {
@@ -52,7 +61,9 @@ export function CredoTen() {
   const now = useNow();
   const params = useSearchParams();
   const requested = params.get("log");
-  const [logId, setLogId] = useState<BenchmarkId | null>(isBenchmarkId(requested) ? requested : null);
+  const [logId, setLogId] = useState<BenchmarkId | null>(
+    isBenchmarkId(requested) ? requested : null,
+  );
   const [detailId, setDetailId] = useState<BenchmarkId | null>(null);
 
   // Follow ?log= when it changes while the screen is open (links from Today or a pillar).
@@ -65,7 +76,8 @@ export function CredoTen() {
   function closeLog(open: boolean) {
     if (open) return;
     setLogId(null);
-    if (new URLSearchParams(window.location.search).has("log")) window.history.replaceState(null, "", "/app/progress/credo-ten");
+    if (new URLSearchParams(window.location.search).has("log"))
+      window.history.replaceState(null, "", "/app/progress/credo-ten");
   }
 
   const tested = CREDO_TEN.filter((b) => resultsFor(data.benchmarkResults, b.id).length > 0).length;
@@ -83,15 +95,36 @@ export function CredoTen() {
 
       <ul className="flex flex-col gap-3">
         {CREDO_TEN.map((b) => (
-          <BenchmarkCard key={b.id} def={b} results={data.benchmarkResults} profile={data.profile} unit={units.mass} now={now} onLog={() => setLogId(b.id)} onOpen={() => setDetailId(b.id)} />
+          <BenchmarkCard
+            key={b.id}
+            def={b}
+            results={data.benchmarkResults}
+            profile={data.profile}
+            unit={units.mass}
+            now={now}
+            onLog={() => setLogId(b.id)}
+            onOpen={() => setDetailId(b.id)}
+          />
         ))}
       </ul>
 
       <section aria-labelledby="supplementary" className="mt-10">
-        <SectionHeader title={<span id="supplementary">Also tracked</span>} description="Longevity markers outside the Ten. VO₂ max feeds your cardio score." />
+        <SectionHeader
+          title={<span id="supplementary">Also tracked</span>}
+          description="Longevity markers outside the Ten. VO₂ max feeds your cardio score."
+        />
         <ul className="flex flex-col gap-3">
           {SUPPLEMENTARY.map((b) => (
-            <BenchmarkCard key={b.id} def={b} results={data.benchmarkResults} profile={data.profile} unit={units.mass} now={now} onLog={() => setLogId(b.id)} onOpen={() => setDetailId(b.id)} />
+            <BenchmarkCard
+              key={b.id}
+              def={b}
+              results={data.benchmarkResults}
+              profile={data.profile}
+              unit={units.mass}
+              now={now}
+              onLog={() => setLogId(b.id)}
+              onOpen={() => setDetailId(b.id)}
+            />
           ))}
         </ul>
       </section>
@@ -133,34 +166,96 @@ function BenchmarkCard({
   const meta = PILLAR_META[def.pillar];
   const estimate = benchmarkNormInfo(def.id).estimate;
 
+  if (!latest) {
+    return (
+      <li
+        className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-surface py-2 pr-2 pl-4"
+        data-benchmark={def.id}
+      >
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-w-0 flex-1 text-left"
+          aria-label={`${def.name}: how to test`}
+        >
+          <span className="flex items-center gap-2 text-15 font-semibold text-text">
+            <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
+            {def.name}
+          </span>
+          <span className="block pl-4 text-13 text-text-3">Not tested yet</span>
+        </button>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={onLog}
+          leadingIcon={<Plus />}
+          aria-label={`Log ${def.name}`}
+        >
+          Log
+        </Button>
+      </li>
+    );
+  }
+
   return (
     <li className="rounded-card border border-border bg-surface" data-benchmark={def.id}>
-      <button type="button" onClick={onOpen} className="block w-full rounded-t-card px-4 pt-4 pb-3 text-left transition-colors hover:bg-surface-2/50 active:bg-surface-2" aria-label={`${def.name} history`}>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full rounded-t-card px-4 pt-4 pb-3 text-left transition-colors hover:bg-surface-2/50 active:bg-surface-2"
+        aria-label={`${def.name} history`}
+      >
         <span className="flex items-baseline justify-between gap-3">
           <span className="flex items-center gap-2 text-15 font-semibold text-text">
             <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
             {def.name}
           </span>
-          <span className={cn("font-mono text-17", latest ? "text-text" : "text-text-3")}>{latest ? formatBenchmarkValue(def, latest.value, unit) : "—"}</span>
+          <span className={cn("font-mono text-17", latest ? "text-text" : "text-text-3")}>
+            {latest ? formatBenchmarkValue(def, latest.value, unit) : "—"}
+          </span>
         </span>
         <span className="mt-1 flex items-baseline justify-between gap-3 text-13 text-text-2">
           <span>{latest ? `Tested ${fmtDate(latest.testedAt, now)}` : "Not tested yet"}</span>
           {change ? (
-            <span className={cn("font-mono", change.diff === 0 ? "text-text-3" : change.improved ? "text-success-ink" : "text-danger-ink")}>
+            <span
+              className={cn(
+                "font-mono",
+                change.diff === 0
+                  ? "text-text-3"
+                  : change.improved
+                    ? "text-success-ink"
+                    : "text-danger-ink",
+              )}
+            >
               {formatChange(def.id, change.diff, unit)}
             </span>
           ) : null}
         </span>
         {latest ? (
-          <PercentileBar value={pct} tone={meta.tone} label={`${def.name} percentile`} showScale={false} className="mt-3" />
+          <PercentileBar
+            value={pct}
+            tone={meta.tone}
+            label={`${def.name} percentile`}
+            showScale={false}
+            className="mt-3"
+          />
         ) : null}
       </button>
       <span className="flex items-center justify-between gap-3 border-t border-border py-1 pr-1 pl-4">
         <span className="text-13 text-text-3">
-          {pct != null ? `${ordinal(pct)} percentile` : latest ? "" : "Log a result to see your percentile"}
-          {estimate && latest ? <span className="text-text-3">{pct != null ? " · " : ""}estimated norms</span> : null}
+          {estimate
+            ? "Estimated norms"
+            : pct == null
+              ? "Add your profile to see a percentile"
+              : "Against published norms"}
         </span>
-        <Button variant="ghost" size="sm" onClick={onLog} leadingIcon={<Plus />} aria-label={`Log ${def.name}`}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onLog}
+          leadingIcon={<Plus />}
+          aria-label={`Log ${def.name}`}
+        >
           Log
         </Button>
       </span>
@@ -168,7 +263,15 @@ function BenchmarkCard({
   );
 }
 
-function HistorySheet({ id, onOpenChange, onLog }: { id: BenchmarkId | null; onOpenChange: (open: boolean) => void; onLog: (id: BenchmarkId) => void }) {
+function HistorySheet({
+  id,
+  onOpenChange,
+  onLog,
+}: {
+  id: BenchmarkId | null;
+  onOpenChange: (open: boolean) => void;
+  onLog: (id: BenchmarkId) => void;
+}) {
   const { data } = useUserData();
   const units = useUnits();
   const now = useNow();
@@ -195,7 +298,11 @@ function HistorySheet({ id, onOpenChange, onLog }: { id: BenchmarkId | null; onO
       open={id != null}
       onOpenChange={onOpenChange}
       title={def?.name ?? ""}
-      description={def ? `${PILLAR_META[def.pillar].name} · ${def.lowerIsBetter ? "lower is better" : "higher is better"}` : undefined}
+      description={
+        def
+          ? `${PILLAR_META[def.pillar].name} · ${def.lowerIsBetter ? "lower is better" : "higher is better"}`
+          : undefined
+      }
       footer={
         def ? (
           <Button variant="ember" size="lg" block onClick={() => onLog(def.id)}>
@@ -207,7 +314,13 @@ function HistorySheet({ id, onOpenChange, onLog }: { id: BenchmarkId | null; onO
       {def ? (
         <div className="flex flex-col gap-6 pb-2">
           {series.length >= 2 ? (
-            <Sparkline data={def.lowerIsBetter ? series.map((v) => -v) : series} tone={PILLAR_META[def.pillar].tone} height={56} showLast={false} label={`${def.name} results over time`} />
+            <Sparkline
+              data={def.lowerIsBetter ? series.map((v) => -v) : series}
+              tone={PILLAR_META[def.pillar].tone}
+              height={56}
+              showLast={false}
+              label={`${def.name} results over time`}
+            />
           ) : null}
           {list.length === 0 ? (
             <p className="text-15 text-text-2">No results yet.</p>
@@ -218,14 +331,20 @@ function HistorySheet({ id, onOpenChange, onLog }: { id: BenchmarkId | null; onO
                 return (
                   <li key={r.id} className="flex min-h-14 items-center gap-3 pl-4">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-mono text-15 text-text">{formatBenchmarkValue(def, r.value, units.mass)}</span>
+                      <span className="block font-mono text-15 text-text">
+                        {formatBenchmarkValue(def, r.value, units.mass)}
+                      </span>
                       <span className="block text-13 text-text-2">
                         {fmtDate(r.testedAt, now)}
                         {pct != null ? ` · ${ordinal(pct)} percentile` : ""}
                         {r.notes ? ` · ${r.notes}` : ""}
                       </span>
                     </span>
-                    <IconButton label={`Delete result from ${fmtDate(r.testedAt, now)}`} icon={<Trash2 />} onClick={() => del(r)} />
+                    <IconButton
+                      label={`Delete result from ${fmtDate(r.testedAt, now)}`}
+                      icon={<Trash2 />}
+                      onClick={() => del(r)}
+                    />
                   </li>
                 );
               })}

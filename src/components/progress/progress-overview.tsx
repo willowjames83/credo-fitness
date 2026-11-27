@@ -68,13 +68,19 @@ export function ProgressOverview() {
   const compare = useMemo(() => weekVsLastWeek(data, now), [data, now]);
   const cells = useMemo(() => activityCells(data, now, 16), [data, now]);
   const totals = useMemo(() => totalStats(data, now), [data, now]);
-  const prCount = useMemo(() => personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).length, [data, now]);
+  const prCount = useMemo(
+    () => personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).length,
+    [data, now],
+  );
   const streak = useMemo(() => trainingStreakWeeks(data, now), [data, now]);
 
-  const credoPoints = history.filter((p) => p.credo != null).map((p) => ({ x: p.weekStart, y: p.credo! }));
+  const credoPoints = history
+    .filter((p) => p.credo != null)
+    .map((p) => ({ x: p.weekStart, y: p.credo! }));
   const firstScored = credoPoints[0];
   const lastScored = credoPoints.at(-1);
-  const change = firstScored && lastScored && credoPoints.length > 1 ? lastScored.y - firstScored.y : null;
+  const change =
+    firstScored && lastScored && credoPoints.length > 1 ? lastScored.y - firstScored.y : null;
   const hasAny = first != null;
 
   return (
@@ -82,29 +88,53 @@ export function ProgressOverview() {
       <PageHeader title="Progress" />
 
       <div className="flex flex-col gap-10">
-        <section aria-labelledby="score-trend" className="rounded-card border border-border bg-surface p-5">
+        <section
+          aria-labelledby="score-trend"
+          className="rounded-card border border-border bg-surface p-5"
+        >
           <div className="flex items-end justify-between gap-4">
             <div>
               <h2 id="score-trend" className="label-caps text-text-2">
                 Credo Score
               </h2>
               <p className="mt-1 flex items-baseline gap-2">
-                <span className={cn("font-display text-72 leading-none tracking-[-0.02em]", scores?.credo == null ? "text-text-3" : "text-text")}>
+                <span
+                  className={cn(
+                    "font-display text-72 leading-none tracking-[-0.02em]",
+                    scores?.credo == null ? "text-text-3" : "text-text",
+                  )}
+                >
                   {scores?.credo ?? "—"}
                 </span>
-                {scores?.credo != null ? <span className="text-15 text-text-2">{scores.label}</span> : null}
+                {scores?.credo != null ? (
+                  <span className="text-15 text-text-2">{scores.label}</span>
+                ) : null}
               </p>
             </div>
             {change != null ? (
               <p className="pb-2 text-right text-13 text-text-2">
-                <span className={cn("block font-mono text-17", change > 0 ? "text-success-ink" : change < 0 ? "text-danger-ink" : "text-text")}>
+                <span
+                  className={cn(
+                    "block font-mono text-17",
+                    change > 0 ? "text-success-ink" : change < 0 ? "text-danger-ink" : "text-text",
+                  )}
+                >
                   {fmtSigned(change)}
                 </span>
                 over {range === "all" ? "all time" : `${weeks} weeks`}
               </p>
             ) : null}
           </div>
-          <SegmentedControl label="Range" size="sm" options={RANGES} value={range} onValueChange={setRange} className="mt-5" />
+          {hasAny ? (
+            <SegmentedControl
+              label="Range"
+              size="sm"
+              options={RANGES}
+              value={range}
+              onValueChange={setRange}
+              className="mt-5"
+            />
+          ) : null}
           {credoPoints.length >= 2 ? (
             <LineChart
               className="mt-4"
@@ -125,7 +155,10 @@ export function ProgressOverview() {
         </section>
 
         <section aria-labelledby="pillars-heading">
-          <SectionHeader title={<span id="pillars-heading">Pillars</span>} description="Tap a pillar to see what builds its score." />
+          <SectionHeader
+            title={<span id="pillars-heading">Pillars</span>}
+            description="Tap a pillar to see what builds its score."
+          />
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
             {PILLAR_ORDER.map((p) => {
               const meta = PILLAR_META[p];
@@ -147,13 +180,33 @@ export function ProgressOverview() {
                     </span>
                     <span className="min-w-0 flex-1">
                       {series.filter((x) => x != null).length >= 2 ? (
-                        <Sparkline data={series} tone={meta.tone} height={30} showLast={false} label={`${meta.name} score trend`} />
+                        <Sparkline
+                          data={series}
+                          tone={meta.tone}
+                          height={30}
+                          showLast={false}
+                          label={`${meta.name} score trend`}
+                        />
                       ) : null}
                     </span>
                     <span className="flex w-14 shrink-0 flex-col items-end">
-                      <span className={cn("font-mono text-22", s?.score == null ? "text-text-3" : "text-text")}>{s?.score ?? "—"}</span>
+                      <span
+                        className={cn(
+                          "font-mono text-22",
+                          s?.score == null ? "text-text-3" : "text-text",
+                        )}
+                      >
+                        {s?.score ?? "—"}
+                      </span>
                       {d != null && d !== 0 ? (
-                        <span className={cn("font-mono text-13", d > 0 ? "text-success-ink" : "text-danger-ink")}>{fmtSigned(d)}</span>
+                        <span
+                          className={cn(
+                            "font-mono text-13",
+                            d > 0 ? "text-success-ink" : "text-danger-ink",
+                          )}
+                        >
+                          {fmtSigned(d)}
+                        </span>
                       ) : null}
                     </span>
                     <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
@@ -164,41 +217,83 @@ export function ProgressOverview() {
           </ul>
         </section>
 
-        <section aria-labelledby="week-compare">
-          <SectionHeader title={<span id="week-compare">This week vs last week</span>} />
-          <WeekTable thisWeek={compare.thisWeek} lastWeek={compare.lastWeek} unit={units.mass} />
-        </section>
+        {hasAny ? (
+          <>
+            <section aria-labelledby="week-compare">
+              <SectionHeader title={<span id="week-compare">This week vs last week</span>} />
+              <WeekTable
+                thisWeek={compare.thisWeek}
+                lastWeek={compare.lastWeek}
+                unit={units.mass}
+              />
+            </section>
 
-        <section aria-labelledby="consistency">
-          <SectionHeader
-            title={<span id="consistency">Consistency</span>}
-            action={
-              <span className="pr-2 text-13 text-text-2">
-                <span className="font-mono text-text">{streak}</span> {streak === 1 ? "week" : "weeks"} in a row
-              </span>
-            }
-          />
-          <div className="rounded-card border border-border bg-surface p-4">
-            <HeatStrip cells={cells} variant="grid" tone="neutral" cellSize={15} label="Training days over the last 16 weeks" />
-            <p className="mt-3 text-13 text-text-3">16 weeks · each column is a week, Monday at the top</p>
-          </div>
-        </section>
+            <section aria-labelledby="consistency">
+              <SectionHeader
+                title={<span id="consistency">Consistency</span>}
+                action={
+                  <span className="pr-2 text-13 text-text-2">
+                    <span className="font-mono text-text">{streak}</span>{" "}
+                    {streak === 1 ? "week" : "weeks"} in a row
+                  </span>
+                }
+              />
+              <div className="rounded-card border border-border bg-surface p-4">
+                <HeatStrip
+                  cells={cells}
+                  variant="grid"
+                  tone="neutral"
+                  cellSize={15}
+                  label="Training days over the last 16 weeks"
+                />
+                <p className="mt-3 text-13 text-text-3">
+                  16 weeks · each column is a week, Monday at the top
+                </p>
+              </div>
+            </section>
 
-        <section aria-labelledby="totals">
-          <SectionHeader title={<span id="totals">All time</span>} />
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border">
-            <Total label="Workouts" value={fmtNumber(totals.workouts)} />
-            <Total label="Volume lifted" value={fmtNumber(Math.round(toDisplayMass(totals.volumeKg, units.mass)))} unit={units.mass} />
-            <Total label="Cardio" value={fmtNumber(Math.round(totals.cardioTimeS / 3600))} unit="hours" />
-            <Total label="Personal records" value={fmtNumber(prCount)} />
-          </dl>
-        </section>
+            <section aria-labelledby="totals">
+              <SectionHeader title={<span id="totals">All time</span>} />
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-border bg-border">
+                <Total label="Workouts" value={fmtNumber(totals.workouts)} />
+                <Total
+                  label="Volume lifted"
+                  value={fmtNumber(Math.round(toDisplayMass(totals.volumeKg, units.mass)))}
+                  unit={units.mass}
+                />
+                <Total
+                  label="Cardio"
+                  value={fmtNumber(Math.round(totals.cardioTimeS / 3600))}
+                  unit="hours"
+                />
+                <Total label="Personal records" value={fmtNumber(prCount)} />
+              </dl>
+            </section>
+          </>
+        ) : null}
 
         <nav aria-label="More progress">
           <ListGroup>
-            <ListRow href="/app/progress/credo-ten" leading={<Trophy />} title="The Credo Ten" description="Ten benchmarks of a long, capable life" />
-            <ListRow href="/app/progress/history" leading={<CalendarDays />} title="History and records" description={hasAny ? "Every session and personal record" : "Your sessions will appear here"} />
-            <ListRow href="/app/progress/body" leading={<Scale />} title="Body" description="Weight, resting heart rate, sleep and more" />
+            <ListRow
+              href="/app/progress/credo-ten"
+              leading={<Trophy />}
+              title="The Credo Ten"
+              description="Ten benchmarks of a long, capable life"
+            />
+            <ListRow
+              href="/app/progress/history"
+              leading={<CalendarDays />}
+              title="History and records"
+              description={
+                hasAny ? "Every session and personal record" : "Your sessions will appear here"
+              }
+            />
+            <ListRow
+              href="/app/progress/body"
+              leading={<Scale />}
+              title="Body"
+              description="Weight, resting heart rate, sleep and more"
+            />
           </ListGroup>
         </nav>
       </div>
@@ -218,14 +313,26 @@ function Total({ label, value, unit }: { label: string; value: string; unit?: st
   );
 }
 
-function WeekTable({ thisWeek, lastWeek, unit }: { thisWeek: WeekNumbers; lastWeek: WeekNumbers; unit: "lb" | "kg" }) {
+function WeekTable({
+  thisWeek,
+  lastWeek,
+  unit,
+}: {
+  thisWeek: WeekNumbers;
+  lastWeek: WeekNumbers;
+  unit: "lb" | "kg";
+}) {
   const vol = (kg: number) => (kg > 0 ? fmtNumber(Math.round(toDisplayMass(kg, unit))) : "—");
   const rows: Array<{ label: string; a: string; b: string }> = [
     { label: "Strength sessions", a: String(thisWeek.strength), b: String(lastWeek.strength) },
     { label: `Volume, ${unit}`, a: vol(thisWeek.volumeKg), b: vol(lastWeek.volumeKg) },
     { label: "Cardio, min", a: String(thisWeek.cardioMin), b: String(lastWeek.cardioMin) },
     { label: "Mobility sessions", a: String(thisWeek.mobility), b: String(lastWeek.mobility) },
-    { label: "Protein per day, g", a: thisWeek.proteinAvgG != null ? String(thisWeek.proteinAvgG) : "—", b: lastWeek.proteinAvgG != null ? String(lastWeek.proteinAvgG) : "—" },
+    {
+      label: "Protein per day, g",
+      a: thisWeek.proteinAvgG != null ? String(thisWeek.proteinAvgG) : "—",
+      b: lastWeek.proteinAvgG != null ? String(lastWeek.proteinAvgG) : "—",
+    },
   ];
   return (
     <table className="w-full overflow-hidden rounded-card border border-border bg-surface text-15">

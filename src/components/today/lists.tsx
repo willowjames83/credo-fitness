@@ -1,8 +1,26 @@
 import Link from "next/link";
-import { Activity, ArrowUpRight, Dumbbell, Flower2, MessageCircle, TrendingDown, Trophy, Minus, Award } from "lucide-react";
+import {
+  Activity,
+  ArrowUpRight,
+  Dumbbell,
+  Flower2,
+  MessageCircle,
+  TrendingDown,
+  Trophy,
+  Minus,
+  Award,
+} from "lucide-react";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { SectionHeader } from "@/components/ui/section-header";
-import { getExercise, formatDistance, type DistanceUnit, type InsightKind, type MassUnit, type ProgressionInsight, type Timestamp } from "@/domain";
+import {
+  getExercise,
+  formatDistance,
+  type DistanceUnit,
+  type InsightKind,
+  type MassUnit,
+  type ProgressionInsight,
+  type Timestamp,
+} from "@/domain";
 import { fmtMinutes, fmtRelativeDay, fmtVolume } from "@/components/progress/format";
 import type { SessionItem } from "@/components/progress/sessions";
 
@@ -14,7 +32,13 @@ const INSIGHT_ICON: Record<InsightKind, React.ReactNode> = {
   milestone: <Award />,
 };
 
-export function InsightsList({ insights, custom }: { insights: ProgressionInsight[]; custom?: Parameters<typeof getExercise>[1] }) {
+export function InsightsList({
+  insights,
+  custom,
+}: {
+  insights: ProgressionInsight[];
+  custom?: Parameters<typeof getExercise>[1];
+}) {
   if (insights.length === 0) return null;
   return (
     <section aria-labelledby="insights-heading">
@@ -39,9 +63,17 @@ export function InsightsList({ insights, custom }: { insights: ProgressionInsigh
   );
 }
 
-export const SESSION_ICON = { strength: <Dumbbell />, cardio: <Activity />, mobility: <Flower2 /> } as const;
+export const SESSION_ICON = {
+  strength: <Dumbbell />,
+  cardio: <Activity />,
+  mobility: <Flower2 />,
+} as const;
 
-export function sessionSummary(item: SessionItem, unit: MassUnit, distanceUnit: DistanceUnit): string {
+export function sessionSummary(
+  item: SessionItem,
+  unit: MassUnit,
+  distanceUnit: DistanceUnit,
+): string {
   if (item.kind === "strength") {
     const parts = [`${item.sets} sets`];
     if (item.volumeKg > 0) parts.push(fmtVolume(item.volumeKg, unit));
@@ -56,14 +88,27 @@ export function sessionSummary(item: SessionItem, unit: MassUnit, distanceUnit: 
   return fmtMinutes(item.durationS);
 }
 
-export function RecentActivity({ items, now, unit, distanceUnit }: { items: SessionItem[]; now: Timestamp; unit: MassUnit; distanceUnit: DistanceUnit }) {
+export function RecentActivity({
+  items,
+  now,
+  unit,
+  distanceUnit,
+}: {
+  items: SessionItem[];
+  now: Timestamp;
+  unit: MassUnit;
+  distanceUnit: DistanceUnit;
+}) {
   return (
     <section aria-labelledby="recent-heading">
       <SectionHeader
         title={<span id="recent-heading">Recent activity</span>}
         action={
           items.length > 0 ? (
-            <Link href="/app/progress/history" className="flex min-h-11 items-center px-2 font-medium text-text-2 hover:text-text">
+            <Link
+              href="/app/progress/history"
+              className="flex min-h-11 items-center px-2 font-medium text-text-2 hover:text-text"
+            >
               See all
             </Link>
           ) : undefined
@@ -95,7 +140,12 @@ export function CoachEntry() {
   return (
     <section aria-label="Coach" className="lg:col-span-2">
       <ListGroup>
-        <ListRow href="/app/coach" leading={<MessageCircle />} title="Ask your coach" description="Questions about your plan, a sore knee, or what to do today." />
+        <ListRow
+          href="/app/coach"
+          leading={<MessageCircle />}
+          title="Ask your coach"
+          description="Questions about your plan, a sore knee, or what to do today."
+        />
       </ListGroup>
     </section>
   );

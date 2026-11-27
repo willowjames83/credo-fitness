@@ -27,7 +27,16 @@ import {
   type TrainingGoal,
 } from "@/domain";
 
-export const STEPS = ["welcome", "about", "experience", "goal", "schedule", "equipment", "lifts", "plan"] as const;
+export const STEPS = [
+  "welcome",
+  "about",
+  "experience",
+  "goal",
+  "schedule",
+  "equipment",
+  "lifts",
+  "plan",
+] as const;
 export type StepId = (typeof STEPS)[number];
 
 export type EquipmentPreset = keyof typeof EQUIPMENT_PRESETS;
@@ -38,7 +47,10 @@ export interface KnownLift {
   reps: number | null;
 }
 
-export const KNOWN_LIFTS: ReadonlyArray<{ id: Extract<BenchmarkId, "bench_press" | "back_squat" | "hex_bar_deadlift">; name: string }> = [
+export const KNOWN_LIFTS: ReadonlyArray<{
+  id: Extract<BenchmarkId, "bench_press" | "back_squat" | "hex_bar_deadlift">;
+  name: string;
+}> = [
   { id: "bench_press", name: "Bench press" },
   { id: "back_squat", name: "Back squat" },
   { id: "hex_bar_deadlift", name: "Deadlift" },
@@ -69,11 +81,15 @@ export interface OnboardingDraft {
 }
 
 /** US, Liberia and Myanmar use pounds and miles; the UK keeps miles with kilograms. */
-export function unitsForLocale(locale: string | undefined | null): { mass: MassUnit; distance: DistanceUnit } {
+export function unitsForLocale(locale: string | undefined | null): {
+  mass: MassUnit;
+  distance: DistanceUnit;
+} {
   const region = (locale ?? "").split(/[-_]/)[1]?.toUpperCase() ?? "";
   if (["US", "LR", "MM"].includes(region)) return { mass: "lb", distance: "mi" };
   if (region === "GB") return { mass: "kg", distance: "mi" };
-  if (!region && (locale ?? "").toLowerCase().startsWith("en")) return { mass: "lb", distance: "mi" };
+  if (!region && (locale ?? "").toLowerCase().startsWith("en"))
+    return { mass: "lb", distance: "mi" };
   return { mass: "kg", distance: "km" };
 }
 
@@ -123,7 +139,12 @@ export const AGE_RANGE = { min: 16, max: 100 } as const;
 export const WEIGHT_RANGE_KG = { min: 30, max: 300 } as const;
 export const HEIGHT_RANGE_CM = { min: 120, max: 230 } as const;
 
-export type DraftErrors = Partial<Record<"name" | "age" | "sex" | "weight" | "height" | "experience" | "equipment" | `lift:${string}`, string>>;
+export type DraftErrors = Partial<
+  Record<
+    "name" | "age" | "sex" | "weight" | "height" | "experience" | "equipment" | `lift:${string}`,
+    string
+  >
+>;
 
 export function heightCmOf(d: OnboardingDraft): number | null {
   if (d.massUnit === "kg") return d.heightCm && d.heightCm > 0 ? d.heightCm : null;
@@ -142,16 +163,24 @@ export function validateStep(step: StepId, d: OnboardingDraft): DraftErrors {
   if (step === "about") {
     if (!d.name.trim()) e.name = "What should we call you?";
     if (d.age == null) e.age = "Add your age so we can compare you with people like you.";
-    else if (d.age < AGE_RANGE.min || d.age > AGE_RANGE.max) e.age = `Enter an age between ${AGE_RANGE.min} and ${AGE_RANGE.max}.`;
+    else if (d.age < AGE_RANGE.min || d.age > AGE_RANGE.max)
+      e.age = `Enter an age between ${AGE_RANGE.min} and ${AGE_RANGE.max}.`;
     if (!d.sex) e.sex = "Choose which standards to compare against.";
     const kg = weightKgOf(d);
     if (kg == null) e.weight = "Your weight sets starting loads and your protein target.";
-    else if (kg < WEIGHT_RANGE_KG.min || kg > WEIGHT_RANGE_KG.max) e.weight = "That weight looks off. Check the number and the unit.";
+    else if (kg < WEIGHT_RANGE_KG.min || kg > WEIGHT_RANGE_KG.max)
+      e.weight = "That weight looks off. Check the number and the unit.";
     const cm = heightCmOf(d);
-    if (cm != null && (cm < HEIGHT_RANGE_CM.min || cm > HEIGHT_RANGE_CM.max)) e.height = "That height looks off. Leave it blank if you prefer.";
+    if (cm != null && (cm < HEIGHT_RANGE_CM.min || cm > HEIGHT_RANGE_CM.max))
+      e.height = "That height looks off. Leave it blank if you prefer.";
   }
-  if (step === "experience" && !d.experience) e.experience = "Pick the one that fits best. You can change it later.";
-  if (step === "equipment" && d.equipment.filter((x) => x !== "bodyweight").length === 0 && d.equipmentPreset !== "bodyweight_only") {
+  if (step === "experience" && !d.experience)
+    e.experience = "Pick the one that fits best. You can change it later.";
+  if (
+    step === "equipment" &&
+    d.equipment.filter((x) => x !== "bodyweight").length === 0 &&
+    d.equipmentPreset !== "bodyweight_only"
+  ) {
     e.equipment = "Choose at least one piece of equipment, or pick Bodyweight only.";
   }
   if (step === "lifts") {
@@ -161,7 +190,8 @@ export function validateStep(step: StepId, d: OnboardingDraft): DraftErrors {
       if (!has) continue;
       if (!(v.weight && v.weight > 0)) e[`lift:${l.id}`] = "Add the weight, or clear the reps.";
       else if (!(v.reps && v.reps >= 1)) e[`lift:${l.id}`] = "Add how many reps you did.";
-      else if (v.reps > 12) e[`lift:${l.id}`] = "Use a set of 12 reps or fewer for a reliable estimate.";
+      else if (v.reps > 12)
+        e[`lift:${l.id}`] = "Use a set of 12 reps or fewer for a reliable estimate.";
     }
   }
   return e;
@@ -178,7 +208,8 @@ export function firstInvalidStep(d: OnboardingDraft, upTo: StepId): StepId | nul
 
 /** Estimated 1RM in kg for a known lift, or null when incomplete. */
 export function liftE1rmKg(lift: KnownLift, unit: MassUnit): number | null {
-  if (!(lift.weight && lift.weight > 0) || !(lift.reps && lift.reps >= 1 && lift.reps <= 12)) return null;
+  if (!(lift.weight && lift.weight > 0) || !(lift.reps && lift.reps >= 1 && lift.reps <= 12))
+    return null;
   return epley(fromDisplayMass(lift.weight, unit), lift.reps);
 }
 
@@ -204,7 +235,14 @@ export function planFor(d: OnboardingDraft, now: number, ids: { program: string 
   }
   return generateProgram(
     { experience: d.experience ?? "beginner", goal: d.goal },
-    { daysPerWeek: d.daysPerWeek, sessionMinutes: d.sessionMinutes, enableSupersets: false, focusMuscles: [], excludeMuscles: [], updatedAt: now },
+    {
+      daysPerWeek: d.daysPerWeek,
+      sessionMinutes: d.sessionMinutes,
+      enableSupersets: false,
+      focusMuscles: [],
+      excludeMuscles: [],
+      updatedAt: now,
+    },
     equipmentOf(d),
     { now, id: ids.program },
   );

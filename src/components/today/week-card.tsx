@@ -38,7 +38,13 @@ export function WeekCard({
   async function addProtein(grams: number) {
     setBusy(true);
     try {
-      const entry = await create("proteinEntries", { day: todayKey, loggedAt: now(), grams, label: null, sourceId: null });
+      const entry = await create("proteinEntries", {
+        day: todayKey,
+        loggedAt: now(),
+        grams,
+        label: null,
+        sourceId: null,
+      });
       toast({
         title: `Added ${grams} g protein`,
         action: {
@@ -58,7 +64,10 @@ export function WeekCard({
   const left = Math.max(0, proteinTarget - proteinToday);
 
   return (
-    <section aria-labelledby="week-heading" className="rounded-card border border-border bg-surface p-5">
+    <section
+      aria-labelledby="week-heading"
+      className="rounded-card border border-border bg-surface p-5"
+    >
       <h2 id="week-heading" className="label-caps text-text-2">
         This week
       </h2>
@@ -73,7 +82,13 @@ export function WeekCard({
           </span>
           <span aria-hidden className="flex gap-1.5">
             {Array.from({ length: Math.max(planned, sessions.strength) }, (_, i) => (
-              <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < sessions.strength ? "bg-strength" : "bg-surface-2")} />
+              <span
+                key={i}
+                className={cn(
+                  "h-1.5 flex-1 rounded-full",
+                  i < sessions.strength ? "bg-strength" : "bg-surface-2",
+                )}
+              />
             ))}
           </span>
           {sessions.cardio + sessions.mobility > 0 ? (
@@ -127,12 +142,22 @@ export function WeekCard({
               </button>
             ))}
           </div>
-          <p className="mt-2 text-13 text-text-3">{left > 0 ? `${Math.round(left)} g to go today` : "Target met today"}</p>
+          <p className="mt-2 text-13 text-text-3">
+            {left > 0 ? `${Math.round(left)} g to go today` : "Target met today"}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3 border-t border-border pt-4">
-          <Streak value={trainingStreak} unit={trainingStreak === 1 ? "week" : "weeks"} label="Training streak" />
-          <Streak value={proteinStreak} unit={proteinStreak === 1 ? "day" : "days"} label="Protein streak" />
+          <Streak
+            value={trainingStreak}
+            unit={trainingStreak === 1 ? "week" : "weeks"}
+            label="Training streak"
+          />
+          <Streak
+            value={proteinStreak}
+            unit={proteinStreak === 1 ? "day" : "days"}
+            label="Protein streak"
+          />
         </div>
       </div>
     </section>
@@ -144,7 +169,9 @@ function Streak({ value, unit, label }: { value: number; unit: string; label: st
     <div>
       <span className="block text-13 text-text-2">{label}</span>
       <span className="mt-0.5 flex items-baseline gap-1">
-        <span className={cn("font-mono text-22", value > 0 ? "text-text" : "text-text-3")}>{value}</span>
+        <span className={cn("font-mono text-22", value > 0 ? "text-text" : "text-text-3")}>
+          {value}
+        </span>
         <span className="text-13 text-text-2">{unit}</span>
       </span>
     </div>

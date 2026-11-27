@@ -41,17 +41,31 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
 
   const history = useMemo(() => scoreHistory(data, { weeks: 12, asOf: now }), [data, now]);
   const delta = useMemo(() => weekOverWeekDelta(data, now)[pillar], [data, now, pillar]);
-  const strength = useMemo(() => (pillar === "strength" ? strengthBreakdown(data, now, { unit: units.mass }) : null), [pillar, data, now, units.mass]);
+  const strength = useMemo(
+    () => (pillar === "strength" ? strengthBreakdown(data, now, { unit: units.mass }) : null),
+    [pillar, data, now, units.mass],
+  );
   const score: PillarScore | undefined = scores?.pillars[pillar];
   const lever = score ? pillarLever(pillar, score, strength?.subscores) : null;
-  const points = history.filter((h) => h[pillar] != null).map((h) => ({ x: h.weekStart, y: h[pillar]! }));
+  const points = history
+    .filter((h) => h[pillar] != null)
+    .map((h) => ({ x: h.weekStart, y: h[pillar]! }));
 
   return (
     <Screen>
-      <PageHeader title={meta.name} eyebrow="Pillar" back="/app/progress" size="md" description={meta.blurb} />
+      <PageHeader
+        title={meta.name}
+        eyebrow="Pillar"
+        back="/app/progress"
+        size="md"
+        description={meta.blurb}
+      />
       {!score ? null : (
         <div className="flex flex-col gap-10">
-          <section aria-label={`${meta.name} score`} className="rounded-card border border-border bg-surface p-5">
+          <section
+            aria-label={`${meta.name} score`}
+            className="rounded-card border border-border bg-surface p-5"
+          >
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="flex items-center gap-2 label-caps text-text-2">
@@ -59,7 +73,12 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
                   Score
                 </p>
                 <p className="mt-1 flex items-baseline gap-2">
-                  <span className={cn("font-display text-72 leading-none tracking-[-0.02em]", score.score == null ? "text-text-3" : "text-text")}>
+                  <span
+                    className={cn(
+                      "font-display text-72 leading-none tracking-[-0.02em]",
+                      score.score == null ? "text-text-3" : "text-text",
+                    )}
+                  >
                     {score.score ?? "—"}
                   </span>
                   <span className="text-15 text-text-2">{score.label}</span>
@@ -67,7 +86,12 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
               </div>
               <p className="pb-2 text-right text-13 text-text-2">
                 {delta != null ? (
-                  <span className={cn("block font-mono text-17", delta > 0 ? "text-success-ink" : delta < 0 ? "text-danger-ink" : "text-text")}>
+                  <span
+                    className={cn(
+                      "block font-mono text-17",
+                      delta > 0 ? "text-success-ink" : delta < 0 ? "text-danger-ink" : "text-text",
+                    )}
+                  >
                     {fmtSigned(delta)}
                   </span>
                 ) : null}
@@ -122,11 +146,20 @@ function LeverCard({ lever, scored }: { lever: Lever; scored: boolean }) {
   );
 }
 
-function Components({ score, tone }: { score: PillarScore; tone: (typeof PILLAR_META)[Pillar]["tone"] }) {
+function Components({
+  score,
+  tone,
+}: {
+  score: PillarScore;
+  tone: (typeof PILLAR_META)[Pillar]["tone"];
+}) {
   const total = score.components.reduce((a, c) => a + c.weight, 0) || 1;
   return (
     <section aria-labelledby="why-heading">
-      <SectionHeader title={<span id="why-heading">Why this score</span>} description="Each part, its share of the score, and where you are." />
+      <SectionHeader
+        title={<span id="why-heading">Why this score</span>}
+        description="Each part, its share of the score, and where you are."
+      />
       <ul className="divide-y divide-border rounded-card border border-border bg-surface">
         {score.components.map((c) => (
           <li key={c.key} className="px-4 py-4">
@@ -134,7 +167,10 @@ function Components({ score, tone }: { score: PillarScore; tone: (typeof PILLAR_
               <span className="text-15 font-medium text-text">{c.label}</span>
               <span className="shrink-0 text-13 text-text-2">
                 <span className="font-mono text-17 text-text">{c.score}</span>
-                <span className="text-text-3"> / 100 · {Math.round((c.weight / total) * 100)}%</span>
+                <span className="text-text-3">
+                  {" "}
+                  / 100 · {Math.round((c.weight / total) * 100)}%
+                </span>
               </span>
             </div>
             <Meter value={c.score} tone={tone} />
@@ -149,12 +185,23 @@ function Components({ score, tone }: { score: PillarScore; tone: (typeof PILLAR_
 function Meter({ value, tone }: { value: number; tone: Tone }) {
   return (
     <span aria-hidden className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-2">
-      <span className={cn("block h-full rounded-full", toneFill[tone])} style={{ width: `${Math.max(2, Math.min(100, value))}%` }} />
+      <span
+        className={cn("block h-full rounded-full", toneFill[tone])}
+        style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
+      />
     </span>
   );
 }
 
-function StrengthSubscores({ breakdown, unit, now }: { breakdown: StrengthBreakdown; unit: "lb" | "kg"; now: number }) {
+function StrengthSubscores({
+  breakdown,
+  unit,
+  now,
+}: {
+  breakdown: StrengthBreakdown;
+  unit: "lb" | "kg";
+  now: number;
+}) {
   return (
     <section aria-labelledby="subscores-heading">
       <SectionHeader
@@ -167,12 +214,22 @@ function StrengthSubscores({ breakdown, unit, now }: { breakdown: StrengthBreakd
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-15 font-medium text-text">
                 {s.label}
-                <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * 100)}%</span>
+                <span className="ml-2 font-mono text-13 font-normal text-text-3">
+                  {Math.round(s.weight * 100)}%
+                </span>
               </span>
-              {s.score == null ? <span className="shrink-0 font-mono text-17 text-text-3">—</span> : null}
+              {s.score == null ? (
+                <span className="shrink-0 font-mono text-17 text-text-3">—</span>
+              ) : null}
             </div>
             <p className="mt-0.5 text-13 text-text-2">{subscoreLine(s, unit, now)}</p>
-            <PercentileBar value={s.percentile} tone="strength" label={`${s.label} percentile`} showScale={false} className="mt-3" />
+            <PercentileBar
+              value={s.percentile}
+              tone="strength"
+              label={`${s.label} percentile`}
+              showScale={false}
+              className="mt-3"
+            />
           </li>
         ))}
       </ul>
@@ -186,8 +243,10 @@ function subscoreLine(s: StrengthSubscore, unit: "lb" | "kg", now: number): stri
   if (s.unit === "kg" && s.e1rmKg != null) {
     return `${s.keyLift.name} · est. 1RM ${formatMass(s.e1rmKg, unit)} · ${s.relativeStrength?.toFixed(2)}× bodyweight${when}`;
   }
-  if (s.unit === "kg") return `${s.keyLift.name} · ${formatMass(s.value, unit)} per hand · ${s.relativeStrength?.toFixed(2)}× bodyweight${when}`;
-  if (s.key === "upper_pull" && s.relativeStrength != null) return `${s.keyLift.name} · ${Math.round(s.value)} reps${when}`;
+  if (s.unit === "kg")
+    return `${s.keyLift.name} · ${formatMass(s.value, unit)} per hand · ${s.relativeStrength?.toFixed(2)}× bodyweight${when}`;
+  if (s.key === "upper_pull" && s.relativeStrength != null)
+    return `${s.keyLift.name} · ${Math.round(s.value)} reps${when}`;
   const pct = s.percentile != null ? ` · ${ordinal(s.percentile)} percentile` : "";
   return `${s.keyLift.name} · ${Math.round(s.value)} ${s.unit === "reps" ? "reps" : "s"}${pct}${when}`;
 }
@@ -209,15 +268,29 @@ function ProteinWeek() {
     <section aria-labelledby="protein-week">
       <SectionHeader
         title={<span id="protein-week">Last 7 days</span>}
-        description={target > 0 ? `Dashed line: your ${target} g target. ${logged} of 7 days logged.` : undefined}
+        description={
+          target > 0
+            ? `Dashed line: your ${target} g target. ${logged} of 7 days logged.`
+            : undefined
+        }
         action={
-          <Link href="/app/protein" className="flex min-h-11 items-center px-2 font-medium text-text-2 hover:text-text">
+          <Link
+            href="/app/protein"
+            className="flex min-h-11 items-center px-2 font-medium text-text-2 hover:text-text"
+          >
             Protein
           </Link>
         }
       />
       <div className="rounded-card border border-border bg-surface p-4">
-        <BarChart data={bars} target={target || undefined} tone="nutrition" height={160} formatValue={(v) => `${Math.round(v)}`} label="Protein per day, last 7 days" />
+        <BarChart
+          data={bars}
+          target={target || undefined}
+          tone="nutrition"
+          height={160}
+          formatValue={(v) => `${Math.round(v)}`}
+          label="Protein per day, last 7 days"
+        />
       </div>
     </section>
   );

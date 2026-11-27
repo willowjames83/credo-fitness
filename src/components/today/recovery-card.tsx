@@ -37,17 +37,32 @@ export function RecoveryCard({ recovery, now }: { recovery: RegionRecovery[]; no
           After your first workout, Credo shows which muscles are ready and which need another day.
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-6 rounded-card border border-border bg-surface px-4 py-1 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-x-6 rounded-card border border-border bg-surface px-4 py-1">
           {recovery.map((r) => {
             const s = STATUS[r.status];
             const wait = readyIn(r.readyAt, now);
             return (
-              <li key={r.region} className="flex min-h-12 items-center gap-2.5 border-b border-border last:border-b-0 [&:nth-last-child(2)]:border-b-0 sm:[&:nth-last-child(3)]:border-b-0">
+              <li
+                key={r.region}
+                className="flex min-h-12 items-center gap-2.5 border-b border-border last:border-b-0 [&:nth-last-child(2)]:border-b-0"
+              >
                 <span aria-hidden className={cn("size-2 shrink-0 rounded-full", s.dot)} />
-                <span className="min-w-0 flex-1 truncate text-15 text-text">{REGION_LABEL[r.region]}</span>
-                <span className={cn("shrink-0 text-13", r.status === "fresh" ? "text-text-3" : s.ink)}>
-                  {r.status === "fresh" ? s.label : wait ? <span className="font-mono">{wait}</span> : s.label}
-                  <span className="sr-only">{r.status === "fresh" ? "" : ` until ready (${s.label})`}</span>
+                <span className="min-w-0 flex-1 truncate text-15 text-text">
+                  {REGION_LABEL[r.region]}
+                </span>
+                <span
+                  className={cn("shrink-0 text-13", r.status === "fresh" ? "text-text-3" : s.ink)}
+                >
+                  {r.status === "fresh" ? (
+                    s.label
+                  ) : wait ? (
+                    <span className="font-mono">{wait}</span>
+                  ) : (
+                    s.label
+                  )}
+                  <span className="sr-only">
+                    {r.status === "fresh" ? "" : ` until ready (${s.label})`}
+                  </span>
                 </span>
               </li>
             );

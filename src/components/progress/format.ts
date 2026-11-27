@@ -1,7 +1,11 @@
 /** Display formatting shared by Today and Progress. Pure; dates use the device's local time. */
 import { dayKey, addDaysToKey, toDisplayMass, type MassUnit, type Timestamp } from "@/domain";
 
-const DAY_SHORT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const DAY_SHORT = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
 const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const DATE_NO_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
@@ -16,7 +20,9 @@ export const fmtTime = (t: Timestamp) => TIME.format(t);
 
 /** "27 Nov", or "27 Nov 2025" when not in the current year. */
 export function fmtDate(t: Timestamp, now: Timestamp): string {
-  return new Date(t).getFullYear() === new Date(now).getFullYear() ? DATE_NO_YEAR.format(t) : DATE.format(t);
+  return new Date(t).getFullYear() === new Date(now).getFullYear()
+    ? DATE_NO_YEAR.format(t)
+    : DATE.format(t);
 }
 
 /** "Today", "Yesterday", "Wednesday" (within the week), else "27 Nov". */
