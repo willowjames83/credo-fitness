@@ -64,6 +64,13 @@ test.describe("a new user", () => {
     await page.waitForURL((u) => u.pathname === "/app");
   });
 
+  test("Start workout is in the first viewport, above the tab bar", async ({ page }) => {
+    const start = page.getByRole("region", { name: "Today's session" }).getByRole("link", { name: "Start workout" });
+    const box = (await start.boundingBox())!;
+    // The phone tab bar takes the bottom ~80 px.
+    expect(box.y + box.height).toBeLessThan(page.viewportSize()!.height - 80);
+  });
+
   test("Today and Train show the same session and time", async ({ page }) => {
     const card = page.getByRole("region", { name: "Today's session" });
     await expect(card).toBeVisible();

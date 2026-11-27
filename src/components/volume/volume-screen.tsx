@@ -264,12 +264,12 @@ function BlockStrip({ block }: { block: NonNullable<ReturnType<typeof blockStatu
   const KIND: Record<string, string> = { training: "Training week", light: "Light week (count restarted)", deload: "Deload week", empty: "No training", cut: "Deload skipped" };
   return (
     <section aria-label="Current block" className="rounded-card border border-border bg-surface px-4 py-3">
-      <p className="flex items-baseline justify-between gap-3 text-15">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-15">
         <span className="font-medium text-text">
           Block {block.blockNumber}
           {line ? ` · ${line.title}` : ""}
         </span>
-        {line ? <span className="truncate text-13 text-text-2">{line.line}</span> : null}
+        {line ? <span className="text-13 text-text-2">{line.line}</span> : null}
       </p>
       <ol aria-label="Recent weeks" className="mt-2 flex gap-1">
         {hist.map((h) => (

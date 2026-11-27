@@ -66,7 +66,7 @@ export function VolumeBars({
             ? `${muscleLabel(r.muscle)}: ${setsNumber(r.sets)} of ${setsNumber(r.planned)} planned sets logged${r.remaining ? `, ${setsNumber(r.remaining)} still to come` : ""}. Band ${setsNumber(r.min)} to ${setsNumber(r.max)}. ${BAND_STATUS_LABEL[status]}.`
             : `${muscleLabel(r.muscle)}: ${setsNumber(r.sets)} hard sets a week, band ${setsNumber(r.min)} to ${setsNumber(r.max)}. ${BAND_STATUS_LABEL[status]}.`;
         const bar = (
-          <span aria-hidden className={cn("relative block min-w-0 rounded-full bg-surface-2", compact ? "h-2 flex-1" : "h-2.5 w-full shrink-0")}>
+          <span aria-hidden className={cn("relative block min-w-0 rounded-full bg-surface-2", compact ? "h-2 min-w-10 flex-1" : "h-2.5 w-full shrink-0")}>
             {r.max > 0 ? (
               <span className="absolute inset-y-0 rounded-full bg-border-strong/45" style={{ left: pct(r.min), width: `calc(${pct(r.max)} - ${pct(r.min)})` }} />
             ) : null}
@@ -85,16 +85,16 @@ export function VolumeBars({
           </span>
         );
         const value = (
-          <span className={cn("shrink-0 text-right font-mono text-text", row ? "w-10 text-15" : compact ? "w-[64px] text-13" : "text-15")}>
+          <span className={cn("shrink-0 text-right font-mono text-text", row ? "w-9 text-15" : compact ? "w-[64px] text-13" : "text-15")}>
             {setsNumber(r.sets)}
             {r.planned != null ? <span className="text-text-3">/{setsNumber(r.planned)}</span> : null}
             {!compact && r.planned == null ? <span className="text-13 text-text-3"> / {setsNumber(r.min)}–{setsNumber(r.max)}</span> : null}
           </span>
         );
-        const chevron = onSelect ? <ChevronRight aria-hidden className="-mr-1 size-4 shrink-0 text-text-3" /> : null;
+        const chevron = onSelect && !row ? <ChevronRight aria-hidden className="-mr-1 size-4 shrink-0 text-text-3" /> : null;
         const body = compact ? (
           <>
-            <span className={cn("shrink-0 truncate text-text", row ? "w-[92px] text-15" : "w-[84px] text-13")}>{muscleLabel(r.muscle)}</span>
+            <span className={cn("shrink-0 truncate text-text", row ? "w-[76px] text-15 min-[375px]:w-[92px]" : "w-[84px] text-13")}>{muscleLabel(r.muscle)}</span>
             {bar}
             {value}
             <StatusMark status={status} compact />

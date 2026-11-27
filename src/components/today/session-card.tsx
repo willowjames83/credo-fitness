@@ -80,7 +80,7 @@ export function SessionCard({
   const ranked = workout.exercises
     .map((e, i) => ({ e, i, def: getExercise(e.exerciseId, custom) }))
     .sort((a, b) => Number(!!b.def?.compound) - Number(!!a.def?.compound) || a.i - b.i);
-  const top = ranked.slice(0, 3);
+  const top = ranked.slice(0, 2);
   const more = workout.exercises.length - top.length;
   const weekDone = sessionsDone >= planned;
 

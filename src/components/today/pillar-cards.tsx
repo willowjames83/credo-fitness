@@ -33,7 +33,7 @@ export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; lo
             <Link
               href={`/app/progress/${p.pillar}`}
               aria-label={label}
-              className="flex h-full min-h-22 flex-col items-center justify-center gap-0.5 px-1 py-3 text-center transition-colors duration-150 hover:bg-surface-2/60 active:bg-surface-2"
+              className="flex h-full min-h-20 flex-col items-center justify-center gap-0.5 px-1 py-2.5 text-center transition-colors duration-150 hover:bg-surface-2/60 active:bg-surface-2"
             >
               <span className="flex items-center gap-1.5 text-13 text-text-2">
                 <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", meta.dot)} />

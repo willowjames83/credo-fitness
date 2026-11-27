@@ -177,7 +177,7 @@ export function TodayScreen() {
               <ScoreRing
                 score={fullScore ? scores.credo : scores.pillars.strength.score}
                 tier={fullScore ? scores.label : "Strength Score"}
-                size={212}
+                size={196}
                 pillars={{
                   strength: {
                     score: scores.pillars.strength.score,
@@ -209,11 +209,6 @@ export function TodayScreen() {
                 description="Your full Credo Score adds cardio, stability and nutrition to your strength."
                 className="mt-3 w-full lg:mt-0 lg:max-w-xs"
               />
-            ) : null}
-            {scores.credo == null ? (
-              <p className="mt-1 max-w-xs text-center text-15 text-text-2 lg:hidden">
-                Your score appears as you train.
-              </p>
             ) : null}
             <div className="mt-4 w-full lg:mt-0 lg:flex-1">
               <PillarCards
@@ -328,7 +323,7 @@ function Nudge({ lever }: { lever: { action: string; href: string } }) {
 function TodaySkeleton() {
   return (
     <div aria-hidden className="flex flex-col items-center gap-8">
-      <Skeleton className="size-[212px] rounded-full" />
+      <Skeleton className="size-[196px] rounded-full" />
       <Skeleton className="h-22 w-full rounded-card" />
       <Skeleton className="h-48 w-full rounded-card" />
     </div>

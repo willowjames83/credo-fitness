@@ -60,7 +60,7 @@ export function TodayLinks({
             onClick={() => setOpen(true)}
             leading={<Trophy />}
             title="Progression"
-            trailing={<span className="text-13">{insightsSummary(insights)}</span>}
+            description={insightsSummary(insights)}
             chevron
             aria-haspopup="dialog"
           />
@@ -70,11 +70,7 @@ export function TodayLinks({
             href="/app/progress/history"
             leading={<CalendarDays />}
             title="History"
-            trailing={
-              <span className="max-w-48 truncate text-13">
-                {recent.title} · {fmtRelativeDay(recent.at, now)}
-              </span>
-            }
+            description={`${recent.title} · ${fmtRelativeDay(recent.at, now)}`}
           />
         ) : null}
       </ListGroup>
