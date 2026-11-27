@@ -6,7 +6,7 @@
  * here, then run `npm run db:generate` and commit the migration under `drizzle/`:
  *
  *   billing.ts   — entitlements (Stripe customer, plan, status, period end)      → wave 3 · I
- *   tokens.ts    — personal access tokens for the MCP endpoint (hashed)          → wave 3 · J
+ *   mcp.ts       — MCP tokens, OAuth clients/grants/codes, MCP write markers     → wave 3 · J (done)
  *   shares.ts    — public share links (`/s/[code]`)                              → wave 2 · G
  *   coach.ts     — coach usage counters for rate limiting / quotas
  *
@@ -15,3 +15,4 @@
  */
 export * from "./auth";
 export * from "./sync";
+export * from "./mcp";
