@@ -9,7 +9,6 @@ import {
   LogIn,
   MessageSquareText,
   Plus,
-  ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -125,12 +124,22 @@ export function ConnectionsScreen() {
               feature="mcp"
               locked
               title="Connect Claude with Pro"
-              description="Claude reads your scores and training and logs sessions for you. Tokens you already made stay listed here."
+              description="Tokens you already made stay listed here."
             />
           ) : null}
+          {state.connections.length > 0 ? (
+            <AppsSection
+              connections={state.connections}
+              onDisconnected={(id) =>
+                setState({ ...state, connections: state.connections.filter((c) => c.id !== id) })
+              }
+            />
+          ) : null}
+          {state.mcpAllowed ? <ConnectSection /> : null}
           <TokensSection
             tokens={state.tokens}
             canCreate={state.mcpAllowed}
+            freshToken={fresh?.token ?? null}
             onCreated={(summary, token) => {
               setFresh({ id: summary.id, token });
               setState({ ...state, tokens: [summary, ...state.tokens] });
@@ -145,16 +154,7 @@ export function ConnectionsScreen() {
               });
             }}
           />
-          {state.connections.length > 0 ? (
-            <AppsSection
-              connections={state.connections}
-              onDisconnected={(id) =>
-                setState({ ...state, connections: state.connections.filter((c) => c.id !== id) })
-              }
-            />
-          ) : null}
-          <SetupSection token={fresh?.token ?? null} />
-          <Examples />
+          {state.mcpAllowed ? <Examples /> : null}
         </>
       )}
     </div>
@@ -164,9 +164,7 @@ export function ConnectionsScreen() {
 function Intro() {
   return (
     <p className="-mt-2 max-w-[60ch] text-17 text-text-2">
-      Connect Claude to your Credo account and it can read your scores, workouts, cardio and
-      protein, and log sessions when you tell it what you did. It only ever sees your own data, and
-      you can disconnect it here at any time.
+      Claude reads your training and logs sessions for you. Disconnect any time.
     </p>
   );
 }
@@ -184,10 +182,9 @@ function AccountsDisabled() {
   return (
     <Card padding="lg">
       <CloudOff aria-hidden className="size-6 text-text-2" />
-      <h2 className="mt-3 text-17 font-semibold">Connections need an account</h2>
+      <h2 className="mt-3 text-17 font-semibold">Connecting Claude needs an account</h2>
       <p className="mt-1.5 text-15 text-text-2">
-        This Credo server runs in local mode: your data stays on this device, so there is nothing
-        for Claude to connect to. Connecting Claude works on a Credo server with accounts.
+        Accounts aren&rsquo;t available here, so your data stays on this device.
       </p>
     </Card>
   );
@@ -199,8 +196,7 @@ function SignedOut() {
       <LogIn aria-hidden className="size-6 text-text-2" />
       <h2 className="mt-3 text-17 font-semibold">Sign in to connect Claude</h2>
       <p className="mt-1.5 text-15 text-text-2">
-        Claude connects to your synced Credo data, so you need an account. What you&rsquo;ve logged
-        on this device comes with you when you sign up.
+        What you&rsquo;ve logged here comes with you when you sign up.
       </p>
       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
         <Button href="/login" variant="primary" size="lg" className="sm:flex-1">
@@ -238,16 +234,20 @@ function tokenStatus(t: TokenSummary, now: number): { label: string; live: boole
 function TokensSection({
   tokens,
   canCreate,
+  freshToken,
   onCreated,
   onRevoked,
 }: {
   tokens: TokenSummary[];
+  /** A token created in this visit, so the setup commands can include it. */
+  freshToken: string | null;
   /** Free (after the trial) keeps its tokens listed and revocable, but cannot make new ones. */
   canCreate: boolean;
   onCreated: (summary: TokenSummary, token: string) => void;
   onRevoked: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [setup, setSetup] = useState(false);
   const [revoking, setRevoking] = useState<TokenSummary | null>(null);
   const now = useNow();
 
@@ -255,9 +255,9 @@ function TokensSection({
     <section>
       <SectionHeader
         title="Access tokens"
-        description="For Claude Code, Claude Desktop and other clients that take a token."
+        description="For Claude Code and other clients."
         action={
-          canCreate ? (
+          canCreate && tokens.length > 0 ? (
             <Button
               variant="secondary"
               size="sm"
@@ -271,15 +271,14 @@ function TokensSection({
       />
       {tokens.length === 0 ? (
         <Card padding="lg" muted>
-          <KeyRound aria-hidden className="size-6 text-text-2" />
-          <p className="mt-3 text-15 font-semibold text-text">No tokens yet</p>
-          <p className="mt-1 text-15 text-text-2">
-            Create one, then paste it into the client you use with Claude.
+          <p className="flex items-center gap-2.5 text-15 font-semibold text-text">
+            <KeyRound aria-hidden className="size-5 text-text-2" />
+            No tokens yet
           </p>
           {canCreate ? (
             <Button
-              variant="ember"
-              className="mt-5"
+              variant="secondary"
+              className="mt-4"
               leadingIcon={<Plus />}
               onClick={() => setOpen(true)}
             >
@@ -339,7 +338,12 @@ function TokensSection({
         </ul>
       )}
 
+      <Button variant="ghost" size="sm" className="mt-2" onClick={() => setSetup(true)}>
+        Setup for Claude Code and other clients
+      </Button>
+
       <CreateTokenSheet open={open} onOpenChange={setOpen} onCreated={onCreated} />
+      <SetupSheet open={setup} onOpenChange={setSetup} token={freshToken} />
 
       <ConfirmDialog
         open={revoking !== null}
@@ -464,14 +468,13 @@ function CreateTokenSheet({
             Copy token
           </Button>
           <p className="text-13 text-text-2">
-            The setup steps below now include it, ready to paste.
+            The setup for Claude Code now includes it, ready to paste.
           </p>
         </div>
       ) : (
         <form id="create-token" onSubmit={submit} className="flex flex-col gap-5" noValidate>
           <TextField
             label="Name"
-            hint="Where you'll use it, so you can tell tokens apart."
             value={name}
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
@@ -529,7 +532,7 @@ function AppsSection({
   const now = useNow();
   return (
     <section>
-      <SectionHeader title="Connected apps" description="Signed in with your Credo account." />
+      <SectionHeader title="Connected apps" />
       <ul className="overflow-hidden rounded-card border border-border bg-surface [&>li+li]:border-t [&>li+li]:border-border">
         {connections.map((c) => (
           <li key={c.id} className="flex items-center gap-3 px-4 py-3.5">
@@ -603,7 +606,40 @@ function Step({ n, children }: { n: number; children: ReactNode }) {
   );
 }
 
-function SetupSection({ token }: { token: string | null }) {
+/** The simplest way in: Claude's custom connector with the server URL, no token. */
+function ConnectSection() {
+  const url = useServerUrl();
+  return (
+    <section aria-labelledby="connect-claude">
+      <Card padding="lg">
+        <h2 id="connect-claude" className="text-17 font-semibold text-text">
+          Add Credo to Claude
+        </h2>
+        <ol className="mt-4 flex flex-col gap-3.5">
+          <Step n={1}>
+            In Claude, open <span className="font-semibold text-text">Settings → Connectors</span>{" "}
+            and add a custom connector.
+          </Step>
+          <Step n={2}>
+            Name it Credo and paste this URL:
+            <CodeBlock code={url} label="server URL" className="mt-2" />
+          </Step>
+          <Step n={3}>Connect, sign in to Credo and choose what Claude may do.</Step>
+        </ol>
+      </Card>
+    </section>
+  );
+}
+
+function SetupSheet({
+  open,
+  onOpenChange,
+  token,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  token: string | null;
+}) {
   const url = useServerUrl();
   const bearer = token ?? "YOUR_TOKEN";
   const claudeCode = `claude mcp add --transport http credo ${url} \\\n  --header "Authorization: Bearer ${bearer}"`;
@@ -615,63 +651,37 @@ function SetupSection({ token }: { token: string | null }) {
     2,
   );
   return (
-    <section>
-      <SectionHeader title="Set up Claude" />
-      <Card padding="lg">
-        <Tabs defaultValue="claude-ai">
-          <TabList>
-            <Tab value="claude-ai">Claude.ai</Tab>
-            <Tab value="code">Claude Code</Tab>
-            <Tab value="other">Other clients</Tab>
-          </TabList>
-          <TabPanel value="claude-ai" className="pt-5">
-            <ol className="flex flex-col gap-3.5">
-              <Step n={1}>
-                In Claude, open{" "}
-                <span className="font-semibold text-text">Settings → Connectors</span> and choose{" "}
-                <span className="font-semibold text-text">Add custom connector</span>.
-              </Step>
-              <Step n={2}>
-                Name it Credo and paste this URL:
-                <CodeBlock code={url} label="server URL" className="mt-2" />
-              </Step>
-              <Step n={3}>
-                Connect, sign in to Credo, and choose what Claude may do. No token needed.
-              </Step>
-            </ol>
-            <p className="mt-4 flex gap-2 text-13 text-text-2">
-              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-              The same works in Claude Desktop and on mobile once the connector is added to your
-              account.
-            </p>
-          </TabPanel>
-          <TabPanel value="code" className="pt-5">
-            <p className="text-15 text-text-2">
-              Run this in a terminal
-              {token ? "" : " (create a token first and put it in place of YOUR_TOKEN)"}:
-            </p>
-            <CodeBlock code={claudeCode} label="Claude Code command" className="mt-3" />
-            <p className="mt-4 text-13 text-text-2">
-              Prefer signing in? Leave out the <span className="font-mono">--header</span> line,
-              then run <span className="font-mono">/mcp</span> in Claude Code and authenticate
-              Credo.
-            </p>
-          </TabPanel>
-          <TabPanel value="other" className="pt-5">
-            <p className="text-15 text-text-2">
-              For clients configured with JSON that support remote (Streamable HTTP) servers with
-              headers:
-            </p>
-            <CodeBlock code={json} label="client configuration" className="mt-3" />
-            <p className="mt-4 text-13 text-text-2">
-              Server URL <span className="font-mono break-all">{url}</span> · header{" "}
-              <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>. Clients with
-              OAuth support can connect with the URL alone.
-            </p>
-          </TabPanel>
-        </Tabs>
-      </Card>
-    </section>
+    <Sheet open={open} onOpenChange={onOpenChange} title="Claude Code and other clients">
+      <Tabs defaultValue="code">
+        <TabList>
+          <Tab value="code">Claude Code</Tab>
+          <Tab value="other">Other clients</Tab>
+        </TabList>
+        <TabPanel value="code" className="pt-5">
+          <p className="text-15 text-text-2">
+            Run this in a terminal{token ? "" : ", with your token in place of YOUR_TOKEN"}:
+          </p>
+          <CodeBlock code={claudeCode} label="Claude Code command" className="mt-3" />
+          <p className="mt-4 text-13 text-text-2">
+            Prefer signing in? Leave out the <span className="font-mono">--header</span> line,
+            then run <span className="font-mono">/mcp</span> in Claude Code and authenticate
+            Credo.
+          </p>
+        </TabPanel>
+        <TabPanel value="other" className="pt-5">
+          <p className="text-15 text-text-2">
+            For clients that take a remote (Streamable HTTP) server with headers:
+          </p>
+          <CodeBlock code={json} label="client configuration" className="mt-3" />
+          <p className="mt-4 text-13 text-text-2">
+            Server URL <span className="font-mono break-all">{url}</span> · header{" "}
+            <span className="font-mono">Authorization: Bearer &lt;token&gt;</span>. Clients with
+            OAuth support can connect with the URL alone. Claude Desktop and mobile use the
+            connector added in Claude.
+          </p>
+        </TabPanel>
+      </Tabs>
+    </Sheet>
   );
 }
 
@@ -687,11 +697,13 @@ const EXAMPLES = [
 ];
 
 function Examples() {
+  const [all, setAll] = useState(false);
+  const shown = all ? EXAMPLES : EXAMPLES.slice(0, 3);
   return (
     <section>
       <SectionHeader title="Things to ask" />
       <ul className="flex flex-col gap-2">
-        {EXAMPLES.map((e) => (
+        {shown.map((e) => (
           <li
             key={e}
             className="flex gap-3 rounded-control bg-surface-2 px-3.5 py-3 text-15 text-text"
@@ -701,6 +713,11 @@ function Examples() {
           </li>
         ))}
       </ul>
+      {all ? null : (
+        <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll(true)}>
+          More examples
+        </Button>
+      )}
     </section>
   );
 }

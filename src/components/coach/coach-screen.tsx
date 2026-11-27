@@ -338,10 +338,10 @@ function Conversation({
 
   const note = !online
     ? "You're offline. The coach needs a connection."
-    : remaining !== null && remaining <= 10
+    : remaining !== null && remaining <= 3
       ? remaining === 0
-        ? "You've used today's coach messages. They reset within 24 hours."
-        : `${remaining} ${remaining === 1 ? "message" : "messages"} left today · stopping an answer before it starts still uses one`
+        ? "No coach messages left today. They reset within 24 hours."
+        : `${remaining} ${remaining === 1 ? "message" : "messages"} left today`
       : null;
 
   return (
@@ -481,30 +481,22 @@ function Welcome({
   onPlan: () => void;
   disabled: boolean;
 }) {
-  const asks = suggestions.filter((s) => s.key !== "plan").slice(0, 3);
+  // Three suggestions at most: two questions from the data, and building a plan.
+  const asks = suggestions.filter((s) => s.key !== "plan").slice(0, 2);
+  const row =
+    "group flex min-h-13 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-2/60 active:bg-surface-2 disabled:opacity-50";
   return (
     <section className="flex flex-col gap-7 pt-2 animate-rise" aria-labelledby="coach-welcome">
-      <div>
-        <h2
-          id="coach-welcome"
-          className="font-display display-tight text-44 text-balance text-text"
-        >
-          {name ? `What are we working on, ${name}?` : "What are we working on?"}
-        </h2>
-        <p className="mt-3 max-w-prose text-15 text-text-2">
-          Ask about your training. Every answer starts from your own numbers — scores, lifts,
-          sessions, cardio and protein.
-        </p>
-      </div>
-      <ul className="flex flex-col gap-2" aria-label="Suggestions">
+      <h2 id="coach-welcome" className="font-display display-tight text-44 text-balance text-text">
+        {name ? `What are we working on, ${name}?` : "What are we working on?"}
+      </h2>
+      <ul
+        className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface"
+        aria-label="Suggestions"
+      >
         {asks.map((s) => (
           <li key={s.key}>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onPick(s)}
-              className="group flex min-h-13 w-full items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-left transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2 disabled:opacity-50"
-            >
+            <button type="button" disabled={disabled} onClick={() => onPick(s)} className={row}>
               <span className="min-w-0 flex-1 text-15 text-text">{s.label}</span>
               <ArrowUpRight
                 aria-hidden
@@ -513,23 +505,13 @@ function Welcome({
             </button>
           </li>
         ))}
+        <li>
+          <button type="button" onClick={onPlan} disabled={disabled} className={row}>
+            <span className="min-w-0 flex-1 text-15 text-text">Build a plan with the coach</span>
+            <ClipboardList aria-hidden className="size-4 shrink-0 text-text-3" />
+          </button>
+        </li>
       </ul>
-      <button
-        type="button"
-        onClick={onPlan}
-        disabled={disabled}
-        className="flex items-center gap-4 rounded-card bg-surface-2 px-4 py-4 text-left transition-colors duration-150 hover:bg-border/60 disabled:opacity-50"
-      >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface">
-          <ClipboardList aria-hidden className="size-5 text-text" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-15 font-semibold text-text">Build a plan with the coach</span>
-          <span className="mt-0.5 block text-13 text-text-2">
-            A week around your days, gym and favourites.
-          </span>
-        </span>
-      </button>
     </section>
   );
 }
@@ -707,34 +689,17 @@ function SignedOutState() {
           A coach that knows your numbers
         </h2>
         <p className="mt-3 max-w-prose text-15 text-text-2">
-          Ask why a lift has stalled, how to fit Zone 2 around your sessions, or what to change this
-          week. The coach reads your scores, lifts, cardio and protein before it answers, and can
-          build you a plan.
+          Ask about your training. It needs an account so your conversations stay private.
         </p>
       </div>
-      <ul className="flex flex-col gap-3 text-15 text-text-2">
-        {[
-          "Specific answers from your own training history",
-          "Plans built around your days, gym and favourite exercises",
-          "Conversations saved and synced across your devices",
-        ].map((t) => (
-          <li key={t} className="flex gap-3">
-            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-text-3" />
-            {t}
-          </li>
-        ))}
-      </ul>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button href="/signup" variant="ember" size="lg">
           Create a free account
         </Button>
-        <Button href="/login" variant="secondary" size="lg">
+        <Button href="/login" variant="ghost" size="lg">
           Sign in
         </Button>
       </div>
-      <p className="text-13 text-text-3">
-        The coach needs an account so your conversations stay private to you.
-      </p>
     </section>
   );
 }
@@ -743,15 +708,15 @@ function UnavailableState({ reason }: { reason: "local" | "ai" | "error" }) {
   const copy = {
     local: {
       title: "The coach isn't available here",
-      body: "This copy of Credo runs in local mode, without accounts, so the coach can't run. Everything else works on this device.",
+      body: "It needs an account, and accounts aren't available here. Everything else works on this device.",
     },
     ai: {
-      title: "The coach isn't set up on this server",
-      body: "This server has no AI connection configured. Logging, scores, plans from Credo's training engine and everything else work as usual.",
+      title: "The coach isn't available right now",
+      body: "Everything else works as usual.",
     },
     error: {
       title: "Couldn't reach the coach",
-      body: "Credo couldn't check whether the coach is available. Try again in a moment.",
+      body: "Try again in a moment.",
     },
   }[reason];
   return (
@@ -778,8 +743,7 @@ function OfflineState() {
       <WifiOff aria-hidden className="size-6 text-text-2" />
       <h2 className="mt-3 text-17 font-semibold text-text">You&rsquo;re offline</h2>
       <p className="mt-1.5 text-15 text-text-2">
-        The coach needs a connection. Your training log works offline as usual; come back when
-        you&rsquo;re online.
+        The coach needs a connection. Logging still works.
       </p>
     </Card>
   );

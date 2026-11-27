@@ -1,24 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import {
-  CircleAlert,
-  CloudOff,
-  HardDrive,
-  LogOut,
-  RefreshCw,
-  ShieldCheck,
-  CloudCheck,
-  Trash2,
-  WifiOff,
-} from "lucide-react";
+import { CircleAlert, CloudOff, KeyRound, LogOut, RefreshCw, CloudCheck, Trash2, WifiOff } from "lucide-react";
 import { PasswordField } from "@/app/(auth)/password-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { SectionHeader } from "@/components/ui/section-header";
+import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -101,11 +91,8 @@ function AccountsDisabled() {
   return (
     <Card padding="lg">
       <CloudOff aria-hidden className="size-6 text-text-2" />
-      <h2 className="mt-3 text-17 font-semibold">Accounts aren&rsquo;t available on this server</h2>
-      <p className="mt-1.5 text-15 text-text-2">
-        Credo is running in local mode: everything you log is saved on this device and works offline, but there is no
-        sign-in or sync. To keep a copy elsewhere, export your data.
-      </p>
+      <h2 className="mt-3 text-17 font-semibold">Your data is on this device</h2>
+      <p className="mt-1.5 text-15 text-text-2">Sign-in and sync aren&rsquo;t available here. Export to keep a copy.</p>
       <Button href="/app/you/data" variant="secondary" className="mt-5">
         Export your data
       </Button>
@@ -115,20 +102,6 @@ function AccountsDisabled() {
 
 // ───────────────────────────── signed out ─────────────────────────────
 
-function Benefit({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
-  return (
-    <li className="flex gap-3.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-text [&_svg]:size-[18px]">
-        {icon}
-      </span>
-      <div className="min-w-0 pt-1">
-        <p className="text-15 font-semibold text-text">{title}</p>
-        <p className="mt-0.5 text-15 text-text-2">{children}</p>
-      </div>
-    </li>
-  );
-}
-
 function SignedOut({ status, sessionError }: { status: SyncStatus; sessionError: string | null }) {
   return (
     <>
@@ -137,24 +110,13 @@ function SignedOut({ status, sessionError }: { status: SyncStatus; sessionError:
           Your training, on every device
         </h2>
         <p className="mt-2 text-15 text-text-2">
-          Credo works fully without an account. Signing in adds two things:
+          An account syncs your devices and backs up your history. Credo still works offline.
         </p>
-        <ul className="mt-6 flex flex-col gap-5">
-          <Benefit icon={<RefreshCw />} title="Sync across devices">
-            Log a set on your phone, review the week on your laptop. Changes merge automatically.
-          </Benefit>
-          <Benefit icon={<ShieldCheck />} title="A backup you don&rsquo;t think about">
-            Your history survives a lost, broken or reset phone.
-          </Benefit>
-          <Benefit icon={<HardDrive />} title="Still local first">
-            Everything keeps working offline in the gym. What you&rsquo;ve logged here comes with you when you sign up.
-          </Benefit>
-        </ul>
-        <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
           <Button href="/signup" variant="ember" size="lg" className="sm:flex-1">
             Create an account
           </Button>
-          <Button href="/login" variant="secondary" size="lg" className="sm:flex-1">
+          <Button href="/login" variant="ghost" size="lg" className="sm:flex-1">
             Sign in
           </Button>
         </div>
@@ -195,22 +157,17 @@ function SignedIn({
 
   return (
     <>
-      <Card padding="lg">
-        <p className="label-caps text-text-3">Signed in as</p>
-        <p className="mt-1.5 truncate text-17 font-semibold text-text" title={user.email}>
-          {user.email}
-        </p>
-      </Card>
-
-      <SyncSection status={status} />
-      <ChangePasswordSection />
-      <SignOutSection pending={status.pending} onSignedOut={onSignedOut} />
+      <SyncSection status={status} email={user.email} />
+      <ListGroup>
+        <ChangePasswordRow />
+        <SignOutRow pending={status.pending} onSignedOut={onSignedOut} />
+      </ListGroup>
       <DeleteAccountSection email={user.email} onDeleted={onSignedOut} />
     </>
   );
 }
 
-function SyncSection({ status }: { status: SyncStatus }) {
+function SyncSection({ status, email }: { status: SyncStatus; email: string }) {
   const [busy, setBusy] = useState(false);
   const syncing = busy || status.state === "syncing";
   const summary = describeSync(status);
@@ -226,9 +183,12 @@ function SyncSection({ status }: { status: SyncStatus }) {
 
   return (
     <section aria-labelledby="sync-heading">
-      <SectionHeader title="Sync" as="h2" />
       <Card padding="lg">
-        <div className="flex items-start gap-3.5" aria-live="polite">
+        <p className="label-caps text-text-3">Signed in as</p>
+        <p className="mt-1.5 mb-5 truncate text-17 font-semibold text-text" title={email}>
+          {email}
+        </p>
+        <div className="flex items-start gap-3.5 border-t border-border pt-5" aria-live="polite">
           <span
             className={cn(
               "flex size-9 shrink-0 items-center justify-center rounded-full [&_svg]:size-[18px]",
@@ -245,21 +205,15 @@ function SyncSection({ status }: { status: SyncStatus }) {
           </div>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-control bg-surface-2 px-3.5 py-3">
-            <dt className="label-caps text-text-3">Last synced</dt>
-            <dd className="mt-1 text-15 font-semibold text-text">
-              {status.lastSyncedAt ? relativeTime(status.lastSyncedAt) : "Not yet"}
-            </dd>
-          </div>
-          <div className="rounded-control bg-surface-2 px-3.5 py-3">
-            <dt className="label-caps text-text-3">Waiting to sync</dt>
-            <dd className="mt-1 font-mono text-15 font-semibold text-text">
-              {status.pending}
-              <span className="ml-1 font-sans font-normal text-text-2">{status.pending === 1 ? "change" : "changes"}</span>
-            </dd>
-          </div>
-        </dl>
+        <p className="mt-4 text-13 text-text-2">
+          Last synced {status.lastSyncedAt ? relativeTime(status.lastSyncedAt) : "never"}
+          {status.pending > 0 ? (
+            <>
+              {" · "}
+              <span className="font-mono tabular-nums">{status.pending}</span> waiting
+            </>
+          ) : null}
+        </p>
 
         {status.rejected > 0 ? (
           <p className="mt-3 flex gap-2 text-13 text-warning-ink">
@@ -321,7 +275,19 @@ function describeSync(status: SyncStatus): { title: string; detail: string; icon
   }
 }
 
-function ChangePasswordSection() {
+function ChangePasswordRow() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <ListRow leading={<KeyRound />} title="Change password" chevron onClick={() => setOpen(true)} />
+      <Sheet open={open} onOpenChange={setOpen} title="Change password">
+        <ChangePasswordForm />
+      </Sheet>
+    </>
+  );
+}
+
+function ChangePasswordForm() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -353,13 +319,8 @@ function ChangePasswordSection() {
   }
 
   return (
-    <section aria-labelledby="password-heading">
-      <SectionHeader title="Change password" as="h2" />
-      <Card padding="lg">
+    <>
         <form className="flex flex-col gap-4" noValidate onSubmit={onSubmit}>
-          <h3 id="password-heading" className="sr-only">
-            Change password
-          </h3>
           {error ? (
             <p role="alert" className="flex gap-2 rounded-control bg-danger-tint px-3.5 py-3 text-15 text-danger-ink">
               <CircleAlert aria-hidden className="mt-0.5 size-[18px] shrink-0" />
@@ -390,16 +351,15 @@ function ChangePasswordSection() {
             disabled={busy}
             maxLength={128}
           />
-          <Button type="submit" variant="primary" loading={busy} className="self-start">
+          <Button type="submit" variant="primary" size="lg" block loading={busy}>
             Update password
           </Button>
         </form>
-      </Card>
-    </section>
+    </>
   );
 }
 
-function SignOutSection({ pending, onSignedOut }: { pending: number; onSignedOut: () => Promise<void> }) {
+function SignOutRow({ pending, onSignedOut }: { pending: number; onSignedOut: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
 
   async function signOut() {
@@ -415,20 +375,8 @@ function SignOutSection({ pending, onSignedOut }: { pending: number; onSignedOut
   }
 
   return (
-    <section aria-labelledby="signout-heading">
-      <SectionHeader title="Sign out" as="h2" />
-      <Card padding="lg">
-        <h3 id="signout-heading" className="sr-only">
-          Sign out
-        </h3>
-        <p className="text-15 text-text-2">
-          Signing out keeps everything on this device, and Credo keeps working offline. This device just stops syncing
-          until you sign in again.
-        </p>
-        <Button variant="secondary" className="mt-4" leadingIcon={<LogOut />} onClick={() => setOpen(true)}>
-          Sign out
-        </Button>
-      </Card>
+    <>
+      <ListRow leading={<LogOut />} title="Sign out" chevron={false} onClick={() => setOpen(true)} />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -441,7 +389,7 @@ function SignOutSection({ pending, onSignedOut }: { pending: number; onSignedOut
         confirmLabel="Sign out"
         onConfirm={signOut}
       />
-    </section>
+    </>
   );
 }
 
@@ -488,21 +436,16 @@ function DeleteAccountSection({ email, onDeleted }: { email: string; onDeleted: 
   }
 
   return (
-    <section aria-labelledby="delete-heading">
-      <SectionHeader title="Delete account" as="h2" />
-      <Card padding="lg">
-        <h3 id="delete-heading" className="sr-only">
-          Delete account
-        </h3>
-        <p className="text-15 text-text-2">
-          Permanently deletes your account and everything stored on the server. The data on this device stays unless you
-          choose to remove it too.
-        </p>
-        <Button variant="secondary" className="mt-4 text-danger-ink" leadingIcon={<Trash2 />} onClick={() => reset(true)}>
-          Delete account…
-        </Button>
-      </Card>
-
+    <section aria-label="Delete account" className="mt-4">
+      <ListGroup>
+        <ListRow
+          leading={<Trash2 className="text-danger-ink" />}
+          title="Delete account…"
+          destructive
+          chevron={false}
+          onClick={() => reset(true)}
+        />
+      </ListGroup>
       <Sheet
         open={open}
         onOpenChange={reset}
@@ -515,7 +458,7 @@ function DeleteAccountSection({ email, onDeleted }: { email: string; onDeleted: 
             <Badge tone="danger">Can&rsquo;t be undone</Badge>
           </div>
           <p className="text-15 text-text-2">
-            Your account, your synced history and your sessions on every device are deleted from the server right away.
+            Your account and synced history are deleted from the server right away, and every device is signed out.
           </p>
           <Checkbox
             checked={wipeLocal}

@@ -47,14 +47,11 @@ export function Hero() {
 
   return (
     <section aria-labelledby="hero-title" className="relative overflow-hidden">
-      <Container className="grid items-center gap-16 pt-14 pb-20 md:pt-24 md:pb-32 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
+      <Container className="grid items-center gap-12 pt-12 pb-16 md:pt-24 md:pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12">
         <div>
-          <p className="mk-enter label-caps text-text-3" style={delay(0)}>
-            Longevity training · four pillars · one score
-          </p>
           <h1
             id="hero-title"
-            className="mk-enter mt-5 font-display display-tight text-[44px] leading-[1.02] text-text text-balance sm:text-72 sm:leading-[1.0]"
+            className="mk-enter font-display display-tight text-[44px] leading-[1.02] text-text text-balance sm:text-72 sm:leading-[1.0]"
             style={delay(60)}
           >
             Train for the body you want today, and need <em className="italic">at&nbsp;80.</em>
@@ -63,32 +60,14 @@ export function Hero() {
             className="mk-enter mt-7 max-w-[34rem] text-17 text-text-2 text-pretty"
             style={delay(140)}
           >
-            Strength, cardio, stability and protein, programmed and scored in one place. Credo plans
-            your training, sets your weights, guides your cardio and keeps one honest number for how
-            you are doing.
+            Strength, cardio, stability and protein, programmed and scored in one place.
           </p>
           <div className="mk-enter mt-9 flex flex-wrap items-center gap-3" style={delay(200)}>
             <Button href="/app" variant="ember" size="lg" trailingIcon={<ArrowRight />}>
               Start free
             </Button>
-            <Button href="/#how-it-works" variant="ghost" size="lg">
-              How it works
-            </Button>
+            <span className="text-13 text-text-3">No card, no download</span>
           </div>
-          <ul
-            className="mk-enter mt-8 flex flex-wrap gap-x-6 gap-y-2 text-13 text-text-3"
-            style={delay(260)}
-            aria-label="At a glance"
-          >
-            {["Free plan, no card", "Installs from your browser", "Works offline in the gym"].map(
-              (t) => (
-                <li key={t} className="flex items-center gap-2">
-                  <span aria-hidden className="size-1 rounded-full bg-text-3" />
-                  {t}
-                </li>
-              ),
-            )}
-          </ul>
         </div>
 
         <figure className="mk-enter relative mx-auto flex flex-col items-center" style={delay(120)}>
@@ -150,8 +129,8 @@ export function Hero() {
             ))}
           </ul>
 
-          <figcaption className="mt-8 text-center text-13 text-text-3 text-balance sm:mt-20">
-            An example Credo Score. Yours is built only from what you log.
+          <figcaption className="mt-6 text-center text-13 text-text-3 text-balance sm:mt-20">
+            An example Credo Score
           </figcaption>
         </figure>
       </Container>

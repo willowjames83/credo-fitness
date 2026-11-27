@@ -19,13 +19,13 @@ type Mode = "login" | "signup";
 const COPY: Record<Mode, { title: string; lead: string; submit: string; busy: string }> = {
   login: {
     title: "Welcome back",
-    lead: "Sign in to sync your training across your devices.",
+    lead: "",
     submit: "Sign in",
     busy: "Signing in…",
   },
   signup: {
     title: "Create your account",
-    lead: "Back up your training and pick it up on any device. Everything already on this device comes with you.",
+    lead: "Everything on this device comes with you.",
     submit: "Create account",
     busy: "Creating account…",
   },
@@ -120,7 +120,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   return (
     <div className="flex flex-1 flex-col pt-6 pb-8 sm:pt-12">
       <h1 className="font-display display-tight text-44 text-text">{copy.title}</h1>
-      <p className="mt-3 max-w-[34ch] text-17 text-text-2">{copy.lead}</p>
+      {copy.lead ? <p className="mt-3 max-w-[34ch] text-17 text-text-2">{copy.lead}</p> : null}
 
       {features.loading ? (
         <div className="mt-8 flex flex-col gap-4" aria-hidden>
@@ -132,10 +132,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <Card className="mt-8" padding="lg">
           <CloudOff aria-hidden className="size-6 text-text-2" />
           <h2 className="mt-3 text-17 font-semibold">Accounts aren&rsquo;t available here</h2>
-          <p className="mt-1.5 text-15 text-text-2">
-            This Credo server isn&rsquo;t set up for accounts, so there&rsquo;s nothing to sign in to. Everything you log
-            is saved on this device and works offline.
-          </p>
+          <p className="mt-1.5 text-15 text-text-2">Everything you log is saved on this device.</p>
           <Button href="/app" variant="primary" size="lg" block className="mt-5" trailingIcon={<ArrowRight />}>
             Continue to Credo
           </Button>
@@ -218,12 +215,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             href="/app"
             className="group flex min-h-11 items-center justify-between gap-3 rounded-control text-15 font-semibold text-text"
           >
-            <span>
-              Continue without an account
-              <span className="mt-0.5 block text-13 font-normal text-text-3">
-                Everything stays on this device. You can sign up later.
-              </span>
-            </span>
+            <span>Continue without an account</span>
             <ArrowRight aria-hidden className="size-[18px] shrink-0 text-text-2 transition-transform duration-150 group-hover:translate-x-0.5" />
           </Link>
         </div>

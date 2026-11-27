@@ -87,7 +87,7 @@ export async function readLocal(page: Page, collection: string): Promise<Record<
 
 /**
  * Onboarding through the real screens, from wherever the gate sent the visitor: welcome → about
- * you → experience → goal → schedule → lifting style → equipment → known lifts (skipped) → first week → Start.
+ * you → experience → goal → schedule → equipment → known lifts (skipped) → first week → Start.
  */
 export async function onboard(
   page: Page,
@@ -108,8 +108,6 @@ export async function onboard(
   await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "How do you like to lift?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();

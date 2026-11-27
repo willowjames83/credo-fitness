@@ -2,13 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
+import { ChevronDown, CircleAlert, Eye, Lock, PencilLine, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TextField } from "@/components/ui/text-field";
-import { RadioList } from "@/components/you/radio-list";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PasswordField } from "@/app/(auth)/password-field";
 import { emailProblem, signIn } from "@/data/sync/auth-client";
 import type { Scope } from "./api";
@@ -255,59 +255,67 @@ function Decide({
 
   return (
     <div className="pt-6 pb-8">
-      <p className="label-caps text-text-3">Connect to Credo</p>
-      <h1 className="mt-2 font-display display-tight text-44 text-text">
-        Allow {state.client.name}?
-      </h1>
-      <div className="mt-4 flex flex-col gap-2 text-13 text-text-2">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-          {!state.client.verified ? <Badge tone="warning">Unverified app</Badge> : null}
-          <span>
-            Returns to <span className="font-mono break-all text-text">{state.redirectHost}</span>
-          </span>
-        </p>
-        {!state.client.verified ? (
-          <p>The app chose its own name. Only allow it if that is the app you are connecting.</p>
-        ) : null}
-      </div>
+      <h1 className="font-display display-tight text-44 text-text">Allow {state.client.name}?</h1>
       <p className="mt-3 text-17 text-text-2">
-        It wants to use the Credo account{" "}
-        <span className="font-semibold break-all text-text">{state.user!.email}</span>.
+        On your Credo account{" "}
+        <span className="font-semibold break-all text-text">{state.user!.email}</span>
       </p>
+      {!state.client.verified ? (
+        <div className="mt-4 flex flex-col gap-2 text-13 text-text-2">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <Badge tone="warning">Unverified app</Badge>
+            <span>
+              Returns to <span className="font-mono break-all text-text">{state.redirectHost}</span>
+            </span>
+          </p>
+          <p>The app chose its own name. Only allow it if that is the app you are connecting.</p>
+        </div>
+      ) : null}
 
-      <Card padding="lg" className="mt-8">
-        <p className="label-caps text-text-3">It will be able to</p>
-        <ul className="mt-4 flex flex-col gap-3.5">
-          <Capability icon={<Eye />}>
-            See your profile, scores, workouts, cardio, protein, benchmarks and programs.
-          </Capability>
+      <ul className="mt-8 flex flex-col gap-3.5">
+        <Capability icon={<Eye />}>See your profile, scores and training.</Capability>
+        {scope === "read_write" ? (
+          <Capability icon={<PencilLine />}>Log sessions and change your programs.</Capability>
+        ) : null}
+        <Capability icon={<ShieldCheck />}>
+          Nothing else. Disconnect any time in You → Connect Claude.
+        </Capability>
+      </ul>
+
+      <details className="group mt-4 text-13 text-text-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-medium text-text-2 hover:text-text [&::-webkit-details-marker]:hidden">
+          Details
+          <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-1.5 pb-2">
+          <p>
+            Read: your profile, scores, workouts, cardio, protein, benchmarks and programs.
+          </p>
           {scope === "read_write" ? (
-            <Capability icon={<PencilLine />}>
-              Log workouts, cardio, protein, tests and body metrics, and change your programs and
+            <p>
+              Write: log workouts, cardio, protein, tests and body metrics; change your programs and
               exercise preferences.
-            </Capability>
+            </p>
           ) : null}
-          <Capability icon={<ShieldCheck />}>
-            Nothing else: not your password, not other people&rsquo;s data. Disconnect any time in
-            You → Connect Claude.
-          </Capability>
-        </ul>
-      </Card>
+          <p>Never: your password or other people&rsquo;s data.</p>
+          {state.client.verified ? (
+            <p>
+              Returns to <span className="font-mono break-all text-text">{state.redirectHost}</span>
+            </p>
+          ) : null}
+        </div>
+      </details>
 
       {state.requestedScope === "read_write" ? (
-        <div className="mt-6">
-          <p className="mb-2 text-15 font-semibold text-text">Access</p>
-          <RadioList
+        <div className="mt-6 flex flex-col gap-2">
+          <span className="text-15 font-semibold text-text">Access</span>
+          <SegmentedControl<Scope>
             label="Access"
             value={scope}
             onValueChange={setScope}
             options={[
-              {
-                value: "read_write",
-                label: "Read and write",
-                description: "Read your data and log sessions you describe.",
-              },
-              { value: "read", label: "Read only", description: "Look, never change anything." },
+              { value: "read_write", label: "Read and write" },
+              { value: "read", label: "Read only" },
             ]}
           />
         </div>

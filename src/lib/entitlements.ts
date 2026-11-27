@@ -127,11 +127,11 @@ export const PRO_PRICING: Record<
 export const FREE_INCLUDES = [
   "Workout logging, with the rest timer and steppers",
   "Cardio, mobility and protein logging",
-  "The exercise library and favourites",
-  "Two programs",
   "Strength Score",
-  "Basic charts and history",
+  "Two programs",
   "Works offline, data on your device",
+  "The exercise library and favourites",
+  "Basic charts and history",
   "Export, accounts and sync",
 ] as const;
 
@@ -139,11 +139,11 @@ export const FREE_INCLUDES = [
 export const PRO_INCLUDES = [
   "Adaptive and AI-generated programming",
   "The full Credo Score and all four pillar scores",
-  "Warm-ups generated from each session",
+  "AI coach grounded in your data",
   "Guided Norwegian 4×4, intervals and tempo",
   "The Credo Ten percentiles and history",
+  "Warm-ups generated from each session",
   "Trends beyond four weeks",
-  "AI coach grounded in your data",
   "Unlimited programs and share links",
   "Connect Claude via MCP",
 ] as const;

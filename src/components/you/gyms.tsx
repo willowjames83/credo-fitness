@@ -34,10 +34,7 @@ const PRESET_LABEL: Record<keyof typeof EQUIPMENT_PRESETS, string> = {
 
 export function GymsScreen() {
   return (
-    <SettingsScreen
-      title="Gyms and equipment"
-      description="Credo only plans exercises your active gym can do."
-    >
+    <SettingsScreen title="Gyms and equipment">
       {({ data }) => <Gyms data={data} />}
     </SettingsScreen>
   );
@@ -69,7 +66,7 @@ function Gyms({ data }: { data: UserData }) {
     <>
       <SettingsSection
         title="Your gyms"
-        note="Switch gyms before a workout and the next session is built from what that gym has."
+        note="Your next session uses the active gym's equipment."
       >
         {gyms.length === 0 ? (
           <p className="rounded-card border border-dashed border-border-strong/45 p-5 text-15 text-text-2">
@@ -115,9 +112,7 @@ function Gyms({ data }: { data: UserData }) {
         )}
         <Button
           className="mt-3"
-          variant="secondary"
-          size="lg"
-          block
+          variant="ghost"
           leadingIcon={<Plus />}
           onClick={() => openEditor("new")}
         >
@@ -289,7 +284,6 @@ function GymForm({
           checked={makeActive}
           onCheckedChange={setMakeActive}
           label="Make this my active gym"
-          description="The next session is built from its equipment."
         />
       ) : (
         <p className="text-13 text-text-2">This is your active gym.</p>

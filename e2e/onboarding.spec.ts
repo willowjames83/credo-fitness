@@ -30,8 +30,6 @@ async function middleSteps(page: Page) {
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
   await page.getByRole("radio", { name: "4", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "How do you like to lift?" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Know your numbers?" })).toBeVisible();
@@ -59,6 +57,9 @@ test("a new visitor onboards in kg with known lifts", async ({ page }) => {
   await page.getByRole("button", { name: "Start training" }).click();
   await landsOnToday(page);
   await expect(page.getByRole("heading", { name: /Maya/ })).toBeVisible();
+  // Choosing kg also picks kilometres.
+  const [profile] = await readLocal(page, "profile");
+  expect(profile).toMatchObject({ units: { mass: "kg", distance: "km" } });
 
   await page.goto("/app/progress/credo-ten");
   await expect(page.locator('[data-benchmark="bench_press"]')).toContainText("58.3 kg");
@@ -88,27 +89,36 @@ test("full body, 3 days, hypertrophy, 7–12, mostly supersets builds a plan fro
   await page.getByRole("radio", { name: /^Full body ×3/ }).click();
   await expect(page.getByRole("radio", { name: /^Full body ×3/ })).toContainText("Full Body A · Full Body B · Full Body C");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: "How do you like to lift?" })).toBeVisible();
-  await page.getByRole("radio", { name: /^Hypertrophy/ }).click();
-  await page.getByRole("radio", { name: "7–12", exact: true }).click();
-  await page.getByRole("radio", { name: /^Mostly/ }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Skip" }).click();
 
   await expect(page.getByRole("heading", { name: "Jo, your first week" })).toBeVisible();
-  await expect(page.getByTestId("plan-summary")).toContainText("Full body, 3 × 60 min, hypertrophy, 7–12 reps, mostly supersets");
-  const days = page.getByTestId("program-day");
+  // How you lift is not a step: the engine defaults it, and it is one tap away on the plan.
+  await page.getByRole("button", { name: "How you lift" }).click();
+  const style = page.getByRole("dialog", { name: "How you lift" });
+  await style.getByRole("radio", { name: /^Hypertrophy/ }).click();
+  await style.getByRole("radio", { name: "7–12", exact: true }).click();
+  await style.getByRole("radio", { name: /^Mostly/ }).click();
+  await style.getByRole("button", { name: "Done" }).click();
+  await expect(style).toHaveCount(0);
+  await expect(page.getByText("3 sessions a week")).toBeVisible();
+
+  await page.getByRole("button", { name: "See the full plan" }).click();
+  const full = page.getByRole("dialog");
+  await expect(full.getByTestId("plan-summary")).toContainText("Full body, 3 × 60 min, hypertrophy, 7–12 reps, mostly supersets");
+  const days = full.getByTestId("program-day");
   await expect(days).toHaveCount(3);
   for (let i = 0; i < 3; i++) {
     await expect(days.nth(i).locator('[data-superset="A1"]')).toBeVisible();
     await expect(days.nth(i).locator('[data-superset="A2"]')).toBeVisible();
   }
-  const volume = page.getByTestId("plan-volume");
+  const volume = full.getByTestId("plan-volume");
   await expect(volume.locator("li[data-muscle]").first()).toBeVisible();
   await expect(volume.locator('li[data-muscle="chest"]')).toContainText(/\d/);
-  await expect(page.getByRole("list", { name: "Balance checks" })).toBeVisible();
+  await expect(full.getByRole("list", { name: "Balance checks" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(full).toHaveCount(0);
 
   await page.getByRole("button", { name: "Start training" }).click();
   await landsOnToday(page);

@@ -29,10 +29,7 @@ function UnitsForm({ data }: { data: UserData }) {
 
   return (
     <>
-      <SettingsSection
-        title="Weight"
-        note={`Loads, bodyweight and plates. 100 kg shows as ${formatMass(100, mass)}. Everything is stored in kilograms, so switching never loses precision.`}
-      >
+      <SettingsSection title="Weight" note={`100 kg shows as ${formatMass(100, mass)}.`}>
         <SegmentedControl<MassUnit>
           label="Weight unit"
           value={mass}
@@ -44,10 +41,7 @@ function UnitsForm({ data }: { data: UserData }) {
         />
       </SettingsSection>
 
-      <SettingsSection
-        title="Distance"
-        note={`Cardio distance and pace. 5 km shows as ${formatDistance(5000, distance)}.`}
-      >
+      <SettingsSection title="Distance" note={`5 km shows as ${formatDistance(5000, distance)}.`}>
         <SegmentedControl<DistanceUnit>
           label="Distance unit"
           value={distance}
@@ -59,10 +53,7 @@ function UnitsForm({ data }: { data: UserData }) {
         />
       </SettingsSection>
 
-      <SettingsSection
-        title="Appearance"
-        note="System follows your device's light or dark setting. Saved on this device."
-      >
+      <SettingsSection title="Appearance">
         <SegmentedControl<ThemePreference>
           label="Appearance"
           value={preference}

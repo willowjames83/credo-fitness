@@ -7,18 +7,31 @@
  */
 import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
 
+/**
+ * Every step, in order. How you lift (split, emphasis, rep range, supersets) is not a step: the
+ * engine defaults it from the goal, and it can be changed from the plan step or later.
+ */
 export const STEPS = [
   "welcome",
   "about",
   "experience",
   "goal",
   "schedule",
-  "style",
   "equipment",
   "lifts",
   "plan",
 ] as const;
 export type StepId = (typeof STEPS)[number];
+
+/** The steps this draft goes through: known lifts are only asked of people who have trained. */
+export function stepsFor(d: Pick<OnboardingDraft, "experience">): StepId[] {
+  return STEPS.filter((s) => s !== "lifts" || (d.experience != null && d.experience !== "beginner"));
+}
+
+/** Choosing a weight unit also picks the matching distance unit (kg → km, lb → mi). */
+export function massUnitPatch(mass: MassUnit): Pick<OnboardingDraft, "massUnit" | "distanceUnit" | "weight"> {
+  return { massUnit: mass, distanceUnit: mass === "kg" ? "km" : "mi", weight: null };
+}
 
 export type EquipmentPreset = keyof typeof EQUIPMENT_PRESETS;
 
@@ -92,7 +105,7 @@ export function defaultDraft(locale?: string | null): OnboardingDraft {
     heightFt: null,
     heightIn: null,
     weight: null,
-    experience: null,
+    experience: "beginner",
     goal: "longevity",
     daysPerWeek: 3,
     sessionMinutes: 60,

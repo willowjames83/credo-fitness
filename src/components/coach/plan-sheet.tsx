@@ -229,11 +229,6 @@ export function PlanSheet({
       open={open}
       onOpenChange={close}
       title={phase.step === "preview" ? "Your plan" : "Build a plan"}
-      description={
-        phase.step === "form"
-          ? "The coach designs a week around your schedule, gym and favourites."
-          : undefined
-      }
       dismissible={phase.step !== "generating"}
       footer={footer}
     >
@@ -242,7 +237,7 @@ export function PlanSheet({
           feature="ai_plans"
           locked
           title="Plans built by the coach"
-          description="A week designed around your days, gym, favourites and anything you tell it. Part of Pro; the library and your own programs stay free."
+          description="A week designed around your days, gym and favourites. The library and your own programs stay free."
         />
       ) : phase.step === "form" ? (
         <div className="flex flex-col gap-6 pt-1">
@@ -272,7 +267,7 @@ export function PlanSheet({
           />
           <TextArea
             label="Anything else?"
-            hint="Injuries to work around, things you love or hate, a goal date."
+            placeholder="Injuries, likes and dislikes, a goal date"
             value={notes}
             maxLength={1000}
             onChange={(e) => setNotes(e.target.value)}

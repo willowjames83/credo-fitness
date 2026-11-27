@@ -74,8 +74,7 @@ export function SharedLinksList({ className }: { className?: string }) {
   if (state.links.length === 0) {
     return (
       <p className={cn("text-15 text-text-2", className)}>
-        No shared links. Share a workout or a program to create one; you can revoke it here any
-        time.
+        None yet. Share a workout or a program to create one.
       </p>
     );
   }

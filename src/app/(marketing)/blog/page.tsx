@@ -42,25 +42,14 @@ export default function BlogIndex() {
   ];
 
   return (
-    <Container className="pt-14 pb-24 md:pt-24 md:pb-32">
+    <Container className="pt-10 pb-20 md:pt-20 md:pb-28">
       <header className="max-w-3xl">
-        <p className="mk-enter label-caps text-text-3">The Credo Blog</p>
-        <h1
-          className="mk-enter mt-5 font-display display-tight text-44 text-text text-balance md:text-72"
-          style={{ "--d": "60ms" } as React.CSSProperties}
-        >
-          Training for a long, capable life.
+        <h1 className="mk-enter font-display display-tight text-44 text-text text-balance md:text-72">
+          Blog
         </h1>
-        <p
-          className="mk-enter mt-6 max-w-2xl text-17 text-text-2 text-pretty"
-          style={{ "--d": "120ms" } as React.CSSProperties}
-        >
-          Strength, cardio, stability and protein, explained plainly. What the research says, what
-          it doesn&apos;t, and how to put it into a week of training.
-        </p>
       </header>
 
-      <div className="mt-12 md:mt-16">
+      <div className="mt-8 md:mt-12">
         <BlogFilter options={options}>
           {featured ? (
             <article
@@ -98,7 +87,7 @@ export default function BlogIndex() {
             </article>
           ) : null}
 
-          <div className="mt-12 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {featured ? <BlogCard post={featured} data-featured-copy /> : null}
             {rest.map((post) => (
               <BlogCard key={post.slug} post={post} />

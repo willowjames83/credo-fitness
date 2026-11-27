@@ -21,10 +21,7 @@ import { SettingsCard, SettingsScreen, SettingsSection } from "./settings-screen
 
 export function ProfileScreen() {
   return (
-    <SettingsScreen
-      title="Profile"
-      description="Used for your targets, strength standards and starting loads."
-    >
+    <SettingsScreen title="Profile">
       {({ data, now }) => <ProfileForm data={data} now={now} />}
     </SettingsScreen>
   );
@@ -49,36 +46,19 @@ function ProfileForm({ data, now }: { data: UserData; now: number }) {
             initial={profile.birthYear}
             year={year}
           />
-        </SettingsCard>
-      </SettingsSection>
-
-      <SettingsSection
-        title="Comparison standards"
-        note="Strength standards, VO₂ max norms and benchmark percentiles are published separately for men and women. Pick the set you want to be compared against. It also tunes your conservative starting loads."
-      >
-        <SegmentedControl<Sex>
-          label="Comparison standards"
-          value={profile.sex}
-          onValueChange={(sex) => void patchProfile(data, { sex })}
-          options={[
-            { value: "male", label: "Male" },
-            { value: "female", label: "Female" },
-          ]}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title="Body"
-        note={
-          <>
-            Changing your weight also logs it in Body metrics for today. Your protein target follows
-            it
-            {data.preferences?.proteinTargetG ? " (you have set it manually, so it stays put)" : ""}
-            .
-          </>
-        }
-      >
-        <SettingsCard>
+          <div className="flex flex-col gap-2">
+            <span className="text-15 font-medium text-text">Compare me with</span>
+            <SegmentedControl<Sex>
+              label="Compare me with"
+              value={profile.sex}
+              onValueChange={(sex) => void patchProfile(data, { sex })}
+              options={[
+                { value: "male", label: "Men" },
+                { value: "female", label: "Women" },
+              ]}
+            />
+            <p className="text-13 text-text-2">Sets your strength and VO₂ max standards.</p>
+          </div>
           <HeightFields
             key={`h-${profile.heightCm}-${unit}`}
             data={data}
@@ -94,10 +74,7 @@ function ProfileForm({ data, now }: { data: UserData; now: number }) {
         </SettingsCard>
       </SettingsSection>
 
-      <SettingsSection
-        title="Experience"
-        note="Sets how heavy Credo starts you and which exercises a generated plan uses."
-      >
+      <SettingsSection title="Experience">
         <RadioList<ExperienceLevel>
           label="Experience"
           value={profile.experience}
@@ -110,10 +87,7 @@ function ProfileForm({ data, now }: { data: UserData; now: number }) {
         />
       </SettingsSection>
 
-      <SettingsSection
-        title="Goal"
-        note="Shapes rep ranges and intensity in generated plans. Building muscle and getting stronger raise the protein target to 2.2 g per kg (1 g per lb); other goals use 1.8 g per kg."
-      >
+      <SettingsSection title="Goal" note="Sets rep ranges and your protein target.">
         <RadioList<TrainingGoal>
           label="Goal"
           value={profile.goal}
@@ -181,11 +155,7 @@ function BirthYearField({
       integer
       value={value}
       onValueChange={setValue}
-      hint={
-        valid
-          ? `${year - value} this year. Sets your max heart rate and age-group standards.`
-          : undefined
-      }
+      hint={valid ? `${year - value} this year` : undefined}
       error={!valid ? `Enter a year between ${min} and ${max}.` : undefined}
       onBlur={() => {
         if (valid && value !== initial) void patchProfile(data, { birthYear: value });
@@ -278,6 +248,11 @@ function WeightField({
     <NumberField
       label="Current weight"
       unit={unit}
+      hint={
+        data.preferences?.proteinTargetG
+          ? "Also logged in Body metrics."
+          : "Also logged in Body metrics. Your protein target follows it."
+      }
       maxDecimals={1}
       value={value}
       onValueChange={setValue}

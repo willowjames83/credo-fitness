@@ -27,10 +27,7 @@ import { SettingsScreen, SettingsSection } from "./settings-screen";
 
 export function DataScreen() {
   return (
-    <SettingsScreen
-      title="Data"
-      description="Everything you log is yours. Take it with you, bring it back, or erase it."
-    >
+    <SettingsScreen title="Data">
       {({ data }) => <DataBody data={data} />}
     </SettingsScreen>
   );
@@ -221,7 +218,7 @@ function DataBody({ data }: { data: UserData }) {
     <>
       <SettingsSection
         title="Export"
-        note="The JSON file holds everything and can be imported back into Credo on any device. CSV files open in any spreadsheet, in your units."
+        note="JSON imports back into Credo. CSVs open in any spreadsheet."
       >
         <Button
           variant="primary"
@@ -238,7 +235,7 @@ function DataBody({ data }: { data: UserData }) {
             onClick={() => void exportCsv("workouts")}
             leading={<Dumbbell />}
             title="Workouts CSV"
-            description={`One row per set · ${plural(setCount, "set")}`}
+            description={plural(setCount, "set")}
             trailing={<Download aria-hidden className="size-[18px]" />}
           />
           <ListRow
@@ -265,10 +262,7 @@ function DataBody({ data }: { data: UserData }) {
         </ListGroup>
       </SettingsSection>
 
-      <SettingsSection
-        title="Import"
-        note="Bring back a Credo export. You'll see what's in it before anything changes."
-      >
+      <SettingsSection title="Import">
         <input
           ref={inputRef}
           type="file"
@@ -297,16 +291,13 @@ function DataBody({ data }: { data: UserData }) {
         ) : null}
       </SettingsSection>
 
-      <SettingsSection
-        title="Shared links"
-        note="Public links to workouts and programs you shared. Revoke one and it stops working for everyone."
-      >
+      <SettingsSection title="Shared links">
         <SharedLinksList />
       </SettingsSection>
 
       <SettingsSection
         title="Delete"
-        note="Erases everything stored in this browser. If you're signed in, your account's server copy is managed under Account and sync."
+        note="Your account's server copy is deleted under Account and sync."
       >
         <ListGroup>
           <ListRow

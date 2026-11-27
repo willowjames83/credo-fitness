@@ -47,6 +47,11 @@
 [data-blog-filter="all"] [data-featured-copy] {
   display: none;
 }
+/* "All" lists the featured post and the next eleven until "Show all" (blog-filter.tsx, SHOWN).
+   The grid's first child is the hidden featured copy, so the 13th child is the 12th post shown. */
+[data-blog-filter="all"]:not([data-blog-more]) [data-category]:nth-child(n + 13) {
+  display: none;
+}
 
 /* Anchor targets clear the sticky header. Scoped: this file stays loaded after navigating to /app. */
 html:has(.mk-site) {

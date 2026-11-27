@@ -179,9 +179,8 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
           ) : null}
 
           <p className="mt-10 text-13 text-text-3">
-            This article is for general education, not medical advice. Talk to a qualified clinician
-            before starting a new exercise or nutrition programme, especially if you have a health
-            condition.
+            General education, not medical advice. Talk to a clinician before starting a new exercise
+            or nutrition programme, especially if you have a health condition.
           </p>
 
           <aside className="mt-14 flex flex-col items-start gap-6 rounded-sheet border border-border bg-surface p-6 sm:p-8">
@@ -189,10 +188,6 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
             <div>
               <p className="font-display display-tight text-30 text-text text-balance">
                 Train for the body you want today, and need at 80.
-              </p>
-              <p className="mt-3 text-15 text-text-2">
-                Strength, cardio, stability and protein, programmed and scored in one app. Free to
-                start, nothing to download.
               </p>
             </div>
             <Button href="/app" variant="ember" size="lg" trailingIcon={<ArrowRight />}>
@@ -202,11 +197,11 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
         </article>
 
         {related.length > 0 ? (
-          <section aria-labelledby="related" className="mx-auto mt-24 max-w-[1200px]">
+          <section aria-labelledby="related" className="mx-auto mt-16 max-w-[1200px]">
             <h2 id="related" className="label-caps text-text-3">
               Keep reading
             </h2>
-            <div className="mt-6 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {related.map((p) => (
                 <BlogCard key={p.slug} post={p} headingLevel="h3" />
               ))}
