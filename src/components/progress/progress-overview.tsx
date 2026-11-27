@@ -270,7 +270,12 @@ export function ProgressOverview() {
                   </span>
                 }
               />
-              <div className="rounded-card border border-border bg-surface p-4">
+              {/* Each day's sessions live in History: the grid opens it (no hover-only day labels). */}
+              <Link
+                href="/app/progress/history"
+                aria-label="Training days over the last 16 weeks. Open history"
+                className="block rounded-card border border-border bg-surface p-4 transition-colors duration-100 hover:bg-surface-2/60 active:bg-surface-2"
+              >
                 <HeatStrip
                   cells={cells}
                   variant="grid"
@@ -278,7 +283,7 @@ export function ProgressOverview() {
                   cellSize={15}
                   label="Training days over the last 16 weeks. Each column is a week, Monday at the top"
                 />
-              </div>
+              </Link>
             </section>
           </>
         ) : null}

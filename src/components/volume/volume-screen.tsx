@@ -25,8 +25,9 @@ import {
 } from "@/domain";
 import { muscleLabel, PATTERN_LABEL } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
-import { BAND_STATUS_LABEL, blockLine, setsNumber } from "@/lib/programming";
+import { BAND_STATUS_LABEL, setsNumber } from "@/lib/programming";
 import { HardSetNote, VolumeBars, VolumeLegend } from "./volume-bars";
+import { BlockStrip } from "@/components/workout/block-strip";
 
 const WEEKS = 12;
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
@@ -257,41 +258,3 @@ function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; un
   );
 }
 
-/** The training block as one compact strip: where you are, and the last weeks as squares. */
-function BlockStrip({ block }: { block: NonNullable<ReturnType<typeof blockStatus>> }) {
-  const line = blockLine(block);
-  const hist = block.history.slice(-11);
-  const KIND: Record<string, string> = { training: "Training week", light: "Light week (count restarted)", deload: "Deload week", empty: "No training", cut: "Deload skipped" };
-  return (
-    <section aria-label="Current block" className="rounded-card border border-border bg-surface px-4 py-3">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-15">
-        <span className="font-medium text-text">
-          Block {block.blockNumber}
-          {line ? ` · ${line.title}` : ""}
-        </span>
-        {line ? <span className="text-13 text-text-2">{line.line}</span> : null}
-      </p>
-      <ol aria-label="Recent weeks" className="mt-2 flex gap-1">
-        {hist.map((h) => (
-          <li
-            key={h.start}
-            title={KIND[h.kind]}
-            aria-label={`Week of ${dayFmt.format(h.start)}: ${KIND[h.kind]}`}
-            className={cn(
-              "flex h-5 min-w-0 flex-1 items-center justify-center rounded-[4px] font-mono text-11",
-              h.kind === "training" && "bg-strength/55 text-text",
-              h.kind === "deload" && "border border-strength bg-transparent text-strength-ink",
-              h.kind === "light" && "bg-strength-track text-text-2",
-              (h.kind === "empty" || h.kind === "cut") && "border border-dashed border-border text-text-3",
-            )}
-          >
-            {h.kind === "deload" ? "D" : h.kind === "light" ? "L" : h.kind === "empty" ? "–" : ""}
-          </li>
-        ))}
-        <li aria-label={`This week. ${block.detail}`} className="flex h-5 min-w-0 flex-1 items-center justify-center rounded-[4px] border-2 border-text font-mono text-11 text-text">
-          {block.isDeload ? "D" : ""}
-        </li>
-      </ol>
-    </section>
-  );
-}

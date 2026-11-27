@@ -40,6 +40,7 @@ import { SessionPreviewSheet } from "./session-preview-sheet";
 import { RecoverySummary } from "./recovery-summary";
 import { ThisWeekVolume } from "@/components/volume/week-volume";
 import { BlockNote } from "@/components/workout/block-note";
+import { BlockSheet } from "@/components/workout/block-strip";
 import { blockLine, setPlanSummary, setsNumber, supersetStructure } from "@/lib/programming";
 
 /** `/app/train` (Strength): "What is my session today? Start it." Then the week, recovery, links. */
@@ -194,6 +195,7 @@ function NextSessionCard({
   const [preview, setPreview] = useState<Workout | null>(null);
   const [pickDay, setPickDay] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [blockOpen, setBlockOpen] = useState(false);
   const { workout: planned, minutes } = useMemo(() => plannedSession(data, next, now), [data, next, now]);
   const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
   const labels = supersetLabels(planned.exercises);
@@ -231,13 +233,20 @@ function NextSessionCard({
             <span aria-hidden className="text-text-3">
               ·
             </span>
-            <span data-testid="block-position" title={block.line}>
+            <button
+              type="button"
+              data-testid="block-position"
+              aria-haspopup="dialog"
+              onClick={() => setBlockOpen(true)}
+              className="hit-area rounded-control text-text-2 underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-text"
+            >
               {block.title}
-            </span>
+            </button>
           </>
         ) : null}
       </p>
       {block?.isDeload || welcome ? <BlockNote status={next.deload} layoff={next.layoff} className="mt-4" /> : null}
+      <BlockSheet block={next.deload} open={blockOpen} onOpenChange={setBlockOpen} />
       {block && !block.isDeload && block.notable ? <p className="mt-1 text-13 text-text-2">{block.detail}</p> : null}
 
       <div className="mt-5 flex flex-col gap-2">

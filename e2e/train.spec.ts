@@ -238,6 +238,17 @@ test.describe("Train · the plan's intent", () => {
     await seed(page);
     await page.goto("/app/train");
     await expect(page.getByTestId("block-position").first()).toContainText(/Week \d of 6|Deload/);
+    // The week label is a real button (no hover-only tooltip): it opens the block and how it works.
+    const week = page.getByRole("button", { name: /^Week \d of 6$/ });
+    if ((await week.count()) > 0) {
+      await week.click();
+      const sheet = page.getByRole("dialog", { name: /^Week \d of 6$/ });
+      await expect(sheet).toContainText(/Deload (in \d+ weeks|next week)/);
+      await expect(sheet.getByRole("list", { name: "Recent weeks" })).toBeVisible();
+      await expect(sheet).toContainText("How blocks and deloads work");
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    }
     const logged = page.getByTestId("week-hard-sets");
     await expect(logged).toBeVisible();
     const before = Number((await logged.textContent())!.split("/")[0]);

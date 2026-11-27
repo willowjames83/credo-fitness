@@ -6,7 +6,7 @@ export interface HeatCell {
   key: string;
   /** Intensity 0–1; 0 = nothing logged, null = outside the range (drawn blank). */
   value: number | null;
-  /** Accessible / tooltip text, e.g. "Mon 24 Nov: 48 min". */
+  /** Per-day text for pointer users, e.g. "Mon 24 Nov: 48 min". Hover-only: keep the same facts reachable by tap elsewhere (Progress links the grid to History). */
   label?: string;
   /** Outline this cell (today). */
   current?: boolean;

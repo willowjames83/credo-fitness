@@ -185,7 +185,7 @@ function SyncSection({ status, email }: { status: SyncStatus; email: string }) {
     <section aria-labelledby="sync-heading">
       <Card padding="lg">
         <p className="label-caps text-text-3">Signed in as</p>
-        <p className="mt-1.5 mb-5 truncate text-17 font-semibold text-text" title={email}>
+        <p className="mt-1.5 mb-5 text-17 font-semibold break-all text-text">
           {email}
         </p>
         <div className="flex items-start gap-3.5 border-t border-border pt-5" aria-live="polite">
