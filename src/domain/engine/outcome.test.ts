@@ -4,7 +4,7 @@ import { getProgramTemplate, instantiateProgram } from "../catalog/programs";
 import { DAY, at, emptyData, gym, preferences, profile, uid, workout } from "../testing/fixtures";
 import type { ProgramState, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
 import { finalizeWorkout } from "./logging";
-import { asksForEffort, bestSet, compareScore, liveSetFlags, nextPrescription, nextStep, previousSameSession, recordBaseline, sessionOutcome, setHitTarget, setScore } from "./outcome";
+import { asksForEffort, bestSet, nextTimeSteps, compareScore, liveSetFlags, nextPrescription, nextStep, previousSameSession, recordBaseline, sessionOutcome, setHitTarget, setScore } from "./outcome";
 import { buildWorkout } from "./session";
 
 const NOW = at(2026, 3, 4, 18);
@@ -139,6 +139,18 @@ describe("sessionOutcome", () => {
     const nothing = { ...w, id: "empty", exercises: [] };
     expect(sessionOutcome({ ...data, workouts: [nothing] }, "empty")).toBeNull();
     expect(sessionOutcome(data, "missing")).toBeNull();
+  });
+});
+
+describe("nextTimeSteps", () => {
+  it("puts main lifts and load increases first", () => {
+    const base = { workoutExerciseId: "x", tracking: "weight_reps" as const, sets: 1, best: set({}), e1rmKg: 0, targets: { hit: 0, total: 0 }, vsLast: null, record: null };
+    const primer = { ...base, exerciseId: "bird_dog", role: "primer" as const, next: { metric: "reps" as const, from: 8, to: 9 } };
+    const acc = { ...base, exerciseId: "curl", role: "accessory" as const, next: { metric: "reps" as const, from: 10, to: 11 } };
+    const accLoad = { ...base, exerciseId: "fly", role: "accessory" as const, next: { metric: "load" as const, from: 10, to: 12 } };
+    const main = { ...base, exerciseId: "squat", role: "main" as const, next: { metric: "reps" as const, from: 5, to: 6 } };
+    const hold = { ...base, exerciseId: "row", role: "secondary" as const, next: null };
+    expect(nextTimeSteps([primer, acc, accLoad, hold, main]).map((e) => e.exerciseId)).toEqual(["squat", "fly", "curl", "bird_dog"]);
   });
 });
 

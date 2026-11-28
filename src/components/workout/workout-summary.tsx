@@ -9,6 +9,7 @@ import {
   computeScores,
   getExercise,
   nextSession,
+  nextTimeSteps,
   sessionOutcome,
   type ExerciseOutcome,
   type MassUnit,
@@ -68,7 +69,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
   const custom = data.customExercises;
   const nameOf = (id: string) => getExercise(id, custom)?.name ?? id;
   const perSide = (id: string) => !!getExercise(id, custom)?.perSide;
-  const steps = o ? o.exercises.filter((e) => e.next) : [];
+  const steps = o ? nextTimeSteps(o.exercises) : [];
   const rise = (i: number) =>
     celebrate && !reduced ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.12 + i * 0.05, duration: 0.3, ease: [0.22, 1, 0.36, 1] as const } } : {};
 

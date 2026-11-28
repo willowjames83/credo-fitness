@@ -9,7 +9,7 @@ import { getExercise } from "../catalog/exercises";
 import { isLive } from "../records";
 import { sessionVolume, weekVolume } from "../selectors/volume";
 import { workoutVolumeKg } from "../selectors/activity";
-import type { Id, PersonalRecord, Timestamp, TrackingMode, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
+import type { ExerciseRole, Id, PersonalRecord, Timestamp, TrackingMode, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
 import { startOfIsoWeek } from "../units";
 import { performedE1rm } from "./e1rm";
 import { makeWorkoutExercise, previousPerformance } from "./logging";
@@ -34,6 +34,7 @@ export interface ExerciseOutcome {
   workoutExerciseId: Id;
   exerciseId: Id;
   tracking: TrackingMode;
+  role: ExerciseRole | null;
   /** Completed working sets. */
   sets: number;
   /** The best completed working set, in the exercise's own terms. */
@@ -265,6 +266,23 @@ export function asksForEffort(exercise: Pick<WorkoutExercise, "sets" | "role" | 
   return rirs.length === 0 || Math.min(...rirs) <= 3;
 }
 
+const ROLE_RANK: Record<ExerciseRole, number> = { main: 0, secondary: 1, power: 2, accessory: 3, carry: 4, core: 5, primer: 6 };
+const METRIC_RANK: Record<OutcomeMetric, number> = { load: 0, reps: 1, time: 2, distance: 3 };
+
+/**
+ * The exercises whose next prescription goes up, most telling first: main lifts before
+ * secondary and accessory work before core and primers, and within a role a load increase
+ * before more reps, seconds or metres. Session order breaks ties.
+ */
+export function nextTimeSteps(exercises: readonly ExerciseOutcome[]): ExerciseOutcome[] {
+  const rank = (e: ExerciseOutcome) => (e.role ? ROLE_RANK[e.role] : 3);
+  return exercises
+    .map((e, i) => ({ e, i }))
+    .filter((x) => x.e.next != null)
+    .sort((a, b) => rank(a.e) - rank(b.e) || METRIC_RANK[a.e.next!.metric] - METRIC_RANK[b.e.next!.metric] || a.i - b.i)
+    .map((x) => x.e);
+}
+
 /** The last completed session before `workout` of the same program day (or same name without one). */
 export function previousSameSession(workouts: readonly Workout[], workout: Workout): Workout | null {
   let best: Workout | null = null;
@@ -303,6 +321,7 @@ export function sessionOutcome(data: OutcomeData, workoutId: Id): SessionOutcome
       workoutExerciseId: e.id,
       exerciseId: e.exerciseId,
       tracking,
+      role: e.role ?? null,
       sets: sets.length,
       best,
       e1rmKg: tracking === "weight_reps" || best.massKg > 0 ? performedE1rm(best) : 0,
