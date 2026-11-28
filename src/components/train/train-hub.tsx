@@ -357,14 +357,9 @@ function buildFresh(data: UserData, next: NonNullable<ReturnType<typeof nextSess
 
 function QuietAction({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="min-h-11 rounded-control px-3 text-13 font-semibold text-text-2 hover:text-text active:bg-surface-2 disabled:opacity-40"
-    >
+    <Button variant="ghost" size="sm" onClick={onClick} disabled={disabled}>
       {label}
-    </button>
+    </Button>
   );
 }
 

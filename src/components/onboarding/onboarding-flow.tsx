@@ -881,12 +881,8 @@ function PlanStep({ d, patch }: StepProps) {
 
 function QuietButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 items-center px-1 text-15 font-medium text-text-2 underline-offset-4 hover:text-text hover:underline"
-    >
+    <Button variant="ghost" size="sm" className="-ml-3.5" onClick={onClick}>
       {children}
-    </button>
+    </Button>
   );
 }

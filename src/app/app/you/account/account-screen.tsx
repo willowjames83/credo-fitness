@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { CircleAlert, CloudOff, KeyRound, LogOut, RefreshCw, CloudCheck, Trash2, WifiOff } from "lucide-react";
+import { CircleAlert, CloudOff, RefreshCw, CloudCheck, WifiOff } from "lucide-react";
 import { PasswordField } from "@/app/(auth)/password-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -279,7 +279,7 @@ function ChangePasswordRow() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <ListRow leading={<KeyRound />} title="Change password" chevron onClick={() => setOpen(true)} />
+      <ListRow title="Change password" chevron onClick={() => setOpen(true)} />
       <Sheet open={open} onOpenChange={setOpen} title="Change password">
         <ChangePasswordForm />
       </Sheet>
@@ -376,7 +376,7 @@ function SignOutRow({ pending, onSignedOut }: { pending: number; onSignedOut: ()
 
   return (
     <>
-      <ListRow leading={<LogOut />} title="Sign out" chevron={false} onClick={() => setOpen(true)} />
+      <ListRow title="Sign out" chevron={false} onClick={() => setOpen(true)} />
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -439,7 +439,6 @@ function DeleteAccountSection({ email, onDeleted }: { email: string; onDeleted: 
     <section aria-label="Delete account" className="mt-4">
       <ListGroup>
         <ListRow
-          leading={<Trash2 className="text-danger-ink" />}
           title="Delete account…"
           destructive
           chevron={false}

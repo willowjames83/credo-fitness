@@ -2,17 +2,6 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import {
-  CalendarRange,
-  Cloud,
-  Database,
-  Plug,
-  Ruler,
-  Scale,
-  Target,
-  UserRound,
-  Warehouse,
-} from "lucide-react";
 import { ListGroup, ListRow, PageHeader, SectionHeader, Skeleton } from "@/components/ui";
 import { PlanRow } from "@/components/billing/plan-row";
 import { useUserData } from "@/data/hooks";
@@ -77,13 +66,11 @@ function Hub({ version }: { version: string }) {
       <Group title="Personal">
         <ListRow
           href="/app/you/profile"
-          leading={<UserRound />}
           title="Profile"
           trailing={profile ? <Value>{GOAL_LABEL[profile.goal]}</Value> : undefined}
         />
         <ListRow
           href="/app/you/units"
-          leading={<Ruler />}
           title="Units and appearance"
           trailing={units}
         />
@@ -93,30 +80,27 @@ function Hub({ version }: { version: string }) {
       <Group title="Training">
         <ListRow
           href="/app/train/programs"
-          leading={<CalendarRange />}
           title="Training plan"
           trailing={activeProgram ? <Value>{activeProgram.name}</Value> : undefined}
         />
         <ListRow
           href="/app/you/gyms"
-          leading={<Warehouse />}
           title="Gyms and equipment"
           trailing={activeGym ? <Value>{activeGym.name}</Value> : undefined}
         />
         <ListRow
           href="/app/you/targets"
-          leading={<Target />}
           title="Targets"
           trailing={protein ? <Value>{protein} g protein</Value> : undefined}
         />
-        <ListRow href="/app/progress/body" leading={<Scale />} title="Body metrics" />
+        <ListRow href="/app/progress/body" title="Body metrics" />
       </Group>
 
       <Group title="Account">
-        <ListRow href="/app/you/account" leading={<Cloud />} title="Account and sync" />
+        <ListRow href="/app/you/account" title="Account and sync" />
         <PlanRow />
-        <ListRow href="/app/you/connections" leading={<Plug />} title="Connect Claude" />
-        <ListRow href="/app/you/data" leading={<Database />} title="Data" />
+        <ListRow href="/app/you/connections" title="Connect Claude" />
+        <ListRow href="/app/you/data" title="Data" />
       </Group>
 
       <footer className="mt-8 mb-2 flex flex-wrap items-center justify-center gap-x-1 text-13 text-text-3">

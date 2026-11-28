@@ -1,6 +1,5 @@
 "use client";
 
-import { CreditCard } from "lucide-react";
 import { ListRow } from "@/components/ui/list-row";
 import { planLabel } from "@/lib/entitlements";
 import { useEntitlement } from "./use-entitlement";
@@ -12,7 +11,6 @@ export function PlanRow() {
   return (
     <ListRow
       href="/app/you/plan"
-      leading={<CreditCard />}
       title="Plan and billing"
       trailing={
         e.known ? (

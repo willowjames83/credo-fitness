@@ -70,7 +70,7 @@ export function Disclosure({
           aria-expanded={open}
           aria-controls={id}
           onClick={toggle}
-          className="-mx-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 text-13 font-medium text-text-2 hover:text-text"
+          className="-mx-1 inline-flex min-h-11 items-center gap-1 rounded-control px-1 text-13 font-semibold text-text-2 hover:text-text"
         >
           {title}
           {chevron}

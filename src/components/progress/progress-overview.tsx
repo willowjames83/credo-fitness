@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BarChart3, CalendarDays, ChevronRight, Scale, Trophy } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { ShareButton } from "@/components/share";
 import { HeatStrip } from "@/components/charts/heat-strip";
@@ -292,23 +292,19 @@ export function ProgressOverview() {
           <ListGroup>
             <ListRow
               href="/app/progress/credo-ten"
-              leading={<Trophy />}
               title="The Credo Ten"
               trailing={<ProBadge feature="credo_ten" />}
             />
             <ListRow
               href="/app/progress/volume"
-              leading={<BarChart3 />}
               title="Volume"
             />
             <ListRow
               href="/app/progress/history"
-              leading={<CalendarDays />}
               title="History and records"
             />
             <ListRow
               href="/app/progress/body"
-              leading={<Scale />}
               title="Body"
             />
           </ListGroup>

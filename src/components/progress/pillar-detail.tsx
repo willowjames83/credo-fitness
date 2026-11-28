@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BarChart3, ChevronRight, Info } from "lucide-react";
+import { ChevronRight, Info } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { CoachEntry } from "@/components/coach";
 import { LineChart } from "@/components/charts/line-chart";
@@ -160,7 +160,7 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
             <ListGroup>
               {pillar === "nutrition" ? <ProteinWeekRow /> : null}
               {pillar === "strength" ? (
-                <ListRow href="/app/progress/volume" leading={<BarChart3 />} title="Training volume" />
+                <ListRow href="/app/progress/volume" title="Training volume" />
               ) : null}
             </ListGroup>
           ) : null}

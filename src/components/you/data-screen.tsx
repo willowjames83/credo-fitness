@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Activity, Download, Dumbbell, Egg, FileJson, Scale, Trash2, Upload } from "lucide-react";
+import { Download, FileJson, Upload } from "lucide-react";
 import {
   Button,
   ListGroup,
@@ -233,28 +233,24 @@ function DataBody({ data }: { data: UserData }) {
         <ListGroup className="mt-3">
           <ListRow
             onClick={() => void exportCsv("workouts")}
-            leading={<Dumbbell />}
             title="Workouts CSV"
             description={plural(setCount, "set")}
             trailing={<Download aria-hidden className="size-[18px]" />}
           />
           <ListRow
             onClick={() => void exportCsv("cardio")}
-            leading={<Activity />}
             title="Cardio CSV"
             description={plural(data.cardioSessions.length, "session")}
             trailing={<Download aria-hidden className="size-[18px]" />}
           />
           <ListRow
             onClick={() => void exportCsv("protein")}
-            leading={<Egg />}
             title="Protein CSV"
             description={plural(data.proteinEntries.length, "entry", "entries")}
             trailing={<Download aria-hidden className="size-[18px]" />}
           />
           <ListRow
             onClick={() => void exportCsv("body")}
-            leading={<Scale />}
             title="Body metrics CSV"
             description={plural(data.bodyMetrics.length, "measurement")}
             trailing={<Download aria-hidden className="size-[18px]" />}
@@ -305,7 +301,6 @@ function DataBody({ data }: { data: UserData }) {
               setConfirmText("");
               setWipeOpen(true);
             }}
-            leading={<Trash2 className="text-danger-ink" />}
             title="Delete all data on this device"
             destructive
             chevron={false}

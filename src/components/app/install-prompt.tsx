@@ -66,7 +66,6 @@ export function InstallPrompt({ className, variant = "card" }: InstallPromptProp
     return (
       <>
         <ListRow
-          leading={<Download />}
           title="Install Credo"
           chevron
           disabled={busy}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Award, CalendarDays, Minus, TrendingDown, Trophy } from "lucide-react";
+import { ArrowUpRight, Award, Minus, TrendingDown, Trophy } from "lucide-react";
 import { CoachEntry } from "@/components/coach";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
@@ -58,7 +58,6 @@ export function TodayLinks({
         {insights.length > 0 ? (
           <ListRow
             onClick={() => setOpen(true)}
-            leading={<Trophy />}
             title="Progression"
             description={insightsSummary(insights)}
             chevron
@@ -68,7 +67,6 @@ export function TodayLinks({
         {recent ? (
           <ListRow
             href="/app/progress/history"
-            leading={<CalendarDays />}
             title="History"
             description={`${recent.title} · ${fmtRelativeDay(recent.at, now)}`}
           />

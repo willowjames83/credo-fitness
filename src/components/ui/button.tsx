@@ -19,7 +19,8 @@ const variants: Record<ButtonVariant, string> = {
   ember: "bg-ember text-on-ember hover:bg-ember/90 active:bg-ember/85",
   secondary:
     "border border-border bg-surface text-text hover:border-border-strong/60 hover:bg-surface-2 active:bg-surface-2",
-  ghost: "text-text hover:bg-surface-2 active:bg-surface-2",
+  // The one quiet secondary action: text-2, darkening on hover.
+  ghost: "text-text-2 hover:bg-surface-2 hover:text-text active:bg-surface-2",
   danger: "bg-danger text-on-danger hover:bg-danger/90 active:bg-danger/85",
 };
 
