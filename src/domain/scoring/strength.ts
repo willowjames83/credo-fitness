@@ -1,6 +1,11 @@
 /**
- * Strength Score (PRD §3.2, PLAN §4): eight subscores weighted 15/15/15/15/10/10/10/10, each
- * the best demographic percentile in the last 90 days.
+ * Strength Score (PRD §3.2, PLAN §4): 80% strength level, 20% consistency.
+ *
+ * Level: eight subscores weighted 15/15/15/15/10/10/10/10, each the best demographic percentile
+ * in the last 90 days. Consistency: finished strength sessions in the last four weeks against
+ * the person's sessions-a-week goal (`strengthSessionsTarget`), 100 when the goal is met;
+ * pro-rated for someone who started less than four weeks ago. With no session logged
+ * (benchmark results only) the score is the level alone.
  *
  *   Upper Push  bench press, overhead press                 (standards)
  *   Upper Pull  barbell row, weighted AND bodyweight pull-ups / chin-ups (added-load ratio)
@@ -18,10 +23,11 @@
 import { BENCHMARK_BY_ID } from "../catalog/benchmarks";
 import { getExercise } from "../catalog/exercises";
 import { e1rmSources } from "../engine/e1rm";
-import { completedWorkingSetsAsOf, isLive, setTime, workoutsAsOf } from "../records";
+import { completedWorkingSetsAsOf, isCompletedSession, isLive, setTime, workoutsAsOf } from "../records";
 import { currentBodyMassKg } from "../selectors/current";
 import type { BenchmarkId, Id, MassUnit, PillarScore, Sex, Timestamp, UserData } from "../types";
 import { MS_PER_DAY, ageFrom, formatMass, toDisplayMass } from "../units";
+import { strengthSessionsTarget } from "./goals";
 import { findNorm, normPercentile, NORMS, type NormId } from "./norms";
 import { findStandard, standardPercentile, type StandardLift } from "./standards";
 import { clampScore, tierLabel } from "./tiers";
@@ -68,11 +74,48 @@ export interface StrengthSubscore {
   at: Timestamp | null;
 }
 
+/** Share of the Strength Score that is consistency (the rest is the strength level). */
+export const STRENGTH_CONSISTENCY_WEIGHT = 0.2;
+const CONSISTENCY_WEEKS = 4;
+
+export interface StrengthConsistency {
+  /** 0–100: sessions done against the goal over the window; 100 when the goal is met. */
+  score: number;
+  sessions: number;
+  /** Days counted: 28, or fewer for someone whose first session was within the last four weeks. */
+  days: number;
+  /** Sessions a week aimed for. */
+  target: number;
+}
+
+/**
+ * Finished strength sessions over the last four weeks against the sessions-a-week goal. Someone
+ * who started within those four weeks is measured only on the time they have had (and on at
+ * least the one session they did), so a first day is not marked down for an unfinished week.
+ * Null when no session has ever been logged.
+ */
+export function strengthConsistency(
+  data: Pick<UserData, "workouts"> & Partial<Pick<UserData, "preferences" | "programs" | "programState">>,
+  asOf: Timestamp,
+): StrengthConsistency | null {
+  const done = workoutsAsOf(data.workouts, asOf).filter((w) => w.kind === "strength" && isCompletedSession(w));
+  if (done.length === 0) return null;
+  const first = Math.min(...done.map((w) => w.startedAt));
+  const window = CONSISTENCY_WEEKS * 7 * MS_PER_DAY;
+  const span = Math.min(window, asOf - first);
+  const sessions = done.filter((w) => w.startedAt > asOf - window).length;
+  const target = strengthSessionsTarget({ preferences: data.preferences ?? null, programs: data.programs ?? [], programState: data.programState ?? null });
+  const expected = Math.max(1, (target * span) / (7 * MS_PER_DAY));
+  return { score: clampScore((sessions / expected) * 100), sessions, days: Math.max(1, Math.ceil(span / MS_PER_DAY)), target };
+}
+
 export interface StrengthBreakdown {
   score: PillarScore;
   subscores: StrengthSubscore[];
-  /** Overall vs the demographic cohort (equal to the score; the standards are cohort percentiles). */
+  /** Strength level vs the demographic cohort (the eight movements; the standards are cohort percentiles). */
   percentile: number | null;
+  /** Sessions against the goal over the last four weeks; null when it is not part of the score. */
+  consistency: StrengthConsistency | null;
   /** e.g. "M, 40–44, 84 kg, Intermediate". */
   demographic: string;
 }
@@ -273,7 +316,7 @@ export function demographicContext(
 
 /** Full breakdown for the Strength Score screen. */
 export function strengthBreakdown(
-  data: Pick<UserData, "workouts" | "benchmarkResults" | "customExercises" | "profile" | "bodyMetrics">,
+  data: Pick<UserData, "workouts" | "benchmarkResults" | "customExercises" | "profile" | "bodyMetrics"> & Partial<Pick<UserData, "preferences" | "programs" | "programState">>,
   asOf: Timestamp,
   opts: { unit?: MassUnit } = {},
 ): StrengthBreakdown {
@@ -282,6 +325,7 @@ export function strengthBreakdown(
     score: { pillar: "strength", score: null, label: tierLabel(null, "strength"), components: [] },
     subscores: STRENGTH_SUBSCORES.map((s) => ({ ...s, score: null, keyLift: null, e1rmKg: null, relativeStrength: null, percentile: null, value: null, unit: null, at: null })),
     percentile: null,
+    consistency: null,
     demographic: demo,
   });
   if (!profile) return empty("");
@@ -326,16 +370,25 @@ export function strengthBreakdown(
     return e;
   }
   const w = scored.reduce((a, s) => a + s.weight, 0);
-  const overall = clampScore(scored.reduce((a, s) => a + s.score! * s.weight, 0) / w);
+  const level = clampScore(scored.reduce((a, s) => a + s.score! * s.weight, 0) / w);
+  const consistency = strengthConsistency(data, asOf);
+  const levelShare = consistency ? 1 - STRENGTH_CONSISTENCY_WEIGHT : 1;
+  const overall = consistency ? clampScore(level * levelShare + consistency.score * STRENGTH_CONSISTENCY_WEIGHT) : level;
+  const components: PillarScore["components"] = scored.map((s) => ({ key: s.key, label: s.label, score: s.score!, weight: s.weight * levelShare, detail: detailOf(s, unit) }));
+  if (consistency) {
+    components.push({
+      key: "consistency",
+      label: "Consistency",
+      score: consistency.score,
+      weight: STRENGTH_CONSISTENCY_WEIGHT,
+      detail: `${consistency.sessions} ${consistency.sessions === 1 ? "session" : "sessions"} ${consistency.days >= 28 ? "in the last 4 weeks" : `in your first ${consistency.days} ${consistency.days === 1 ? "day" : "days"}`} (goal ${consistency.target} a week)`,
+    });
+  }
   return {
-    score: {
-      pillar: "strength",
-      score: overall,
-      label: tierLabel(overall, "strength"),
-      components: scored.map((s) => ({ key: s.key, label: s.label, score: s.score!, weight: s.weight, detail: detailOf(s, unit) })),
-    },
+    score: { pillar: "strength", score: overall, label: tierLabel(overall, "strength"), components },
     subscores,
-    percentile: overall,
+    percentile: level,
+    consistency,
     demographic,
   };
 }

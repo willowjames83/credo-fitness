@@ -353,11 +353,14 @@ These settle the places where the old copies disagreed or were unfinished.
   score's mobility component uses it). Nutrition: protein a day. Sleep: hours a night
   (`sleepTargetH`, default 7; a night scores 100 from the goal up to 9 h). Mind: days a week
   (7 reads "Every day"). Steps: a day. Alcohol: a weekly limit. `categoryGoal` gives each one's
-  wording and standing this week or today; every category page shows it with a bar. The Strength
-  score itself still measures how strong the lifter is against their age group: the sessions goal
-  is shown, not scored.
+  wording and standing this week or today; every category page shows it with a bar.
+- **Strength Score = 80% level + 20% consistency** (owner's decision, 2026-11-28). Level is the
+  eight movements as before (and is still what `percentile` reports). Consistency is finished
+  strength sessions in the last four weeks against the sessions-a-week goal, 100 when met,
+  pro-rated for someone who started within those four weeks; with no session logged the score is
+  the level alone (`strengthConsistency`).
 - **Tier labels**: as in the previous web app's `SCORE_TIERS` (now `src/domain/scoring/tiers.ts`).
-- **Strength Score**: 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
+- **Strength Score** (the level; see consistency below): 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
   from `ios/Credo/Credo/Scoring/StrengthStandards.swift` (ratios of 1RM to bodyweight by sex and
   age bracket). Fixes: Upper Pull counts bodyweight pull-ups; Core uses plank or hanging knee
   raise; Grip uses dead hang; Carry uses farmer carry; Endurance uses push-ups and pull-ups.

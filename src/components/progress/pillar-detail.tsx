@@ -296,6 +296,9 @@ function StrengthSubscores({
   unit: "lb" | "kg";
   now: number;
 }) {
+  // The eight movements are the strength level: 80% of the score once consistency counts.
+  const consistency = breakdown.score.components.find((c) => c.key === "consistency");
+  const levelShare = consistency ? 1 - consistency.weight : 1;
   return (
     <section aria-labelledby="subscores-heading">
       <SectionHeader
@@ -310,7 +313,7 @@ function StrengthSubscores({
                 <>
                   <span className="block truncate">
                     {s.label}
-                    <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * 100)}%</span>
+                    <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * levelShare * 100)}%</span>
                   </span>
                   <span className="block truncate text-13 font-normal text-text-2">{s.keyLift?.name ?? "No result yet"}</span>
                 </>
@@ -329,6 +332,22 @@ function StrengthSubscores({
           </li>
         ))}
       </ul>
+      {consistency ? (
+        <div className="mt-3 rounded-card border border-border bg-surface px-4 py-3" data-testid="strength-consistency">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-15 font-medium text-text">
+              Consistency
+              <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(consistency.weight * 100)}%</span>
+            </span>
+            <span className="shrink-0 text-13 text-text-2">
+              <span className="font-mono text-17 text-text">{consistency.score}</span>
+              <span className="text-text-3"> / 100</span>
+            </span>
+          </div>
+          <Meter value={consistency.score} tone="strength" />
+          {consistency.detail ? <p className="mt-2 text-13 text-text-2">{consistency.detail}</p> : null}
+        </div>
+      ) : null}
     </section>
   );
 }

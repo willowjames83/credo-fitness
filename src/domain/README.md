@@ -352,7 +352,7 @@ rounded to 5 g; manual override wins), `currentProteinTargetG(data, asOf)`, `pro
 | `standards.ts` | `STRENGTH_STANDARDS` (verbatim iOS tables), `findStandard(lift, sex, age)`, `standardPercentile(ratio, row)`, `liftPercentile(lift, 1rm, bw, sex, age)`, `AGE_BRACKETS`, `ageBracketIndex`, `STANDARD_LIFTS`, `isStandardLift`. |
 | `norms.ts` | `NORMS` (with `estimate` flag and `source`), `findNorm`, `normPercentile(value, row, lowerIsBetter?)`, `benchmarkPercentile(id, value, {sex, age, bodyMassKg})` for all 13 benchmarks, `valueAtPercentile`. |
 | `tiers.ts` | `SCORE_TIERS`, `tierLabel(score \| null, domain)`, `UNSCORED_LABEL`, `PILLAR_WEIGHTS` (35/35/15/15), `PILLARS`, `scoreFromTarget(current, target)`, `weightedScore`, `clampScore`. |
-| `strength.ts` | `strengthBreakdown(data, asOf, {unit?}) → {score, subscores, percentile, demographic}`, `strengthScore(data, asOf)`, `STRENGTH_SUBSCORES`, `demographicContext`, `pullupAddedLoadE1rm`. |
+| `strength.ts` | `strengthBreakdown(data, asOf, {unit?}) → {score, subscores, percentile, demographic}`, `strengthScore(data, asOf)`, `STRENGTH_SUBSCORES`, `demographicContext`, `pullupAddedLoadE1rm`. The score is 80% level (the eight subscores; `percentile`) and 20% `strengthConsistency(data, asOf) → {score, sessions, days, target} \| null` (sessions in the last four weeks against `strengthSessionsTarget`, pro-rated for new lifters; `STRENGTH_CONSISTENCY_WEIGHT`); `StrengthBreakdown.consistency` carries it. |
 | `cardio.ts` | `cardioScore(data, asOf)`. |
 | `stability.ts` | `stabilityScore(data, asOf)`. |
 | `nutrition.ts` | `nutritionScore(data, asOf)`, `proteinDayScore(g, target)`, `loggingScore(days)`. |

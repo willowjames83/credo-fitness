@@ -14,7 +14,7 @@ export const PILLAR_META: Record<
     tone: "strength",
     dot: "bg-strength",
     ink: "text-strength-ink",
-    blurb: "Your best lifts, holds and carries against people your age.",
+    blurb: "Your best lifts, holds and carries against people your age, and how consistently you hit your sessions goal.",
   },
   cardio: {
     name: "Cardio",
