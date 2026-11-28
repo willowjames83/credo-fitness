@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { epley, lbToKg } from "@/domain";
 import {
   CHOICE_STEPS,
+  goalPatch,
   STEPS,
   answeredPatch,
   buildOnboardingRecords,
@@ -81,6 +82,7 @@ describe("defaults and steps", () => {
       "about",
       "experience",
       "goal",
+      "reps",
       "schedule",
       "equipment",
       "lifts",
@@ -115,7 +117,7 @@ describe("defaults and steps", () => {
   });
 
   it("advances on one tap only for single-choice steps", () => {
-    expect([...CHOICE_STEPS].sort()).toEqual(["equipment", "experience", "goal"]);
+    expect([...CHOICE_STEPS].sort()).toEqual(["equipment", "experience", "goal", "reps"]);
     for (const s of ["name", "about", "schedule", "lifts", "plan"] as const) expect(CHOICE_STEPS.has(s)).toBe(false);
   });
 
@@ -272,5 +274,18 @@ describe("buildOnboardingRecords", () => {
     expect(() =>
       buildOnboardingRecords(defaultDraft("en-US"), PREFS, NOW, { gym: "g", program: "p" }),
     ).toThrow();
+  });
+});
+
+describe("goalPatch", () => {
+  it("lets a rep range that was the goal's recommendation follow a new goal", () => {
+    // Longevity recommends 7–12; switching to strength clears it so 4–6 applies.
+    expect(goalPatch({ goal: "longevity", repRange: "7-12" }, "increase_strength")).toEqual({ goal: "increase_strength", repRange: null });
+  });
+  it("keeps a rep range picked against the goal's recommendation", () => {
+    expect(goalPatch({ goal: "longevity", repRange: "8-15" }, "increase_strength")).toEqual({ goal: "increase_strength" });
+  });
+  it("changes only the goal when no rep range was chosen", () => {
+    expect(goalPatch({ goal: "longevity", repRange: null }, "build_muscle")).toEqual({ goal: "build_muscle" });
   });
 });

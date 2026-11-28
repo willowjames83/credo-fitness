@@ -664,7 +664,7 @@ test.describe("Train · logging a session", () => {
   });
 });
 
-/** Split, emphasis, rep range and supersets sit under "Fine-tune" (open when already customised). */
+/** Split, emphasis and supersets sit under "Fine-tune" (open when already customised); the rep range sits above it. */
 async function openFineTune(page: Page) {
   const toggle = page.getByRole("button", { name: /^Fine-tune/ });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();

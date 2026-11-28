@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { BarChart } from "@/components/charts/bar-chart";
+import { LineChart } from "@/components/charts/line-chart";
+import { volumeText } from "@/components/workout/format";
 import { useUserData } from "@/data/hooks";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import {
@@ -33,9 +35,10 @@ const WEEKS = 12;
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 /**
- * `/app/progress/volume`: is each muscle getting the right amount this week? One dense line per
- * muscle against its band; tap one for what fed it and its 12-week trend. Patterns, sets and load
- * share one trends panel; the hard-set definition sits behind the info button.
+ * `/app/progress/volume`: how much you lifted and whether each muscle got the right amount. The
+ * week's pounds lead (each workout or each week over 12 weeks), then one dense line per muscle
+ * against its band; tap one for what fed it and its 12-week trend. Patterns and sets share one
+ * trends panel; the hard-set definition sits behind the info button.
  */
 export function VolumeScreen() {
   const { data, loading } = useUserData();
@@ -84,7 +87,8 @@ export function VolumeScreen() {
               </div>
               <IconButton label="Next week" icon={<ChevronRight />} disabled={index === weeks.length - 1} onClick={() => setPicked(index + 1)} className="-mr-2.5" />
             </div>
-            <div className="rounded-card border border-border bg-surface px-4 py-2">
+            <Lifted weeks={weeks} index={index} unit={unit} />
+            <div className="mt-4 rounded-card border border-border bg-surface px-4 py-2">
               <VolumeBars
                 label="Hard sets per muscle"
                 variant="row"
@@ -99,7 +103,7 @@ export function VolumeScreen() {
 
           <div className="flex min-w-0 flex-col gap-8">
             {block ? <BlockStrip block={block} /> : null}
-            <Trends weeks={weeks} index={index} unit={unit} />
+            <Trends weeks={weeks} index={index} />
           </div>
         </div>
       )}
@@ -114,6 +118,71 @@ export function VolumeScreen() {
         <p className="mt-3 text-13 text-text-3">Block weeks: D deload · L light week · – no training.</p>
       </Sheet>
     </Screen>
+  );
+}
+
+type LiftedView = "workout" | "week";
+
+/**
+ * Pounds (or kilograms) lifted: load × reps, the chosen week's total, then each workout over the
+ * 12 weeks as a line (deload sessions as hollow marks, lighter on purpose) or each week as bars.
+ */
+function Lifted({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; unit: MassUnit }) {
+  const [view, setView] = useState<LiftedView>("workout");
+  const week = weeks[index]!;
+  const sessions = weeks.flatMap((w) => w.sessionsDetail).filter((s) => s.volumeLoadKg > 0);
+  const point = (s: (typeof sessions)[number]) => ({ x: s.startedAt, y: displayMassValue(s.volumeLoadKg, unit) });
+  const line = sessions.filter((s) => !s.isDeload).map(point);
+  const marks = sessions.filter((s) => s.isDeload).map(point);
+  const k = (v: number) => (v >= 10_000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
+  const workouts = week.sessionsDetail.filter((s) => s.volumeLoadKg > 0).length;
+  return (
+    <section aria-labelledby="vol-lifted" className="rounded-card border border-border bg-surface p-4">
+      <h3 id="vol-lifted" className="label-caps text-text-2">
+        Lifted
+      </h3>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-2" data-testid="volume-lifted">
+        <span className="font-mono text-30 text-text">{volumeText(week.volumeLoadKg, unit)}</span>
+        <span className="text-13 text-text-2">{workouts === 0 ? "nothing loaded" : `${workouts} ${workouts === 1 ? "workout" : "workouts"}`}</span>
+      </p>
+      <SegmentedControl
+        label="Lifted per"
+        size="sm"
+        className="mt-3"
+        value={view}
+        onValueChange={setView}
+        options={[
+          { value: "workout", label: "Each workout" },
+          { value: "week", label: "Each week" },
+        ]}
+      />
+      <div className="mt-3">
+        {view === "workout" ? (
+          sessions.length > 0 ? (
+            <LineChart
+              label={`${unit} lifted per workout over ${weeks.length} weeks${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
+              series={{ label: `${unit} lifted`, points: line }}
+              marks={marks}
+              tone="strength"
+              height={180}
+              formatX={(x) => dayFmt.format(x)}
+              formatY={k}
+            />
+          ) : (
+            <p className="py-6 text-center text-13 text-text-2">Log a loaded set and each workout shows here.</p>
+          )
+        ) : (
+          <BarChart
+            label={`${unit} lifted per week`}
+            tone="strength"
+            highlightIndex={index}
+            formatValue={k}
+            data={weeks.map((w) => ({ label: weekLabel(w), value: w.volumeLoadKg ? displayMassValue(w.volumeLoadKg, unit) : null }))}
+            height={180}
+          />
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -203,10 +272,10 @@ function MuscleTrend({ weeks, muscle, index }: { weeks: WeekVolume[]; muscle: Mu
 }
 
 const PATTERNS: MovementPattern[] = ["squat", "lunge", "hinge", "push", "pull", "carry", "core", "power", "isolation"];
-type TrendView = "patterns" | "sets" | "load";
+type TrendView = "patterns" | "sets";
 
-/** Patterns (the chosen week), working sets and volume load per week: one panel, one switch. */
-function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; unit: MassUnit }) {
+/** Patterns (the chosen week) and working sets per week: one panel, one switch. */
+function Trends({ weeks, index }: { weeks: WeekVolume[]; index: number }) {
   const [view, setView] = useState<TrendView>("patterns");
   const week = weeks[index]!;
   const peak = Math.max(1, ...PATTERNS.map((p) => week.patterns[p]));
@@ -224,7 +293,6 @@ function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; un
           options={[
             { value: "patterns", label: "Patterns" },
             { value: "sets", label: "Sets" },
-            { value: "load", label: "Load" },
           ]}
         />
         <div className="mt-4">
@@ -240,17 +308,8 @@ function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; un
                 </li>
               ))}
             </ul>
-          ) : view === "sets" ? (
-            <BarChart label="Working sets per week" tone="strength" highlightIndex={index} data={weeks.map((w) => ({ label: weekLabel(w), value: w.workingSets || null }))} height={180} />
           ) : (
-            <BarChart
-              label={`Volume load per week in ${unit}`}
-              tone="strength"
-              highlightIndex={index}
-              formatValue={(v) => `${Math.round(v / 1000)}k`}
-              data={weeks.map((w) => ({ label: weekLabel(w), value: w.volumeLoadKg ? displayMassValue(w.volumeLoadKg, unit) : null }))}
-              height={180}
-            />
+            <BarChart label="Working sets per week" tone="strength" highlightIndex={index} data={weeks.map((w) => ({ label: weekLabel(w), value: w.workingSets || null }))} height={180} />
           )}
         </div>
       </div>

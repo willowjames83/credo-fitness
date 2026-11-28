@@ -11,6 +11,8 @@ import { BlockNote } from "@/components/workout/block-note";
 import { layoffMessage } from "@/lib/programming";
 
 const START = "/app/train/session?start=next";
+/** The Train tab: the next session in full (every exercise, sets, reps and load), nothing started. */
+const PREVIEW = "/app/train";
 
 export function SessionCard({
   next,
@@ -121,16 +123,24 @@ export function SessionCard({
       </p>
       <BlockNote status={next.deload} variant="line" className="mt-1" />
       {layoffMessage(next.layoff) ? <p className="mt-1 text-13 text-text-2">{layoffMessage(next.layoff)}</p> : null}
-      <ul aria-label="Main lifts" className="mt-1 flex flex-wrap gap-x-1.5 text-13 text-text-2">
-        {top.map(({ e, i, def }, n) => (
-          <li key={`${e.exerciseId}-${i}`}>
-            <span>{def?.name ?? e.exerciseId}</span>
-            {n < top.length - 1 || more > 0 ? <span aria-hidden> ·</span> : null}
-          </li>
-        ))}
-        {more > 0 ? <li className="text-text-3">+{more} more</li> : null}
-      </ul>
-      <Button variant="ember" size="lg" block href={START} leadingIcon={<Play />} className="mt-4">
+      {/* The whole session, without starting it: the Train tab lists every exercise and its prescription. */}
+      <Link
+        href={PREVIEW}
+        className="-mx-2 mt-1 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+      >
+        <ul aria-label="Main lifts" className="flex min-w-0 flex-1 flex-wrap gap-x-1.5 text-13 text-text-2">
+          {top.map(({ e, i, def }, n) => (
+            <li key={`${e.exerciseId}-${i}`}>
+              <span>{def?.name ?? e.exerciseId}</span>
+              {n < top.length - 1 || more > 0 ? <span aria-hidden> ·</span> : null}
+            </li>
+          ))}
+          {more > 0 ? <li className="text-text-3">+{more} more</li> : null}
+        </ul>
+        <span className="shrink-0 text-13 font-medium text-text-2">See workout</span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-text-3" />
+      </Link>
+      <Button variant="ember" size="lg" block href={START} leadingIcon={<Play />} className="mt-3">
         Start workout
       </Button>
       {warmupPrompt ? (

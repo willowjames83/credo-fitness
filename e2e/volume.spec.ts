@@ -2,7 +2,7 @@ import { expect, seed, test } from "./fixtures";
 
 // Plan: trial (the demo user's history; nothing here is gated).
 
-test("Progress → Volume shows weekly hard sets per muscle, patterns and the block", async ({ page }) => {
+test("Progress → Volume shows pounds lifted, weekly hard sets per muscle, patterns and the block", async ({ page }) => {
   await seed(page, { plan: "trial", next: "/app/progress" });
   await page.getByRole("link", { name: /^Volume/ }).click();
   await expect(page).toHaveURL(/\/app\/progress\/volume$/);
@@ -12,9 +12,11 @@ test("Progress → Volume shows weekly hard sets per muscle, patterns and the bl
   await expect(muscles.locator('li[data-muscle="back"]')).toContainText(/\d/);
   await expect(page.getByRole("list", { name: "Sets per movement pattern" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Current block" })).toBeVisible();
-  // Sets and load share the trends panel.
-  await page.getByRole("radio", { name: "Load" }).click();
-  await expect(page.getByRole("img", { name: /^Volume load per week/ })).toBeVisible();
+  // Pounds lifted lead: the week's total, each workout over 12 weeks, or each week.
+  await expect(page.getByTestId("volume-lifted")).toContainText(/\d[\d,]* (lb|kg)/);
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per workout over 12 weeks/ })).toBeVisible();
+  await page.getByRole("radio", { name: "Each week" }).click();
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per week/ })).toBeVisible();
   // The hard-set definition sits behind the info button.
   await page.getByRole("button", { name: "What counts as a hard set" }).click();
   await expect(page.getByRole("dialog", { name: "Hard sets" })).toContainText(/is a working set taken within about 4 reps of failure/);

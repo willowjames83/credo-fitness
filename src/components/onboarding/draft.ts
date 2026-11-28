@@ -8,8 +8,9 @@
 import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
 
 /**
- * Every step, in order. How you lift (split, emphasis, rep range, supersets) is not a step: the
- * engine defaults it from the goal, and it is one tap away on the plan step (or later).
+ * Every step, in order. The rep range is asked (one tap; the goal's default is marked); the rest
+ * of how you lift (split, emphasis, supersets) is not a step: the engine defaults it from the
+ * goal, and it is one tap away on the plan step (or later).
  */
 export const STEPS = [
   "welcome",
@@ -17,6 +18,7 @@ export const STEPS = [
   "about",
   "experience",
   "goal",
+  "reps",
   "schedule",
   "equipment",
   "lifts",
@@ -67,7 +69,7 @@ export function progressOf(step: StepId): number {
  * Steps answered by one tap on a choice: choosing advances. (Every other step has a Continue
  * button, because it has several fields or is optional.)
  */
-export const CHOICE_STEPS: ReadonlySet<StepId> = new Set<StepId>(["experience", "goal", "equipment"]);
+export const CHOICE_STEPS: ReadonlySet<StepId> = new Set<StepId>(["experience", "goal", "reps", "equipment"]);
 
 /** Whether the person has answered this step themselves (not just carrying the default). */
 export function isAnswered(d: Pick<OnboardingDraft, "answered">, step: StepId): boolean {
@@ -294,6 +296,15 @@ const GYM_NAME: Record<EquipmentPreset, { name: string; location: GymProfile["lo
 };
 
 /** How-you-train answers with the engine's defaults filled in (days limited to 2–4). */
+/**
+ * Changing the goal: a rep range that was the old goal's recommendation follows the new goal
+ * (cleared back to the default); one the person picked against it is kept.
+ */
+export function goalPatch(d: Pick<OnboardingDraft, "goal" | "repRange">, goal: TrainingGoal): Partial<OnboardingDraft> {
+  const followed = d.repRange != null && d.repRange === planPrefsOf(null, d.goal).repRange;
+  return followed ? { goal, repRange: null } : { goal };
+}
+
 export function draftPlanPrefs(d: OnboardingDraft): PlanPrefs {
   return planPrefsOf(
     {

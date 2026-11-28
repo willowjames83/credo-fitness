@@ -50,7 +50,9 @@ sync across devices. No feature runs on mock data.
   standards to compare against). Forms keep the phone's keyboard up from name to age, Enter moves
   field to field, and the one bottom button stays above the keyboard. Validation is one kind line
   after Continue; nothing optional blocks.
-- *Experience*, *goal*, *equipment*: single-choice steps; the tap is the answer and moves on.
+- *Experience*, *goal*, *rep range* (4–6, 7–12 or 8–15, the goal's default marked "For your
+  goal"; it follows a later goal change only while it is still that default), *equipment*:
+  single-choice steps; the tap is the answer and moves on.
   Back returns with the choice made and a Continue. "Choose exact equipment" opens the full list
   (the first gym profile). *Time* (days per week, minutes) has Continue. *Known lifts* (optional,
   only after some training) has one button: Skip, or Continue once something is typed.
@@ -97,8 +99,9 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   and 2–3 in reserve) and the longest gaps restart the six-week block.
 - Volume is a first-class number. The plan shows weekly hard sets per muscle against the target
   band; the Train hub shows this week's sets per muscle, planned versus logged; Progress has a
-  Volume page with weekly sets per muscle, sets per movement pattern and volume load over time;
-  each session summary shows what it added. The full programming design is in
+  Volume page that leads with pounds lifted (load × reps: the week's total, then each workout or
+  each week over 12 weeks; the Progress row shows this week's total), then weekly sets per muscle
+  and sets per movement pattern; each session summary shows what it added. The full programming design is in
   `docs/PROGRAMMING.md`.
 - Session generation (`docs/PROGRAMMING.md`): exercise selection by equipment, difficulty, role
   and favourites; per-set targets from each exercise's progression mode (linear, double, top set
