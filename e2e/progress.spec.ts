@@ -124,7 +124,9 @@ test("an exercise with history leads with the lifter's numbers; its best is its 
   const records = page.getByTestId("lift-records").getByTestId("record-value");
   await expect(records.first()).toBeVisible();
   const values = (await records.allTextContents()).map((t) => Number.parseInt(t, 10));
-  const best = Number.parseInt((await page.getByTestId("lift-best").textContent())!, 10);
+  // The best is shown apart only when it differs from the headline (the current level).
+  const bestShown = (await page.getByTestId("lift-best").count()) > 0;
+  const best = Number.parseInt((await page.getByTestId(bestShown ? "lift-best" : "lift-current").textContent())!, 10);
   expect(best).toBe(Math.max(...values));
 });
 

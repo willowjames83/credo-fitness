@@ -136,8 +136,8 @@ export function ExerciseHistory({
               </dd>
             )}
           </div>
-          {/* One session: its value is the best; saying it twice is noise. */}
-          {sessions.length > 1 ? (
+          {/* The best only when it says something the headline does not (one session, or the current level is the best: saying it twice is noise). */}
+          {sessions.length > 1 && best && Math.abs(best.value - current) > 1e-6 ? (
             <div className="text-right">
               <dt className="label-caps text-text-2">Best</dt>
               <dd className="mt-1 font-mono text-17 text-text" data-testid="lift-best">
@@ -152,7 +152,8 @@ export function ExerciseHistory({
             </div>
           ) : null}
         </dl>
-        {sessions.length >= 2 ? (
+        {/* A best set is told by its sessions below: a chart of its load sits flat while the reps climb. */}
+        {sessions.length >= 2 && trend.metric !== "best_set" ? (
           <>
             {spanWeeks > 13 ? (
               <SegmentedControl
