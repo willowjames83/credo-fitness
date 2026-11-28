@@ -1,4 +1,4 @@
-import { displayMassValue, formatMass, type ExerciseDefinition, type MassUnit, type PersonalRecord, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { displayMassValue, formatMass, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -74,6 +74,45 @@ export function sessionBestText(
   if (tracking === "carry") return setText({ massKg: h.topMassKg, distanceM: h.maxDistanceM }, tracking, unit);
   if (h.bestSet) return setText(h.bestSet, tracking, unit);
   return `${h.sets} sets`;
+}
+
+/** "60 → 62.5 kg", "8 → 9 reps", "40 → 45 s", "30 → 35 m" for a next-time step. */
+export function nextStepText(step: NextStep, unit: MassUnit, perSide?: boolean): string {
+  if (step.total && step.metric !== "load") {
+    const d = step.to - step.from;
+    const what = step.metric === "time" ? "s" : step.metric === "distance" ? "m" : d === 1 ? "rep" : "reps";
+    return `+${d} ${what} total`;
+  }
+  switch (step.metric) {
+    case "load":
+      return `${massNumber(step.from, unit)} → ${massNumber(step.to, unit)} ${loadUnitLabel(unit, perSide)}`;
+    case "time":
+      return `${step.from} → ${step.to} s`;
+    case "distance":
+      return `${step.from} → ${step.to} m`;
+    default:
+      return `${step.from} → ${step.to} reps`;
+  }
+}
+
+/**
+ * The summary's one-line verdict from the session's own numbers: targets, records and the
+ * comparison with the last time this session was done. E.g. "Every target hit · 2 records ·
+ * 6% more volume than last time".
+ */
+export function summaryHeadline(o: Pick<SessionOutcome, "targets" | "records" | "previous" | "volumeKg" | "workingSets">): string {
+  const parts: string[] = [];
+  const { hit, total } = o.targets;
+  if (total > 0) parts.push(hit === total ? "Every target hit" : `${hit} of ${total} targets hit`);
+  else parts.push(`${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`);
+  if (o.records.length > 0) parts.push(o.records.length === 1 ? "a new record" : `${o.records.length} new records`);
+  if (o.previous && o.previous.volumeKg > 0 && o.volumeKg > 0) {
+    const change = Math.round((o.volumeKg / o.previous.volumeKg - 1) * 100);
+    if (change >= 1) parts.push(`${change}% more volume than last time`);
+    else if (change <= -1) parts.push(`${-change}% less volume than last time`);
+    else parts.push("same volume as last time");
+  }
+  return parts.join(" · ");
 }
 
 /** Whole-number e1RM in the display unit. */
