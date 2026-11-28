@@ -19,7 +19,7 @@ picks it up).
 
 | Variable | Required for | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_APP_URL` | production (always) | Public origin, e.g. `https://credo.fit` — scheme + host, no path, no trailing slash. Trusted origin for auth and CSRF checks, `Secure` cookies when https, share URLs, Stripe return URLs, and the MCP resource + OAuth issuer. Without it the server falls back to the request's `Host` header, which is only acceptable locally. |
+| `NEXT_PUBLIC_APP_URL` | production (always; automatic on Vercel) | Public origin, e.g. `https://credo.fit` — scheme + host, no path, no trailing slash. Trusted origin for auth and CSRF checks, `Secure` cookies when https, share URLs, Stripe return URLs, and the MCP resource + OAuth issuer. Without it the server falls back to the request's `Host` header, which is only acceptable locally. |
 | `DATABASE_URL` | accounts, sync, coach, share links, billing, MCP | `postgres://…` (pooled URL on serverless). |
 | `BETTER_AUTH_SECRET` | accounts | ≥ 32 random characters (`openssl rand -base64 32`). Signs session cookies. Rotating it signs everyone out. |
 | `DATABASE_POOL_MAX` | — | Connections per server instance (default 5). |
@@ -36,11 +36,17 @@ picks it up).
 ## Vercel
 
 1. Import the repository. Framework preset: Next.js. Install `npm ci`, build `npm run build`.
+   With no variables at all this deploys the local-mode app. The site address needs no setting:
+   when `NEXT_PUBLIC_APP_URL` is unset, the build and the server take it from Vercel
+   (`VERCEL_PROJECT_PRODUCTION_URL` in production, the branch address on previews; see
+   `src/server/site-origin.ts`). Set `NEXT_PUBLIC_APP_URL` yourself only to pin a different
+   address than the project's main production domain.
 2. Add the variables above for **Production** (and, if you want, a separate database and test
    Stripe keys for **Preview**; never point previews at the production database).
 3. Database: create the managed Postgres, copy its pooled URL into `DATABASE_URL`.
 4. Migrations: run them before the new build takes traffic (see below).
-5. Domain: add it in Vercel, then set `NEXT_PUBLIC_APP_URL` to `https://<domain>` and redeploy.
+5. Domain: add it in Vercel and redeploy (the address is inlined at build time). The new domain
+   becomes the site address on its own once it is the project's main production domain.
 6. Client IP: nothing to do. Vercel overwrites `X-Forwarded-For` with the single client address,
    which is what the default configuration reads. (Alternatively set
    `CREDO_CLIENT_IP_HEADERS=x-vercel-forwarded-for`.)

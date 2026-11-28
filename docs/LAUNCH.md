@@ -6,8 +6,9 @@ needs a person with the accounts and the authority. Details for most of them are
 `docs/MCP.md` (OAuth and the MCP server).
 
 ## Domain and hosting
-- [ ] Choose the domain and set `NEXT_PUBLIC_APP_URL` to its https origin **before building**
-      (it is inlined at build time) and at runtime. Rebuild after changing it.
+- [ ] Choose the domain. On Vercel the site address is taken from the project's production
+      domain automatically; elsewhere set `NEXT_PUBLIC_APP_URL` to the https origin **before
+      building** (it is inlined at build time) and at runtime. Rebuild after changing it.
 - [ ] Deploy (Vercel or any Node 22 host). Confirm `curl -sI https://<domain>/` shows the
       security headers and that `/app/dev/seed` and `/api/billing/fake/control` answer 404.
 - [ ] Not on Vercel: set `CREDO_CLIENT_IP_HEADERS` / `CREDO_TRUSTED_PROXIES` for your proxy and
