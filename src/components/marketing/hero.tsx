@@ -34,8 +34,8 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="mk-enter mx-auto w-full max-w-[440px]" style={delay(120)}>
-          <Vitruvian className="h-auto w-full" />
+        <div className="mk-enter mx-auto w-full max-w-[420px]" style={delay(120)}>
+          <Vitruvian className="w-full" />
         </div>
       </Container>
     </section>
