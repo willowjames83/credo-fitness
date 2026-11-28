@@ -115,9 +115,23 @@ export function OnboardingFlow() {
   const [seenUrl, setSeenUrl] = useState(fromUrl);
   if (seenUrl !== fromUrl) {
     setSeenUrl(fromUrl);
-    setPending(null);
+    // Let go of the pending step once the router agrees with the address bar. While it is still
+    // catching up (it reports an older push after a pop), the pending step stays on screen.
+    const actual = new URLSearchParams(window.location.search).get("step");
+    if (fromUrl === (isStep(actual) ? actual : "welcome")) setPending(null);
   }
   const step: StepId = pending ?? fromUrl;
+  // The browser's Back and Forward: the address bar is the truth at once. The router's copy of
+  // the URL can lag a step behind (a push it has not processed yet followed by a pop leaves it
+  // where it was), and waiting for it to change would strand the screen on the old step.
+  useEffect(() => {
+    const onPop = () => {
+      const s = new URLSearchParams(window.location.search).get("step");
+      setPending(isStep(s) ? s : "welcome");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [draft, setDraft] = useState<OnboardingDraft>(() =>
     restoreDraft(readStored(), navigator.language),
   );
