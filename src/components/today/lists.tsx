@@ -100,7 +100,9 @@ export function TodayLinks({
             onClick={() => setOpen(true)}
             title="Next time"
             description={
-              <span data-testid="next-time">{next ?? "Your lifts, session by session"}</span>
+              <span data-testid="next-time">
+                {next ?? `Notes on ${insights.length} ${insights.length === 1 ? "lift" : "lifts"}`}
+              </span>
             }
             chevron
             aria-haspopup="dialog"
