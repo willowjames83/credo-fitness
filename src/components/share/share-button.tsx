@@ -33,7 +33,14 @@ export function ShareButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  // The sheet mounts on first open and then stays (so it can animate closed): a list with a
+  // share button per row (records) does not build a sheet for every row up front.
+  const [mounted, setMounted] = useState(false);
   const name = label ?? "Share";
+  const show = () => {
+    setMounted(true);
+    setOpen(true);
+  };
   return (
     <>
       {text ? (
@@ -41,7 +48,7 @@ export function ShareButton({
           variant={variant}
           size={size}
           leadingIcon={<Share aria-hidden />}
-          onClick={() => setOpen(true)}
+          onClick={show}
           className={className}
         >
           {name}
@@ -51,11 +58,11 @@ export function ShareButton({
           label={name}
           icon={<Share />}
           variant={variant === "secondary" ? "ghost" : variant}
-          onClick={() => setOpen(true)}
+          onClick={show}
           className={className}
         />
       )}
-      <ShareSheet {...(target as ShareSheetProps)} open={open} onOpenChange={setOpen} />
+      {mounted ? <ShareSheet {...(target as ShareSheetProps)} open={open} onOpenChange={setOpen} /> : null}
     </>
   );
 }

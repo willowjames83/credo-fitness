@@ -10,16 +10,13 @@ import { IconButton } from "@/components/ui/icon-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { Stat } from "@/components/ui/stat";
 import { toast } from "@/components/ui/toast";
-import { LineChart } from "@/components/charts/line-chart";
 import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
-import { useExerciseSetting, useUnits } from "@/lib/app-hooks";
+import { useExerciseSetting, useNow, useUnits } from "@/lib/app-hooks";
 import {
-  displayMassValue,
-  exerciseHistory,
   getExercise,
+  liftTrend,
   personalRecords,
   similarExercises,
   type ExerciseDefinition,
@@ -29,8 +26,8 @@ import {
   addExerciseToToday,
   SESSION_PATH,
 } from "@/components/workout/session-store";
-import { e1rmNumber, massNumber, sessionBestText } from "@/components/workout/format";
 import { BodyMap } from "./body-map";
+import { ExerciseHistory } from "./exercise-history";
 import { NextTargetCard } from "./next-target-card";
 import { CustomExerciseSheet } from "./custom-exercise-sheet";
 import { ExerciseNote } from "./exercise-note";
@@ -38,13 +35,6 @@ import { ExerciseRow } from "./exercise-row";
 import { FavoriteToggle } from "./favorite-toggle";
 import { EQUIPMENT_LABEL, PATTERN_LABEL, exerciseMeta, muscleLabel } from "./labels";
 import { Disclosure } from "@/components/ui/disclosure";
-
-const dateFmt = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
-const longDate = new Intl.DateTimeFormat("en-GB", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
 
 /** `/app/train/exercises/[id]`. */
 export function ExerciseDetail() {
@@ -90,15 +80,12 @@ function Detail({ def }: { def: ExerciseDefinition }) {
   const isCustom = data.customExercises.some((c) => c.id === def.id);
   const active = activeWorkoutOf(data);
 
-  const history = useMemo(
-    () =>
-      exerciseHistory(
-        data.workouts.filter((w) => w.status === "completed"),
-        def.id,
-        { custom: data.customExercises },
-      ),
+  const now = useNow();
+  const trend = useMemo(
+    () => liftTrend(data.workouts, def.id, { custom: data.customExercises }),
     [data.workouts, data.customExercises, def.id],
   );
+  const logged = trend.sessions.length > 0;
   const prs = useMemo(
     () =>
       personalRecords(
@@ -113,37 +100,6 @@ function Detail({ def }: { def: ExerciseDefinition }) {
     () => similarExercises(def, 5, data.customExercises),
     [def, data.customExercises],
   );
-
-  const loaded = history.some((h) => h.e1rmKg > 0);
-  const metric = loaded
-    ? "e1rm"
-    : def.tracking === "duration"
-      ? "duration"
-      : def.tracking === "carry"
-        ? "distance"
-        : "reps";
-  const points = history
-    .map((h) => ({
-      x: h.at,
-      y:
-        metric === "e1rm"
-          ? displayMassValue(h.e1rmKg, unit)
-          : metric === "duration"
-            ? h.maxDurationS
-            : metric === "distance"
-              ? h.maxDistanceM
-              : h.maxReps,
-    }))
-    .filter((p) => p.y > 0);
-  const best = loaded ? history.reduce((a, h) => (h.e1rmKg > a.e1rmKg ? h : a), history[0]!) : null;
-  const metricLabel =
-    metric === "e1rm"
-      ? `Estimated 1RM (${unit})`
-      : metric === "duration"
-        ? "Longest hold (s)"
-        : metric === "distance"
-          ? "Longest carry (m)"
-          : "Most reps";
 
   async function addToToday() {
     setAdding(true);
@@ -183,6 +139,9 @@ function Detail({ def }: { def: ExerciseDefinition }) {
 
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
         <div className="flex flex-col gap-6">
+          {logged ? (
+            <ExerciseHistory def={def} trend={trend} records={prs} unit={unit} now={now} />
+          ) : null}
           <Button
             variant="ember"
             size="lg"
@@ -194,6 +153,11 @@ function Detail({ def }: { def: ExerciseDefinition }) {
             {active ? "Add to today’s session" : "Start a workout with it"}
           </Button>
           <NextTargetCard def={def} unit={unit} />
+          {!logged ? (
+            <p className="text-15 text-text-2">
+              Not logged yet. Your first session sets the baseline.
+            </p>
+          ) : null}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-15">
             <Fact label="Main" value={def.primaryMuscles.map(muscleLabel).join(", ") || "—"} />
             <Fact label="Also" value={def.secondaryMuscles.map(muscleLabel).join(", ") || "—"} />
@@ -265,92 +229,6 @@ function Detail({ def }: { def: ExerciseDefinition }) {
               Watch a demo
             </Button>
           ) : null}
-
-          <section aria-labelledby="history">
-            <h2 id="history" className="mb-3 label-caps text-text-2">
-              Your history
-            </h2>
-            {history.length === 0 ? (
-              <p className="rounded-card border border-dashed border-border px-4 py-5 text-15 text-text-2">
-                Not logged yet. Your first session sets the baseline.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-3 gap-3 rounded-card border border-border bg-surface p-4">
-                  <Stat label="Sessions" value={history.length} size="sm" />
-                  {best ? (
-                    <Stat
-                      label="Best e1RM"
-                      value={e1rmNumber(best.e1rmKg, unit)}
-                      unit={unit}
-                      size="sm"
-                    />
-                  ) : (
-                    <Stat
-                      label="Best"
-                      value={sessionBestText(history[history.length - 1]!, def.tracking, unit)}
-                      size="sm"
-                    />
-                  )}
-                  <Stat label="Records" value={prs.length} size="sm" />
-                </div>
-                {points.length >= 2 ? (
-                  <div className="rounded-card border border-border bg-surface px-2 pt-3 pb-1">
-                    <p className="px-2 text-13 text-text-2">{metricLabel}</p>
-                    <LineChart
-                      label={`${metricLabel} over time`}
-                      series={{ label: metric === "e1rm" ? "e1RM" : metricLabel, points }}
-                      tone="strength"
-                      height={180}
-                      formatX={(x) => dateFmt.format(x)}
-                      formatY={(y) => String(Math.round(y))}
-                    />
-                  </div>
-                ) : null}
-                {prs.length > 0 ? (
-                  <div>
-                    <h3 className="mb-2 text-13 font-semibold text-text-2">Records</h3>
-                    <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-                      {prs.slice(0, 4).map((p) => (
-                        <li
-                          key={p.workoutId}
-                          className="flex items-center justify-between gap-3 px-4 py-3"
-                        >
-                          <span className="text-15 text-text">{longDate.format(p.achievedAt)}</span>
-                          <span className="font-mono text-15 text-text">
-                            {massNumber(p.set.massKg, unit)} × {p.set.reps}
-                            <span className="ml-2 text-13 text-ember-ink">
-                              {p.kind === "reps" ? "rep record" : e1rmNumber(p.e1rmKg, unit)}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-                <div>
-                  <h3 className="mb-2 text-13 font-semibold text-text-2">Recent sessions</h3>
-                  <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-                    {[...history]
-                      .reverse()
-                      .slice(0, 5)
-                      .map((h) => (
-                        <li
-                          key={h.workoutId}
-                          className="flex items-center justify-between gap-3 px-4 py-3"
-                        >
-                          <span className="text-15 text-text">{dateFmt.format(h.at)}</span>
-                          <span className="flex items-baseline gap-3 font-mono text-15 text-text">
-                            <span className="text-13 text-text-2">{h.sets} sets</span>
-                            {sessionBestText(h, def.tracking, unit)}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-          </section>
 
           <CoachEntry
             variant="row"

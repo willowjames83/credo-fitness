@@ -236,6 +236,12 @@ capped at 12 total (never fewer than `r`); per-set RIR when logged, else the exe
 post-exercise RIR on its last set. Benchmarks and RIR-less sets are unchanged. **PR rule**: PRs
 compare the *performed* e1RM (reps actually done), so a higher reported RIR on the same
 performance is never a PR. Strength scores and prescriptions use the RIR-aware estimate.
+Everything the lifter reads as progress (Progress → Lifts, an exercise's history, Today's last
+session) uses the performed e1RM too, so a lift's best and its latest record always agree; deload
+sessions are drawn apart and never set a lift's current value or the baseline of a change
+(`selectors/lifts.ts`). Accessory rep records need a previous set at the same load: the first
+set at a new, lighter load is a baseline. Progression notes skip lifts not trained for four
+weeks.
 
 ### 3.5 Blocks and deloads (`engine/block.ts`)
 

@@ -173,7 +173,7 @@ give a muscle its hard sets), `auditContextFor(data, now, equipment?)`, `planCha
 RIR alone is never a PR), `prsForWorkout(workouts, workoutId, benchmarks?, custom?)`. Accessory
 lifts (`isAccessoryForRecords`: the accessory role, or isolation work without a role) get no e1RM
 records; they get rep records instead (`kind: "reps"`, `previousReps`): more reps than ever at
-that load or heavier.
+that load or heavier, at a load used before (the first set at a new, lighter load is a baseline).
 
 ### `weights.ts`
 | Export | Description |
@@ -219,7 +219,8 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 ### `insights.ts`
 `progressionInsights(data, asOf, {unit?}) → ProgressionInsight[]` sorted pr → increase → deload →
 plateau → milestone. Messages report what the engine does on its own: "increase" is the engine's
-own next-session target, "deload" a stall reset already applied. `insightsFor(data, exerciseId, asOf)`;
+own next-session target, "deload" a stall reset already applied. Lifts not trained for
+`INSIGHT_STALE_DAYS` (28) get no notes. `insightsFor(data, exerciseId, asOf)`;
 `detectDeload(sessions)`, `detectPlateau(sessions, asOf, compound)`.
 
 ### `logging.ts`
@@ -294,7 +295,9 @@ for the "why" breakdown.
 | `exercises.ts` | `favoriteIds(data)`, `avoidedIds(data)`, `isFavorite`, `isAvoided`, `exerciseNote`, `exerciseUsage(workouts, asOf?) → Map<id, {sessions, lastUsedAt}>`, `sortByMostUsed`, `sortByRecentlyUsed`, `lastUsedMap`, `exercisePreferences(data, asOf?)` (pass to the generator/rotation). |
 | `volume.ts` | Logged volume (PROGRAMMING.md §8): `sessionVolume(workout, custom?) → {workoutId, startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg, isDeload}`, `loggedVolume(data, {asOf, weeks}) → {asOf, weeks: [{week, start, end, sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{muscle, sets, min, max, status}], patterns, sessionsDetail}]}`, `plannedVsLogged(data, asOf) → {week, programId, planned, logged, remaining, projected, totals, remainingDayIds}` (logged = every strength session this week, any program; remaining = the next plan days for days-per-week minus sessions done, capped by calendar days left), `loggedContributors(data, weekStart, muscle, asOf?) → [{exerciseId, sets, credit, hardSets}]` (what fed one muscle that week; shares add up to its weekly total), power-role work counts in the `power` pattern whatever the lift's own pattern, `throughMinute(asOf)` (selectors are inclusive to the end of asOf's minute), `weekVolume`, `strengthSessionsBetween`, `HARD_SET_MAX_RIR` (4). Plain serialisable objects. |
 | `activity.ts` | `trainingStreakWeeks(data, asOf)`, `sessionsThisWeek(data, asOf)`, `weeklyTonnage(data, asOf, weeks?)` (renamed from `weeklyVolume`), `totalStats(data, asOf)`, `favouriteExercise(workouts, asOf?)`, `calendarActivity(data, {from, to})`, `proteinStreakDays(data, asOf)` (days at ≥ 90% of target), `workoutVolumeKg(workout)`. |
-| `history.ts` | `scoreHistory(data, {weeks, asOf}) → ScorePoint[]` (recomputed at each week end; 52 weeks over hundreds of workouts in well under a second), `weekOverWeekDelta(data, asOf)`. |
+| `history.ts` | `scoreHistory(data, {weeks, asOf, scoresAt?}) → ScorePoint[]` (recomputed at each week end; 52 weeks over hundreds of workouts in well under a second), `scoreMemo(data) → {at(t)}` (a memoised `computeScores` for one data object: pass `.at` as `scoresAt` so finished weeks are scored once per data change), `weekOverWeekDelta(data, asOf)`. |
+| `lifts.ts` | Lift progress, all from performed sets: `liftTrend(workouts, exerciseId, {asOf, custom, windowWeeks}) → {metric, sessions: [{workoutId, at, value, best, sets, deload}], best, current, change: {value, ratio, weeks} \| null, lastAt}` (metric: `e1rm` = performed e1RM, the number records use; `reps` for bodyweight lifts; `duration`; `distance`. Deload sessions are flagged and never set `current` or a change's baseline; a change compares the best of the last four weeks with the best of the window's first four, halved for a short history, and needs two weeks), `liftMetric(def)`, `repBests(sessions) → [{reps, massKg, at, workoutId}]` (heaviest load for at least each rep count, dominated counts dropped), `planMainLifts(data)`, `liftsByImportance(data, asOf, {windowWeeks}) → KeyLift[]` (plan main lifts, then favourites, then the rest; by sessions in the window), `keyLifts(data, asOf, {limit})` (the Progress hub's few), `LIFT_WINDOW_WEEKS` (12), `LIFT_SPAN_WEEKS` (4). |
+| `momentum.ts` | `lastStrengthSession(data, asOf) → {workoutId, name, at, sets, isDeload, records}` (records biggest gain first), `nextUp(insights) → {increases, stalls}`. Today's two rows between sessions. |
 
 ## `coach/` (import from `@/domain/coach`)
 

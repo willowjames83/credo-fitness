@@ -6,7 +6,7 @@ import { computeScores } from "../scoring/credo";
 import { DAY, HOUR, at, cardio, emptyData, gym, mobility, preferences, profile, protein, uid, workout } from "../testing/fixtures";
 import type { UserData, Workout } from "../types";
 import { addDays } from "../units";
-import { scoreHistory, weekOverWeekDelta } from "./history";
+import { scoreHistory, scoreMemo, weekOverWeekDelta } from "./history";
 
 /** Log every prescribed set at the recommended load, hitting the top of the range at 2 RIR. */
 function complete(w: Workout, end: number): Workout {
@@ -158,5 +158,24 @@ describe("scoreHistory performance", () => {
     expect(h).toHaveLength(52);
     expect(h.every((p) => p.strength != null)).toBe(true);
     expect(ms).toBeLessThan(3000);
+  });
+});
+
+describe("scoreMemo", () => {
+  const { data, end } = simulate(3);
+  it("gives scoreHistory the same points while scoring each moment once", () => {
+    const memo = scoreMemo(data);
+    let calls = 0;
+    const counted = (t: number) => {
+      calls++;
+      return memo.at(t);
+    };
+    const a = scoreHistory(data, { weeks: 4, asOf: end, scoresAt: counted });
+    expect(a).toEqual(scoreHistory(data, { weeks: 4, asOf: end }));
+    // A longer range reuses the weeks already scored: same values, same objects.
+    const b = scoreHistory(data, { weeks: 6, asOf: end, scoresAt: memo.at });
+    expect(b.slice(2)).toEqual(a);
+    expect(memo.at(a[0]!.asOf)).toBe(memo.at(a[0]!.asOf));
+    expect(calls).toBe(4);
   });
 });

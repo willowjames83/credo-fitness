@@ -7,12 +7,15 @@ import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import {
   getExercise,
+  nextUp,
   type InsightKind,
+  type LastSession,
+  type MassUnit,
   type ProgressionInsight,
   type Timestamp,
 } from "@/domain";
 import { fmtRelativeDay } from "@/components/progress/format";
-import type { SessionItem } from "@/components/progress/sessions";
+import { recordText } from "@/components/workout/format";
 
 const INSIGHT_ICON: Record<InsightKind, React.ReactNode> = {
   pr: <Trophy />,
@@ -22,57 +25,91 @@ const INSIGHT_ICON: Record<InsightKind, React.ReactNode> = {
   milestone: <Award />,
 };
 
-/** "3 new records" / "1 lift stalled": the one-line summary of the progression notes. */
-export function insightsSummary(insights: readonly ProgressionInsight[]): string {
-  const records = insights.filter((i) => i.kind === "pr" || i.kind === "milestone").length;
-  if (records > 0) return `${records} new ${records === 1 ? "record" : "records"}`;
-  const ups = insights.filter((i) => i.kind === "increase").length;
-  if (ups > 0) return `${ups} ${ups === 1 ? "lift" : "lifts"} moving up`;
-  const n = insights.length;
-  return `${n} ${n === 1 ? "lift" : "lifts"} to look at`;
+type Custom = Parameters<typeof getExercise>[1];
+
+/**
+ * The last session in one line: its records when it set any ("2 records · Squat 245 lb"), else
+ * its size. A deload says so: lighter on purpose, not a bad day.
+ */
+export function lastSessionLine(last: LastSession, unit: MassUnit, custom?: Custom): string {
+  const n = last.records.length;
+  if (n > 0) {
+    const top = last.records[0]!;
+    const name = getExercise(top.exerciseId, custom)?.name ?? top.exerciseId;
+    const r = recordText(top, unit);
+    return `${n} ${n === 1 ? "record" : "records"} · ${name} ${r.value}`;
+  }
+  return `${last.sets} sets${last.isDeload ? " · deload" : ""}`;
+}
+
+/** What the next session changes, in one line; null when nothing moved. */
+export function nextTimeLine(
+  insights: readonly ProgressionInsight[],
+  custom?: Custom,
+): string | null {
+  const { increases, stalls } = nextUp(insights);
+  const name = (i: ProgressionInsight) => getExercise(i.exerciseId, custom)?.name ?? i.exerciseId;
+  if (increases.length > 0) {
+    const first = increases[0]!;
+    const lead = `${name(first)} ${first.title.replace(/^Up to/, "up to")}`;
+    return increases.length === 1 ? lead : `${increases.length} lifts go up · ${lead}`;
+  }
+  const stall = stalls[0];
+  if (stall) return `${name(stall)}: ${stall.title.charAt(0).toLowerCase()}${stall.title.slice(1)}`;
+  return null;
 }
 
 /**
- * Today's two summary rows: the progression notes (a sheet with each lift, and the coach for a
- * stalled one) and the history (its last session's day). Each is one line; the detail is a tap away.
+ * Today's two rows between sessions: what the last session did (opens it) and what goes up next
+ * time (a sheet with each lift, and the coach for a stalled one). Each is one line.
  */
 export function TodayLinks({
   insights,
-  recent,
+  last,
   now,
+  unit,
   custom,
 }: {
   insights: ProgressionInsight[];
-  recent: SessionItem | null;
+  last: LastSession | null;
   now: Timestamp;
-  custom?: Parameters<typeof getExercise>[1];
+  unit: MassUnit;
+  custom?: Custom;
 }) {
   const [open, setOpen] = useState(false);
-  if (insights.length === 0 && !recent) return null;
+  const next = nextTimeLine(insights, custom);
+  if (!last && insights.length === 0) return null;
   // A stalled lift is the question people bring to a coach: offer it, already asked.
   const stuck = insights.find((i) => i.kind === "plateau" || i.kind === "deload");
   const stuckName = stuck ? (getExercise(stuck.exerciseId, custom)?.name ?? stuck.title) : null;
   return (
-    <nav aria-label="Progression and history" className="lg:col-span-2">
+    <nav aria-label="Last session and next" className="lg:col-span-2">
       <ListGroup>
+        {last ? (
+          <ListRow
+            href={`/app/progress/history/${encodeURIComponent(last.workoutId)}`}
+            leading={last.records.length > 0 ? <Trophy className="text-ember-ink" /> : undefined}
+            title={`${last.name} · ${fmtRelativeDay(last.at, now)}`}
+            description={
+              <span data-testid="last-session">{lastSessionLine(last, unit, custom)}</span>
+            }
+          />
+        ) : null}
         {insights.length > 0 ? (
           <ListRow
             onClick={() => setOpen(true)}
-            title="Progression"
-            description={insightsSummary(insights)}
+            title="Next time"
+            description={
+              <span data-testid="next-time">
+                {next ?? `Notes on ${insights.length} ${insights.length === 1 ? "lift" : "lifts"}`}
+              </span>
+            }
             chevron
             aria-haspopup="dialog"
           />
         ) : null}
-        {recent ? (
-          <ListRow
-            href="/app/progress/history"
-            title="History"
-            description={`${recent.title} · ${fmtRelativeDay(recent.at, now)}`}
-          />
-        ) : null}
       </ListGroup>
-      <Sheet open={open} onOpenChange={setOpen} title="Progression">
+      <Sheet open={open} onOpenChange={setOpen} title="Your lifts">
         <ul className="-mx-1 overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
           {insights.map((i) => (
             <li key={`${i.kind}-${i.exerciseId}`}>

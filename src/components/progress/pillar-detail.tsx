@@ -21,6 +21,7 @@ import {
   formatMass,
   proteinByDay,
   scoreHistory,
+  scoreMemo,
   strengthBreakdown,
   weekOverWeekDelta,
   type Pillar,
@@ -49,9 +50,11 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
   const trendWeeks = useCan("long_trends") ? 12 : FREE_TREND_WEEKS;
   const scoreVisible = useCan("pillar_scores") || gateFeature === null;
 
+  // Finished weeks are scored once per data change; the minute tick only rescores this week.
+  const memo = useMemo(() => scoreMemo(data), [data]);
   const history = useMemo(
-    () => scoreHistory(data, { weeks: trendWeeks, asOf: now }),
-    [data, now, trendWeeks],
+    () => scoreHistory(data, { weeks: trendWeeks, asOf: now, scoresAt: memo.at }),
+    [data, now, trendWeeks, memo],
   );
   const delta = useMemo(() => weekOverWeekDelta(data, now)[pillar], [data, now, pillar]);
   const strength = useMemo(
