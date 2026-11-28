@@ -157,9 +157,12 @@ npm run db:migrate    # apply pending migrations to $DATABASE_URL (export it; .e
 ```
 
 Locally: `DATABASE_URL=postgres://postgres:postgres@localhost:5432/credo npm run db:migrate`
-(the config falls back to that URL). In production run `npm run db:migrate` with the production
-`DATABASE_URL` as a release step before the new build takes traffic (migrations are additive;
-never edit an applied one). Tests migrate `credo_test` themselves.
+(the config falls back to that URL; it prefers `DATABASE_URL_UNPOOLED` when set). On Vercel the
+`vercel-build` script runs `drizzle-kit migrate` before `next build` whenever `DATABASE_URL` is
+set, so every deploy (preview and production share the Neon database) applies pending migrations
+before the new build takes traffic; a failed migration fails the deploy. Elsewhere run
+`npm run db:migrate` as a release step. Migrations are additive; never edit an applied one.
+Tests migrate `credo_test` themselves.
 
 ## Tests
 

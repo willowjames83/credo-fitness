@@ -16,9 +16,13 @@ needs a person with the accounts and the authority. Details for most of them are
       everyone together or lets one client spoof its address.
 
 ## Database
-- [ ] Provision Postgres 15+ (a pooled URL on serverless), set `DATABASE_URL`, run
-      `npm run db:migrate` against it, and turn on backups with point-in-time recovery.
-- [ ] Set a fresh `BETTER_AUTH_SECRET` (≥ 32 random characters) in the host's secrets.
+- [x] Provision Postgres 15+ (a pooled URL on serverless) and set `DATABASE_URL`: Neon via the
+      Vercel Marketplace, connected to the project for Production and Preview (2026-11-28).
+- [ ] Deploy once and confirm the build log shows `drizzle-kit migrate` applying the migrations
+      (the `vercel-build` script; not on Vercel, run `npm run db:migrate` as a release step).
+- [ ] Turn on backups with point-in-time recovery in the Neon console.
+- [x] Set a fresh `BETTER_AUTH_SECRET` (≥ 32 random characters) in the host's secrets (Vercel,
+      Production and Preview, 2026-11-28).
 
 ## Stripe (test mode first, then live)
 - [ ] In test mode: create the Pro product and three prices ($19.99/month, $149.99/year,
