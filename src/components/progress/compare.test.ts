@@ -1,43 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildDemoData } from "@/data/dev-seed";
 
-import { activityCells, weekVsLastWeek } from "./compare";
+import { activityCells } from "./compare";
 
 const NOW = new Date(2026, 10, 27, 15).getTime(); // Friday afternoon
-
-describe("weekVsLastWeek", () => {
-  const data = buildDemoData(NOW);
-  it("counts this week so far and all of last week", () => {
-    const { thisWeek, lastWeek } = weekVsLastWeek(data, NOW);
-    // Demo user: strength Mon/Wed/Fri evenings, cardio Tue/Thu/Sat, mobility twice a week.
-    expect(lastWeek.strength).toBe(3);
-    expect(lastWeek.mobility).toBe(2);
-    expect(thisWeek.strength).toBe(2); // Friday's session is later today
-    expect(thisWeek.mobility).toBe(1);
-    expect(lastWeek.proteinAvgG).toBeGreaterThan(100);
-    expect(lastWeek.volumeKg).toBeGreaterThan(0);
-  });
-
-  it("is empty without data", () => {
-    const { thisWeek } = weekVsLastWeek(
-      {
-        workouts: [],
-        cardioSessions: [],
-        mobilitySessions: [],
-        proteinEntries: [],
-        customExercises: [],
-      },
-      NOW,
-    );
-    expect(thisWeek).toEqual({
-      strength: 0,
-      volumeKg: 0,
-      cardioMin: 0,
-      mobility: 0,
-      proteinAvgG: null,
-    });
-  });
-});
 
 describe("activityCells", () => {
   it("returns full weeks, marks today and blanks the future", () => {

@@ -1,71 +1,14 @@
-/**
- * This week so far against the whole of last week, plus the activity calendar cells. Pure.
- */
+/** The activity calendar cells (Progress's consistency grid). Pure. */
 import {
   addDays,
   addDaysToKey,
   calendarActivity,
   dayKey,
-  isCompletedSession,
-  isLive,
-  proteinByDay,
   startOfIsoWeek,
-  workoutVolumeKg,
   type DayKey,
   type Timestamp,
   type UserData,
 } from "@/domain";
-
-export interface WeekNumbers {
-  strength: number;
-  volumeKg: number;
-  cardioMin: number;
-  mobility: number;
-  /** Average grams on logged days, or null with nothing logged. */
-  proteinAvgG: number | null;
-}
-
-function weekNumbers(
-  data: Pick<
-    UserData,
-    "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises"
-  >,
-  from: Timestamp,
-  to: Timestamp,
-): WeekNumbers {
-  const inRange = (t: Timestamp) => t >= from && t <= to;
-  const workouts = data.workouts.filter(
-    (w) => isLive(w) && isCompletedSession(w) && inRange(w.startedAt),
-  );
-  const cardio = data.cardioSessions.filter((c) => isLive(c) && inRange(c.startedAt));
-  const fromKey = dayKey(from);
-  const toKey = dayKey(to);
-  const days = [...proteinByDay(data.proteinEntries)].filter(
-    ([d, g]) => d >= fromKey && d <= toKey && g > 0,
-  );
-  return {
-    strength: workouts.length,
-    volumeKg: workouts.reduce((a, w) => a + workoutVolumeKg(w, data.customExercises), 0),
-    cardioMin: Math.round(cardio.reduce((a, c) => a + c.durationS, 0) / 60),
-    mobility: data.mobilitySessions.filter((m) => isLive(m) && inRange(m.startedAt)).length,
-    proteinAvgG: days.length ? Math.round(days.reduce((a, [, g]) => a + g, 0) / days.length) : null,
-  };
-}
-
-export function weekVsLastWeek(
-  data: Pick<
-    UserData,
-    "workouts" | "cardioSessions" | "mobilitySessions" | "proteinEntries" | "customExercises"
-  >,
-  asOf: Timestamp,
-): { thisWeek: WeekNumbers; lastWeek: WeekNumbers } {
-  const start = startOfIsoWeek(asOf);
-  const prevStart = startOfIsoWeek(addDays(start, -3));
-  return {
-    thisWeek: weekNumbers(data, start, asOf),
-    lastWeek: weekNumbers(data, prevStart, start - 1),
-  };
-}
 
 export interface ActivityCell {
   key: DayKey;

@@ -24,7 +24,6 @@ import {
   toProgramExercises,
   uncompleteSet,
   updateSet,
-  workingSetsDone,
   workoutProgress,
 } from "./logging";
 
@@ -78,7 +77,6 @@ describe("progress", () => {
     const e = ex({ sets: [s("warmup", 40, 5, true), s("working", 60, 8), s("working", 60, 8)] });
     expect(nextSetIndex(e)).toBe(1);
     expect(isExerciseDone(e)).toBe(false);
-    expect(workingSetsDone(e)).toBe(false);
     expect(isExerciseDone({ ...e, skipped: true })).toBe(true);
     const p = workoutProgress(active([e, ex({ sets: [], skipped: true })]));
     expect(p).toMatchObject({ completedSets: 1, totalSets: 3, pendingSets: 2, doneExercises: 1, totalExercises: 2 });

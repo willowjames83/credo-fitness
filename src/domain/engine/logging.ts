@@ -92,12 +92,6 @@ export function isExerciseDone(exercise: Pick<WorkoutExercise, "sets" | "skipped
   return exercise.skipped === true || exercise.sets.every((s) => !!s.completedAt);
 }
 
-/** True once every working set of the exercise is checked off (and it has at least one). */
-export function workingSetsDone(exercise: Pick<WorkoutExercise, "sets">): boolean {
-  const working = exercise.sets.filter((s) => s.kind === "working");
-  return working.length > 0 && working.every((s) => !!s.completedAt);
-}
-
 export interface WorkoutProgress {
   completedSets: number;
   totalSets: number;

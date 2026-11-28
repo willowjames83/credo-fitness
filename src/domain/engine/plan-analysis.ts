@@ -1,27 +1,14 @@
 /**
  * Questions screens, the coach and the MCP tools ask about a plan: whether a muscle's weekly
  * sets sit in its band, which exercises give a muscle its hard sets, the audit context for the
- * current lifter, what a regenerated plan changed, a bodyweight ladder move, and the engine's
- * next prescription for one exercise.
+ * current lifter, what a regenerated plan changed and a bodyweight ladder move. (The next
+ * prescription for one exercise is `nextPrescriptionFor` in next-time.ts.)
  */
 import { getExercise } from "../catalog/exercises";
-import { isLive } from "../records";
-import { currentBodyMassKg } from "../selectors/current";
-import type {
-  CustomExercise,
-  ExerciseDefinition,
-  ExerciseRole,
-  MuscleGroup,
-  Program,
-  ProgramDay,
-  ProgramExercise,
-  UserData,
-} from "../types";
+import type { CustomExercise, MuscleGroup, Program, ProgramDay, UserData } from "../types";
 import { ageFrom } from "../units";
-import { recommendSets, type SetsRecommendation } from "./progression";
 import { emphasisForGoal, inferRole } from "./roles";
 import { muscleCredit, type AuditContext } from "./volume";
-import { defaultRepRange, repRangeFor } from "./weights";
 
 /** Where a muscle's weekly hard sets sit against its band (a quarter-set of tolerance). */
 export type BandStatus = "below" | "in" | "above" | "excluded";
@@ -157,72 +144,4 @@ export function ladderMove(
     from: def!.name,
     to: getExercise(exerciseId, custom)?.name ?? exerciseId,
   };
-}
-
-export interface NextTarget {
-  rec: SetsRecommendation;
-  role: ExerciseRole;
-  /** True when the role, range and sets come from the active program. */
-  inPlan: boolean;
-}
-
-/**
- * The engine's next prescription for one exercise for this lifter: from the active program when
- * it (or a rung of its ladder) is in it, else with the exercise's defaults and an inferred role.
- */
-export function nextTargetFor(data: UserData, def: ExerciseDefinition, now: number): NextTarget {
-  const program = data.programs.find(
-    (p) => p.id === data.programState?.activeProgramId && isLive(p),
-  );
-  const family = new Set([def.id, ...(def.ladder ?? [])]);
-  let found: { pe: ProgramExercise; role: ExerciseRole } | null = null;
-  for (const d of program?.days ?? []) {
-    const i = d.exercises.findIndex((e) => family.has(e.exerciseId));
-    if (i >= 0) {
-      found = {
-        pe: d.exercises[i]!,
-        role: d.exercises[i]!.role ?? inferRole(d.exercises, i, data.customExercises),
-      };
-      break;
-    }
-  }
-  const role: ExerciseRole =
-    found?.role ??
-    (def.tracking === "duration"
-      ? "core"
-      : def.tracking === "carry"
-        ? "carry"
-        : def.compound
-          ? "secondary"
-          : "accessory");
-  const goal = data.profile?.goal ?? "general_fitness";
-  const emphasis = data.preferences?.emphasis ?? emphasisForGoal(goal);
-  const gym = data.gymProfiles.find(
-    (g) => g.id === data.preferences?.activeGymProfileId && isLive(g),
-  );
-  const age = data.profile ? ageFrom(data.profile.birthYear, now) : undefined;
-  const range = found
-    ? { repMin: found.pe.repMin, repMax: found.pe.repMax }
-    : repRangeFor(def, {
-        repRange: data.preferences?.repRange ?? defaultRepRange(emphasis),
-        role,
-        age,
-      });
-  const rec = recommendSets(def, {
-    workouts: data.workouts.filter((w) => w.status === "completed"),
-    benchmarks: data.benchmarkResults,
-    profile: data.profile ?? { sex: "male", experience: "beginner", goal, birthYear: 1985 },
-    bodyMassKg: currentBodyMassKg(data, now),
-    asOf: now,
-    unit: data.profile?.units.mass ?? "kg",
-    target: range,
-    custom: data.customExercises,
-    role,
-    progression: found && found.pe.exerciseId === def.id ? (found.pe.progression ?? null) : null,
-    emphasis,
-    sets: found?.pe.sets ?? def.defaults.sets,
-    equipment: gym?.equipment,
-    targetRir: found?.pe.targetRir ?? null,
-  });
-  return { rec, role, inPlan: !!found };
 }

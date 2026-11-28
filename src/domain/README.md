@@ -156,7 +156,7 @@ consistent). The choice wording lives in `src/lib/programming.ts`.
 ### `plan-analysis.ts`
 `bandStatus(sets, min, max, excluded?)`, `contributors(program, muscle, custom?)` (which exercises
 give a muscle its hard sets), `auditContextFor(data, now, equipment?)`, `planChanges(before, after)`,
-`ladderMove(day, index, exerciseId)`, `nextTargetFor(data, def, now) → {rec, role, inPlan}`.
+`ladderMove(day, index, exerciseId)`.
 
 ### `e1rm.ts`
 | Export | Description |

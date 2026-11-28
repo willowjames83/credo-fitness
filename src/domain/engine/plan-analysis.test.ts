@@ -3,7 +3,7 @@ import { getExercise } from "../catalog/exercises";
 import { getProgramTemplate, instantiateProgram } from "../catalog/programs";
 import { at, emptyData, preferences, profile } from "../testing/fixtures";
 import type { ProgramDay } from "../types";
-import { auditContextFor, bandStatus, contributors, ladderMove, nextTargetFor, planChanges } from "./plan-analysis";
+import { auditContextFor, bandStatus, contributors, ladderMove, planChanges } from "./plan-analysis";
 import { muscleCredit } from "./volume";
 
 const program = instantiateProgram(getProgramTemplate("longevity_foundations_3day")!, 0, { id: "p" });
@@ -37,12 +37,9 @@ describe("plan analysis", () => {
     expect(ladderMove(day, 0, "back_squat")).toBeNull();
   });
 
-  it("builds the audit context for the lifter and their next target for one exercise", () => {
+  it("builds the audit context for the lifter", () => {
     const now = at(2026, 3, 2);
     const data = emptyData({ profile: profile({ goal: "build_muscle", birthYear: 1980 }), preferences: preferences({ sessionMinutes: 45 }) });
     expect(auditContextFor(data, now)).toMatchObject({ goal: "build_muscle", emphasis: "hypertrophy", sessionMinutes: 45, age: 46 });
-    const t = nextTargetFor(data, getExercise("db_curl")!, now);
-    expect(t).toMatchObject({ role: "accessory", inPlan: false });
-    expect(t.rec.sets.length).toBeGreaterThan(0);
   });
 });
