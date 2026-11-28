@@ -70,3 +70,101 @@ html:has(.mk-site) {
 .mk-faq[open] .mk-faq-icon {
   transform: rotate(45deg);
 }
+
+/* ── Hero drawing (vitruvian.tsx): Leonardo's sheet, revealed from the navel, then moving. ── */
+.mk-vm {
+  /* Sepia, like Leonardo's ink: the text colour warmed with a little ember. */
+  --mk-ink: color-mix(in oklab, var(--text-2) 75%, var(--ember-ink));
+  position: relative;
+  aspect-ratio: 800 / 1125;
+}
+.mk-vm-layer {
+  position: absolute;
+  inset: 0;
+  background: var(--mk-ink);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+}
+.mk-vm-base {
+  mask-image: url("/marketing/vitruvian-base.webp");
+  -webkit-mask-image: url("/marketing/vitruvian-base.webp");
+}
+.mk-vm-a {
+  mask-image: url("/marketing/vitruvian-a.webp");
+  -webkit-mask-image: url("/marketing/vitruvian-a.webp");
+}
+.mk-vm-b {
+  mask-image: url("/marketing/vitruvian-b.webp");
+  -webkit-mask-image: url("/marketing/vitruvian-b.webp");
+}
+.mk-vm-core {
+  position: absolute;
+  left: var(--mk-vm-x);
+  top: var(--mk-vm-y);
+  width: 1.1%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--ember);
+  transform: translate(-50%, -50%);
+}
+
+/* Reveal: the ink spreads out from the navel. */
+@keyframes mk-vm-reveal {
+  from {
+    clip-path: circle(0% at var(--mk-vm-x) var(--mk-vm-y));
+  }
+  to {
+    clip-path: circle(120% at var(--mk-vm-x) var(--mk-vm-y));
+  }
+}
+@keyframes mk-vm-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Movement, one cycle: Leonardo's sheet (both poses) -> standing in the square -> sheet ->
+   reaching to the circle -> sheet. Pose A fades while B shows, and the other way round. */
+@keyframes mk-vm-pose-a {
+  0%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+  58%,
+  80% {
+    opacity: 0;
+  }
+}
+@keyframes mk-vm-pose-b {
+  0%,
+  8%,
+  42%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  32% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-vm-layer {
+    animation: mk-vm-reveal 2600ms cubic-bezier(0.45, 0, 0.2, 1) both;
+  }
+  .mk-vm-a {
+    animation:
+      mk-vm-reveal 2600ms cubic-bezier(0.45, 0, 0.2, 1) both,
+      mk-vm-pose-a 9s ease-in-out 3.4s infinite;
+  }
+  .mk-vm-b {
+    animation:
+      mk-vm-reveal 2600ms cubic-bezier(0.45, 0, 0.2, 1) both,
+      mk-vm-pose-b 9s ease-in-out 3.4s infinite;
+  }
+  .mk-vm-core {
+    animation: mk-vm-fade 900ms ease 400ms both;
+  }
+}
