@@ -58,6 +58,8 @@ export * from "./scoring/strength";
 export * from "./scoring/cardio";
 export * from "./scoring/stability";
 export * from "./scoring/nutrition";
+export * from "./scoring/personal";
+export * from "./scoring/daily";
 export * from "./scoring/credo";
 
 // Selectors

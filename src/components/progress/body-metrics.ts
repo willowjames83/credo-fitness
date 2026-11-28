@@ -83,6 +83,39 @@ export const METRICS: Record<BodyMetricKind, MetricSpec> = {
     goodWhen: "up",
     hint: "Daily step count.",
   },
+  alcohol: {
+    kind: "alcohol",
+    label: "Alcohol",
+    unit: () => "drinks",
+    toDisplay: id,
+    fromDisplay: id,
+    decimals: 1,
+    range: () => [0, 40],
+    goodWhen: "down",
+    hint: "Drinks that day. Log 0 for a dry day.",
+  },
+  meditation: {
+    kind: "meditation",
+    label: "Meditation",
+    unit: () => "min",
+    toDisplay: id,
+    fromDisplay: id,
+    decimals: 0,
+    range: () => [0, 600],
+    goodWhen: "up",
+    hint: "Minutes meditated that day.",
+  },
+  journal: {
+    kind: "journal",
+    label: "Journal",
+    unit: () => "",
+    toDisplay: id,
+    fromDisplay: id,
+    decimals: 0,
+    range: () => [0, 1],
+    goodWhen: "up",
+    hint: "Whether you journaled that day.",
+  },
   body_fat: {
     kind: "body_fat",
     label: "Body fat",
@@ -107,6 +140,7 @@ export const METRICS: Record<BodyMetricKind, MetricSpec> = {
   },
 };
 
+/** The body measurements listed on the Body screen (the daily check-ins have their own homes). */
 export const SECONDARY_METRICS: BodyMetricKind[] = [
   "resting_hr",
   "hrv",

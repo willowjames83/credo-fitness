@@ -174,6 +174,12 @@ export const preferencesSchema = z.strictObject({
   maxHrOverride: z.number().min(60).max(260).nullish(),
   proteinTargetG: z.number().min(0).max(1_000).nullish(),
   warmupBeforeWorkout: z.boolean(),
+  scoring: z
+    .partialRecord(z.enum(["strength", "cardio", "stability", "nutrition", "sleep", "mind", "steps", "alcohol"]), z.enum(["off", "low", "medium", "high"]))
+    .nullish(),
+  stepsTarget: z.number().min(1_000).max(100_000).nullish(),
+  alcoholWeeklyLimit: z.number().min(0).max(50).nullish(),
+  mindDaysTarget: z.number().min(1).max(7).nullish(),
 });
 
 export const gymProfileSchema = z.strictObject({
@@ -353,7 +359,7 @@ export const proteinPresetSchema = z.strictObject({
 export const bodyMetricSchema = z.strictObject({
   ...syncMeta,
   day: dayKey,
-  kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "steps"]),
+  kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "steps", "alcohol", "meditation", "journal"]),
   value: z.number().min(0).max(10_000_000),
   source: z.enum(["manual", "import"]),
 });

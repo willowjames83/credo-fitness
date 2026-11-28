@@ -193,6 +193,9 @@ const METRIC_LABEL: Record<BodyMetricKind, string> = {
   hrv: "HRV",
   sleep: "Sleep",
   steps: "Steps",
+  alcohol: "Alcohol",
+  meditation: "Meditation",
+  journal: "Journal",
 };
 
 /** Display value and unit for a body metric in the user's units. */
@@ -218,6 +221,12 @@ export function bodyMetricDisplay(
       return { value: roundTo(value, 2), unit: "h" };
     case "steps":
       return { value: Math.round(value), unit: "steps" };
+    case "alcohol":
+      return { value: roundTo(value, 1), unit: "drinks" };
+    case "meditation":
+      return { value: Math.round(value), unit: "min" };
+    case "journal":
+      return { value: value > 0 ? 1 : 0, unit: "entry" };
   }
 }
 

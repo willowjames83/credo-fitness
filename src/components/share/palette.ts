@@ -1,6 +1,6 @@
 "use client";
 
-import type { Pillar } from "@/domain";
+import type { ScoreCategory } from "@/domain";
 import type { CardVariant } from "./card-model";
 
 /**
@@ -17,15 +17,19 @@ export interface CardPalette {
   text2: string;
   text3: string;
   emberInk: string;
-  fill: Record<Pillar, string>;
-  track: Record<Pillar, string>;
+  fill: Record<ScoreCategory, string>;
+  track: Record<ScoreCategory, string>;
 }
 
-const PILLAR_VAR: Record<Pillar, string> = {
+const PILLAR_VAR: Record<ScoreCategory, string> = {
   strength: "--ember",
   cardio: "--cardio",
   stability: "--stability",
   nutrition: "--nutrition",
+  sleep: "--sleep",
+  mind: "--mind",
+  steps: "--steps",
+  alcohol: "--alcohol",
 };
 
 function parseColor(value: string): [number, number, number] | null {
@@ -62,7 +66,7 @@ export function readPalette(variant: CardVariant): CardPalette {
   const v = (name: string) => style.getPropertyValue(name).trim();
   const surface2 = v("--surface-2");
   const trackAmount = Number.parseFloat(v("--track-amount")) / 100 || 0.16;
-  const fill = Object.fromEntries(Object.entries(PILLAR_VAR).map(([p, name]) => [p, v(name)])) as Record<Pillar, string>;
+  const fill = Object.fromEntries(Object.entries(PILLAR_VAR).map(([p, name]) => [p, v(name)])) as Record<ScoreCategory, string>;
   const palette: CardPalette = {
     bg: v("--bg"),
     surface2,
@@ -74,7 +78,7 @@ export function readPalette(variant: CardVariant): CardPalette {
     fill,
     track: Object.fromEntries(
       Object.entries(fill).map(([p, c]) => [p, mix(c, surface2, trackAmount)]),
-    ) as Record<Pillar, string>,
+    ) as Record<ScoreCategory, string>,
   };
   probe.remove();
   // Only cache a complete read (the stylesheet may not be ready during the first paint).

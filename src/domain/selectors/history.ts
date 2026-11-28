@@ -3,7 +3,8 @@
  * snapshotted, so history always reflects the current data (edits and deletes included).
  */
 import { computeScores } from "../scoring/credo";
-import type { CredoScores, Pillar, Timestamp, UserData } from "../types";
+import { SCORE_CATEGORIES } from "../scoring/personal";
+import type { PersonalScores, ScoreCategory, Timestamp, UserData } from "../types";
 import { addDays, endOfIsoWeek, startOfIsoWeek } from "../units";
 
 export interface ScorePoint {
@@ -16,6 +17,14 @@ export interface ScorePoint {
   cardio: number | null;
   stability: number | null;
   nutrition: number | null;
+  /** Every category's score that week (the four above included). */
+  categories: Record<ScoreCategory, number | null>;
+}
+
+function categoryScores(s: PersonalScores): Record<ScoreCategory, number | null> {
+  const out = {} as Record<ScoreCategory, number | null>;
+  for (const c of SCORE_CATEGORIES) out[c] = s.categories[c].score;
+  return out;
 }
 
 /**
@@ -31,7 +40,7 @@ export function scoreHistory(
      * Scores at a moment, e.g. `scoreMemo(data).at`. A finished week's point depends only on the
      * data, so a caller can keep them across renders and range changes.
      */
-    scoresAt?: (at: Timestamp) => CredoScores;
+    scoresAt?: (at: Timestamp) => PersonalScores;
   },
 ): ScorePoint[] {
   const scoresAt = opts.scoresAt ?? ((at: Timestamp) => computeScores(data, at));
@@ -50,6 +59,7 @@ export function scoreHistory(
       cardio: s.pillars.cardio.score,
       stability: s.pillars.stability.score,
       nutrition: s.pillars.nutrition.score,
+      categories: categoryScores(s),
     });
   }
   return points;
@@ -59,8 +69,8 @@ export function scoreHistory(
  * `computeScores` for one `data`, remembering each moment it has scored. Pass `.at` to
  * `scoreHistory` as `scoresAt`; make a new one whenever the data changes.
  */
-export function scoreMemo(data: UserData): { at: (t: Timestamp) => CredoScores } {
-  const cache = new Map<Timestamp, CredoScores>();
+export function scoreMemo(data: UserData): { at: (t: Timestamp) => PersonalScores } {
+  const cache = new Map<Timestamp, PersonalScores>();
   return {
     at: (t) => {
       let s = cache.get(t);
@@ -73,18 +83,14 @@ export function scoreMemo(data: UserData): { at: (t: Timestamp) => CredoScores }
   };
 }
 
-export type ScoreDelta = Record<"credo" | Pillar, number | null>;
+export type ScoreDelta = Record<"credo" | ScoreCategory, number | null>;
 
 /** Change since the same moment one week earlier; null where either side is unscored. */
 export function weekOverWeekDelta(data: UserData, asOf: Timestamp): ScoreDelta {
   const now = computeScores(data, asOf);
   const before = computeScores(data, addDays(asOf, -7));
   const d = (a: number | null, b: number | null) => (a == null || b == null ? null : a - b);
-  return {
-    credo: d(now.credo, before.credo),
-    strength: d(now.pillars.strength.score, before.pillars.strength.score),
-    cardio: d(now.pillars.cardio.score, before.pillars.cardio.score),
-    stability: d(now.pillars.stability.score, before.pillars.stability.score),
-    nutrition: d(now.pillars.nutrition.score, before.pillars.nutrition.score),
-  };
+  const out = { credo: d(now.credo, before.credo) } as ScoreDelta;
+  for (const c of SCORE_CATEGORIES) out[c] = d(now.categories[c].score, before.categories[c].score);
+  return out;
 }

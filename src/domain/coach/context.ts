@@ -26,6 +26,7 @@ import { defaultRepRange } from "../engine/weights";
 import { currentProteinTargetG, proteinByDay } from "../nutrition/targets";
 import { isLive, completedWorkingSets } from "../records";
 import { computeScores, weakestPillar } from "../scoring/credo";
+import { sharePercents } from "../scoring/personal";
 import { benchmarkPercentile } from "../scoring/norms";
 import { strengthBreakdown } from "../scoring/strength";
 import { currentBodyMassKg } from "../selectors/current";
@@ -45,6 +46,7 @@ import type {
   MuscleGroup,
   MuscleRegion,
   Pillar,
+  ScoreCategory,
   Program,
   RepRangePreference,
   Sex,
@@ -123,8 +125,11 @@ export interface CoachContext {
     credo: number | null;
     tier: string;
     weakest: Pillar | null;
+    /** The categories that count toward this person's score, with each one's share of it. */
     pillars: Array<{
-      pillar: Pillar;
+      pillar: ScoreCategory;
+      /** Percent of the Credo Score. */
+      share?: number;
       score: number | null;
       label: string;
       components: Array<{ label: string; score: number; weight: number; detail: string | null }>;
@@ -349,10 +354,12 @@ export function buildCoachContext(data: UserData, asOf: Timestamp, opts: { train
 
   // Scores
   const scores = computeScores(data, asOf);
-  const pillars = (["strength", "cardio", "stability", "nutrition"] as const).map((p) => {
-    const s = scores.pillars[p];
+  const sharePct = sharePercents(scores.shares);
+  const pillars = scores.enabled.map((p) => {
+    const s = scores.categories[p];
     return {
       pillar: p,
+      share: sharePct[p],
       score: s.score,
       label: clip(s.label, L.name),
       components: s.components.slice(0, L.components).map((c) => ({

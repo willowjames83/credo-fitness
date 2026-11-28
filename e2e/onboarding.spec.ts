@@ -46,6 +46,10 @@ async function middleSteps(page: Page) {
   await page.getByRole("radio", { name: /Intermediate/ }).click();
   await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  // What to track: the four pillars start ticked; Continue keeps them.
+  await expect(page.getByRole("heading", { name: "What do you want to track?" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(4);
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "What rep range do you prefer?" })).toBeVisible();
   // The goal's default is marked; the tap is the answer.
   await expect(page.getByRole("radio", { name: /7–12 reps.*For your goal/ })).toBeVisible();
@@ -147,6 +151,7 @@ test("one tap answers a choice; Back returns with it chosen and offers Continue"
   await page.goBack();
   await page.getByRole("radio", { name: /Beginner/ }).click();
   await page.getByRole("radio", { name: /Build muscle/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /For your goal/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /Home with dumbbells/ }).click();
@@ -161,6 +166,7 @@ test("the plan is built from the answers and each one changes in one tap", async
   await nameAndAbout(page, { name: "Lee", age: "50", weight: "70", unit: "kg" });
   await page.getByRole("radio", { name: /Beginner/ }).click();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /For your goal/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /Full gym/ }).click();
@@ -211,6 +217,10 @@ test("full body, 3 days, hypertrophy, 7–12, mostly supersets builds a plan fro
   await nameAndAbout(page, { name: "Jo", age: "44", weight: "80", unit: "kg" });
   await page.getByRole("radio", { name: /Intermediate/ }).click();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  // What to track: the four pillars start ticked; Continue keeps them.
+  await expect(page.getByRole("heading", { name: "What do you want to track?" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(4);
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "What rep range do you prefer?" })).toBeVisible();
   // The goal's default is marked; the tap is the answer.
   await expect(page.getByRole("radio", { name: /7–12 reps.*For your goal/ })).toBeVisible();

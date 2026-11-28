@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Pillar } from "@/domain";
+import type { ScoreCategory } from "@/domain";
 import { cn } from "@/lib/cn";
 import { fmtSigned } from "@/components/progress/format";
 import type { Lever } from "@/components/progress/levers";
@@ -7,21 +7,28 @@ import { PILLAR_META } from "@/components/progress/pillar-meta";
 import { LockedValue } from "@/components/billing/pro-gate";
 
 export interface PillarCardData {
-  pillar: Pillar;
+  pillar: ScoreCategory;
   score: number | null;
   tier: string;
   delta: number | null;
   weakest: boolean;
-  lever: Lever;
+  /** The action that would move it most (the four pillars; the daily check-ins have none). */
+  lever?: Lever;
 }
 
 /**
- * The four pillar scores as one surface: name, score, one-word level. Each cell links to its
- * breakdown. `locked` pillars (Free) show "Pro" in place of the score.
+ * The scores of the categories that count, as one surface: name, score, one-word level. Up to
+ * four sit in a row; more wrap to a second row of four. Each cell links to its breakdown.
+ * `locked` categories (Free) show "Pro" in place of the score.
  */
-export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; locked?: Pillar[] }) {
+export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; locked?: ScoreCategory[] }) {
+  const cols = Math.min(4, Math.max(1, pillars.length));
   return (
-    <ul className="grid grid-cols-4 divide-x divide-border overflow-hidden rounded-card border border-border bg-surface">
+    <ul
+      // 1 px gaps over the border colour draw the dividers, whatever the number of cells.
+      className="grid gap-px overflow-hidden rounded-card border border-border bg-border"
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+    >
       {pillars.map((p) => {
         const meta = PILLAR_META[p.pillar];
         const isLocked = locked?.includes(p.pillar);
@@ -29,7 +36,7 @@ export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; lo
           ? `${meta.name}: score with Pro`
           : `${meta.name} ${p.score ?? "not scored yet"}${p.score != null ? `, ${p.tier}` : ""}${p.delta ? `, ${fmtSigned(p.delta)} this week` : ""}${p.weakest ? ", weakest pillar" : ""}`;
         return (
-          <li key={p.pillar}>
+          <li key={p.pillar} className="bg-surface">
             <Link
               href={`/app/progress/${p.pillar}`}
               aria-label={label}

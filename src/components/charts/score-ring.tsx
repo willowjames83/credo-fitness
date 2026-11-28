@@ -2,32 +2,47 @@
 
 import { useLayoutEffect } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import type { Pillar } from "@/domain/types";
+import type { Pillar, ScoreCategory } from "@/domain/types";
 import { cn } from "@/lib/cn";
 import { arcPath, clamp01, layoutArcs } from "./geometry";
 
 /** Draw order around the ring, clockwise from the top. */
 export const SCORE_RING_ORDER: Pillar[] = ["strength", "cardio", "stability", "nutrition"];
 
-const PILLAR_LABEL: Record<Pillar, string> = {
+/** Every category the ring can draw, clockwise: the pillars, then the daily check-ins. */
+const RING_ORDER: ScoreCategory[] = [...SCORE_RING_ORDER, "sleep", "mind", "steps", "alcohol"];
+
+const PILLAR_LABEL: Record<ScoreCategory, string> = {
   strength: "Strength",
   cardio: "Cardio",
   stability: "Stability",
   nutrition: "Nutrition",
+  sleep: "Sleep",
+  mind: "Mind",
+  steps: "Steps",
+  alcohol: "Alcohol",
 };
 
-const FILL: Record<Pillar, string> = {
+const FILL: Record<ScoreCategory, string> = {
   strength: "var(--ember)",
   cardio: "var(--cardio)",
   stability: "var(--stability)",
   nutrition: "var(--nutrition)",
+  sleep: "var(--sleep)",
+  mind: "var(--mind)",
+  steps: "var(--steps)",
+  alcohol: "var(--alcohol)",
 };
 
-const TRACK: Record<Pillar, string> = {
+const TRACK: Record<ScoreCategory, string> = {
   strength: "var(--ember-track)",
   cardio: "var(--cardio-track)",
   stability: "var(--stability-track)",
   nutrition: "var(--nutrition-track)",
+  sleep: "var(--sleep-track)",
+  mind: "var(--mind-track)",
+  steps: "var(--steps-track)",
+  alcohol: "var(--alcohol-track)",
 };
 
 export interface ScoreRingPillar {
@@ -42,7 +57,8 @@ export interface ScoreRingProps {
   score: number | null;
   /** Tier label under the numeral, e.g. "Thriving". */
   tier?: string | null;
-  pillars: Record<Pillar, ScoreRingPillar>;
+  /** One arc per category given (the ones that count for this person). */
+  pillars: Partial<Record<ScoreCategory, ScoreRingPillar>>;
   /** Diameter in px, 96–280. Default 240. */
   size?: number;
   /** Show the tier label. Default: on from 140 px. */
@@ -57,8 +73,9 @@ export interface ScoreRingProps {
 const SPRING = { type: "spring", stiffness: 70, damping: 18, mass: 1 } as const;
 
 /**
- * The signature: four arcs (strength, cardio, stability, nutrition), each sized by its weight and
- * filled by its score, around the composite score set as a large serif numeral.
+ * The signature: one arc per category that counts (by default strength, cardio, stability and
+ * nutrition), each sized by its weight and filled by its score, around the composite score set
+ * as a large serif numeral.
  */
 export function ScoreRing({
   score,
@@ -84,13 +101,14 @@ export function ScoreRing({
   const gapPx = Math.max(3, size * 0.022);
   const gapDeg = ((gapPx + stroke) / r) * (180 / Math.PI);
 
+  const shownOrder = RING_ORDER.filter((p) => pillars[p] != null);
   const spans = layoutArcs(
-    SCORE_RING_ORDER.map((p) => pillars[p].weight),
+    shownOrder.map((p) => pillars[p]!.weight),
     gapDeg,
   );
-  const arcs = SCORE_RING_ORDER.map((pillar, i) => {
+  const arcs = shownOrder.map((pillar, i) => {
     const [start, end] = spans[i]!;
-    const s = pillars[pillar].score;
+    const s = pillars[pillar]!.score;
     return { pillar, start, end, fraction: s === null ? null : clamp01(s / 100) };
   });
 
@@ -110,8 +128,8 @@ export function ScoreRing({
   const withLabel = showLabel ?? size >= 140;
   const numeralSize = size * (withLabel ? 0.37 : 0.4);
 
-  const description = SCORE_RING_ORDER.map((p) => {
-    const s = pillars[p].score;
+  const description = shownOrder.map((p) => {
+    const s = pillars[p]!.score;
     return `${PILLAR_LABEL[p]} ${s === null ? "not scored yet" : Math.round(s)}`;
   }).join(", ");
   const ariaLabel =

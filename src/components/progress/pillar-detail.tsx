@@ -15,7 +15,8 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useUserData } from "@/data/hooks";
 import {
-  PILLAR_WEIGHTS,
+  isExtraCategory,
+  sharePercents,
   addDaysToKey,
   dayKey,
   formatMass,
@@ -24,8 +25,9 @@ import {
   scoreMemo,
   strengthBreakdown,
   weekOverWeekDelta,
+  type CategoryScore,
   type Pillar,
-  type PillarScore,
+  type ScoreCategory,
 } from "@/domain";
 import type { StrengthBreakdown, StrengthSubscore } from "@/domain/scoring/strength";
 import { toneFill, type Tone } from "@/components/ui/tone";
@@ -33,12 +35,14 @@ import { useNow, useScores, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
 import { fmtDate, fmtSigned } from "./format";
 import { ordinal, pillarLever, type Lever } from "./levers";
-import { PILLAR_META } from "./pillar-meta";
+import { PILLAR_META, isPillar } from "./pillar-meta";
+import { CategoryLog } from "@/components/checkin/category-log";
 import { ProGate } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
 import { FREE_TREND_WEEKS } from "@/lib/entitlements";
 
-export function PillarDetail({ pillar }: { pillar: Pillar }) {
+/** A category's page: its score and trend, what builds it, and (for the daily check-ins) its log. */
+export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
   const { data } = useUserData();
   const scores = useScores();
   const now = useNow();
@@ -61,11 +65,14 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
     () => (pillar === "strength" ? strengthBreakdown(data, now, { unit: units.mass }) : null),
     [pillar, data, now, units.mass],
   );
-  const score: PillarScore | undefined = scores?.pillars[pillar];
-  const lever = score ? pillarLever(pillar, score, strength?.subscores) : null;
+  const score: CategoryScore | undefined = scores?.categories[pillar];
+  const lever = scores && isPillar(pillar) ? pillarLever(pillar, scores.pillars[pillar], strength?.subscores) : null;
+  // Its share of the total as this person set it up; 0 when it is switched off.
+  const share = scores ? sharePercents(scores.shares)[pillar] : 0;
+  const shareLine = share > 0 ? `${share}% of your Credo Score` : "Not counted in your Credo Score";
   const points = history
-    .filter((h) => h[pillar] != null)
-    .map((h) => ({ x: h.weekStart, y: h[pillar]! }));
+    .filter((h) => h.categories[pillar] != null)
+    .map((h) => ({ x: h.weekStart, y: h.categories[pillar]! }));
 
   return (
     <Screen>
@@ -80,7 +87,7 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
       <Sheet open={about} onOpenChange={setAbout} title={`${meta.name} score`}>
         <p className="text-15 text-text-2">{meta.blurb}</p>
         <p className="mt-3 text-15 text-text-2">
-          {Math.round(PILLAR_WEIGHTS[pillar] * 100)}% of your Credo Score
+          {shareLine}
           {strength?.demographic ? `, compared with ${strength.demographic}` : ""}.
         </p>
       </Sheet>
@@ -132,7 +139,9 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
                 </p>
               </div>
               <p className="mt-2 text-13 text-text-3">
-                {Math.round(PILLAR_WEIGHTS[pillar] * 100)}% of your Credo Score
+                <Link href="/app/you/score" className="underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-text" data-testid="category-share">
+                  {shareLine}
+                </Link>
               </p>
               {points.length >= 2 ? (
                 <LineChart
@@ -150,6 +159,8 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
           </ProGate>
 
           {lever ? <LeverCard lever={lever} scored={score.score != null} /> : null}
+
+          {isExtraCategory(pillar) ? <CategoryLog category={pillar} metrics={data.bodyMetrics} today={dayKey(now)} /> : null}
 
           {pillar === "strength" && strength ? (
             <StrengthSubscores breakdown={strength} unit={units.mass} now={now} />
@@ -204,7 +215,7 @@ function Components({
   score,
   tone,
 }: {
-  score: PillarScore;
+  score: CategoryScore;
   tone: (typeof PILLAR_META)[Pillar]["tone"];
 }) {
   const total = score.components.reduce((a, c) => a + c.weight, 0) || 1;

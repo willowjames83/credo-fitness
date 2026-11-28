@@ -5,10 +5,11 @@
  * The draft keeps what the user typed in their display units; everything written to the
  * database is converted to SI here.
  */
-import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
+import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs, DEFAULT_IMPORTANCE, SCORE_CATEGORIES, enabledCategories, importanceWhenOn, type Importance, type ScoreCategory } from "@/domain";
 
 /**
- * Every step, in order. The rep range is asked (one tap; the goal's default is marked); the rest
+ * Every step, in order. What to track (which categories count toward the score) follows the goal,
+ * with the four pillars preselected. The rep range is asked (one tap; the goal's default is marked); the rest
  * of how you lift (split, emphasis, supersets) is not a step: the engine defaults it from the
  * goal, and it is one tap away on the plan step (or later).
  */
@@ -18,6 +19,7 @@ export const STEPS = [
   "about",
   "experience",
   "goal",
+  "track",
   "reps",
   "schedule",
   "equipment",
@@ -125,6 +127,8 @@ export interface OnboardingDraft {
   emphasis?: TrainingEmphasis | null;
   repRange?: RepRangePreference | null;
   supersetStyle?: SupersetStyle;
+  /** The categories that count toward the score; absent → the four pillars. */
+  track?: ScoreCategory[] | null;
   equipmentPreset: EquipmentPreset;
   equipment: Equipment[];
   lifts: Record<(typeof KNOWN_LIFTS)[number]["id"], KnownLift>;
@@ -204,7 +208,7 @@ export const HEIGHT_RANGE_CM = { min: 120, max: 230 } as const;
 
 export type DraftErrors = Partial<
   Record<
-    "name" | "age" | "sex" | "weight" | "height" | "experience" | "equipment" | `lift:${string}`,
+    "name" | "age" | "sex" | "weight" | "height" | "experience" | "track" | "equipment" | `lift:${string}`,
     string
   >
 >;
@@ -237,6 +241,7 @@ export function validateStep(step: StepId, d: OnboardingDraft): DraftErrors {
     if (cm != null && (cm < HEIGHT_RANGE_CM.min || cm > HEIGHT_RANGE_CM.max))
       e.height = "That height looks off. Leave it blank if you prefer.";
   }
+  if (step === "track" && d.track != null && d.track.length === 0) e.track = "Pick at least one thing to track.";
   if (step === "experience" && !d.experience)
     e.experience = "Pick the one that fits best. You can change it later.";
   if (
@@ -303,6 +308,21 @@ const GYM_NAME: Record<EquipmentPreset, { name: string; location: GymProfile["lo
 export function goalPatch(d: Pick<OnboardingDraft, "goal" | "repRange">, goal: TrainingGoal): Partial<OnboardingDraft> {
   const followed = d.repRange != null && d.repRange === planPrefsOf(null, d.goal).repRange;
   return followed ? { goal, repRange: null } : { goal };
+}
+
+/** The categories ticked on the "track" step (the four pillars until it is answered). */
+export function trackedCategories(d: Pick<OnboardingDraft, "track">): ScoreCategory[] {
+  return d.track ?? enabledCategories(DEFAULT_IMPORTANCE);
+}
+
+/**
+ * The scoring preference for what was ticked: each ticked category at its first-time importance,
+ * the rest off. Nothing is stored when the choice is the default four pillars.
+ */
+export function trackingPatch(d: Pick<OnboardingDraft, "track">): Pick<Preferences, "scoring"> | Record<string, never> {
+  const on = new Set(trackedCategories(d));
+  const scoring = Object.fromEntries(SCORE_CATEGORIES.map((c) => [c, on.has(c) ? importanceWhenOn(c) : "off"])) as Record<ScoreCategory, Importance>;
+  return SCORE_CATEGORIES.every((c) => scoring[c] === DEFAULT_IMPORTANCE[c]) ? {} : { scoring };
 }
 
 export function draftPlanPrefs(d: OnboardingDraft): PlanPrefs {
@@ -393,6 +413,7 @@ export function buildOnboardingRecords(
       ...defaults,
       ...prefsPatch(draftPlanPrefs(d)),
       activeGymProfileId: ids.gym,
+      ...trackingPatch(d),
     },
     gym: { id: ids.gym, name: gymMeta.name, location: gymMeta.location, equipment: equipmentOf(d) },
     benchmarks,

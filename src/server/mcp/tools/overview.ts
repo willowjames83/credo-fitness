@@ -1,7 +1,5 @@
 import { z } from "zod";
 import {
-  PILLARS,
-  PILLAR_WEIGHTS,
   ageFrom,
   bestE1rm,
   liftMeasure,
@@ -18,17 +16,21 @@ import {
   strengthBreakdown,
   weakestPillar,
   weekOverWeekDelta,
-  type Pillar,
+  type ScoreCategory,
 } from "@/domain";
 import { DEFAULT_ZONE2_TARGET_MIN } from "@/domain/scoring/cardio";
 import { defineTool } from "./define";
 import { iso, mass, massOrNull, ordinal, unitInput } from "../format";
 
-const PILLAR_LABEL: Record<Pillar, string> = {
+const PILLAR_LABEL: Record<ScoreCategory, string> = {
   strength: "Strength",
   cardio: "Cardio",
   stability: "Stability",
-  nutrition: "Nutrition (protein)",
+  nutrition: "Nutrition",
+  sleep: "Sleep",
+  mind: "Mind",
+  steps: "Steps",
+  alcohol: "Alcohol",
 };
 
 const signed = (n: number | null) => (n == null ? "" : n > 0 ? ` (+${n} vs last week)` : n < 0 ? ` (${n} vs last week)` : " (no change vs last week)");
@@ -130,14 +132,15 @@ export const getScores = defineTool({
     const data = await ctx.data();
     const scores = computeScores(data, ctx.now);
     const delta = weekOverWeekDelta(data, ctx.now);
-    const pillars = PILLARS.map((pillar) => {
-      const s = scores.pillars[pillar];
+    // The categories that count for this person (the four pillars by default), with their shares.
+    const pillars = scores.enabled.map((pillar) => {
+      const s = scores.categories[pillar];
       return {
         pillar,
         label: PILLAR_LABEL[pillar],
         score: s.score,
         tier: s.label,
-        weight: PILLAR_WEIGHTS[pillar],
+        weight: Math.round(scores.shares[pillar] * 1000) / 1000,
         weekOverWeek: delta[pillar],
         components: s.components.map((c) => ({ key: c.key, label: c.label, score: c.score, weight: c.weight, detail: c.detail ?? null })),
       };

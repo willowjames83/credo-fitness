@@ -3,6 +3,8 @@ import { epley, lbToKg } from "@/domain";
 import {
   CHOICE_STEPS,
   goalPatch,
+  trackedCategories,
+  trackingPatch,
   STEPS,
   answeredPatch,
   buildOnboardingRecords,
@@ -82,6 +84,7 @@ describe("defaults and steps", () => {
       "about",
       "experience",
       "goal",
+      "track",
       "reps",
       "schedule",
       "equipment",
@@ -287,5 +290,18 @@ describe("goalPatch", () => {
   });
   it("changes only the goal when no rep range was chosen", () => {
     expect(goalPatch({ goal: "longevity", repRange: null }, "build_muscle")).toEqual({ goal: "build_muscle" });
+  });
+});
+
+describe("what to track", () => {
+  it("is the four pillars until answered, and then stores nothing extra", () => {
+    expect(trackedCategories({})).toEqual(["strength", "cardio", "stability", "nutrition"]);
+    expect(trackingPatch({})).toEqual({});
+    expect(trackingPatch({ track: ["strength", "cardio", "stability", "nutrition"] })).toEqual({});
+  });
+  it("switches ticked extras on at medium and unticked pillars off", () => {
+    expect(trackingPatch({ track: ["strength", "sleep", "mind"] })).toEqual({
+      scoring: { strength: "high", cardio: "off", stability: "off", nutrition: "off", sleep: "medium", mind: "medium", steps: "off", alcohol: "off" },
+    });
   });
 });
