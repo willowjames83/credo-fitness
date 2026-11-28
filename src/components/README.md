@@ -57,7 +57,8 @@ See them all with sample values at `/app/dev/ui` (dev only).
 - **Skeleton** — div; size it with classes.
 - **Toast** — `<ToastProvider>` (mounted by the shell); `toast("Saved")` or `toast({ title, description?, type?: "info"|"success"|"error", timeout?, action?: {label,onClick} })` → id; `dismissToast(id)`.
 - **EmptyState** `{ icon?; title; body?; action?; variant?: "card"|"plain" }`
-- **ListRow** `{ title; description?; leading?; trailing?; chevron?; destructive?; href? | onClick? }` · **ListGroup** (card of rows with hairline dividers).
+- **ListRow** `{ title; description?; leading?; trailing?; chevron?; destructive?; href? | onClick? }` · **ListGroup** (card of rows with hairline dividers). App lists use plain rows: leave `leading` empty unless the icon carries meaning (e.g. an insight's kind).
+- Quiet secondary actions: `Button variant="ghost" size="sm"` (text-2, darkens on hover). One ember button per screen.
 - **SectionHeader** `{ title; description?; action?; as?: "h2"|"h3" }`
 - **PageHeader** `{ title; eyebrow?; description?; back?: string|true; backLabel?; actions?; children?; size?: "lg"|"md" }` — 44 px serif title, compact sticky bar on scroll.
 - **Stat** `{ label; value: number|string|null; unit?; delta?: {value,label?,goodWhen?: "up"|"down"|"neutral",context?}; size?: "sm"|"md"|"lg" }`
