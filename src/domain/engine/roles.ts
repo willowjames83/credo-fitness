@@ -178,7 +178,7 @@ export function nearDuplicate(a: ExerciseDefinition, b: ExerciseDefinition): boo
 }
 
 /** Bench angle of a press or row, from the catalogue id (incline, decline or flat / unspecified). */
-function angleOf(def: ExerciseDefinition): "incline" | "decline" | "flat" {
+export function angleOf(def: Pick<ExerciseDefinition, "id">): "incline" | "decline" | "flat" {
   if (/incline|landmine/.test(def.id)) return "incline";
   if (/decline/.test(def.id)) return "decline";
   return "flat";

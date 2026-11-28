@@ -359,6 +359,20 @@ describe("volume rebalancing (PROGRAMMING.md §3.3)", () => {
   });
 });
 
+describe("rep ranges a lifter recognises", () => {
+  it("gives a bodyweight leg or calf movement the lifter's own range when a dumbbell can load it", () => {
+    const calves = (eq: readonly Equipment[]) =>
+      gen({ goal: "build_muscle", experience: "intermediate" }, { daysPerWeek: 3, sessionMinutes: 60, repRange: "7-12" }, eq)
+        .days.flatMap((d) => d.exercises)
+        .filter((e) => getExercise(e.exerciseId)!.tracking === "bodyweight_reps" && ["squat", "lunge", "hinge", "isolation"].includes(getExercise(e.exerciseId)!.pattern) && getExercise(e.exerciseId)!.primaryMuscles.some((m) => ["calves", "quads", "glutes"].includes(m)));
+    const withDumbbells = calves(EQUIPMENT_PRESETS.dumbbells_home);
+    expect(withDumbbells.length).toBeGreaterThan(0);
+    for (const e of withDumbbells) expect(e.repMax, e.exerciseId).toBeLessThanOrEqual(15);
+    // Bodyweight only: the exercise keeps its own (higher) range; the progression slows the tempo at the top.
+    expect(calves(EQUIPMENT_PRESETS.bodyweight_only).some((e) => e.repMax > 15)).toBe(true);
+  });
+});
+
 describe("session shape (a coach's session, not a list)", () => {
   it("caps strength exercises by session length, superset style, emphasis and frequency", () => {
     expect([30, 45, 60, 75, 90].map((m) => exerciseCapFor(m))).toEqual([5, 6, 7, 8, 9]);

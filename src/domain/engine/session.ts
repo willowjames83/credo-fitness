@@ -357,6 +357,8 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
   const slots = rotateExercises(opts.programDay, {
     week,
     variety: data.preferences?.variety ?? "medium",
+    // A rotated-in exercise is never above the lifter's level (no Nordic curls for an intermediate).
+    maxDifficulty: data.profile?.experience,
     equipment,
     excludeMuscles: data.preferences?.excludeMuscles,
     custom: data.customExercises,

@@ -690,9 +690,13 @@ export function generateProgramWithReport(
     return m;
   };
 
+  const canHoldWeight = equipment.includes("dumbbell") || equipment.includes("kettlebell");
   function prescribe(p: PickItem): ProgramExercise {
     const def = p.def;
-    let { repMin, repMax } = repRangeFor(def, { repRange, role: p.role, age });
+    // A bodyweight leg or calf movement in a gym with dumbbells takes the lifter's own range, like
+    // any loaded lift: at the top of it, hold a dumbbell (not twenty single-leg calf raises).
+    const holdsLoad = def.tracking === "bodyweight_reps" && def.incrementKg > 0 && canHoldWeight && (["squat", "lunge", "hinge"].includes(def.pattern) || (def.pattern === "isolation" && (def.primaryMuscles[0] === "calves" || def.primaryMuscles[0] === "glutes")));
+    let { repMin, repMax } = repRangeFor(holdsLoad ? { ...def, tracking: "weight_reps" } : def, { repRange, role: p.role, age });
     if (p.role === "primer") {
       repMin = def.id === "mcgill_curlup" ? 6 : def.id === "bird_dog" ? 8 : 20;
       repMax = repMin;

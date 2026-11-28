@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getExercise, isAvailable } from "../catalog/exercises";
 import type { ProgramDay } from "../types";
 import { isPower } from "./roles";
-import { isPinned, rotateExercises, rotationCycle, rotationPeriodWeeks } from "./rotation";
+import { isPinned, rotateExercises, rotationCycle, rotationFits, rotationPeriodWeeks } from "./rotation";
 
 const day: ProgramDay = {
   id: "d1",
@@ -38,7 +38,8 @@ describe("rotateExercises", () => {
     expect(slots[0]).toMatchObject({ exerciseId: "bench_press", pinned: true, rotated: false });
     expect(slots[3]).toMatchObject({ exerciseId: "bird_dog", pinned: true });
     expect(slots[1]!.rotated).toBe(true);
-    expect(slots[2]!.rotated).toBe(true);
+    // A lateral raise has no real alternative with sensible load steps (a cable lateral jumps 2.5 kg on ~5 kg; a front raise trains the front delt): it stays.
+    expect(slots[2]!).toMatchObject({ exerciseId: "lateral_raise", rotated: false });
     const row = getExercise(slots[1]!.exerciseId)!;
     expect(row.pattern).toBe("pull");
     expect(row.primaryMuscles).toContain("back");
@@ -152,5 +153,62 @@ describe("favourites only take slots whose role suits them", () => {
     const strengthOnly: ProgramDay = { ...powerDay, exercises: powerDay.exercises.slice(1) };
     for (const week of [1, 4, 7])
       for (const s of rotateExercises(strengthOnly, { week, variety: "high", exercisePrefs: swingFan })) expect(s.exerciseId).not.toBe("kettlebell_swing");
+  });
+});
+
+describe("rotationFits (a real alternative for the slot)", () => {
+  const fits = (a: string, b: string) => rotationFits(getExercise(a)!, getExercise(b)!);
+
+  it("allows sideways moves a coach would make", () => {
+    expect(fits("tricep_pushdown", "overhead_tricep_ext")).toBe(true);
+    expect(fits("cable_row", "chest_supported_row")).toBe(true);
+    expect(fits("reverse_lunge", "walking_lunge")).toBe(true);
+    expect(fits("db_curl", "hammer_curl")).toBe(true);
+    expect(fits("calf_raise", "seated_calf_raise")).toBe(true);
+    expect(fits("pallof_press", "cable_woodchop")).toBe(true);
+  });
+
+  it("never hands out a progression: no ladder moves, no hard rungs from outside (the review's Nordic curls and weighted pull-ups)", () => {
+    expect(fits("slider_leg_curl", "nordic_curl")).toBe(false);
+    expect(fits("chin_up", "weighted_pullup")).toBe(false);
+    expect(fits("push_up", "decline_push_up")).toBe(false);
+    expect(fits("push_up", "archer_push_up")).toBe(false);
+    expect(fits("bodyweight_squat", "pistol_squat")).toBe(false);
+    expect(fits("glute_bridge", "single_leg_glute_bridge")).toBe(false);
+    expect(fits("chin_up", "assisted_pullup")).toBe(false);
+  });
+
+  it("keeps the job: plane, lead muscle, laterality, bench angle, core function, bridge vs deadlift", () => {
+    expect(fits("lat_pulldown", "cable_row")).toBe(false);
+    expect(fits("lateral_raise", "rear_delt_fly")).toBe(false);
+    expect(fits("lateral_raise", "front_raise")).toBe(false);
+    expect(fits("single_leg_rdl", "db_rdl")).toBe(false);
+    expect(fits("db_curl", "concentration_curl")).toBe(false);
+    expect(fits("incline_db_press", "db_bench_press")).toBe(false);
+    expect(fits("pallof_press", "cable_crunch")).toBe(false);
+    expect(fits("hip_thrust", "kb_deadlift")).toBe(false);
+    expect(fits("db_bent_over_row", "renegade_row")).toBe(false);
+    expect(fits("chin_up", "band_lat_pulldown")).toBe(false);
+  });
+
+  it("keeps loads and steps sensible (no one-dumbbell squat for a leg press, no 4 kg kettlebell jumps for a dumbbell press)", () => {
+    expect(fits("leg_press", "goblet_squat")).toBe(false);
+    expect(fits("barbell_row", "kb_gorilla_row")).toBe(false);
+    expect(fits("db_ohp", "kb_press")).toBe(false);
+    expect(fits("lateral_raise", "cable_lateral_raise")).toBe(false);
+  });
+
+  it("caps rotated-in exercises at the lifter's level", () => {
+    const pullDay: ProgramDay = {
+      id: "p",
+      label: "Pull",
+      focus: ["back"],
+      exercises: [
+        { exerciseId: "slider_leg_curl", sets: 3, repMin: 8, repMax: 12, restS: 60, role: "accessory" },
+        { exerciseId: "chin_up", sets: 3, repMin: 6, repMax: 10, restS: 90, role: "secondary" },
+      ],
+    };
+    for (const week of [4, 7, 10, 13])
+      for (const s of rotateExercises(pullDay, { week, variety: "medium", maxDifficulty: "intermediate" })) expect(getExercise(s.exerciseId)!.difficulty, `${week} ${s.exerciseId}`).not.toBe("advanced");
   });
 });

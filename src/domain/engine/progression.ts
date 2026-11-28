@@ -141,8 +141,12 @@ export const POWER_CLEAN_RIR = 3;
 /** Holds add this many seconds per session; carries this many metres. */
 export const HOLD_STEP_S = 5;
 export const CARRY_STEP_M = 5;
-/** Bodyweight reps can extend this far past the top when there is no harder rung or load. */
-export const BODYWEIGHT_EXTEND = 5;
+/**
+ * Bodyweight reps never extend past the top of the range (owner review: "4 × 16–19" reads oddly):
+ * with no harder rung and no load to add, the next step is a slower tempo at the same range
+ * (3-second lowering, a pause at the bottom). Kept as a constant at 0 so the rule is explicit.
+ */
+export const BODYWEIGHT_EXTEND = 0;
 /** History older than this (with no global layoff) is re-based from e1RM with −10%. */
 export const STALE_DAYS = 28;
 const E1RM_WINDOW_DAYS = 90;

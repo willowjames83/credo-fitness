@@ -184,6 +184,18 @@ describe("reps → load and ladders", () => {
     expect(recommendSets(ex("push_up"), ctx({ workouts: later, target: t, sets: 2, role: "secondary", equipment: ["bodyweight"] })).exerciseId).toBe("decline_push_up");
   });
 
+  it("at the top with no harder rung and no load to add, slows the tempo inside the same range (never 4 × 16–19-style extended reps)", () => {
+    const t = { repMin: 12, repMax: 20 };
+    const r = recommendSets(ex("single_leg_calf_raise"), ctx({ workouts: weekly("single_leg_calf_raise", [[[0, 20, 2], [0, 20, 2], [0, 20, 2]]], t), target: t, sets: 3, role: "accessory", equipment: ["bodyweight"] }));
+    expect(r.repRange).toEqual(t);
+    expect(r.sets.map((s) => s.reps)).toEqual([20, 20, 20]);
+    expect(r.rationale).toMatch(/3-second lowering/);
+    // With a dumbbell in the gym, the next step is load instead.
+    const loaded = recommendSets(ex("single_leg_calf_raise"), ctx({ workouts: weekly("single_leg_calf_raise", [[[0, 20, 2], [0, 20, 2], [0, 20, 2]]], t), target: t, sets: 3, role: "accessory", equipment: ["bodyweight", "dumbbell"] }));
+    expect(loaded.massKg).toBeGreaterThan(0);
+    expect(loaded.sets[0]!.reps).toBe(12);
+  });
+
   it("pull-ups climb from assistance and add load at the top", () => {
     const t = { repMin: 5, repMax: 8 };
     const neg = recommendSets(ex("pullup"), ctx({ workouts: weekly("negative_pullup", [[[0, 6, 1], [0, 6, 1]]], { repMin: 3, repMax: 6 }), target: t, sets: 2, role: "main", equipment: ["pull_up_bar", "bands"] }));
