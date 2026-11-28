@@ -132,7 +132,7 @@ export function PlanScreen() {
           <h2 className="mt-1.5 font-display display-tight text-44 text-text">All features</h2>
           <p className="mt-1 text-15 text-text">Every Pro feature is included, free.</p>
         </section>
-        <Included paid />
+        <Included paid compare={false} />
       </div>
     );
   }
@@ -332,13 +332,16 @@ function CheckoutReturn({ state, onRefresh, busy }: { state: "waiting" | "done" 
   );
 }
 
-/** How many items each list shows before "See everything". */
-const SHORT_LIST = 5;
+/** How many Pro items show before "See everything". */
+const SHORT_LIST = 4;
 
-function Included({ paid = false }: { paid?: boolean }) {
+/**
+ * One short list of what Pro adds; "See everything" opens the full list and, when billing is on,
+ * the comparison with what is always free. Local-only mode (everything included) has no free list.
+ */
+function Included({ paid = false, compare = true }: { paid?: boolean; compare?: boolean }) {
   const [all, setAll] = useState(false);
   const pro = all ? PRO_INCLUDES : PRO_INCLUDES.slice(0, SHORT_LIST);
-  const free = all ? FREE_INCLUDES : FREE_INCLUDES.slice(0, SHORT_LIST);
   return (
     <section aria-labelledby="included" className="flex flex-col gap-6">
       <div>
@@ -347,14 +350,14 @@ function Included({ paid = false }: { paid?: boolean }) {
         </h2>
         <FeatureList items={pro} strong />
       </div>
-      <div>
-        <h3 className="text-15 font-semibold text-text-2">Always free</h3>
-        <FeatureList items={free} />
-        {all ? (
+      {all && compare ? (
+        <div>
+          <h3 className="text-15 font-semibold text-text-2">Always free</h3>
+          <FeatureList items={FREE_INCLUDES} />
           <p className="mt-4 text-13 text-text-3">Your data is yours on every plan, and exports always include everything.</p>
-        ) : null}
-      </div>
-      {all ? null : (
+        </div>
+      ) : null}
+      {all || (!compare && PRO_INCLUDES.length <= SHORT_LIST) ? null : (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setAll(true)}>
           See everything
         </Button>
