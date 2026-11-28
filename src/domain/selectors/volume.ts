@@ -17,7 +17,7 @@
  *    bodyweight exercises count only added external load, holds and carries add nothing (they
  *    are not load × reps). Pounds are a display concern.
  */
-import { ALL_MUSCLE_GROUPS, getExercise, type CustomLookup } from "../catalog/exercises";
+import { ALL_MUSCLE_GROUPS, getExercise, loadSides, type CustomLookup } from "../catalog/exercises";
 import { completedWorkingSets, isCompletedSession, isLive } from "../records";
 import type { ExerciseRole, MovementPattern, MuscleGroup, Program, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
 import { MS_PER_DAY, MS_PER_MIN, addDays, dayKey, isoWeekKey, startOfDay, startOfIsoWeek } from "../units";
@@ -73,7 +73,7 @@ export function sessionVolume(workout: Workout, custom?: CustomLookup): SessionV
     done.forEach((s, i) => {
       workingSets++;
       patterns[pattern]++;
-      if (def.tracking === "weight_reps" || def.tracking === "bodyweight_reps") volumeLoadKg += s.massKg * (s.reps ?? 0) * (def.perSide ? 2 : 1);
+      if (def.tracking === "weight_reps" || def.tracking === "bodyweight_reps") volumeLoadKg += s.massKg * (s.reps ?? 0) * loadSides(def);
       if (role === "primer" || role === "power") return;
       const r = rirs[i];
       if (r != null && r > HARD_SET_MAX_RIR) return;

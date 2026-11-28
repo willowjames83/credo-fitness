@@ -56,7 +56,8 @@ export function stabilityScore(
       if (!def) continue;
       const n = completedWorkingSetsAsOf(e, w, asOf).filter((s) => (s.completedAt ?? w.startedAt) >= weekAgo).length;
       if (def.pattern === "core" || def.tags?.includes("mcgill")) coreSets += n;
-      if (def.tags?.includes("unilateral") || def.tags?.includes("balance")) unilateralSets += n;
+      // Core moves done one side at a time (side plank, dead bug) are core work, not single-leg work.
+      if ((def.tags?.includes("unilateral") && def.pattern !== "core") || def.tags?.includes("balance")) unilateralSets += n;
     }
   }
   components.push({ key: "core", label: "Core work", score: pct(coreSets, CORE_SETS_TARGET), weight: 0.3, detail: `${coreSets} core sets in the last 7 days (target ${CORE_SETS_TARGET})` });

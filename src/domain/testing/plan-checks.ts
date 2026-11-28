@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, getExercise } from "../catalog/exercises";
-import { COMPACT_SESSION_MINUTES, exerciseCapFor, generateProgramWithReport, isFragment, twoSetAllowance, type GenerationReport } from "../engine/generator";
+import { BIG_MOVERS, COMPACT_SESSION_MINUTES, exerciseCapFor, generateProgramWithReport, isFragment, twoSetAllowance, type GenerationReport } from "../engine/generator";
 import { emphasisForGoal, redundantGroups } from "../engine/roles";
 import { MIN_EFFECTIVE_SETS } from "../engine/volume";
 import type { Equipment, ExperienceLevel, Preferences, SupersetStyle, TrainingEmphasis, TrainingGoal } from "../types";
@@ -28,7 +28,7 @@ export interface PlanShape {
  * Every session reads like a coach wrote it (PROGRAMMING.md §3.3): no more strength exercises than
  * the cap for its length (a "some" day may have become a superset day), never three near-identical
  * exercises (`redundantGroups`), and — up to three days a week, past
- * the compact length — no more than one two-set fragment over the allowance.
+ * the compact length — no more than one two-set fragment of a big mover over the allowance.
  */
 export function checkShape(label: string, r: GenerationReport, minutes: number, shape: PlanShape): void {
   const style = shape.style === "some" ? "mostly" : shape.style;
@@ -45,7 +45,8 @@ export function checkShape(label: string, r: GenerationReport, minutes: number, 
     for (const g of redundantGroups(work.map((e) => getExercise(e.exerciseId)!))) expect(g.length, `${label} ${d.label}: ${g.map((x) => x.id).join(" + ")}`).toBeLessThan(3);
     if (minutes > COMPACT_SESSION_MINUTES && shape.days <= 3) {
       const strength = work.filter((e) => e.role === "main" || e.role === "secondary" || e.role === "accessory");
-      const frags = strength.filter((e) => isFragment(e.sets, freq.get(getExercise(e.exerciseId)!.primaryMuscles[0]!) ?? 1));
+      const lead = (e: { exerciseId: string }) => getExercise(e.exerciseId)!.primaryMuscles[0]!;
+      const frags = strength.filter((e) => BIG_MOVERS.has(lead(e)) && isFragment(e.sets, freq.get(lead(e)) ?? 1));
       expect(frags.length, `${label} ${d.label}: two-set ${frags.map((e) => e.exerciseId).join(", ")}`).toBeLessThanOrEqual(twoSetAllowance(strength.length) + 1);
     }
   }

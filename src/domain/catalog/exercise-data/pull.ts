@@ -149,7 +149,6 @@ export const PULL_EXERCISES = [
     equipment: ["bodyweight"],
     pattern: "pull",
     compound: true,
-    perSide: true,
     tracking: "bodyweight_reps",
     inc: 0,
     reps: [10, 15],
@@ -658,7 +657,6 @@ export const PULL_EXERCISES = [
     equipment: ["bodyweight"],
     pattern: "isolation",
     tracking: "duration",
-    perSide: true,
     reps: [20, 30],
     rest: 30,
     cues: [

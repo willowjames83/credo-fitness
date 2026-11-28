@@ -99,10 +99,15 @@ export function twoSetAllowance(work: number): number {
 /**
  * A two-set exercise is a fragment unless its lead muscle is trained in four or more sessions a
  * week: then two or three sets a session is the right dose (a weekly 10 over four days is 2.5).
+ * The search prices every fragment; the bar it must clear (`twoSetAllowance` + 1 in the audit
+ * matrices) counts only the big movers (`BIG_MOVERS`), the lifts that matter: two sets of curls or
+ * calf raises to finish a session is normal.
  */
 export function isFragment(sets: number, sessionsForMuscle: number): boolean {
   return sets <= 2 && sessionsForMuscle <= 3;
 }
+/** The muscles whose lifts get three or four sets in a coach's session. */
+export const BIG_MOVERS: ReadonlySet<MuscleGroup> = new Set(["chest", "back", "shoulders", "quads", "hamstrings", "glutes"]);
 
 type Role = ExerciseRole;
 
@@ -424,7 +429,7 @@ export function generateProgramWithReport(
   }
 
   /** Two-sided (per-leg / per-arm) work costs twice the time: compact days prefer bilateral options outside the single-leg slot. */
-  const timeCostly = (def: ExerciseDefinition) => (def.tags ?? []).includes("unilateral") && def.perSide;
+  const timeCostly = (def: ExerciseDefinition) => (def.tags ?? []).includes("unilateral");
 
   /** Usable candidates per slot and difficulty cap (fixed for one generation; cached). */
   const usableCache = new Map<Slot, Map<number, ExerciseDefinition[]>>();

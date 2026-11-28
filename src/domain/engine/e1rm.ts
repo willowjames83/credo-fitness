@@ -12,7 +12,7 @@
  * PR is always a better performance, never just a higher reported RIR — see `performedE1rm`.
  */
 import { BENCHMARK_BY_ID } from "../catalog/benchmarks";
-import { getExercise, type CustomLookup } from "../catalog/exercises";
+import { getExercise, loadSides, type CustomLookup } from "../catalog/exercises";
 import { completedWorkingSetsAsOf, isLive, setTime, workoutsAsOf } from "../records";
 import type { BenchmarkResult, Id, Timestamp, Workout, WorkoutSet } from "../types";
 
@@ -170,7 +170,7 @@ export function exerciseHistory(
 ): ExerciseSession[] {
   const asOf = opts.asOf ?? Number.POSITIVE_INFINITY;
   const def = getExercise(exerciseId, opts.custom);
-  const sideFactor = def?.perSide ? 2 : 1;
+  const sideFactor = loadSides(def);
   const out: ExerciseSession[] = [];
   for (const w of workoutsAsOf(workouts, asOf)) {
     const entries = w.exercises.filter((e) => e.exerciseId === exerciseId);

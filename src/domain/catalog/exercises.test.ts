@@ -131,6 +131,64 @@ describe("exercise catalogue integrity", () => {
     expect(get("farmer_carry").perSide).toBe(true);
   });
 
+  // Invariants that keep a whole class of catalogue error out ("Barbell Reverse Lunge · 50 lb / hand").
+  describe("catalogue invariants", () => {
+    const loadsPerHand = (e: ExerciseDefinition) => e.equipment.some((q) => q === "dumbbell" || q === "kettlebell" || q === "cable");
+    it("marks the load per hand only for implements held one per hand or side (dumbbells, kettlebells, cable handles)", () => {
+      for (const e of EXERCISES) {
+        if (!e.perSide) continue;
+        expect(loadsPerHand(e), `${e.id}: per-hand load needs a dumbbell, kettlebell or cable`).toBe(true);
+        expect(e.equipment.some((q) => q === "barbell" || q === "trap_bar" || q === "machine"), `${e.id}: a barbell, trap bar or machine load is never per hand`).toBe(false);
+        expect(e.tracking === "weight_reps" || e.tracking === "carry", `${e.id}: unloaded work has no load per hand`).toBe(true);
+      }
+      expect(get("barbell_lunge").perSide).toBe(false);
+      expect(get("landmine_press").perSide).toBe(false);
+      expect(get("overhead_tricep_ext").perSide).toBe(false);
+      expect(get("db_squeeze_press").perSide).toBe(true);
+    });
+
+    it("tags single-leg and single-arm work as unilateral (it is done, and timed, per side)", () => {
+      const oneSide = /single_(leg|arm)|split_squat|lunge|step_up|pistol|archer|meadows|concentration|cossack|skater|b_stance/;
+      for (const e of EXERCISES) if (oneSide.test(e.id)) expect(e.tags ?? [], e.id).toContain("unilateral");
+      for (const id of ["side_plank", "bird_dog", "dead_bug", "cable_lateral_raise", "barbell_lunge"]) expect(get(id).tags ?? [], id).toContain("unilateral");
+    });
+
+    it("gives every exercise a pattern, a lead muscle and cues, and keeps patterns honest", () => {
+      for (const e of EXERCISES) {
+        expect(ALL_PATTERNS, e.id).toContain(e.pattern);
+        expect(ALL_MUSCLE_GROUPS, e.id).toContain(e.primaryMuscles[0]);
+        expect(e.cues.length, e.id).toBeGreaterThan(0);
+        if (e.pattern === "isolation") expect(e.compound, `${e.id}: isolation work is not a compound`).toBe(false);
+        if (e.pattern === "power") expect(e.tags ?? [], `${e.id}: a power pattern is tagged power`).toContain("power");
+        if (e.pattern === "lunge") expect(e.primaryMuscles.some((m) => m === "quads" || m === "glutes"), e.id).toBe(true);
+      }
+      // Not lunges or hinges: a band walk and a hip airplane are drills.
+      expect(get("monster_walk").pattern).toBe("isolation");
+      expect(get("hip_airplane").pattern).toBe("core");
+    });
+
+    it("loads in sensible steps for the implement", () => {
+      for (const e of EXERCISES) {
+        if (e.tracking !== "weight_reps") continue;
+        const inc = e.incrementKg;
+        if (e.equipment.includes("barbell") || e.equipment.includes("trap_bar")) expect(inc, e.id).toBeGreaterThanOrEqual(1.25);
+        if (e.equipment.includes("barbell") || e.equipment.includes("trap_bar")) expect(inc, e.id).toBeLessThanOrEqual(5);
+        else if (e.equipment.includes("dumbbell")) expect(inc, e.id).toBeLessThanOrEqual(2.5);
+        else if (e.equipment.includes("kettlebell")) expect(inc, e.id).toBeLessThanOrEqual(4);
+        else if (e.equipment.includes("machine") || e.equipment.includes("cable")) expect(inc, e.id).toBeLessThanOrEqual(5);
+        // A weighted lift needs something to load.
+        expect(e.equipment.some((q) => q !== "bodyweight" && q !== "bench" && q !== "pull_up_bar" && q !== "rack"), `${e.id}: weight × reps with nothing to load`).toBe(true);
+      }
+      // Belt and plate work moves in plate steps, not machine-stack steps.
+      expect(get("dip").incrementKg).toBe(2.5);
+      expect(get("back_extension").incrementKg).toBe(2.5);
+    });
+
+    it("keeps the advanced variants advanced (weighted pull-ups, Nordic curls, pistols, archer push-ups)", () => {
+      for (const id of ["weighted_pullup", "nordic_curl", "pistol_squat", "archer_push_up", "hanging_leg_raise"]) expect(get(id).difficulty, id).toBe("advanced");
+    });
+  });
+
   it("tags the longevity staples", () => {
     for (const id of ["bird_dog", "mcgill_curlup", "side_plank"]) {
       expect(get(id).tags).toContain("mcgill");

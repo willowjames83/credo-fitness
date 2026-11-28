@@ -13,7 +13,7 @@ Full Body A — about 42 min
     Single-Leg Calf Raise           2 × 12–20   RIR 1    rest  90 s  accessory reps_to_load
     Bear Crawl                      2 × 10–20 m RIR 2    rest 105 s  carry     time_distance
 
-Full Body B — about 41 min
+Full Body B — about 43 min
     McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
     Jump Squat                      2 × 5–8     RIR 3    rest  60 s  power     reps_to_load
     Single-Leg Glute Bridge         3 × 10–15   RIR 2    rest 120 s  main      reps_to_load

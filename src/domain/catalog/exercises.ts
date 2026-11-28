@@ -147,6 +147,15 @@ export function difficultyRank(level: ExperienceLevel): number {
 }
 
 /** An exercise is available when the gym has every piece of equipment (bodyweight is always available). */
+/**
+ * How many times a logged load is lifted per set, for volume load: two for a load held in each hand
+ * (`perSide`) or worked one side at a time (`unilateral`: a barbell reverse lunge loads each leg
+ * with the whole bar), one otherwise.
+ */
+export function loadSides(def: Pick<ExerciseDefinition, "perSide" | "tags"> | undefined): 1 | 2 {
+  return def && (def.perSide || (def.tags ?? []).includes("unilateral")) ? 2 : 1;
+}
+
 export function isAvailable(exercise: Pick<ExerciseDefinition, "equipment">, equipment: readonly Equipment[]): boolean {
   return exercise.equipment.every((e) => e === "bodyweight" || equipment.includes(e));
 }

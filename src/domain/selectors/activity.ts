@@ -2,18 +2,18 @@
  * Activity views: streaks, this week's sessions, volume, lifetime totals, favourite exercise,
  * calendar activity by day, and the protein streak.
  */
-import { getExercise, type CustomLookup } from "../catalog/exercises";
+import { getExercise, loadSides, type CustomLookup } from "../catalog/exercises";
 import { currentProteinTargetG, proteinByDay } from "../nutrition/targets";
 import { completedWorkingSetsAsOf, isCompletedSession, isLive, workoutsAsOf } from "../records";
 import type { DayKey, Id, Timestamp, UserData, Workout } from "../types";
 import { addDays, addDaysToKey, dayKey, parseDayKey, startOfIsoWeek } from "../units";
 import { exerciseUsage } from "./exercises";
 
-/** Volume of one workout: Σ load × reps over completed working sets (× 2 for per-side exercises). */
+/** Volume of one workout: Σ load × reps over completed working sets (× 2 for per-hand and one-side-at-a-time exercises, `loadSides`). */
 export function workoutVolumeKg(w: Workout, custom?: CustomLookup, asOf: Timestamp = Number.POSITIVE_INFINITY): number {
   let v = 0;
   for (const e of w.exercises) {
-    const side = getExercise(e.exerciseId, custom)?.perSide ? 2 : 1;
+    const side = loadSides(getExercise(e.exerciseId, custom));
     for (const s of completedWorkingSetsAsOf(e, w, asOf)) v += s.massKg * (s.reps ?? 0) * side;
   }
   return v;

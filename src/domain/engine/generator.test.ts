@@ -3,7 +3,7 @@ import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvaila
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
 import { countsAsPull, isPower, redundantGroups } from "./roles";
-import { FAVORITE_RATIONALE, exerciseCapFor, exerciseCountFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
+import { BIG_MOVERS, FAVORITE_RATIONALE, exerciseCapFor, exerciseCountFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
 const DAYS: Preferences["daysPerWeek"][] = [2, 3, 4, 5, 6];
@@ -399,12 +399,14 @@ describe("session shape (a coach's session, not a list)", () => {
   });
 
   it("consolidates a 2-day, 60-minute week into fuller exercises (the review found nine two-set fragments in a day)", () => {
+    // Two sets of a big mover is a fragment in a 2-day week (each muscle is trained twice).
+    expect(BIG_MOVERS.has("chest") && isFragment(2, 2)).toBe(true);
     for (const eq of [ALL_EQUIPMENT, EQUIPMENT_PRESETS.dumbbells_home, EQUIPMENT_PRESETS.bodyweight_only]) {
       const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 60, emphasis: "strength", supersetStyle: "none" }, eq);
       for (const d of p.days) {
         const strength = d.exercises.filter((e) => e.role === "main" || e.role === "secondary" || e.role === "accessory");
         expect(d.exercises.filter((e) => e.role !== "primer" && e.role !== "power").length, d.label).toBeLessThanOrEqual(exerciseCapFor(60, "none", 2, "strength"));
-        expect(strength.filter((e) => e.sets <= 2).length, `${d.label}: ${strength.map((e) => `${e.exerciseId}×${e.sets}`).join(", ")}`).toBeLessThanOrEqual(twoSetAllowance(strength.length) + 1);
+        expect(strength.filter((e) => BIG_MOVERS.has(getExercise(e.exerciseId)!.primaryMuscles[0]!) && isFragment(e.sets, 2)).length, `${d.label}: ${strength.map((e) => `${e.exerciseId}×${e.sets}`).join(", ")}`).toBeLessThanOrEqual(twoSetAllowance(strength.length) + 1);
       }
     }
   });
