@@ -64,6 +64,50 @@ for (const scheme of ["light", "dark"] as const) {
       }
     });
 
+    test("onboarding, every step", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.goto("/app");
+      await page.waitForURL(/\/app\/onboarding/);
+      await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+      // The dev server streams metadata after the first paint.
+      await expect(page).toHaveTitle(/Welcome/);
+      await audit(page, "onboarding: welcome");
+      await page.getByRole("button", { name: "Get started" }).click();
+      await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByLabel("Name")).toHaveAttribute("aria-invalid", "true");
+      await audit(page, "onboarding: name (with an error)");
+      await page.getByLabel("Name").fill("Axe");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "Nice to meet you, Axe." })).toBeVisible();
+      await audit(page, "onboarding: about you");
+      await page.getByLabel("Age").fill("40");
+      await page.getByLabel("Weight", { exact: true }).fill("150");
+      await page.getByRole("radio", { name: "Men's standards", exact: true }).click();
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "How much have you trained?" })).toBeVisible();
+      await audit(page, "onboarding: experience");
+      await page.getByRole("radio", { name: /Intermediate/ }).click();
+      await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
+      await audit(page, "onboarding: goal");
+      await page.getByRole("radio", { name: /Longevity/ }).click();
+      await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
+      await audit(page, "onboarding: time");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
+      await page.getByRole("button", { name: "Choose exact equipment" }).click();
+      await audit(page, "onboarding: equipment");
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page.getByRole("heading", { name: "Know your numbers?" })).toBeVisible();
+      await audit(page, "onboarding: known lifts");
+      await page.getByRole("button", { name: "Skip" }).click();
+      await expect(page.getByRole("heading", { name: "Axe, your first week" })).toBeVisible();
+      await audit(page, "onboarding: first week");
+      await page.getByRole("button", { name: /How you lift/ }).click();
+      await expect(page.getByRole("dialog", { name: "How you lift" })).toBeVisible();
+      await audit(page, "onboarding: how you lift");
+    });
+
     test("OAuth consent screen", async ({ page }) => {
       // Signed out: the sign-in step; signed in: the decision, with Details open.
       const url = await oauthConsentUrl(page);

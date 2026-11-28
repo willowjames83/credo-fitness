@@ -7,20 +7,23 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { cn } from "@/lib/cn";
 import { EMPHASIS_CHOICES, REP_RANGE_CHOICES, SUPERSET_CHOICES, accessoryRange, splitChoices } from "@/lib/programming";
 
-export type PlanSection = "schedule" | "style";
+export type PlanSection = "schedule" | "split" | "style";
 
 /**
  * How you train: days (2–4), session length, split, emphasis, rep range and superset style. One
- * form for onboarding (split over two screens with `sections`) and "Build my plan". With both
- * sections (the default), days and minutes come first, then `extra` (e.g. goal and place), and
- * split, emphasis, rep range and supersets sit under one "Fine-tune" disclosure as compact pill
- * groups with the chosen option's one line under each; it starts open when any of them differs
- * from the defaults for `goal`. One section (onboarding) keeps the large choice cards.
+ * form for onboarding (split over a step and a sheet with `sections`) and "Build my plan". With
+ * schedule and style (the default), days and minutes come first, then `extra` (e.g. goal and
+ * place), and split, emphasis, rep range and supersets sit under one "Fine-tune" disclosure as
+ * compact pill groups with the chosen option's one line under each; it starts open when any of
+ * them differs from the defaults for `goal`. Otherwise each listed section renders on its own:
+ * `schedule` is days and minutes, `split` the split, `style` emphasis, rep range and supersets,
+ * as large choice cards, or as the compact pill groups with `compact`.
  */
 export function PlanPreferencesForm({
   value,
   onChange,
   sections = ["schedule", "style"],
+  compact = false,
   goal,
   extra,
   fineTuneExtra,
@@ -28,6 +31,8 @@ export function PlanPreferencesForm({
   value: PlanPrefs;
   onChange: (next: PlanPrefs) => void;
   sections?: PlanSection[];
+  /** Pill groups instead of large cards when the sections render on their own. */
+  compact?: boolean;
   /** The goal the defaults come from (opens Fine-tune when the user has customised). */
   goal?: TrainingGoal;
   /** Rendered after days and minutes (both sections only). */
@@ -38,6 +43,7 @@ export function PlanPreferencesForm({
   const set = (patch: Partial<PlanPrefs>) => onChange({ ...value, ...patch });
   const range = REP_RANGE_CHOICES.find((r) => r.value === value.repRange);
   const both = sections.includes("schedule") && sections.includes("style");
+  const pills = both || compact;
   const [fineTuneOpen] = useState(() => {
     if (!both || !goal) return false;
     const d = planPrefsOf(null, goal);
@@ -66,7 +72,7 @@ export function PlanPreferencesForm({
   );
   const splits = splitChoices(value.daysPerWeek);
   const chosenSplit = splits.find((c) => c.value === value.split);
-  const split = both ? (
+  const split = pills ? (
     <Field label="Split">
       <Pills label="Split" value={value.split} onChange={(s) => set({ split: s })} options={splits.map((c) => ({ value: c.value, label: c.title }))} />
       {chosenSplit ? (
@@ -93,7 +99,7 @@ export function PlanPreferencesForm({
   );
   const emphasisLine = EMPHASIS_CHOICES.find((c) => c.value === value.emphasis)?.line;
   const supersetLine = SUPERSET_CHOICES.find((c) => c.value === value.supersetStyle)?.line;
-  const style = both ? (
+  const style = pills ? (
     <>
       <Field label="Emphasis">
         <Pills
@@ -173,14 +179,14 @@ export function PlanPreferencesForm({
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={cn("flex flex-col", pills ? "gap-6" : "gap-8")}>
       {sections.includes("schedule") ? (
         <>
           {days}
           {minutes}
-          {split}
         </>
       ) : null}
+      {sections.includes("split") ? split : null}
       {sections.includes("style") ? style : null}
     </div>
   );

@@ -42,12 +42,27 @@ sync across devices. No feature runs on mock data.
 
 ### Feature scope (v1, as shipped)
 
-**Onboarding** — six or seven short steps: welcome; about you (name, age, sex, height, weight,
-units); experience; goal; days per week and session length (and split); equipment (creates the
-first gym profile); optional known 1RMs; then the first week as day rows with Start. The full plan
-(days as rows, volume table and balance checks behind one disclosure), "How you lift" (emphasis,
-rep range, supersets) and "pick a program from the library" are quiet actions on that screen.
-Usable without an account.
+**Onboarding** — about a minute, one question per screen, usable without an account:
+- *Welcome*: the four pillar arcs draw in around "One score" with the pillar names (illustrative,
+  never a number), the headline, Get started, and "I already have an account" (sign-in pulls the
+  account's data and skips onboarding when it has a profile).
+- *Name*, then *about you* (age, weight with the lb/kg switch defaulted from the locale, which
+  standards to compare against). Forms keep the phone's keyboard up from name to age, Enter moves
+  field to field, and the one bottom button stays above the keyboard. Validation is one kind line
+  after Continue; nothing optional blocks.
+- *Experience*, *goal*, *equipment*: single-choice steps; the tap is the answer and moves on.
+  Back returns with the choice made and a Continue. "Choose exact equipment" opens the full list
+  (the first gym profile). *Time* (days per week, minutes) has Continue. *Known lifts* (optional,
+  only after some training) has one button: Skip, or Continue once something is typed.
+- *Your first week*: the answers it was built from on one line (goal · days · minutes · where),
+  each opening a sheet that rebuilds the plan underneath; "How you lift" (split, emphasis, rep
+  range, supersets; the engine defaults them from the goal) as the row heading the week's
+  sessions; Start training. "See the full plan" (days, volume table and balance checks) and "pick
+  a program from the library" are quiet actions.
+- One progress bar whose length never changes (known lifts count whether asked or not).
+  Direction-aware 200 ms slides between steps (none under reduced motion); each step's heading
+  takes focus. The step is in the URL and answers in local storage: a reload resumes in place,
+  the browser's Back goes one step back, and a link past unanswered steps starts at the first gap.
 
 **Today** — Credo Score ring; four pillar cards (each with its week-over-week delta) with the
 weakest flagged and one nudge; today's session with a single Start action; this week's strength

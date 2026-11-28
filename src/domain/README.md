@@ -142,7 +142,8 @@ mostly pairing rules), `compatiblePartners(a, b)` (shared primaries, spine load,
 ### `format.ts`, `describe.ts` — wording
 `formatTarget(range | n, unit?)`, `formatRange(min, max)`, `targetUnitFor(def)` — the one
 formatter for rep / second / metre targets (never "8–8"). `describePlanPreferences(prefs, {goal?, withMinutes?})`
-→ "Full body, 3 days, hypertrophy, 7–12 reps, mostly supersets"; `describeProgression(mode)` → one plain line.
+→ "Full body, 3 days, hypertrophy, 7–12 reps, mostly supersets"; `liftingStyleParts(prefs, {goal?})` → the
+same without the schedule, as `[split, emphasis, reps, supersets]`; `describeProgression(mode)` → one plain line.
 
 ### `plan-preferences.ts` — the plan forms' model
 `PlanDays` (2–4), `PlanPrefs`, `PLAN_DAYS`, `SESSION_MINUTES`, `SPLITS_FOR_DAYS` (valid splits per
