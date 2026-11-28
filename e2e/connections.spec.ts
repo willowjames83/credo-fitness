@@ -36,6 +36,13 @@ test("create a token, use it from an MCP client, revoke it", async ({ page, requ
   const token = (await sheet.getByLabel("access token", { exact: true }).innerText()).trim();
   expect(token).toMatch(/^credo_pat_[A-Za-z0-9_-]{43}$/);
   await sheet.getByRole("button", { name: "Done" }).click();
+  // The Claude Code setup is one tap from the token list (the token itself is shown only once).
+  await page.getByRole("button", { name: "Setup for Claude Code and other clients" }).click();
+  const setup = page.getByRole("dialog", { name: "Claude Code and other clients" });
+  await expect(setup).toContainText("claude mcp add --transport http credo");
+  await expect(setup).not.toContainText(token);
+  await page.keyboard.press("Escape");
+  await expect(setup).toHaveCount(0);
   await expect(page.getByText("E2E client", { exact: true })).toBeVisible();
   // Shown once: the list only has the last four characters, and the page no longer shows the secret.
   await expect(page.getByText(`…${token.slice(-4)}`)).toBeVisible();
