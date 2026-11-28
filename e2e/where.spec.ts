@@ -58,6 +58,14 @@ test("Stability: a routine's description opens from its row; a mobility session 
   await expect(page.getByText(`Deleted ${title}`)).toBeVisible();
 });
 
+test("Nutrition: the score's breakdown lives on its pillar page", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/protein" });
+  await page.getByRole("link", { name: /^Nutrition score/ }).click();
+  await page.waitForURL(/\/app\/progress\/nutrition$/);
+  await expect(page.getByRole("region", { name: "Nutrition score" })).toBeVisible();
+  await expect(page.getByText("Protein, last 7 days")).toBeVisible();
+});
+
 test("History: all-time stats and the records list, with rep records labelled", async ({ page }) => {
   await seed(page, { plan: "trial", next: "/app/progress/history" });
   const allTime = page.getByRole("region", { name: "All time" });
