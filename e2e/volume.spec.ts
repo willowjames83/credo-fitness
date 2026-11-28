@@ -12,11 +12,17 @@ test("Progress → Volume shows pounds lifted, weekly hard sets per muscle, patt
   await expect(muscles.locator('li[data-muscle="back"]')).toContainText(/\d/);
   await expect(page.getByRole("list", { name: "Sets per movement pattern" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Current block" })).toBeVisible();
-  // Pounds lifted lead: the week's total, each workout over 12 weeks, or each week.
-  await expect(page.getByTestId("volume-lifted")).toContainText(/\d[\d,]* (lb|kg)/);
-  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per workout over 12 weeks/ })).toBeVisible();
-  await page.getByRole("radio", { name: "Each week" }).click();
-  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per week/ })).toBeVisible();
+  // Pounds lifted lead: the last month by workout, 3 months by week, or the year by month.
+  const lifted = page.getByTestId("volume-lifted");
+  await expect(lifted).toContainText(/\d[\d,]* (lb|kg)/);
+  await expect(lifted).toContainText("in the last 30 days");
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per workout over the last 30 days/ })).toBeVisible();
+  await page.getByRole("radio", { name: "3 months" }).click();
+  await expect(lifted).toContainText("in the last 3 months");
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per week over the last 3 months/ })).toBeVisible();
+  await page.getByRole("radio", { name: "Year" }).click();
+  await expect(lifted).toContainText("in the last 12 months");
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per month over the last 12 months/ })).toBeVisible();
   // The hard-set definition sits behind the info button.
   await page.getByRole("button", { name: "What counts as a hard set" }).click();
   await expect(page.getByRole("dialog", { name: "Hard sets" })).toContainText(/is a working set taken within about 4 reps of failure/);

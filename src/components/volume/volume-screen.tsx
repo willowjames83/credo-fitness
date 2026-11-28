@@ -24,6 +24,9 @@ import {
   type MovementPattern,
   type MuscleGroup,
   type WeekVolume,
+  liftedOver,
+  type LiftedPeriod,
+  type LiftedRange,
 } from "@/domain";
 import { muscleLabel, PATTERN_LABEL } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
@@ -73,6 +76,8 @@ export function VolumeScreen() {
         <EmptyState icon={<BarChart3 />} title="No sets logged yet" body="Finish a strength session and your weekly volume shows up here." action={<Button variant="ember" href="/app/train">Go to Train</Button>} />
       ) : (
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-8">
+          <Lifted data={data} asOf={minute} unit={unit} />
           <section aria-labelledby="vol-week" className="min-w-0">
             <div className="flex items-center justify-between gap-2 pb-2">
               <IconButton label="Previous week" icon={<ChevronLeft />} disabled={index === 0} onClick={() => setPicked(index - 1)} className="-ml-2.5" />
@@ -87,8 +92,7 @@ export function VolumeScreen() {
               </div>
               <IconButton label="Next week" icon={<ChevronRight />} disabled={index === weeks.length - 1} onClick={() => setPicked(index + 1)} className="-mr-2.5" />
             </div>
-            <Lifted weeks={weeks} index={index} unit={unit} />
-            <div className="mt-4 rounded-card border border-border bg-surface px-4 py-2">
+            <div className="rounded-card border border-border bg-surface px-4 py-2">
               <VolumeBars
                 label="Hard sets per muscle"
                 variant="row"
@@ -100,6 +104,7 @@ export function VolumeScreen() {
               </div>
             </div>
           </section>
+          </div>
 
           <div className="flex min-w-0 flex-col gap-8">
             {block ? <BlockStrip block={block} /> : null}
@@ -121,63 +126,66 @@ export function VolumeScreen() {
   );
 }
 
-type LiftedView = "workout" | "week";
+const LIFTED_RANGES: Array<{ value: LiftedRange; label: string; span: string }> = [
+  { value: "month", label: "Month", span: "the last 30 days" },
+  { value: "3m", label: "3 months", span: "the last 3 months" },
+  { value: "year", label: "Year", span: "the last 12 months" },
+];
+const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short" });
 
 /**
- * Pounds (or kilograms) lifted: load × reps, the chosen week's total, then each workout over the
- * 12 weeks as a line (deload sessions as hollow marks, lighter on purpose) or each week as bars.
+ * Pounds (or kilograms) lifted, load × reps, over the last month (each workout as a line, deload
+ * sessions as hollow marks), 3 months (by week) or a year (by month): the total, then the chart.
  */
-function Lifted({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; unit: MassUnit }) {
-  const [view, setView] = useState<LiftedView>("workout");
-  const week = weeks[index]!;
-  const sessions = weeks.flatMap((w) => w.sessionsDetail).filter((s) => s.volumeLoadKg > 0);
-  const point = (s: (typeof sessions)[number]) => ({ x: s.startedAt, y: displayMassValue(s.volumeLoadKg, unit) });
-  const line = sessions.filter((s) => !s.isDeload).map(point);
-  const marks = sessions.filter((s) => s.isDeload).map(point);
+function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; asOf: number; unit: MassUnit }) {
+  const [range, setRange] = useState<LiftedRange>("month");
+  const period = useMemo(() => liftedOver(data, { asOf, range }), [data, asOf, range]);
+  const span = LIFTED_RANGES.find((r) => r.value === range)!.span;
+  const point = (s: LiftedPeriod["sessions"][number]) => ({ x: s.at, y: displayMassValue(s.kg, unit) });
+  const line = period.sessions.filter((s) => !s.deload).map(point);
+  const marks = period.sessions.filter((s) => s.deload).map(point);
   const k = (v: number) => (v >= 10_000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
-  const workouts = week.sessionsDetail.filter((s) => s.volumeLoadKg > 0).length;
   return (
     <section aria-labelledby="vol-lifted" className="rounded-card border border-border bg-surface p-4">
-      <h3 id="vol-lifted" className="label-caps text-text-2">
+      <h2 id="vol-lifted" className="label-caps text-text-2">
         Lifted
-      </h3>
+      </h2>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2" data-testid="volume-lifted">
-        <span className="font-mono text-30 text-text">{volumeText(week.volumeLoadKg, unit)}</span>
-        <span className="text-13 text-text-2">{workouts === 0 ? "nothing loaded" : `${workouts} ${workouts === 1 ? "workout" : "workouts"}`}</span>
+        <span className="font-mono text-30 text-text">{volumeText(period.totalKg, unit)}</span>
+        <span className="text-13 text-text-2">
+          {period.workouts} {period.workouts === 1 ? "workout" : "workouts"} in {span}
+        </span>
       </p>
       <SegmentedControl
-        label="Lifted per"
+        label="Lifted over"
         size="sm"
         className="mt-3"
-        value={view}
-        onValueChange={setView}
-        options={[
-          { value: "workout", label: "Each workout" },
-          { value: "week", label: "Each week" },
-        ]}
+        value={range}
+        onValueChange={setRange}
+        options={LIFTED_RANGES.map((r) => ({ value: r.value, label: r.label }))}
       />
       <div className="mt-3">
-        {view === "workout" ? (
-          sessions.length > 0 ? (
-            <LineChart
-              label={`${unit} lifted per workout over ${weeks.length} weeks${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
-              series={{ label: `${unit} lifted`, points: line }}
-              marks={marks}
-              tone="strength"
-              height={180}
-              formatX={(x) => dayFmt.format(x)}
-              formatY={k}
-            />
-          ) : (
-            <p className="py-6 text-center text-13 text-text-2">Log a loaded set and each workout shows here.</p>
-          )
+        {period.workouts === 0 ? (
+          <p className="py-6 text-center text-13 text-text-2">Nothing lifted in {span}. Log a loaded set and it shows here.</p>
+        ) : period.bucket === "session" ? (
+          <LineChart
+            label={`${unit} lifted per workout over the last 30 days${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
+            series={{ label: `${unit} lifted`, points: line }}
+            marks={marks}
+            tone="strength"
+            height={180}
+            formatX={(x) => dayFmt.format(x)}
+            formatY={k}
+          />
         ) : (
           <BarChart
-            label={`${unit} lifted per week`}
+            label={`${unit} lifted per ${period.bucket} over ${span}`}
             tone="strength"
-            highlightIndex={index}
             formatValue={k}
-            data={weeks.map((w) => ({ label: weekLabel(w), value: w.volumeLoadKg ? displayMassValue(w.volumeLoadKg, unit) : null }))}
+            data={period.buckets.map((b) => ({
+              label: period.bucket === "month" ? monthFmt.format(b.start).slice(0, 1) : String(new Date(b.start).getDate()),
+              value: b.kg ? displayMassValue(b.kg, unit) : null,
+            }))}
             height={180}
           />
         )}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  addMonths,
+  startOfMonth,
   addDays,
   addDaysToKey,
   ageFrom,
@@ -200,5 +202,15 @@ describe("calendar", () => {
     const a = new Date(2026, 0, 7).getTime();
     expect(weeksBetween(a, new Date(2026, 2, 4).getTime())).toBe(8);
     expect(weeksBetween(a, a)).toBe(0);
+  });
+});
+
+describe("startOfMonth / addMonths", () => {
+  it("snaps to local midnight on the 1st and steps whole calendar months", () => {
+    const mid = new Date(2026, 10, 28, 15, 30).getTime();
+    expect(startOfMonth(mid)).toBe(new Date(2026, 10, 1).getTime());
+    expect(addMonths(mid, 1)).toBe(new Date(2026, 11, 1).getTime());
+    expect(addMonths(mid, 2)).toBe(new Date(2027, 0, 1).getTime());
+    expect(addMonths(mid, -11)).toBe(new Date(2025, 11, 1).getTime());
   });
 });

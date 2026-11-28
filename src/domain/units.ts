@@ -248,6 +248,18 @@ export function addDaysToKey(key: DayKey, n: number): DayKey {
   return dayKey(addDays(parseDayKey(key), n));
 }
 
+/** Local midnight on the first day of the calendar month containing `ts`. */
+export function startOfMonth(ts: Timestamp): Timestamp {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+}
+
+/** Local midnight on the first of the month `n` calendar months after the month of `ts`. */
+export function addMonths(ts: Timestamp, n: number): Timestamp {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth() + n, 1).getTime();
+}
+
 /** Local midnight of the Monday that starts the ISO week containing `ts`. */
 export function startOfIsoWeek(ts: Timestamp): Timestamp {
   const d = new Date(startOfDay(ts));

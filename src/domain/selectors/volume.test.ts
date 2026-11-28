@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { at, emptyData, preferences, profile, workout } from "../testing/fixtures";
 import type { Program } from "../types";
-import { loggedContributors, loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
+import { liftedOver, loggedContributors, loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
 
 const NOW = at(2026, 3, 5, 20); // Thursday
 const program: Program = {
@@ -161,5 +161,54 @@ describe("plannedVsLogged", () => {
     expect(plannedVsLogged(data, minute).logged.chest).toBe(2);
     expect(loggedVolume(data, { asOf: minute }).weeks[0]!.hardSets).toBe(2);
     expect(loggedVolume(data, { asOf: minute - 60_000 }).weeks[0]!.hardSets).toBe(0);
+  });
+});
+
+describe("liftedOver", () => {
+  // Saturday 28 November 2026, 10:00. Each session: 100 kg × 10 = 1000 kg.
+  const asOf = at(2026, 11, 28, 10);
+  const lift = (when: number, over = {}) => workout(when, [{ id: "bench_press", sets: [[100, 10]] }], over);
+  const data = emptyData({
+    workouts: [
+      lift(at(2026, 11, 27, 18)), // this week, this month
+      lift(at(2026, 11, 2, 18)), // 26 days ago: in the month
+      lift(at(2026, 10, 27, 18)), // 32 days ago: out of the month, in 3 months
+      lift(at(2026, 9, 1, 18)), // 13th week back: just out of 3 months, in the year
+      lift(at(2025, 12, 15, 18)), // 12th month back: in the year
+      lift(at(2025, 11, 30, 18)), // out of every range
+      lift(at(2026, 11, 20, 18), { status: "active" }), // not finished: never counted
+      workout(at(2026, 11, 25, 18), [{ id: "plank", sets: [[0, 0]] }]), // no load: not a lifting session
+    ],
+  });
+
+  it("the month is the last 30 days, session by session", () => {
+    const r = liftedOver(data, { asOf, range: "month" });
+    expect(r.bucket).toBe("session");
+    expect(r.workouts).toBe(2);
+    expect(r.totalKg).toBe(2000);
+    expect(r.sessions.map((s) => new Date(s.at).getDate())).toEqual([2, 27]);
+    expect(r.buckets).toEqual([]);
+  });
+
+  it("3 months is 13 ISO weeks, this one last, empty weeks at zero", () => {
+    const r = liftedOver(data, { asOf, range: "3m" });
+    expect(r.bucket).toBe("week");
+    expect(r.buckets).toHaveLength(13);
+    expect(r.buckets.at(-1)!.start).toBe(at(2026, 11, 23, 0));
+    expect(r.buckets[0]!.start).toBe(at(2026, 8, 31, 0));
+    expect(r.workouts).toBe(4); // 27 Nov, 2 Nov, 27 Oct, 1 Sep (in the first week)
+    expect(r.buckets.at(-1)!.kg).toBe(1000);
+    expect(r.buckets.reduce((a, b) => a + b.kg, 0)).toBe(r.totalKg);
+    expect(r.buckets.some((b) => b.kg === 0)).toBe(true);
+  });
+
+  it("the year is 12 calendar months, this one last", () => {
+    const r = liftedOver(data, { asOf, range: "year" });
+    expect(r.bucket).toBe("month");
+    expect(r.buckets.map((b) => new Date(b.start).getMonth())).toEqual([11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(r.buckets[0]!.kg).toBe(1000); // December 2025
+    expect(r.buckets.at(-1)!.kg).toBe(2000); // November 2026
+    expect(r.workouts).toBe(5);
+    expect(r.totalKg).toBe(5000);
   });
 });

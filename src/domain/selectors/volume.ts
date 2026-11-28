@@ -20,7 +20,7 @@
 import { ALL_MUSCLE_GROUPS, getExercise, loadSides, type CustomLookup } from "../catalog/exercises";
 import { completedWorkingSets, isCompletedSession, isLive } from "../records";
 import type { ExerciseRole, MovementPattern, MuscleGroup, Program, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
-import { MS_PER_DAY, MS_PER_MIN, addDays, dayKey, isoWeekKey, startOfDay, startOfIsoWeek } from "../units";
+import { MS_PER_DAY, MS_PER_MIN, addDays, addMonths, dayKey, isoWeekKey, startOfDay, startOfIsoWeek, startOfMonth } from "../units";
 import { setRirs } from "../engine/e1rm";
 import { emphasisForGoal } from "../engine/roles";
 import { creditSets, volumeTargets, weeklyVolume, zeroMuscles } from "../engine/volume";
@@ -284,5 +284,79 @@ export function plannedVsLogged(data: Pick<UserData, "workouts" | "customExercis
     projected,
     totals: { planned: plannedTotal, logged: wk.hardSets, remaining: remainingTotal, projected: wk.hardSets + remainingTotal },
     remainingDayIds,
+  };
+}
+
+// ───────────────────────────── lifted over a range ─────────────────────────────
+
+/** The ranges the Volume screen reads pounds lifted over. */
+export type LiftedRange = "month" | "3m" | "year";
+
+export interface LiftedPeriod {
+  range: LiftedRange;
+  /** Inclusive start (local midnight). */
+  from: Timestamp;
+  /** Exclusive end (the end of `asOf`'s minute). */
+  to: Timestamp;
+  /** Σ load × reps over the range, kg. */
+  totalKg: number;
+  /** Strength sessions in the range that moved any load. */
+  workouts: number;
+  /** Each such session, oldest first. */
+  sessions: Array<{ workoutId: string; at: Timestamp; kg: number; deload: boolean }>;
+  /**
+   * How the range is grouped for a chart: by session for a month, by ISO week for 3 months, by
+   * calendar month for a year. Buckets are oldest first, contiguous, the last one holding `asOf`
+   * (in progress); `kg` is 0 for a bucket with nothing lifted.
+   */
+  bucket: "session" | "week" | "month";
+  buckets: Array<{ start: Timestamp; end: Timestamp; kg: number }>;
+}
+
+/**
+ * Pounds (kilograms) lifted — load × reps, as `sessionVolume` counts it — over the last 30 days
+ * ("month"), the last 13 ISO weeks ("3m", this week included) or the last 12 calendar months
+ * ("year", this month included).
+ */
+export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: LiftedRange }): LiftedPeriod {
+  const { asOf, range } = opts;
+  const to = throughMinute(asOf);
+  const today = startOfDay(asOf);
+  let from: Timestamp;
+  let bucket: LiftedPeriod["bucket"];
+  const starts: Timestamp[] = [];
+  if (range === "month") {
+    from = addDays(today, -29);
+    bucket = "session";
+  } else if (range === "3m") {
+    const week = startOfIsoWeek(asOf);
+    from = addDays(week, -12 * 7);
+    bucket = "week";
+    for (let i = 0; i < 13; i++) starts.push(addDays(from, i * 7));
+  } else {
+    from = addMonths(startOfMonth(asOf), -11);
+    bucket = "month";
+    for (let i = 0; i < 12; i++) starts.push(addMonths(from, i));
+  }
+  const sessions = strengthSessionsBetween(data.workouts, from, to)
+    .map((w) => {
+      const v = sessionVolume(w, data.customExercises);
+      return { workoutId: w.id, at: w.startedAt, kg: v.volumeLoadKg, deload: v.isDeload };
+    })
+    .filter((s) => s.kg > 0);
+  const round = (n: number) => Math.round(n * 10) / 10;
+  const buckets = starts.map((start, i) => {
+    const end = starts[i + 1] ?? (bucket === "week" ? addDays(start, 7) : addMonths(start, 1));
+    return { start, end, kg: round(sessions.filter((s) => s.at >= start && s.at < end).reduce((a, s) => a + s.kg, 0)) };
+  });
+  return {
+    range,
+    from,
+    to,
+    totalKg: round(sessions.reduce((a, s) => a + s.kg, 0)),
+    workouts: sessions.length,
+    sessions,
+    bucket,
+    buckets,
   };
 }
