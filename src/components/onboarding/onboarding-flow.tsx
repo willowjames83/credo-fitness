@@ -189,9 +189,8 @@ export function OnboardingFlow() {
     if (profile?.onboardedAt && !finishing.current) router.replace(nextPath);
   }, [profile, router, nextPath]);
 
-  // Each new step slides in from the side it comes from (fades only, under reduced motion it
-  // just appears) and takes focus, so screen readers announce it: its heading, or on the name
-  // step the field itself.
+  // Each new step slides in from the side it comes from (under reduced motion it just appears)
+  // and takes focus, so screen readers announce it.
   const body = useRef<HTMLDivElement>(null);
   /** The step on screen (also read by the choice timer, to know whether the person moved on). */
   const shown = useRef<StepId>(step);
