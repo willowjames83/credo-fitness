@@ -8,14 +8,15 @@
  *
  * Favourites dominate: a favourite of the same pattern that shares a primary muscle, is
  * available and is not already in the day takes the slot in any week — even over a staple and
- * regardless of variety — but only a slot whose role suits it (`suitsRole`): a heavy lift never
- * takes a power slot and a power movement never takes a strength slot. The least recently trained
+ * regardless of variety — but only a slot whose role suits it (`favoriteSuitsSlot`): a heavy lift
+ * never takes a power slot, a power movement never takes a strength slot, and a dumbbell or
+ * kettlebell favourite never replaces a barbell, trap-bar or machine main lift. The least recently trained
  * fitting favourite wins. Avoided exercises
  * are never rotated in; an avoided exercise the user put in their own program stays as written.
  */
 import { alternativesFor, getExercise, isAvailable, type CustomLookup } from "../catalog/exercises";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { inferRole, suitsRole } from "./roles";
+import { favoriteSuitsSlot, inferRole, suitsRole } from "./roles";
 import type { Equipment, ExerciseDefinition, ExperienceLevel, Id, MuscleGroup, Preferences, ProgramDay } from "../types";
 
 /** The iOS pinned list; every catalogue entry with `staple: true` is also pinned. */
@@ -86,7 +87,7 @@ export function rotateExercises(day: ProgramDay, opts: RotationOptions): Exercis
           (f) =>
             !used.has(f.id) &&
             f.pattern === def0.pattern &&
-            suitsRole(f, role) &&
+            favoriteSuitsSlot(f, def0, role) &&
             f.primaryMuscles.some((m) => def0.primaryMuscles.includes(m)) &&
             (!opts.equipment || isAvailable(f, opts.equipment)) &&
             !f.primaryMuscles.some((m) => (opts.excludeMuscles ?? []).includes(m)),

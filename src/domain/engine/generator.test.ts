@@ -191,6 +191,15 @@ describe("favourites and avoided exercises", () => {
     expect(fav.days[0]!.exercises[0]!.rationale).toBe(FAVORITE_RATIONALE);
   });
 
+  it("keeps a barbell main lift over a dumbbell favourite, and places the favourite in a lighter slot", () => {
+    const p = gen({ goal: "longevity" }, { daysPerWeek: 3, sessionMinutes: 60 }, ALL_EQUIPMENT, { exercisePrefs: { favorites: ["goblet_squat"], avoid: [] } });
+    const all = p.days.flatMap((d) => d.exercises);
+    expect(all.filter((e) => e.role === "main").map((e) => e.exerciseId)).not.toContain("goblet_squat");
+    const goblet = all.find((e) => e.exerciseId === "goblet_squat");
+    expect(goblet?.role).toBeDefined();
+    expect(goblet?.rationale).toBe(FAVORITE_RATIONALE);
+  });
+
   it("never uses avoided exercises", () => {
     const plain = gen(muscle, prefs);
     const avoid = ids(plain).slice(0, 6);

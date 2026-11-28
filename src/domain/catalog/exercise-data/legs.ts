@@ -74,7 +74,7 @@ export const LEG_EXERCISES = [
     equipment: ["dumbbell"],
     pattern: "squat",
     compound: true,
-    bw: 0.2,
+    bw: 0.3,
     reps: [8, 12],
     rest: 90,
     cues: [
@@ -92,7 +92,7 @@ export const LEG_EXERCISES = [
     equipment: ["kettlebell"],
     pattern: "squat",
     compound: true,
-    bw: 0.2,
+    bw: 0.3,
     reps: [8, 12],
     rest: 90,
     cues: [

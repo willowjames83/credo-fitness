@@ -44,7 +44,7 @@ import type {
 } from "../types";
 import { ageFrom } from "../units";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, progressionModeFor, roleRank, suitsRole } from "./roles";
+import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, progressionModeFor, roleRank, suitsRole } from "./roles";
 import { applySupersetStyle, supersetStyleOf } from "./supersets";
 import { estimateSessionMinutes, setSeconds, transitionSeconds } from "./time";
 import {
@@ -374,7 +374,9 @@ export function generateProgramWithReport(
     slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m)) && suitsRole(def, slot.role);
 
   function favoriteFor(slot: Slot, used: Set<Id>): ExerciseDefinition | null {
-    const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id));
+    // A main slot the gym can load heavily (barbell, trap bar, machine) takes only a favourite that loads as heavily (`favoriteSuitsSlot`).
+    const heavyMain = slot.role === "main" && usableFor(slot, difficultyRank(exp)).some(loadsHeavy);
+    const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id) && (!heavyMain || loadsHeavy(d)));
     ok.sort(
       (a, b) =>
         (weekUses.get(a.id) ?? 0) - (weekUses.get(b.id) ?? 0) ||
