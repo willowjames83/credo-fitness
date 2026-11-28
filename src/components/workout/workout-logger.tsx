@@ -61,7 +61,7 @@ import { ExerciseInfoSheet } from "./exercise-info-sheet";
 import { primeAudio } from "./feedback";
 import { ActionSheet, NotesSheet, PickExerciseSheet, ReorderSheet } from "./logger-sheets";
 import { PlateSheet } from "./plate-sheet";
-import { RestBar, RestSettingsSheet, useRestTimer } from "./rest-timer";
+import { RestChip, RestControls, RestSettingsSheet, useRestTimer } from "./rest-timer";
 import { RirPrompt } from "./rir-prompt";
 import { restText } from "./format";
 import { discardWorkout, finishWorkout, saveActive } from "./session-store";
@@ -187,6 +187,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const [perSetRir] = usePerSetRir();
   const [readinessSkipped, setReadinessSkipped] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
+  const [restOpen, setRestOpen] = useState(false);
   const [readinessUndo, setReadinessUndo] = useState<{ exercises: WorkoutExercise[]; before: number; after: number } | null>(null);
   const [rirFor, setRirFor] = useState<Id | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
@@ -437,10 +438,11 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const fresh = progress.completedSets === 0;
   const showReadiness = askReadiness && !readinessSkipped && fresh && !!workout.programId && workout.readiness == null;
   const elapsed = elapsedSeconds(workout.startedAt, clock);
-  const dockHeight = useRevealActiveSet(dockRef, [focused?.id, selectedSet?.id, !!rest, rirFor, !!readinessUndo, showReadiness, keyboard]);
+  const restShown = !!rest && restOpen;
+  const dockHeight = useRevealActiveSet(dockRef, [focused?.id, selectedSet?.id, !!rest, restShown, rirFor, !!readinessUndo, showReadiness, keyboard]);
 
   return (
-    // Room under the content for the dock (rest bar + primary action), measured, so nothing sits under it.
+    // Room under the content for the dock (the primary action), measured, so nothing sits under it.
     <div style={{ paddingBottom: `calc(${Math.max(dockHeight, 96)}px + 24px)` }}>
       {/* Header */}
       <header data-logger-header className="sticky top-0 z-30 -mx-gutter border-b border-border bg-bg/90 px-gutter pt-safe backdrop-blur-xl backdrop-saturate-150 lg:-mx-8 lg:px-8">
@@ -474,11 +476,26 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
               </span>
             </p>
           </div>
+          {rest ? (
+            <RestChip timer={rest} nextText={restNext} expanded={restOpen} onToggle={() => setRestOpen((o) => !o)} onClose={() => setRest(null)} />
+          ) : null}
           <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={() => setConfirm("finish")}>
             Finish
           </Button>
           <IconButton label="Workout options" icon={<Ellipsis />} onClick={() => setSheet("menu")} className="-mr-2" />
         </div>
+        {rest && restOpen ? (
+          <RestControls
+            timer={rest}
+            nextText={restNext}
+            onAdjust={(d) => setRest(adjustRest(rest, d, Date.now()))}
+            onSkip={() => {
+              setRest(null);
+              setRestOpen(false);
+            }}
+            onPreset={(s) => setRest(setRestLength(rest, s, Date.now()))}
+          />
+        ) : null}
         {list.length > 0 ? (
           <ExerciseRail
             items={list.map((e, i) => ({
@@ -598,19 +615,10 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
         {focused ? <UpNext list={list} focusIndex={focusIndex} defOf={defOf} labels={labels} onSelect={focusExercise} /> : null}
       </div>
 
-      {/* Bottom dock: rest timer + the one primary action */}
+      {/* Bottom dock: the one primary action (the rest timer lives in the top bar) */}
       {!keyboard && list.length > 0 ? (
         <div ref={dockRef} className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-bg via-bg/85 to-transparent pt-8 pb-safe">
           <div data-dock className="pointer-events-auto mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3 [@media(max-height:700px)]:gap-1.5 [@media(max-height:700px)]:pb-2">
-            {rest ? (
-              <RestBar
-                timer={rest}
-                nextText={restNext}
-                onAdjust={(d) => setRest(adjustRest(rest, d, Date.now()))}
-                onSkip={() => setRest(null)}
-                onPreset={(s) => setRest(setRestLength(rest, s, Date.now()))}
-              />
-            ) : null}
             <div className="rounded-[14px] bg-bg/80 backdrop-blur-xl">
               {allDone ? (
                 <Button variant="ember" size="lg" block className="h-15 text-17 [@media(max-height:700px)]:h-13" leadingIcon={<Check />} onClick={() => setConfirm("finish")}>
@@ -910,7 +918,10 @@ function useRevealActiveSet(dockRef: React.RefObject<HTMLDivElement | null>, dep
     const viewBottom = dock ? dock.getBoundingClientRect().top : vv ? vv.offsetTop + vv.height : window.innerHeight;
     const top = headerBottom + 12;
     const bottom = viewBottom - 12;
-    const r = el.getBoundingClientRect();
+    const set = el.getBoundingClientRect();
+    // The next set's row belongs in view too (what comes after this one), when both fit.
+    const nextRow = el.closest("li")?.nextElementSibling?.getBoundingClientRect();
+    const r = nextRow && nextRow.bottom - set.top <= bottom - top ? { top: set.top, bottom: nextRow.bottom } : set;
     const card = el.closest("[data-exercise-card]")?.getBoundingClientRect();
     let delta = 0;
     // Prefer the exercise title in view as well, when the title and the set both fit.

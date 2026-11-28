@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, BellOff, Volume2, VolumeX } from "lucide-react";
+import { Bell, BellOff, Settings2, Timer, Volume2, VolumeX } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import {
@@ -101,34 +102,64 @@ function useTick(timer: RestTimer | null): number {
   return now;
 }
 
-function CountdownRing({ fraction, size = 40, done }: { fraction: number; size?: number; done: boolean }) {
-  const stroke = 4;
-  const r = size / 2 - stroke / 2;
-  const c = 2 * Math.PI * r;
+/**
+ * The rest countdown in the logger's top bar: a compact tappable timer (44 px tall) beside Finish,
+ * with a thin line along the bottom of the bar that empties as the rest runs down. Tapping it
+ * opens `RestControls` under the bar (−15 / +15 / Skip and the settings). At the end of the rest
+ * it turns to "Go" in the success colour (the phone also vibrates and plays the tone, see
+ * `useRestTimer`); tapping it then closes it. The bottom of the screen keeps only the primary
+ * action, so the countdown never covers a set.
+ */
+export function RestChip({
+  timer,
+  nextText,
+  expanded,
+  onToggle,
+  onClose,
+}: {
+  timer: RestTimer;
+  /** "Next: Goblet squat · set 2". */
+  nextText: string | null;
+  expanded: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}) {
+  const now = useTick(timer);
+  const left = restRemainingS(timer, now);
+  const done = isRestDone(timer, now);
+  const fraction = done ? 0 : restFractionLeft(timer, now);
+  const label = done ? `Rest over${nextText ? `. ${nextText}` : ""}` : `Rest, ${formatClock(left)} left${nextText ? `. ${nextText}` : ""}`;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="-rotate-90 shrink-0 [@media(max-height:700px)]:size-8">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ember-track)" strokeWidth={stroke} />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        fill="none"
-        stroke={done ? "var(--success)" : "var(--ember)"}
-        strokeWidth={stroke}
-        strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={c * (1 - (done ? 1 : fraction))}
-        className="transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
-      />
-    </svg>
+    <>
+      <span role="timer" aria-label={label} className="flex shrink-0">
+        <button
+          type="button"
+          onClick={done ? onClose : onToggle}
+          aria-expanded={done ? undefined : expanded}
+          aria-controls={done ? undefined : "rest-controls"}
+          aria-label={done ? "Rest over, close the timer" : `Rest timer, ${formatClock(left)} left. Adjust`}
+          data-testid="rest-chip"
+          className={cn(
+            "flex h-11 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-mono text-15 font-semibold tracking-tight transition-colors duration-200 motion-reduce:transition-none min-[360px]:px-3 min-[360px]:text-17",
+            done ? "bg-success-tint text-success-ink" : expanded ? "bg-text text-bg" : "bg-ember-tint text-ember-ink",
+          )}
+        >
+          <Timer aria-hidden className="size-4 shrink-0 max-[359px]:hidden" strokeWidth={2.25} />
+          {done ? "Go" : formatClock(left)}
+        </button>
+      </span>
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-ember-track">
+        <span
+          className={cn("block h-full origin-left transition-transform duration-1000 ease-linear motion-reduce:transition-none", done ? "bg-success" : "bg-ember")}
+          style={{ transform: `scaleX(${done ? 1 : fraction})` }}
+        />
+      </span>
+    </>
   );
 }
 
-/**
- * The glanceable rest bar that sits above "Complete set": ring, big countdown, what's next,
- * −15 / +15 / Skip. Tapping the time opens presets, sound and notifications.
- */
-export function RestBar({
+/** The rest controls under the top bar: what's next, −15 / +15 / Skip, and the timer's settings. */
+export function RestControls({
   timer,
   nextText,
   onAdjust,
@@ -136,76 +167,42 @@ export function RestBar({
   onPreset,
 }: {
   timer: RestTimer;
-  /** "Next: Goblet squat · set 2". */
   nextText: string | null;
   onAdjust: (deltaS: number) => void;
   onSkip: () => void;
   onPreset: (s: number) => void;
 }) {
   const now = useTick(timer);
-  const [open, setOpen] = useState(false);
-  const left = restRemainingS(timer, now);
+  const [settings, setSettings] = useState(false);
   const done = isRestDone(timer, now);
   return (
-    <>
-      <div
-        role="timer"
-        aria-label={done ? "Rest over" : `Rest, ${formatClock(left)} left`}
-        className={cn(
-          "flex items-center gap-2 rounded-card border bg-surface px-3 py-1.5 shadow-float transition-colors duration-200 min-[360px]:gap-3 [@media(max-height:700px)]:py-1",
-          done ? "border-success" : "border-border",
-        )}
+    <div id="rest-controls" className="flex items-center gap-1.5 pb-2.5" data-testid="rest-controls">
+      <p className="min-w-0 flex-1 truncate text-13 text-text-2">
+        {nextText ?? (timer.partner ? "Superset" : `Rest ${restText(restDurationS(timer))}`)}
+      </p>
+      <button
+        type="button"
+        onClick={() => onAdjust(-REST_ADJUST_S)}
+        disabled={done}
+        aria-label={`${REST_ADJUST_S} seconds less`}
+        className="h-11 min-w-11 rounded-control bg-surface-2 px-2 font-mono text-13 font-medium text-text active:bg-border disabled:opacity-35"
       >
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-control text-left min-[360px]:gap-3"
-          aria-label="Rest timer settings"
-        >
-          <span className="hidden min-[360px]:contents">
-            <CountdownRing fraction={restFractionLeft(timer, now)} done={done} />
-          </span>
-          <span className="min-[360px]:hidden">
-            <CountdownRing fraction={restFractionLeft(timer, now)} done={done} size={36} />
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className={cn("font-mono text-22 leading-none font-medium tracking-tight whitespace-nowrap min-[360px]:text-30 [@media(max-height:700px)]:text-22", done ? "text-success-ink" : "text-text")}>
-              {done ? "Go" : formatClock(left)}
-            </span>
-            <span className="mt-0.5 truncate text-13 text-text-2 [@media(max-height:700px)]:mt-0.5 [@media(max-height:700px)]:text-11">
-              {done ? (nextText ?? "Rest over") : timer.partner ? (nextText ?? "Superset") : (nextText ?? `Rest ${restText(restDurationS(timer))}`)}
-            </span>
-          </span>
-        </button>
-        <div className="flex shrink-0 items-center gap-1 min-[360px]:gap-1.5">
-          <button
-            type="button"
-            onClick={() => onAdjust(-REST_ADJUST_S)}
-            disabled={done}
-            aria-label={`${REST_ADJUST_S} seconds less`}
-            className="h-11 min-w-11 rounded-control bg-surface-2 px-1.5 font-mono text-13 font-medium text-text active:bg-border disabled:opacity-35 min-[360px]:px-2"
-          >
-            −15
-          </button>
-          <button
-            type="button"
-            onClick={() => onAdjust(REST_ADJUST_S)}
-            aria-label={`${REST_ADJUST_S} seconds more`}
-            className="h-11 min-w-11 rounded-control bg-surface-2 px-1.5 font-mono text-13 font-medium text-text active:bg-border min-[360px]:px-2"
-          >
-            +15
-          </button>
-          <button
-            type="button"
-            onClick={onSkip}
-            className="h-11 min-w-11 rounded-control px-1.5 text-13 font-semibold text-text-2 active:bg-surface-2 min-[360px]:px-2.5"
-          >
-            {done ? "Close" : "Skip"}
-          </button>
-        </div>
-      </div>
-      <RestSettingsSheet open={open} onOpenChange={setOpen} current={restDurationS(timer)} onPreset={onPreset} />
-    </>
+        −15
+      </button>
+      <button
+        type="button"
+        onClick={() => onAdjust(REST_ADJUST_S)}
+        aria-label={`${REST_ADJUST_S} seconds more`}
+        className="h-11 min-w-11 rounded-control bg-surface-2 px-2 font-mono text-13 font-medium text-text active:bg-border"
+      >
+        +15
+      </button>
+      <button type="button" onClick={onSkip} className="h-11 min-w-11 rounded-control px-2.5 text-13 font-semibold text-text-2 active:bg-surface-2">
+        Skip
+      </button>
+      <IconButton label="Rest timer settings" icon={<Settings2 />} onClick={() => setSettings(true)} className="-mr-2" />
+      <RestSettingsSheet open={settings} onOpenChange={setSettings} current={restDurationS(timer)} onPreset={onPreset} />
+    </div>
   );
 }
 

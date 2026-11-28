@@ -182,37 +182,65 @@ test.describe("Train · the plan's intent", () => {
     }
     await expect(page.getByRole("article", { name: a2 })).toBeVisible();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, 0:(2\d|30) left/);
-    await expect(page.getByRole("timer")).toContainText("Next: A2");
+    await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Next: A2/);
     // A2's set completes the round: back to A1 after the pair's longer rest.
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, (0:[4-5]\d|1:\d\d|2:\d\d) left/);
   });
 
   for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [1280, 800]] as const) {
-    test(`the rest bar and the primary action never cover the set being edited (${width}×${height})`, async ({ page }) => {
+    test(`the rest timer and the primary action never cover the set being edited or the next one (${width}×${height})`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await seed(page);
       await page.goto("/app/train/session?start=next");
       await page.getByRole("button", { name: "Skip readiness check" }).click();
       const clear = async () => {
         const box = await page.evaluate(() => {
-          const set = document.querySelector("[data-active-set]")!.getBoundingClientRect();
+          const active = document.querySelector("[data-active-set]")!;
+          const set = active.getBoundingClientRect();
+          const next = active.closest("li")?.nextElementSibling?.getBoundingClientRect() ?? null;
           const dock = document.querySelector("[data-dock]")!.getBoundingClientRect();
           const header = document.querySelector("[data-logger-header]")!.getBoundingClientRect();
-          return { setTop: set.top, setBottom: set.bottom, dockTop: dock.top, headerBottom: header.bottom };
+          return { setTop: set.top, setBottom: set.bottom, nextBottom: next?.bottom ?? null, dockTop: dock.top, headerBottom: header.bottom };
         });
         expect(box.setBottom, JSON.stringify(box)).toBeLessThanOrEqual(box.dockTop + 0.5);
         expect(box.setTop, JSON.stringify(box)).toBeGreaterThanOrEqual(box.headerBottom - 0.5);
+        if (box.nextBottom != null) expect(box.nextBottom, JSON.stringify(box)).toBeLessThanOrEqual(box.dockTop + 0.5);
       };
       for (let i = 0; i < 4; i++) {
         await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+        // The countdown is in the top bar, not over the sets.
         await expect(page.getByRole("timer")).toBeVisible();
+        await expect(page.locator("[data-logger-header]").getByRole("timer")).toBeVisible();
         // Let the (smooth) scroll settle, then check.
         await page.waitForFunction(() => new Promise<boolean>((r) => { const y = window.scrollY; setTimeout(() => r(window.scrollY === y), 250); }));
         await clear();
       }
     });
   }
+
+  test("the rest timer in the top bar: tap it for −15 / +15 / Skip; the bottom keeps only the primary action", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    const chip = page.getByTestId("rest-chip");
+    await expect(chip).toBeVisible();
+    await expect(page.locator("[data-dock]").getByRole("timer")).toHaveCount(0);
+    const left = async () => {
+      const m = (await page.getByRole("timer").getAttribute("aria-label"))!.match(/(\d+):(\d\d) left/)!;
+      return Number(m[1]) * 60 + Number(m[2]);
+    };
+    await chip.click();
+    const controls = page.getByTestId("rest-controls");
+    await expect(controls).toBeVisible();
+    const before = await left();
+    await controls.getByRole("button", { name: "15 seconds more" }).click();
+    await expect.poll(left).toBeGreaterThan(before + 5);
+    await controls.getByRole("button", { name: "Skip" }).click();
+    await expect(page.getByRole("timer")).toHaveCount(0);
+    await expect(controls).toHaveCount(0);
+  });
 
   test("on a short screen the exercise rail folds into the header, which keeps the exercise's name", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
