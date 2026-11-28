@@ -6,6 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { ShareButton } from "@/components/share";
 import { HeatStrip } from "@/components/charts/heat-strip";
+import { useWidth } from "@/components/charts/use-width";
 import { LineChart } from "@/components/charts/line-chart";
 import { Sparkline } from "@/components/charts/sparkline";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
@@ -17,6 +18,7 @@ import {
   keyLifts,
   LIFT_WINDOW_WEEKS,
   scoreHistory,
+  scoreMemo,
   startOfIsoWeek,
   trainingStreakWeeks,
   weekOverWeekDelta,
@@ -72,7 +74,12 @@ export function ProgressOverview() {
     return Math.min(104, Math.max(4, weeksBetween(startOfIsoWeek(first), startOfIsoWeek(now)) + 1));
   }, [range, first, now]);
 
-  const history = useMemo(() => scoreHistory(data, { weeks, asOf: now }), [data, weeks, now]);
+  // Finished weeks are scored once per data change; switching range or the minute tick reuses them.
+  const memo = useMemo(() => scoreMemo(data), [data]);
+  const history = useMemo(
+    () => scoreHistory(data, { weeks, asOf: now, scoresAt: memo.at }),
+    [data, weeks, now, memo],
+  );
   const delta = useMemo(() => weekOverWeekDelta(data, now), [data, now]);
   const lifts = useMemo(() => keyLifts(data, now), [data, now]);
   const cells = useMemo(() => activityCells(data, now, 16), [data, now]);
@@ -295,13 +302,7 @@ export function ProgressOverview() {
                 aria-label="Training days over the last 16 weeks. Open history"
                 className="block rounded-card border border-border bg-surface p-4 transition-colors duration-100 hover:bg-surface-2/60 active:bg-surface-2"
               >
-                <HeatStrip
-                  cells={cells}
-                  variant="grid"
-                  tone="neutral"
-                  cellSize={15}
-                  label="Training days over the last 16 weeks. Each column is a week, Monday at the top"
-                />
+                <ConsistencyGrid cells={cells} />
               </Link>
             </section>
           </>
@@ -321,5 +322,24 @@ export function ProgressOverview() {
         </nav>
       </div>
     </Screen>
+  );
+}
+
+/** The 16-week grid, its cells sized to fit the card (15 px, smaller on a 320 px phone). */
+function ConsistencyGrid({ cells }: { cells: Parameters<typeof HeatStrip>[0]["cells"] }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const weeks = Math.ceil(cells.length / 7);
+  // gap = round(cell / 5): solve weeks × cell + (weeks − 1) × gap ≤ width.
+  const fit = width > 0 ? Math.floor((width + 3) / (weeks * 1.2)) : 15;
+  return (
+    <div ref={ref}>
+      <HeatStrip
+        cells={cells}
+        variant="grid"
+        tone="neutral"
+        cellSize={Math.max(8, Math.min(15, fit))}
+        label="Training days over the last 16 weeks. Each column is a week, Monday at the top"
+      />
+    </div>
   );
 }

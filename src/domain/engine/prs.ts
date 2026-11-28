@@ -2,7 +2,8 @@
  * Personal records: a PR is a new all-time best e1RM for an exercise that already had one.
  * Accessory lifts (isolation work, or an exercise logged in the accessory role) do not get
  * estimated-1RM records: a Hammer Curl 1RM is noise. They get rep records instead: more reps
- * than ever before at that load or heavier.
+ * than ever before at that load or heavier, at a load the lifter has used before (a first set
+ * at a new, lighter load is a baseline, not a record).
  * The first time an exercise is logged sets a baseline, not a PR. Lift benchmark results
  * (e.g. onboarding 1RMs) count as baselines but are not themselves PRs.
  *
@@ -65,7 +66,10 @@ export function personalRecords(
         const reps = s.reps ?? 0;
         if (reps <= 0 || s.massKg <= 0) continue;
         const atLoad = log.filter((x) => x.massKg >= s.massKg - 1e-6).map((x) => x.reps);
-        if (atLoad.length > 0) {
+        // The first time at a load is a baseline for that load, even when a heavier load was done
+        // for fewer reps: dropping the weight and doing more reps is not a record.
+        const doneBefore = log.some((x) => Math.abs(x.massKg - s.massKg) < 0.01);
+        if (atLoad.length > 0 && doneBefore) {
           const prev = Math.max(...atLoad);
           const gain = reps - prev;
           const cur = repTop.get(ex.exerciseId);

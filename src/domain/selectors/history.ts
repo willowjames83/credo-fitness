@@ -3,7 +3,7 @@
  * snapshotted, so history always reflects the current data (edits and deletes included).
  */
 import { computeScores } from "../scoring/credo";
-import type { Pillar, Timestamp, UserData } from "../types";
+import type { CredoScores, Pillar, Timestamp, UserData } from "../types";
 import { addDays, endOfIsoWeek, startOfIsoWeek } from "../units";
 
 export interface ScorePoint {
@@ -22,14 +22,26 @@ export interface ScorePoint {
  * One point per week for the last `weeks` ISO weeks, oldest first; the last point is the
  * current week scored at `asOf`. Each point only sees records up to its own time.
  */
-export function scoreHistory(data: UserData, opts: { weeks: number; asOf: Timestamp }): ScorePoint[] {
+export function scoreHistory(
+  data: UserData,
+  opts: {
+    weeks: number;
+    asOf: Timestamp;
+    /**
+     * Scores at a moment, e.g. `scoreMemo(data).at`. A finished week's point depends only on the
+     * data, so a caller can keep them across renders and range changes.
+     */
+    scoresAt?: (at: Timestamp) => CredoScores;
+  },
+): ScorePoint[] {
+  const scoresAt = opts.scoresAt ?? ((at: Timestamp) => computeScores(data, at));
   const weeks = Math.max(1, Math.floor(opts.weeks));
   const current = startOfIsoWeek(opts.asOf);
   const points: ScorePoint[] = [];
   for (let i = weeks - 1; i >= 0; i--) {
     const weekStart = startOfIsoWeek(addDays(current, -7 * i));
     const at = i === 0 ? opts.asOf : endOfIsoWeek(weekStart);
-    const s = computeScores(data, at);
+    const s = scoresAt(at);
     points.push({
       weekStart,
       asOf: at,
@@ -41,6 +53,24 @@ export function scoreHistory(data: UserData, opts: { weeks: number; asOf: Timest
     });
   }
   return points;
+}
+
+/**
+ * `computeScores` for one `data`, remembering each moment it has scored. Pass `.at` to
+ * `scoreHistory` as `scoresAt`; make a new one whenever the data changes.
+ */
+export function scoreMemo(data: UserData): { at: (t: Timestamp) => CredoScores } {
+  const cache = new Map<Timestamp, CredoScores>();
+  return {
+    at: (t) => {
+      let s = cache.get(t);
+      if (!s) {
+        s = computeScores(data, t);
+        cache.set(t, s);
+      }
+      return s;
+    },
+  };
 }
 
 export type ScoreDelta = Record<"credo" | Pillar, number | null>;

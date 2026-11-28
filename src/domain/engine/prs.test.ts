@@ -67,6 +67,16 @@ describe("accessory records", () => {
     expect(prs[0]).toMatchObject({ workoutId: c.id, kind: "reps", previousReps: 10, set: { massKg: 14, reps: 12 } });
   });
 
+  it("the first set at a new, lighter load is a baseline, not a rep record", () => {
+    const a = workout(at(2026, 1, 5), [{ id: "hammer_curl", sets: [[16, 8]] }]);
+    // Lighter than ever and more reps: true "at this load or heavier", but nothing was beaten.
+    const b = workout(at(2026, 1, 8), [{ id: "hammer_curl", sets: [[12, 14]] }]);
+    // Back at 12 kg for one more rep: now it is a record.
+    const c = workout(at(2026, 1, 12), [{ id: "hammer_curl", sets: [[12, 15]] }]);
+    const prs = personalRecords([a, b, c]);
+    expect(prs.map((p) => [p.workoutId, p.previousReps])).toEqual([[c.id, 14]]);
+  });
+
   it("main and secondary lifts keep estimated-1RM records; the role on the session decides", () => {
     const a = workout(at(2026, 1, 5), [{ id: "hammer_curl", sets: [[14, 10]] }]);
     const b = workout(at(2026, 1, 8), [{ id: "hammer_curl", sets: [[16, 10]] }]);
