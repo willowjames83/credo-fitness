@@ -42,14 +42,18 @@ sync across devices. No feature runs on mock data.
 
 ### Feature scope (v1, as shipped)
 
-**Onboarding** — welcome; name, age, sex, height, weight, units; experience; goal; days per week
-and session length; equipment (creates the first gym profile); optional known 1RMs; plan choice
-(recommended adaptive plan, or pick from the library); first-week preview. Usable without an
-account.
+**Onboarding** — six or seven short steps: welcome; about you (name, age, sex, height, weight,
+units); experience; goal; days per week and session length (and split); equipment (creates the
+first gym profile); optional known 1RMs; then the first week as day rows with Start. The full plan
+(days as rows, volume table and balance checks behind one disclosure), "How you lift" (emphasis,
+rep range, supersets) and "pick a program from the library" are quiet actions on that screen.
+Usable without an account.
 
-**Today** — Credo Score ring with week-over-week delta; four pillar cards with the weakest
-flagged; today's session with a single Start action; muscle recovery; top progression insights;
-this week's cardio minutes and protein; quick actions.
+**Today** — Credo Score ring; four pillar cards (each with its week-over-week delta) with the
+weakest flagged and one nudge; today's session with a single Start action; this week's strength
+sessions, Zone 2 minutes and protein with one-tap adds; one row each for progression notes (a
+sheet; rep records read as rep records) and history. A brand-new user sees only the greeting,
+the unscored ring, one line and the first session. Muscle recovery lives on Train.
 
 **Train · Strength**
 - One program system: library programs, adaptive plans from the rule engine, AI-generated plans
@@ -93,7 +97,8 @@ this week's cardio minutes and protein; quick actions.
 - Summary: duration, volume, sets, PRs, e1RM changes, score impact, share card.
 - Exercise library (≥220 exercises), built to be browsed with a thumb:
   - Favourites: a heart on every exercise row, on the detail page, in the logger and in the swap
-    sheet — one tap, no confirmation. A Favourites shelf sits at the top of the library.
+    sheet — one tap, no confirmation. Browsing leads with Favourites and Recent, then A–Z under
+    sticky letter headers; muscle, equipment and movement filters live in Filters.
   - Favourites drive recommendations. Wherever Credo picks an exercise (plan generation, weekly
     rotation, swap suggestions, AI plans), an eligible favourite wins the slot over any
     non-favourite; the only limits are equipment, the slot's movement pattern, muscles and role,
@@ -123,8 +128,9 @@ today's ring, a 7-day view and streak.
 
 **Progress** — score trends (4/8/12 weeks/all) recomputed from history; pillar breakdowns that
 explain each score; Strength Score with 8 subscores and demographic percentile; the Credo Ten
-with all ten benchmarks loggable and scored; PR timeline; workout history and calendar; body
-weight and health metrics.
+with all ten benchmarks loggable and scored; History with all-time totals, sessions by week and
+the records list (e1RM records for main lifts, rep records for accessories); a 16-week
+consistency grid that opens History; body weight and health metrics.
 
 **Coach** — streaming chat with Claude, grounded in the user's real data (profile, scores, 1RMs,
 recent sessions, cardio, protein, insights, this week's volume and block position). Server-side
@@ -288,6 +294,13 @@ others when they conflict:
 5. *Few containers.* Lists are rows inside one surface, not a card per item. No card inside a
    card. A section label only where there are two or more sections to tell apart.
 6. *One primary action per screen.* Everything else is a quiet text button or lives in a menu.
+
+How the rules are built: detail on demand is always the `Disclosure` primitive (a row, a card
+or a quiet text trigger; never `<details>` or a hand-built toggle) or a Sheet. Lists are plain
+rows (`ListRow` in a `ListGroup`) without icon tiles, a name plus one short line, the value at the
+right. Quiet actions are `Button variant="ghost" size="sm"` (text-2). No hover-only information:
+anything in a tooltip is also one tap away (a button, a key under a chart, or the screen that
+owns it).
 
 **Colour.** Neutral dominant. Ember is the only brand colour and is spent sparingly: the score,
 strength data, and the single primary action of a screen. Pillar colours are data colours and

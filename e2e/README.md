@@ -42,6 +42,8 @@ test("…", async ({ page }) => {
 - **Accounts**: `signUp(page, "prefix")` creates a unique account through the form. Each test is
   its own client (a unique `X-Forwarded-For` from the fixture), so the 10-sign-ups-per-10-minutes
   limit applies per test and the suite can run back to back.
+- **OAuth**: `oauthConsentUrl(page)` registers a public client and returns a PKCE consent URL;
+  route `OAUTH_REDIRECT` in the spec to read the code or error the screen sends back.
 - **Use the UI** to set things up (units, profiles, presets…). `readLocal()` is for read-only
   checks of IndexedDB.
 - Prefer role and label selectors. One spec file per area; cross-area journeys go in
