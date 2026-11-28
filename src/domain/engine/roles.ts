@@ -125,6 +125,89 @@ export function favoriteSuitsSlot(fav: ExerciseDefinition, original: Pick<Exerci
   return role !== "main" || !loadsHeavy(original) || loadsHeavy(fav);
 }
 
+/** How an exercise is loaded, for telling a real variation from a near-identical one. */
+export type LoadingStyle = "barbell" | "machine" | "cable" | "free_weight" | "band" | "bodyweight";
+
+export function loadingStyle(def: Pick<ExerciseDefinition, "equipment" | "tracking">): LoadingStyle {
+  const eq = def.equipment;
+  if (def.tracking === "bodyweight_reps" || def.tracking === "duration") {
+    if (eq.includes("bands")) return "band";
+    if (eq.includes("machine")) return "machine";
+    return "bodyweight";
+  }
+  if (eq.includes("barbell") || eq.includes("trap_bar")) return "barbell";
+  if (eq.includes("machine")) return "machine";
+  if (eq.includes("cable")) return "cable";
+  if (eq.includes("bands")) return "band";
+  if (eq.some((e) => e === "dumbbell" || e === "kettlebell" || e === "medicine_ball")) return "free_weight";
+  return "bodyweight";
+}
+
+/**
+ * Two exercises that do the same job in one session (PROGRAMMING.md §3.3): same movement (pattern,
+ * with scapular isolation counted as pulling), same plane, same loading style (barbell and
+ * dumbbells count as one: free weights), same bench angle, and the same lead muscle — push-up and
+ * decline push-up, dumbbell row and renegade row, bench press and dumbbell bench press, curl and
+ * hammer curl. Without external load every variation of a movement is the same movement (push-up,
+ * decline and diamond push-ups), so bodyweight work only needs the movement and plane to match. A
+ * real variation differs in one of these (or, with load, in being single-leg or single-arm):
+ * bench press and incline dumbbell press, back squat and leg press, RDL and hip thrust, RDL and
+ * single-leg RDL, lateral raise and rear-delt fly. Isolation work is defined by its muscle alone (a
+ * machine and a dumbbell calf raise are the same job). Core, primer, power and carries are
+ * never near-duplicates (they are chosen by function, not by muscle).
+ */
+export function nearDuplicate(a: ExerciseDefinition, b: ExerciseDefinition): boolean {
+  if (a.id === b.id) return false;
+  const skip = (d: ExerciseDefinition) => d.pattern === "core" || d.pattern === "carry" || isPower(d) || (d.tags ?? []).includes("mcgill");
+  if (skip(a) || skip(b)) return false;
+  const group = (d: ExerciseDefinition) => (countsAsPull(d) ? "pull" : d.pattern);
+  if (group(a) !== group(b) || planeOf(a) !== planeOf(b)) return false;
+  // Isolation work is defined by its muscle: two calf raises or two curls are one job whatever the implement.
+  if (a.pattern === "isolation" && b.pattern === "isolation") return a.primaryMuscles[0] === b.primaryMuscles[0];
+  // A barbell and a pair of dumbbells load a free compound lift the same way (bench press and
+  // dumbbell bench press are one job); the angle tells them apart (bench press and incline press).
+  const free = (s: LoadingStyle) => (s === "barbell" ? "free_weight" : s);
+  const la = free(loadingStyle(a));
+  if (la !== free(loadingStyle(b))) return false;
+  if (la === "bodyweight" && a.pattern !== "isolation") return true;
+  if (angleOf(a) !== angleOf(b)) return false;
+  // With load, single-leg / single-arm work is a real variation of the bilateral lift (RDL and single-leg RDL).
+  const uni = (d: ExerciseDefinition) => (d.tags ?? []).includes("unilateral");
+  if (uni(a) !== uni(b)) return false;
+  return a.primaryMuscles[0] === b.primaryMuscles[0];
+}
+
+/** Bench angle of a press or row, from the catalogue id (incline, decline or flat / unspecified). */
+function angleOf(def: ExerciseDefinition): "incline" | "decline" | "flat" {
+  if (/incline|landmine/.test(def.id)) return "incline";
+  if (/decline/.test(def.id)) return "decline";
+  return "flat";
+}
+
+/**
+ * Groups of near-identical exercises in one session (connected by `nearDuplicate`), largest
+ * first; only groups of two or more. Two is redundant, three is an audit error.
+ */
+export function redundantGroups(defs: readonly ExerciseDefinition[], same: (a: ExerciseDefinition, b: ExerciseDefinition) => boolean = nearDuplicate): ExerciseDefinition[][] {
+  const seen = new Set<number>();
+  const groups: ExerciseDefinition[][] = [];
+  for (let i = 0; i < defs.length; i++) {
+    if (seen.has(i)) continue;
+    const comp = [i];
+    seen.add(i);
+    for (let k = 0; k < comp.length; k++) {
+      for (let j = 0; j < defs.length; j++) {
+        if (!seen.has(j) && same(defs[comp[k]!]!, defs[j]!)) {
+          seen.add(j);
+          comp.push(j);
+        }
+      }
+    }
+    if (comp.length >= 2) groups.push(comp.map((x) => defs[x]!));
+  }
+  return groups.sort((x, y) => y.length - x.length);
+}
+
 /** Heavy spinal (axial) loading: barbell squats and hinges, trap-bar work. Never paired together. */
 export function isAxiallyLoaded(def: ExerciseDefinition): boolean {
   if (!(def.pattern === "squat" || def.pattern === "hinge" || def.pattern === "lunge")) return false;

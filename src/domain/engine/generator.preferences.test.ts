@@ -36,7 +36,7 @@ describe("audit matrix: lifter preferences (2/3/4 days × split × superset styl
                   equipment,
                   { now: NOW, id: "p" },
                 );
-                checkPlan(`${days}d ${split} ${repRange} ${supersetStyle} ${emphasis} ${minutes}m ${gymName}`, r, minutes, minutes >= 45 && days >= 3 ? tally : undefined);
+                checkPlan(`${days}d ${split} ${repRange} ${supersetStyle} ${emphasis} ${minutes}m ${gymName}`, r, minutes, minutes >= 45 && days >= 3 ? tally : undefined, { days, style: supersetStyle, emphasis });
               }
             }
           }

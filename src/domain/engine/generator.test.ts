@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvailable } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
-import { countsAsPull, isPower } from "./roles";
-import { FAVORITE_RATIONALE, exerciseCountFor, generateProgram, generateProgramWithReport, splitFor } from "./generator";
+import { countsAsPull, isPower, redundantGroups } from "./roles";
+import { FAVORITE_RATIONALE, exerciseCapFor, exerciseCountFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
 const DAYS: Preferences["daysPerWeek"][] = [2, 3, 4, 5, 6];
@@ -356,5 +356,56 @@ describe("volume rebalancing (PROGRAMMING.md §3.3)", () => {
     const ids = r.program.days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
     for (const id of ["wrist_curl", "reverse_curl", "reverse_wrist_curl", "towel_wring", "plate_pinch"]) expect(ids).not.toContain(id);
     expect(r.shortDays).toBe(true);
+  });
+});
+
+describe("session shape (a coach's session, not a list)", () => {
+  it("caps strength exercises by session length, superset style, emphasis and frequency", () => {
+    expect([30, 45, 60, 75, 90].map((m) => exerciseCapFor(m))).toEqual([5, 6, 7, 8, 9]);
+    expect([30, 45, 60, 75, 90].map((m) => exerciseCapFor(m, "mostly"))).toEqual([6, 7, 8, 9, 9]);
+    // The owner's setup: 60 minutes, mostly supersets, hypertrophy.
+    expect(exerciseCapFor(60, "mostly", 3, "hypertrophy")).toBe(8);
+    expect(exerciseCapFor(45, "none", 2, "hypertrophy")).toBe(7);
+    expect(exerciseCapFor(90, "mostly", 2, "hypertrophy")).toBe(9);
+  });
+
+  it("allows a third of a session's strength work at two sets; none counts on a muscle trained four times a week", () => {
+    expect([3, 6, 7, 9].map((n) => twoSetAllowance(n))).toEqual([1, 2, 3, 3]);
+    expect(isFragment(2, 2)).toBe(true);
+    expect(isFragment(3, 2)).toBe(false);
+    expect(isFragment(2, 4)).toBe(false);
+  });
+
+  it("never programs three near-identical exercises, even with bodyweight only (push-up, decline and diamond push-up)", () => {
+    for (const days of [2, 3] as const)
+      for (const minutes of [30, 45, 75, 90] as const)
+        for (const goal of ["increase_strength", "general_fitness", "build_muscle"] as const) {
+          const p = gen({ goal, experience: "advanced" }, { daysPerWeek: days, sessionMinutes: minutes, emphasis: "hypertrophy", repRange: "8-15" }, EQUIPMENT_PRESETS.bodyweight_only);
+          for (const d of p.days) {
+            const work = d.exercises.filter((e) => e.role !== "primer" && e.role !== "power").map((e) => getExercise(e.exerciseId)!);
+            for (const g of redundantGroups(work)) expect(g.length, `${days}x${minutes} ${goal} ${d.label}: ${g.map((x) => x.id).join(", ")}`).toBeLessThan(3);
+          }
+        }
+  });
+
+  it("prefers a real variation to a near-duplicate when the gym has one (no renegade row beside a dumbbell row)", () => {
+    for (const style of ["none", "some", "mostly"] as const) {
+      const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 60, supersetStyle: style, emphasis: "strength" }, EQUIPMENT_PRESETS.dumbbells_home);
+      for (const d of p.days) {
+        const work = d.exercises.map((e) => getExercise(e.exerciseId)!);
+        expect(redundantGroups(work).filter((g) => g.some((x) => x.id === "renegade_row")), `${style} ${d.label}`).toEqual([]);
+      }
+    }
+  });
+
+  it("consolidates a 2-day, 60-minute week into fuller exercises (the review found nine two-set fragments in a day)", () => {
+    for (const eq of [ALL_EQUIPMENT, EQUIPMENT_PRESETS.dumbbells_home, EQUIPMENT_PRESETS.bodyweight_only]) {
+      const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 60, emphasis: "strength", supersetStyle: "none" }, eq);
+      for (const d of p.days) {
+        const strength = d.exercises.filter((e) => e.role === "main" || e.role === "secondary" || e.role === "accessory");
+        expect(d.exercises.filter((e) => e.role !== "primer" && e.role !== "power").length, d.label).toBeLessThanOrEqual(exerciseCapFor(60, "none", 2, "strength"));
+        expect(strength.filter((e) => e.sets <= 2).length, `${d.label}: ${strength.map((e) => `${e.exerciseId}×${e.sets}`).join(", ")}`).toBeLessThanOrEqual(twoSetAllowance(strength.length) + 1);
+      }
+    }
   });
 });

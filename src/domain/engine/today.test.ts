@@ -72,7 +72,9 @@ describe("fitWorkoutToTime", () => {
     const fav = acc[0]!.exerciseId;
     const r = fitWorkoutToTime(planned, 30, { favorites: [fav] });
     const plain = fitWorkoutToTime(planned, 30);
-    if (!plain.workout.exercises.some((e) => e.exerciseId === fav)) expect(r.workout.exercises.length).toBeGreaterThanOrEqual(plain.workout.exercises.length);
+    // Where the plain trim lets the accessory go, the favourite trim keeps it (and cuts elsewhere).
+    if (!plain.workout.exercises.some((e) => e.exerciseId === fav)) expect(r.workout.exercises.some((e) => e.exerciseId === fav)).toBe(true);
+    expect(r.minutes).toBeLessThanOrEqual(30 * 1.05 + 0.5);
   });
 });
 

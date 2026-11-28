@@ -44,7 +44,7 @@ import type {
 } from "../types";
 import { ageFrom } from "../units";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, progressionModeFor, roleRank, suitsRole } from "./roles";
+import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, nearDuplicate, progressionModeFor, redundantGroups, roleRank, stationOf, suitsRole } from "./roles";
 import { applySupersetStyle, supersetStyleOf } from "./supersets";
 import { estimateSessionMinutes, setSeconds, transitionSeconds } from "./time";
 import {
@@ -70,6 +70,39 @@ export const DEFAULT_BLOCK_WEEKS = 6;
 export const COMPACT_SESSION_MINUTES = 35;
 /** Sessions up to this long rotate the full primer and the carry across the week. */
 export const BRIEF_SESSION_MINUTES = 50;
+
+/**
+ * Most strength exercises (everything but the primer and the power movement) one session holds
+ * (PROGRAMMING.md §3.3): a coach writes five to eight movements with three or four sets on the
+ * ones that matter, not eleven movements of two sets. Roughly one exercise per seven or eight
+ * minutes of straight sets — 5 at 30 minutes, 7 at 60, 9 at 90 — and one more for each of: a day
+ * built from supersets (a pair costs little more time than one exercise), a hypertrophy emphasis
+ * (shorter rests, and every muscle wants direct work) and a two-day week (each session covers the
+ * whole body). Never more than 6 at 30 minutes, 7 at 45, 8 at 60 and 9 beyond.
+ */
+export function exerciseCapFor(sessionMinutes: number, style: SupersetStyle = "none", daysPerWeek = 3, emphasis: TrainingEmphasis = "balanced"): number {
+  const band = sessionMinutes <= 30 ? 0 : sessionMinutes <= 45 ? 1 : sessionMinutes <= 60 ? 2 : sessionMinutes <= 75 ? 3 : 4;
+  const bonus = (style === "mostly" ? 1 : 0) + (emphasis === "hypertrophy" ? 1 : 0) + (daysPerWeek <= 2 ? 1 : 0);
+  return Math.min(6 + Math.min(band, 3), 5 + band + bonus);
+}
+
+/**
+ * Past the compact length, at most a third of a session's strength exercises (main, secondary and
+ * accessory work; core and carries are finishers) are two-set fragments (`isFragment`): two sets
+ * is the minimum dose, the shape of a 30-minute day, not of an hour. Returns how many fragments a
+ * day of `work` strength exercises may hold.
+ */
+export function twoSetAllowance(work: number): number {
+  return Math.ceil(work / 3);
+}
+
+/**
+ * A two-set exercise is a fragment unless its lead muscle is trained in four or more sessions a
+ * week: then two or three sets a session is the right dose (a weekly 10 over four days is 2.5).
+ */
+export function isFragment(sets: number, sessionsForMuscle: number): boolean {
+  return sets <= 2 && sessionsForMuscle <= 3;
+}
 
 type Role = ExerciseRole;
 
@@ -269,7 +302,10 @@ function candidatesFor(slot: Slot): ExerciseDefinition[] {
 }
 function buildCandidates(slot: Slot): ExerciseDefinition[] {
   const fits = (def: ExerciseDefinition) => slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m)) && suitsRole(def, slot.role);
-  const fallback = EXERCISES.filter(fits).sort((a, b) => Number(b.compound) - Number(a.compound) || a.name.localeCompare(b.name));
+  // Outside the preference list: compounds first, loaded before unloaded (a slot with no pull-up bar
+  // falls back to a dumbbell row before a door-frame row), then by name.
+  const loaded = (d: ExerciseDefinition) => Number(d.tracking === "weight_reps");
+  const fallback = EXERCISES.filter(fits).sort((a, b) => Number(b.compound) - Number(a.compound) || loaded(b) - loaded(a) || a.name.localeCompare(b.name));
   const ordered = [...slot.prefer.map((pid) => getExercise(pid)).filter((d): d is ExerciseDefinition => !!d && suitsRole(d, slot.role)), ...fallback];
   const seen = new Set<Id>();
   return ordered.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
@@ -376,7 +412,8 @@ export function generateProgramWithReport(
   function favoriteFor(slot: Slot, used: Set<Id>): ExerciseDefinition | null {
     // A main slot the gym can load heavily (barbell, trap bar, machine) takes only a favourite that loads as heavily (`favoriteSuitsSlot`).
     const heavyMain = slot.role === "main" && usableFor(slot, difficultyRank(exp)).some(loadsHeavy);
-    const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id) && (!heavyMain || loadsHeavy(d)));
+    // A slot where the favourite would be a third near-identical exercise is not one it fits.
+    const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id) && (!heavyMain || loadsHeavy(d)) && dupLevel(used, d) < 2);
     ok.sort(
       (a, b) =>
         (weekUses.get(a.id) ?? 0) - (weekUses.get(b.id) ?? 0) ||
@@ -406,18 +443,53 @@ export function generateProgramWithReport(
     }
     return list;
   };
+  /** `nearDuplicate`, memoised for the search (pure on two catalogue entries). */
+  const dupCache = new Map<string, boolean>();
+  const dup = (a: ExerciseDefinition, b: ExerciseDefinition) => {
+    const k = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    let v = dupCache.get(k);
+    if (v === undefined) dupCache.set(k, (v = nearDuplicate(a, b)));
+    return v;
+  };
+  /** Done at a barbell or machine station (pairs only with portable work). */
+  const bound = (def: ExerciseDefinition) => {
+    const st = stationOf(def);
+    return st === "barbell" || st === "machine";
+  };
+  /** The day a `used` set belongs to (so a pick can see the session it joins). */
+  const usedOwner = new Map<Set<Id>, DayState>();
+  /** How many of the session's strength exercises `def` would duplicate (`nearDuplicate`): 0 is a real addition, 1 a pair, 2+ a third copy. */
+  const dupLevel = (used: Set<Id>, def: ExerciseDefinition) => {
+    const day = usedOwner.get(used);
+    if (!day) return 0;
+    let n = 0;
+    for (const p of day.picks) if (p.role !== "primer" && p.role !== "power" && dup(p.def, def)) n++;
+    return n;
+  };
   function choose(slot: Slot, used: Set<Id>): ExerciseDefinition | null {
     // Lifters 60+ get the lightest loaded power option on the list, even one level up in difficulty.
     const ranks = slot.role === "power" && age >= 60 ? [Math.min(2, difficultyRank(exp) + 1), 2] : [difficultyRank(exp), 2];
     for (const maxRank of ranks) {
-      let first: ExerciseDefinition | null = null;
-      for (const d of usableFor(slot, maxRank)) {
-        if (used.has(d.id)) continue;
-        if (slot.role === "main") return d;
-        if ((weekUses.get(d.id) ?? 0) === 0) return d;
-        first ??= d;
+      // A real variation first, then one that pairs with a near-identical pick; never a third copy
+      // (an empty slot beats push-up, decline push-up and diamond push-up in one session).
+      // A superset day needs partners it can run side by side: once half its exercises sit at a
+      // barbell or machine station, accessory and secondary picks prefer portable or cable work
+      // (a dumbbell calf raise pairs with the barbell row; the calf machine does not).
+      const day = usedOwner.get(used);
+      const crowded = !!day && day.style === "mostly" && slot.role !== "main" && 2 * day.picks.filter((p) => bound(p.def)).length >= day.picks.length;
+      for (const tier of crowded ? [0, 0.5, 1, 1.5] : [0.5, 1.5]) {
+        let first: ExerciseDefinition | null = null;
+        for (const d of usableFor(slot, maxRank)) {
+          if (used.has(d.id) || dupLevel(used, d) > Math.floor(tier) || (tier % 1 === 0 && bound(d))) continue;
+          if (slot.role === "main") return d;
+          // Variety across the week, but only among the slot's own preferred options and never a
+          // step down from a loaded lift to an unloaded one: the incline press again beats a
+          // close-grip press nobody asked for, and a dumbbell row again beats a door-frame row.
+          if ((weekUses.get(d.id) ?? 0) === 0 && (!first || (slot.prefer.includes(d.id) && (first.tracking !== "weight_reps" || d.tracking === "weight_reps")))) return d;
+          first ??= d;
+        }
+        if (first) return first;
       }
-      if (first) return first;
     }
     return null;
   }
@@ -462,6 +534,8 @@ export function generateProgramWithReport(
   const restFloor: Record<Role, number> = { primer: 20, power: 60, main: compact || emphasis === "hypertrophy" ? 90 : 120, secondary: 60, accessory: compact ? 30 : 45, core: 30, carry: 45 };
 
   const dayOf = new Map<PickItem, DayState>();
+  /** Sessions a week per muscle (`muscleFrequency`), reset whenever an exercise is added or removed. */
+  let freqCache: Map<MuscleGroup, number> | null = null;
   const add = (day: DayState, def: ExerciseDefinition, role: Role, slot: Slot | string, sets: number, favorite: boolean, anchor = false): PickItem => {
     const p: PickItem = {
       def,
@@ -479,22 +553,26 @@ export function generateProgramWithReport(
     day.used.add(def.id);
     dayOf.set(p, day);
     weekUses.set(def.id, (weekUses.get(def.id) ?? 0) + 1);
+    freqCache = null;
     return p;
   };
   const remove = (day: DayState, p: PickItem) => {
     day.picks.splice(day.picks.indexOf(p), 1);
     day.used.delete(p.def.id);
     weekUses.set(p.def.id, (weekUses.get(p.def.id) ?? 1) - 1);
+    freqCache = null;
   };
   const restore = (day: DayState, p: PickItem) => {
     day.picks.push(p);
     day.used.add(p.def.id);
     dayOf.set(p, day);
     weekUses.set(p.def.id, (weekUses.get(p.def.id) ?? 0) + 1);
+    freqCache = null;
   };
 
   // ── 1–2: anchors (elastic in short sessions) ──
   const days: DayState[] = plan.days.map((tpl) => ({ tpl, picks: [], used: new Set<Id>(), slots: [...tpl.slots], closed: false, style, triSets: false }));
+  for (const d of days) usedOwner.set(d.used, d);
   const nDays = days.length;
   const fullBody = plan.days.every((d) => d.label.startsWith("Full"));
   /** Full McGill primer every day from 50 minutes; on alternate days to 50; once or twice a week in compact sessions. */
@@ -551,6 +629,9 @@ export function generateProgramWithReport(
   }
 
   // ── volume bookkeeping ──
+  /** Strength exercises in a day: everything but the primer and the power movement. */
+  const workCountOf = (day: DayState) => day.picks.filter((p) => p.role !== "primer" && p.role !== "power").length;
+  const capOf = (day: DayState) => exerciseCapFor(minutes, day.style, preferences.daysPerWeek, emphasis);
   const credit = () => {
     const week = zeroMuscles();
     const perDay = days.map((d) => {
@@ -672,6 +753,11 @@ export function generateProgramWithReport(
     let added = false;
     for (const day of days) {
       if (day.closed) continue;
+      // A full session takes no more exercises: the search gives the existing ones more sets instead.
+      if (workCountOf(day) >= capOf(day)) {
+        day.closed = true;
+        continue;
+      }
       const { week: weekC, perDay } = credit();
       const dayC = perDay[days.indexOf(day)]!;
       let best: { slot: Slot; def: ExerciseDefinition; favorite: boolean; score: number; sets: number } | null = null;
@@ -1022,9 +1108,83 @@ export function generateProgramWithReport(
     return c;
   };
   const workCount = () => allPicks().filter((p) => p.role !== "primer").length;
+  /**
+   * The shape of one session, as a coach reads it: past the exercise cap (`exerciseCapFor`) each
+   * extra movement is expensive; past the compact length each two-set fragment costs a little and
+   * fragments past a third of the strength work (`twoSetAllowance`) cost more; near-identical
+   * exercises (`nearDuplicate`) cost a little as a pair and are prohibitive as three.
+   */
+  type ShapeItem = { def: ExerciseDefinition; sets: number; role: Role };
+  const OVER_CAP_COST = 4;
+  const FRAGMENT_COST = 0.3;
+  const EXCESS_FRAGMENT_COST = 1.2;
+  const DUP_COST = 2;
+  const MAIN_SET_COST = 0.8;
+  const DAY_BALANCE_COST = 0.5;
+  /** The most the shape cost can fall from moving one or two sets (fragments, main sets, day balance), and from adding, removing or swapping one exercise (cap, fragment, a broken triple). */
+  const SET_MOVE_SHAPE_BOUND = 2 * (FRAGMENT_COST + EXCESS_FRAGMENT_COST + MAIN_SET_COST + DAY_BALANCE_COST);
+  const EXERCISE_MOVE_SHAPE_BOUND = OVER_CAP_COST + FRAGMENT_COST + EXCESS_FRAGMENT_COST + 2 * DUP_COST + 30 + 2 * MAIN_SET_COST + 4 * DAY_BALANCE_COST;
+  const shapeCost = (items: readonly ShapeItem[], cap: number, mixed: boolean) => {
+    const work = items.filter((i) => i.role !== "primer" && i.role !== "power");
+    let c = work.length > cap ? OVER_CAP_COST * (work.length - cap) : 0;
+    // The main lifts keep their prescribed sets unless something matters more: an accessory set is
+    // cheaper to give up than a squat set. (At four or more days main lifts recur and flex by design.)
+    if (preferences.daysPerWeek <= 3) for (const i of work) if (i.role === "main" && i.sets < mainSets) c += MAIN_SET_COST * (mainSets - i.sets);
+    if (!compact) {
+      const strength = work.filter((i) => i.role === "main" || i.role === "secondary" || i.role === "accessory");
+      const freq = muscleFrequency();
+      const frags = strength.filter((i) => isFragment(i.sets, freq.get(i.def.primaryMuscles[0]!) ?? 1)).length;
+      // Four or more days a week spread every muscle thin, so only a session mostly made of fragments costs.
+      c += preferences.daysPerWeek >= 4 ? EXCESS_FRAGMENT_COST * Math.max(0, frags - Math.ceil(strength.length / 2)) : FRAGMENT_COST * frags + EXCESS_FRAGMENT_COST * Math.max(0, frags - twoSetAllowance(strength.length));
+    }
+    c += dupCostOf(work);
+    // A full-body or upper session that presses far more than it pulls (three presses, one row) reads wrong even when the week balances.
+    if (mixed) {
+      let push = 0;
+      let pull = 0;
+      for (const i of work) {
+        if (i.def.pattern === "push") push += i.sets;
+        else if (countsAsPull(i.def)) pull += i.sets;
+      }
+      c += DAY_BALANCE_COST * Math.max(0, push - pull - 2);
+    }
+    return c;
+  };
+  /** Near-duplicate cost of a session's strength exercises (memoised by the exercises it holds). */
+  const dupCosts = new Map<string, number>();
+  const dupCostOf = (work: readonly ShapeItem[]) => {
+    const key = work.map((i) => i.def.id).join(",");
+    let c = dupCosts.get(key);
+    if (c === undefined) {
+      c = 0;
+      for (const g of redundantGroups(work.map((i) => i.def), dup)) {
+        // A focus muscle may take a second variation (a cable curl after the dumbbell curl); never a third.
+        if (g.length === 2 && focus.includes(g[0]!.primaryMuscles[0]!)) continue;
+        c += DUP_COST * (g.length - 1) + (g.length >= 3 ? 30 * (g.length - 2) : 0);
+      }
+      dupCosts.set(key, c);
+    }
+    return c;
+  };
+  const itemsOf = (day: DayState): ShapeItem[] => day.picks.map((p) => ({ def: p.def, sets: p.sets, role: p.role }));
+  /** Sessions a week that train each muscle as a primary muscle (strength work only). */
+  const muscleFrequency = () => {
+    if (freqCache) return freqCache;
+    const f = new Map<MuscleGroup, number>();
+    for (const d of days) {
+      const seen = new Set<MuscleGroup>();
+      for (const p of d.picks) if (p.role !== "primer" && p.role !== "power") for (const m of p.def.primaryMuscles) seen.add(m);
+      for (const m of seen) f.set(m, (f.get(m) ?? 0) + 1);
+    }
+    return (freqCache = f);
+  };
+
+  /** Full-body and upper days press and pull in the same session. */
+  const mixedDay = (day: DayState) => day.tpl.label.startsWith("Full") || day.tpl.label.startsWith("Upper");
+  const dayShape = (day: DayState) => shapeCost(itemsOf(day), capOf(day), mixedDay(day));
   const structCost = () => {
     const { week, perDay } = credit();
-    return volumeCost(week, perDay, patternSets(), workCount());
+    return volumeCost(week, perDay, patternSets(), workCount()) + days.reduce((a, d) => a + dayShape(d), 0);
   };
   const timeCost = (t: number) => (t > limit ? 100 * (t - limit) : t < minutes * 0.9 ? 0.25 * (minutes * 0.9 - t) : 0.02 * Math.abs(t - minutes));
   const unitLists = new Map<Id, Array<[number, number]>>();
@@ -1055,7 +1215,7 @@ export function generateProgramWithReport(
    * pattern; swap one exercise for another from the pool.
    */
   interface Move {
-    kind: "inc" | "dec" | "drop" | "up2" | "down2" | "shift" | "add" | "trade" | "swap";
+    kind: "inc" | "dec" | "drop" | "up2" | "down2" | "shift" | "add" | "trade" | "swap" | "merge";
     a: PickItem | null;
     b: PickItem | null;
     day: DayState | null;
@@ -1123,6 +1283,10 @@ export function generateProgramWithReport(
         dropPick(m, a!);
         m.added = add(m.day!, m.cand!.def, m.slot!.role, m.slot!, m.n, m.cand!.favorite);
         break;
+      case "merge":
+        dropPick(m, a!);
+        b!.sets += m.n;
+        break;
     }
   };
   const undoMove = (m: Move) => {
@@ -1157,6 +1321,10 @@ export function generateProgramWithReport(
         remove(m.day!, m.added!);
         putSlot(m);
         a!.sets++;
+        break;
+      case "merge":
+        b!.sets -= m.n;
+        undropPick(m, a!);
         break;
       case "swap":
         remove(m.day!, m.added!);
@@ -1233,6 +1401,16 @@ export function generateProgramWithReport(
       for (const a of roomy) for (const b of roomy) if (a !== b && balancePair(a, b) && (R.get(a) || R.get(b))) moves.push(mv("up2", a, b));
       for (const a of spare) for (const b of spare) if (a !== b && balancePair(a, b)) moves.push(mv("down2", a, b));
       for (const a of spare) for (const b of roomy) if (a !== b && (R.get(b) || O.get(a)) && (G.get(a) === G.get(b) || D.get(a) === D.get(b))) moves.push(mv("shift", a, b));
+      // Consolidate: fold an exercise's sets into another of the same session that trains the same
+      // movement or muscle (two two-set rows become one row of four).
+      for (const a of work) {
+        if (!removable(a) || a.role === "carry") continue;
+        for (const b of roomy) {
+          if (b === a || !R.get(b) || D.get(b) !== D.get(a) || b.role === "carry" || (b.role === "core") !== (a.role === "core")) continue;
+          if (!b.def.primaryMuscles.includes(a.def.primaryMuscles[0]!)) continue;
+          moves.push(mv("merge", a, b, null, null, null, Math.min(a.sets, cap(b) - b.sets)));
+        }
+      }
       for (const d of days) {
         for (const slot of d.slots) {
           if (slot.role === "main" || slot.muscles.every((m) => exclude.has(m))) continue;
@@ -1276,6 +1454,27 @@ export function generateProgramWithReport(
       };
       const masks = new Map<Move, number>();
       const times = days.map((d) => dayTime.get(d)!);
+      const baseShape = new Map(days.map((d) => [d, dayShape(d)]));
+      /** Change in the session-shape cost (exercise cap, two-set fragments, near-duplicates) of the days a move touches. */
+      const shapeDelta = (m: Move): number => {
+        const da = m.a ? D.get(m.a)! : null;
+        const db = m.b ? D.get(m.b)! : null;
+        let delta = 0;
+        for (const d of new Set([da, db, m.day].filter((x): x is DayState => !!x))) {
+          const items: ShapeItem[] = [];
+          for (const p of d.picks) {
+            let sets = p.sets;
+            if (p === m.a) {
+              if (m.kind === "drop" || m.kind === "swap" || m.kind === "merge") continue;
+              sets += m.kind === "inc" || m.kind === "up2" ? 1 : -1;
+            } else if (p === m.b) sets += m.kind === "merge" ? m.n : m.kind === "down2" ? -1 : 1;
+            items.push({ def: p.def, sets, role: p.role });
+          }
+          if (m.cand && m.day === d) items.push({ def: m.cand.def, sets: m.n, role: m.slot!.role });
+          delta += shapeCost(items, capOf(d), mixedDay(d)) - baseShape.get(d)!;
+        }
+        return delta;
+      };
       for (const m of moves) {
         mask = 0;
         dP[1] = dP[2] = dP[3] = dP[4] = 0;
@@ -1303,6 +1502,11 @@ export function generateProgramWithReport(
           case "shift":
             change(A!.ul, A!.di, -1, -A!.sec, A!.pat);
             change(B!.ul, B!.di, 1, B!.sec, B!.pat);
+            break;
+          case "merge":
+            change(A!.ul, A!.di, -m.a!.sets, -(m.a!.sets * A!.sec + A!.trans), A!.pat);
+            change(B!.ul, B!.di, m.n, m.n * B!.sec, B!.pat);
+            count = -1;
             break;
           case "add":
           case "trade":
@@ -1340,6 +1544,8 @@ export function generateProgramWithReport(
         touchedW.length = 0;
         touchedD.length = 0;
         touchedT.length = 0;
+        // The session-shape delta is the costly part: only for moves it could still make worth taking.
+        if (est - (m.kind === "inc" || m.kind === "dec" || m.kind === "up2" || m.kind === "down2" || m.kind === "shift" ? SET_MOVE_SHAPE_BOUND : EXERCISE_MOVE_SHAPE_BOUND) < -0.05) est += shapeDelta(m);
         m.est = est;
         if (est < -0.05) masks.set(m, mask);
       }
@@ -1359,7 +1565,7 @@ export function generateProgramWithReport(
           const saved = touched.map((d) => dayTime.get(d)!);
           touched.forEach((d, k) => dayTime.set(d, times[k]!));
           const total = structCost() + totalTime();
-          const removes = m.kind === "drop" || m.kind === "swap";
+          const removes = m.kind === "drop" || m.kind === "swap" || m.kind === "merge";
           ok = total < current - 0.05 && (!removes || noNewErrors());
           if (ok) current = total;
           else touched.forEach((d, k) => dayTime.set(d, saved[k]!));
@@ -1368,7 +1574,7 @@ export function generateProgramWithReport(
           accepted++;
           taken |= mk;
           // A move that changed which exercises exist invalidates the other candidates' slots.
-          if (m.kind === "add" || m.kind === "trade" || m.kind === "swap" || m.kind === "drop") break;
+          if (m.kind === "add" || m.kind === "trade" || m.kind === "swap" || m.kind === "drop" || m.kind === "merge") break;
           continue;
         }
         undoMove(m);
@@ -1501,13 +1707,51 @@ export function generateProgramWithReport(
     return audit.errors.length + floorShort().length + Number(sideDeltShort());
   }
 
+  /**
+   * The exercise cap is hard: a session still over it (repairs add two-set exercises) folds its
+   * least useful exercise into a related one, or drops it, whichever leaves the week closest to
+   * its bands — never a main lift, a day anchor or a favourite, and never at the cost of a new
+   * audit error.
+   */
+  const enforceCap = () => {
+    const setCap = (p: PickItem) => (p.role === "main" ? mainSets : roleMax[p.role]);
+    for (const day of days) {
+      for (let g = 0; g < 8 && workCountOf(day) > capOf(day); g++) {
+        const work = day.picks.filter((p) => p.role !== "primer" && p.role !== "power");
+        const before = errorCount();
+        let best: { cost: number; a: PickItem; b: PickItem | null; k: number } | null = null;
+        for (const a of work) {
+          if (a.anchor || a.favorite || a.role === "main") continue;
+          const intos = work.filter(
+            (b) => b !== a && b.role !== "carry" && (b.role === "core") === (a.role === "core") && b.sets < setCap(b) && b.def.primaryMuscles.includes(a.def.primaryMuscles[0]!),
+          );
+          for (const b of [null, ...intos]) {
+            const k = b ? Math.min(a.sets, setCap(b) - b.sets) : 0;
+            remove(day, a);
+            if (b) b.sets += k;
+            const ok = errorCount() <= before;
+            const cost = structCost();
+            if (b) b.sets -= k;
+            restore(day, a);
+            if (ok && (!best || cost < best.cost)) best = { cost, a, b, k };
+          }
+        }
+        if (!best) break;
+        remove(day, best.a);
+        if (best.b) best.b.sets += best.k;
+      }
+    }
+  };
+
   fitTime();
   const signature = () => days.map((d) => d.picks.map((p) => `${p.def.id}:${p.sets}`).join(",")).join("/");
   for (let round = 0; round < 4; round++) {
     optimize();
     equalizePairs();
     const before = signature();
-    const errors = finalRepair();
+    finalRepair();
+    enforceCap();
+    const errors = errorCount();
     fitTime();
     // Repairs and time trims change the week: search again until nothing moves.
     if (signature() === before && errors === 0 && days.every((d) => minutesOf(d) <= limit)) break;

@@ -27,7 +27,7 @@ import type {
   TrainingEmphasis,
   TrainingGoal,
 } from "../types";
-import { countsAsPull, emphasisForGoal, inferRole, isBracingCore, isPower, isUnilateralLower, planeOf, type Plane } from "./roles";
+import { countsAsPull, emphasisForGoal, inferRole, isBracingCore, isPower, isUnilateralLower, planeOf, redundantGroups, type Plane } from "./roles";
 import { estimateSessionMinutes } from "./time";
 
 /** Hard-set credit for a primary and a secondary muscle. */
@@ -234,6 +234,9 @@ export interface BalanceCheck {
   detail: string;
 }
 
+/** This many near-identical exercises in one session is an audit error (two is the generator's concern only). */
+export const REDUNDANT_GROUP_ERROR = 3;
+
 export interface AuditIssue {
   level: "error" | "note";
   code: string;
@@ -294,6 +297,11 @@ export function auditProgram(program: Pick<Program, "days">, ctx: AuditContext):
   const defs: ExerciseDefinition[] = [];
   for (const day of program.days) {
     if (day.exercises.length === 0) err("empty_day", `${day.label} has no exercises.`);
+    // Three near-identical exercises in one session (push-up, decline and diamond push-up): one would do.
+    const dayDefs = day.exercises.filter((pe) => pe.role !== "primer" && pe.role !== "power").flatMap((pe) => getExercise(pe.exerciseId, custom) ?? []);
+    for (const g of redundantGroups(dayDefs)) {
+      if (g.length >= REDUNDANT_GROUP_ERROR) err("redundant", `${day.label}: ${g.map((d) => d.name).join(", ")} do the same job — keep one or two and give them the sets.`);
+    }
     for (const pe of day.exercises) {
       const def = getExercise(pe.exerciseId, custom);
       if (!def) {
