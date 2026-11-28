@@ -9,6 +9,7 @@ import { newId, now } from "@/data/repo";
 import { useUnits } from "@/lib/app-hooks";
 import {
   EQUIPMENT_PRESETS,
+  SESSION_MIN_MINUTES,
   TODAY_MINUTES,
   ageFrom,
   buildWorkout,
@@ -25,7 +26,8 @@ import {
   type UserData,
   type Workout,
 } from "@/domain";
-import { supersetLabels } from "@/domain/engine/logging";
+import { emptyWorkout, supersetLabels } from "@/domain/engine/logging";
+import { SessionDateFields, sessionWindowOf, useSessionDate } from "@/components/workout/session-date-fields";
 import { beginWorkout, SESSION_PATH } from "@/components/workout/session-store";
 import { prescriptionLine } from "@/lib/programming";
 
@@ -104,7 +106,13 @@ function ChangeSession({
   const [placeId, setPlaceId] = useState<string>(places.find((p) => p.id === activeGym)?.id ?? places[0]!.id);
   const [starting, setStarting] = useState(false);
   // One timestamp per opening (the body mounts on open): the built session is stable while it is open.
-  const [at] = useState(() => now());
+  const [opened] = useState(() => now());
+  // "Log a past workout": the same choices, built and dated as of an earlier start.
+  const [past, setPast] = useState(false);
+  const [when, setWhen] = useSessionDate({ startedAt: opened - 24 * 60 * 60_000, durationMin: SESSION_MIN_MINUTES });
+  const pastStart = past ? sessionWindowOf({ ...when, minutes: SESSION_MIN_MINUTES }, opened).window?.startedAt ?? null : null;
+  const pastProblem = past ? sessionWindowOf({ ...when, minutes: SESSION_MIN_MINUTES }, opened).problem : null;
+  const at = pastStart ?? opened;
 
   const place = places.find((p) => p.id === placeId) ?? places[0]!;
   const day = choice.startsWith("day:") && next ? next.program.days.find((d) => `day:${d.id}` === choice) ?? null : null;
@@ -144,14 +152,29 @@ function ChangeSession({
       : null;
 
   async function start() {
+    if (past && pastStart == null) return;
     setStarting(true);
     const t = now();
-    await beginWorkout(() => ({ ...built.workout, startedAt: t, createdAt: t, updatedAt: t }));
+    await beginWorkout(() => ({ ...built.workout, startedAt: pastStart ?? t, createdAt: t, updatedAt: t }));
+    leave(() => router.push(SESSION_PATH));
+  }
+
+  async function startEmpty() {
+    if (past && pastStart == null) return;
+    if (!past) return leave(() => router.push(`${SESSION_PATH}?start=empty`));
+    const t = now();
+    await beginWorkout(() => ({ ...emptyWorkout(data, { now: pastStart!, newId }), createdAt: t, updatedAt: t }));
     leave(() => router.push(SESSION_PATH));
   }
 
   return (
     <div className="flex flex-col gap-5">
+      {past ? (
+        <fieldset className="flex flex-col gap-2" data-testid="past-when">
+          <legend className="mb-2 label-caps text-text-3">When</legend>
+          <SessionDateFields value={when} onChange={setWhen} now={opened} problem={pastProblem} showDuration={false} />
+        </fieldset>
+      ) : null}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 label-caps text-text-3">Session</legend>
         <ChipGroup label="Session" value={choice} onValueChange={(v) => v && setChoice(v)}>
@@ -221,28 +244,27 @@ function ChangeSession({
       </section>
 
       <div className="sticky -bottom-5 -mx-gutter -mb-5 flex flex-col gap-1 border-t border-border bg-surface px-gutter pt-3 pb-[calc(20px+var(--safe-bottom))] md:-mx-6 md:px-6">
-        <Button variant="ember" size="lg" block loading={starting} disabled={built.workout.exercises.length === 0} onClick={start}>
-          Start
+        <Button variant="ember" size="lg" block loading={starting} disabled={built.workout.exercises.length === 0 || (past && pastStart == null)} onClick={start}>
+          {past ? "Log it" : "Start"}
         </Button>
         <div className="flex flex-wrap justify-center gap-x-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              onClose();
-              onEdit(built.workout);
-            }}
-          >
-            Edit first
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              leave(() => router.push(`${SESSION_PATH}?start=empty`));
-            }}
-          >
+          {past ? null : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onClose();
+                onEdit(built.workout);
+              }}
+            >
+              Edit first
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={startEmpty}>
             Empty workout
+          </Button>
+          <Button variant="ghost" size="sm" aria-pressed={past} onClick={() => setPast((p) => !p)}>
+            {past ? "Today instead" : "Log a past workout"}
           </Button>
         </div>
       </div>

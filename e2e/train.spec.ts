@@ -435,8 +435,144 @@ test.describe("Train · logging a session", () => {
     expect(week).toMatch(/^(Week \d of \d|Deload week)$/);
     await page.getByRole("button", { name: /^Exercises/ }).click();
     await expect(page.getByText(/on target$/).first()).toBeVisible();
+    // What the summary says goes up first, and the records it lists.
+    const first = page.getByTestId("next-step").first();
+    const stepName = (await first.getByTestId("next-step-name").textContent())!.trim();
+    const stepText = (await first.getByTestId("next-step-text").textContent())!.trim();
+    const recordTexts = await page.getByTestId("session-records").getByRole("listitem").allTextContents();
     await page.goto("/app/train");
     await expect(page.getByTestId("block-position").first()).toContainText(week);
+
+    // One next time: Today's row says the summary's first step in the same words.
+    await page.goto("/app");
+    const rows = page.getByRole("navigation", { name: "Last session and next" });
+    await expect(rows.getByTestId("next-time")).toContainText(`${stepName} ${stepText}`);
+    // The lift's own page prescribes what the step says (one tap from Today's sheet).
+    await rows.getByRole("button", { name: /^Next time/ }).click();
+    await page.getByRole("dialog", { name: "Your lifts" }).getByRole("link", { name: new RegExp(`^${stepName}`) }).first().click();
+    await page.waitForURL(/\/app\/train\/exercises\/.+/);
+    await expect(page.locator("[data-sheet-layer]")).toHaveCount(0);
+    const load = stepText.match(/→ ([\d.]+) (lb|kg)( \/ hand)?$/);
+    if (load) await expect(page.getByTestId("next-target-line")).toContainText(`· ${load[1]} ${load[2]}${load[3] ?? ""}`);
+    else await expect(page.getByTestId("next-target-line")).toBeVisible();
+
+    // The session's own page lists its records the way the summary did.
+    await page.goto("/app");
+    await rows.getByRole("link").first().click();
+    await page.waitForURL(/\/app\/progress\/history\/.+/);
+    if (recordTexts.length > 0) await expect(page.getByTestId("session-records").getByRole("listitem")).toHaveText(recordTexts);
+    else await expect(page.getByTestId("session-records")).toHaveCount(0);
+  });
+
+  test("a session cut short leads with what was done and is not compared on volume", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    const exercises = await page.getByRole("navigation", { name: "Exercises" }).getByRole("button", { name: /^\w+\. .+, (skipped|\d+ of \d+ sets)$/ }).count();
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    const headline = page.getByTestId("summary-headline");
+    await expect(headline).toHaveText(new RegExp(`^1 of ${exercises} exercises`));
+    await expect(headline).not.toContainText("volume");
+  });
+
+  test("one prescription line: the hub, the preview, Change session, the logger and the session's page agree", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    // A loaded lift on the hub: "3 × 8–10 · 135 lb".
+    const row = page.getByRole("listitem").filter({ has: page.getByTestId("prescription").filter({ hasText: / lb$/ }) }).first();
+    const line = (await row.getByTestId("prescription").textContent())!.trim();
+    const name = (await row.locator("span.truncate").first().textContent())!.trim();
+    expect(line).toMatch(/^\d+ × \d+(–\d+)?( \+ \d+ × \d+(–\d+)?)? · \d+(\.5)? lb$/);
+
+    await page.getByRole("button", { name: "Preview & edit" }).click();
+    const preview = page.getByRole("dialog", { name: "Before you start" });
+    await expect(preview.getByRole("listitem").filter({ hasText: name }).first()).toContainText(line);
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await page.getByRole("button", { name: "Change session" }).click();
+    const change = page.getByRole("dialog", { name: "Change session" });
+    await expect(change.getByRole("listitem").filter({ hasText: name }).first()).toContainText(line);
+    await page.keyboard.press("Escape");
+    await expect(change).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Start workout" }).click();
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("navigation", { name: "Exercises" }).getByRole("button", { name: new RegExp(`^\\w+\\. ${name},`) }).click();
+    await expect(page.getByTestId("set-plan")).toHaveText(line);
+    // A different load typed into a set does not change the prescription.
+    await page.getByRole("button", { name: /^Set 1: / }).click();
+    await page.getByRole("button", { name: /^Increase weight/ }).first().click();
+    await expect(page.getByTestId("set-plan")).toHaveText(line);
+    await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
+    await expect(page.getByRole("button", { name: /^Uncheck set 1$/ })).toBeAttached();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    const id = new URL(page.url()).searchParams.get("summary")!;
+    await page.goto(`/app/progress/history/${encodeURIComponent(id)}`);
+    await expect(page.getByRole("article").filter({ hasText: name }).getByTestId("prescription")).toHaveText(line);
+  });
+
+  test("log a past workout: dated before it starts, no rests, asked when it was at Finish", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    await page.getByRole("button", { name: "Change session" }).click();
+    const sheet = page.getByRole("dialog", { name: "Change session" });
+    await sheet.getByRole("button", { name: "Log a past workout" }).click();
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    // Never in the future.
+    await sheet.getByLabel("Date").fill(iso(new Date(Date.now() + 86_400_000)));
+    await expect(sheet.getByRole("alert")).toContainText("future");
+    await expect(sheet.getByRole("button", { name: "Log it" })).toBeDisabled();
+    const yesterday = new Date(Date.now() - 86_400_000);
+    await sheet.getByLabel("Date").fill(iso(yesterday));
+    await sheet.getByLabel("Start").fill("07:30");
+    await sheet.getByRole("button", { name: "Log it" }).click();
+    await expect(page).toHaveURL(/\/app\/train\/session$/);
+    await expect(page.locator("[data-logger-header]")).toContainText("Yesterday · 07:30");
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+    await expect(page.getByRole("timer")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    const when = page.getByRole("dialog", { name: "When was it?" });
+    await when.getByLabel("Length").fill("45");
+    await when.getByRole("button", { name: "Finish workout" }).click();
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    const id = new URL(page.url()).searchParams.get("summary")!;
+    const w = (await readLocal(page, "workouts")).find((x) => x.id === id) as { startedAt: number; endedAt: number; exercises: Array<{ sets: Array<{ completedAt: number | null }> }> };
+    const start = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 7, 30).getTime();
+    expect(w.startedAt).toBe(start);
+    expect(w.endedAt).toBe(start + 45 * 60_000);
+    for (const t of w.exercises.flatMap((e) => e.sets).map((x) => x.completedAt!)) {
+      expect(t).toBeGreaterThanOrEqual(start);
+      expect(t).toBeLessThanOrEqual(start + 45 * 60_000);
+    }
+    // History files it under yesterday.
+    await page.goto(`/app/progress/history/${encodeURIComponent(id)}`);
+    await expect(page.getByRole("main")).toContainText(yesterday.toLocaleDateString("en-GB", { weekday: "short" }));
+  });
+
+  test("Change date at Finish files a live session under the day it was done", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Change date" }).click();
+    const when = page.getByRole("dialog", { name: "When was it?" });
+    const d = new Date(Date.now() - 2 * 86_400_000);
+    await when.getByLabel("Date").fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+    await when.getByLabel("Start").fill("18:00");
+    await when.getByRole("button", { name: "Finish workout" }).click();
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    const id = new URL(page.url()).searchParams.get("summary")!;
+    const w = (await readLocal(page, "workouts")).find((x) => x.id === id) as { startedAt: number };
+    expect(w.startedAt).toBe(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18, 0).getTime());
   });
 
   test("changing reps keeps later sets on their own targets, and a set that beats last time is marked", async ({ page }) => {
@@ -478,12 +614,12 @@ test.describe("Train · logging a session", () => {
     await expect(page.getByRole("button", { name: /^Uncheck set 1$/ })).toBeVisible();
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
-    await expect(page.getByTestId("summary-headline")).toContainText("Every target hit");
+    await expect(page.getByTestId("summary-headline")).toContainText(/every target hit/i);
     const id = new URL(page.url()).searchParams.get("summary")!;
 
     await page.goto(`/app/progress/history/${encodeURIComponent(id)}`);
     const verdict = page.getByTestId("session-verdict");
-    await expect(verdict).toContainText("Every target hit");
+    await expect(verdict).toContainText(/every target hit/i);
     await page.getByRole("button", { name: /^Edit set 1 of Bench Press/ }).click();
     await page.getByLabel("Reps").fill("1");
     await page.getByRole("button", { name: "Save set" }).click();

@@ -23,6 +23,8 @@ export interface ConfirmDialogProps {
   destructive?: boolean;
   /** May return a promise; the button shows a spinner until it settles, then the dialog closes. */
   onConfirm: () => void | Promise<void>;
+  /** A quiet extra choice under the buttons (e.g. "Change date" at Finish). It closes the dialog. */
+  secondary?: { label: string; onSelect: () => void };
 }
 
 /** Modal yes/no question. Focus starts on Cancel so a stray tap never confirms. */
@@ -35,6 +37,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   destructive = false,
   onConfirm,
+  secondary,
 }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false);
   // Over an open phone sheet, render inside it: the sheet keeps focus trapping and outside-tap
@@ -98,6 +101,21 @@ export function ConfirmDialog({
                 {confirmLabel}
               </Button>
             </div>
+            {secondary ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                block
+                className="mt-2 text-text-2"
+                disabled={busy}
+                onClick={() => {
+                  onOpenChange(false);
+                  secondary.onSelect();
+                }}
+              >
+                {secondary.label}
+              </Button>
+            ) : null}
           </AlertDialog.Popup>
         </AlertDialog.Viewport>
       </AlertDialog.Portal>

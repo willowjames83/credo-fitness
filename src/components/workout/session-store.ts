@@ -12,8 +12,10 @@ import {
   advanceProgramState,
   buildWorkout,
   isLive,
+  moveSessionTo,
   nextSession,
   type Id,
+  type SessionWindow,
   type UserData,
   type Workout,
 } from "@/domain";
@@ -151,16 +153,19 @@ export async function addExerciseToToday(
 
 /**
  * Finish: drop unchecked sets, mark completed, then advance the program when the session was a
- * day of the active program (to the day after the one performed).
+ * day of the active program (to the day after the one performed). With `window` ("Change date",
+ * or a session logged after the fact) the session and every set move into that window
+ * (`moveSessionTo`), so everything derived from the log dates it there.
  */
-export async function finishWorkout(workout: Workout, data: UserData): Promise<Workout> {
+export async function finishWorkout(workout: Workout, data: UserData, window?: SessionWindow): Promise<Workout> {
   const t = now();
   const db = getDb();
   // Finished already (another tab got there first): show that one; never advance the plan twice.
   const result = await db.transaction("rw", db.workouts, db.dirty, async (): Promise<{ already: Workout } | { done: Workout }> => {
     const current = await db.workouts.get(workout.id);
     if (current && current.deletedAt == null && current.status === "completed") return { already: current };
-    return { done: await put("workouts", finalizeWorkout(workout, t)) };
+    const finished = finalizeWorkout(workout, t);
+    return { done: await put("workouts", window ? moveSessionTo(finished, window, t) : finished) };
   });
   if ("already" in result) return result.already;
   const done = result.done;

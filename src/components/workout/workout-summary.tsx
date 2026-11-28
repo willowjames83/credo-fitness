@@ -170,10 +170,10 @@ const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 function NextRow({ name, text }: { name: string; text: string }) {
   return (
-    <li className="flex min-h-13 items-center gap-3 px-4 py-2.5">
+    <li className="flex min-h-13 items-center gap-3 px-4 py-2.5" data-testid="next-step">
       <ArrowUp aria-hidden className="size-4 shrink-0 text-success-ink" />
-      <span className="min-w-0 flex-1 truncate text-15 text-text">{name}</span>
-      <span className="shrink-0 font-mono text-15 text-text">{text}</span>
+      <span className="min-w-0 flex-1 truncate text-15 text-text" data-testid="next-step-name">{name}</span>
+      <span className="shrink-0 font-mono text-15 text-text" data-testid="next-step-text">{text}</span>
     </li>
   );
 }

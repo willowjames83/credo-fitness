@@ -110,10 +110,12 @@ export function prescriptionLine(
   const u = unitSuffix(tracking);
   const working = e.sets.filter((s) => s.kind === "working");
   const reps = working.map((s) => s.targetReps ?? s.reps ?? s.durationS ?? s.distanceM ?? e.target.repMin);
+  // The prescribed number of sets: a finished session keeps only the sets that were checked off.
+  const n = Math.max(working.length, e.target.sets);
   let text: string;
   if (working.length === 0) text = `${e.target.sets} × ${formatRange(e.target.repMin, e.target.repMax)}${u}`;
-  else if (e.progression === "top_set" && working.length > 1) text = `1 × ${reps[0]}${u} + ${working.length - 1} × ${targetSpan(reps.slice(1))}${u}`;
-  else text = `${working.length} × ${targetSpan(reps)}${u}`;
+  else if (e.progression === "top_set" && n > 1) text = `1 × ${reps[0]}${u} + ${n - 1} × ${targetSpan(working.length > 1 ? reps.slice(1) : reps)}${u}`;
+  else text = `${n} × ${targetSpan(reps)}${u}`;
   const kg = e.recommendedKg != null && e.recommendedKg > 0 ? e.recommendedKg : working[0]?.massKg;
   if (kg == null || kg <= 0) return text;
   return `${text} · ${formatMass(kg, unit)}${def?.perSide ? " / hand" : ""}`;

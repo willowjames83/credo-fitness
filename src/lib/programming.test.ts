@@ -37,6 +37,9 @@ describe("prescription effort and set kinds", () => {
     const typed = ex([set("a", { massKg: 104.33, targetReps: 8, completedAt: 1 }), set("b", { massKg: 102.06, targetReps: 8 })], { recommendedKg: 102.06 });
     expect(prescriptionLine(typed, "lb")).toBe("2 × 8 · 225 lb");
     expect(prescriptionLine(ex([], { target: { sets: 3, repMin: 8, repMax: 8, restS: 60 } }), "kg")).toBe("3 × 8");
+    // A finished session keeps only the sets checked off: the line still states what was prescribed.
+    const finished = ex([set("a", { targetReps: 10, completedAt: 1 })], { target: { sets: 2, repMin: 8, repMax: 12, restS: 90 } });
+    expect(prescriptionLine(finished, "kg")).toBe("2 × 10 · 100 kg");
   });
 });
 

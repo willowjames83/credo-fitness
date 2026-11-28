@@ -25,7 +25,7 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { newId, now } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { alternativesFor, applyReadiness, asksForEffort, isAccessoryForRecords, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
+import { alternativesFor, applyReadiness, asksForEffort, isAccessoryForRecords, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
 import {
   addSet,
   completeSet,
@@ -62,6 +62,7 @@ import { primeAudio } from "./feedback";
 import { ActionSheet, NotesSheet, PickExerciseSheet, ReorderSheet } from "./logger-sheets";
 import { PlateSheet } from "./plate-sheet";
 import { RestChip, RestControls, RestSettingsSheet, useRestTimer } from "./rest-timer";
+import { SessionDateSheet, fmtPastDay } from "./session-date-sheet";
 import { RirPrompt } from "./rir-prompt";
 import { restText } from "./format";
 import { discardWorkout, finishWorkout, saveActive } from "./session-store";
@@ -193,6 +194,10 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const [sheet, setSheet] = useState<SheetName>(null);
   const [plateKg, setPlateKg] = useState(0);
   const [confirm, setConfirm] = useState<"finish" | "discard" | "remove" | null>(null);
+  // "When was it?": the date, start and length a session is finished with.
+  const [dating, setDating] = useState(false);
+  // Started after the fact ("Log a past workout"): no rest timer, and Finish asks when it was.
+  const past = isLoggedAfter(initial);
 
   const dockRef = useRef<HTMLDivElement>(null);
   const [rest, setRest] = useRestTimer(initial.id, (t) => {
@@ -262,7 +267,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     setSelectedSetId(null);
     // The next exercise's card and set are revealed by `useRevealActiveSet`.
     if (f.exerciseId && f.exerciseId !== ex.id) setFocusId(f.exerciseId);
-    const auto = data.preferences?.autoStartRestTimer ?? true;
+    // A session typed in after the fact has no rests to time.
+    const auto = (data.preferences?.autoStartRestTimer ?? true) && !past;
     if (auto && f.exerciseId && f.restS > 0) {
       setRest(startRest(t, f.restS, { exerciseId: ex.id, nextExerciseId: f.exerciseId, partner: f.partner }));
     } else if (!f.exerciseId) {
@@ -335,7 +341,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [closed]);
 
-  async function doFinish() {
+  async function doFinish(window?: SessionWindow) {
     setRest(null);
     await settle();
     if (workoutProgress(latest.current).completedSets === 0) {
@@ -346,12 +352,18 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       return;
     }
     try {
-      const done = await finishWorkout(latest.current, data);
+      const done = await finishWorkout(latest.current, data, window);
       onFinished(done);
     } catch {
       resume();
       toast({ title: "Could not finish the workout", type: "error" });
     }
+  }
+
+  /** Finish: a session logged after the fact asks when it was; a live one confirms first. */
+  function askFinish() {
+    if (past && progress.completedSets > 0) setDating(true);
+    else setConfirm("finish");
   }
 
   async function doDiscard() {
@@ -467,8 +479,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
                 <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-text-3 transition-transform duration-150 motion-reduce:transition-none", railOpen && "rotate-180")} />
               </button>
             ) : null}
-            <p className="truncate font-mono text-13 text-text-2" aria-label={`Elapsed ${formatClock(elapsed)}`}>
-              {formatClock(elapsed)}
+            <p className="truncate font-mono text-13 text-text-2" aria-label={past ? `Logged for ${fmtPastDay(workout.startedAt, clock)}` : `Elapsed ${formatClock(elapsed)}`}>
+              {past ? <span className="font-sans">{fmtPastDay(workout.startedAt, clock)}</span> : formatClock(elapsed)}
               <span className="text-text-3">
                 {" "}
                 · {progress.completedSets}/{progress.totalSets}
@@ -479,7 +491,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           {rest ? (
             <RestChip timer={rest} nextText={restNext} expanded={restOpen} onToggle={() => setRestOpen((o) => !o)} onClose={() => setRest(null)} />
           ) : null}
-          <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={() => setConfirm("finish")}>
+          <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={askFinish}>
             Finish
           </Button>
           <IconButton label="Workout options" icon={<Ellipsis />} onClick={() => setSheet("menu")} className="-mr-2" />
@@ -621,7 +633,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           <div data-dock className="pointer-events-auto mx-auto flex max-w-[600px] flex-col gap-2 px-gutter pb-3 [@media(max-height:700px)]:gap-1.5 [@media(max-height:700px)]:pb-2">
             <div className="rounded-[14px] bg-bg/80 backdrop-blur-xl">
               {allDone ? (
-                <Button variant="ember" size="lg" block className="h-15 text-17 [@media(max-height:700px)]:h-13" leadingIcon={<Check />} onClick={() => setConfirm("finish")}>
+                <Button variant="ember" size="lg" block className="h-15 text-17 [@media(max-height:700px)]:h-13" leadingIcon={<Check />} onClick={askFinish}>
                   Finish workout
                 </Button>
               ) : selectedSet && !focused?.skipped ? (
@@ -753,7 +765,15 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
               : "Nice work. Your summary is next."
         }
         confirmLabel={progress.completedSets === 0 ? "End session" : "Finish"}
-        onConfirm={doFinish}
+        onConfirm={() => doFinish()}
+        secondary={progress.completedSets > 0 ? { label: "Change date", onSelect: () => setDating(true) } : undefined}
+      />
+      <SessionDateSheet
+        open={dating}
+        onOpenChange={setDating}
+        workout={workout}
+        custom={custom}
+        onFinish={(w) => doFinish(w)}
       />
       <ConfirmDialog
         open={confirm === "discard"}
