@@ -36,7 +36,7 @@ test("open a past workout, edit a set, delete it and undo", async ({ page }) => 
   const url = page.url();
 
   // The first loaded set of the session (the demo's exercises vary with the plan).
-  const set = page.getByRole("button", { name: /^Edit set 1 of .* × \d+$/ }).filter({ hasNotText: "Bodyweight" }).first();
+  const set = page.getByRole("button", { name: /^Edit set 1 of .* × \d+$/ }).filter({ hasNotText: "BW" }).first();
   const exercise = (await set.getAttribute("aria-label"))!.match(/^Edit set 1 of (.*): /)![1]!;
   await set.click();
   await page.getByLabel("Reps").fill("12");

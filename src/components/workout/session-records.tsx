@@ -44,7 +44,7 @@ export function SessionRecords({
               <div className="min-w-0 flex-1">
                 <p className="truncate text-15 font-semibold text-text">{name}</p>
                 <p className="text-13 text-text-2">
-                  <span className="font-mono">{setText(pr.set, def?.tracking, unit, { withUnit: true })}</span>
+                  <span className="font-mono">{setText(pr.set, def?.tracking, unit, { withUnit: true, perSide: def?.perSide })}</span>
                   {" · "}
                   <span className="font-mono">{rec.value}</span> {rec.label}
                   {rec.gain ? <span className="font-mono text-ember-ink"> {rec.gain}</span> : null}

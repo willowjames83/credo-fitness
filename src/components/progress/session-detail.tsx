@@ -22,7 +22,6 @@ import {
   ageFrom,
   displayMassValue,
   formatDistance,
-  formatMass,
   formatPace,
   fromDisplayMass,
   getExercise,
@@ -40,7 +39,7 @@ import { cn } from "@/lib/cn";
 import { prescriptionLine } from "@/lib/programming";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { fmtDayShort, fmtMinutes, fmtNumber, fmtTime } from "./format";
-import { summaryHeadline } from "@/components/workout/format";
+import { setText as setLine, summaryHeadline } from "@/components/workout/format";
 import { SessionRecords } from "@/components/workout/session-records";
 import { findSession, type SessionItem } from "./sessions";
 
@@ -211,7 +210,7 @@ function StrengthDetail({
                           type="button"
                           onClick={() => setEditing({ exerciseIndex: ei, setId: s.id })}
                           className="flex min-h-12 w-full items-center gap-4 px-4 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
-                          aria-label={`Edit set ${label} of ${def?.name ?? "exercise"}: ${setText(s, def, units.mass)}`}
+                          aria-label={`Edit set ${label} of ${def?.name ?? "exercise"}: ${setLine(s, def?.tracking, units.mass, { withUnit: true, perSide: def?.perSide })}`}
                         >
                           <span
                             className={cn(
@@ -227,7 +226,7 @@ function StrengthDetail({
                               s.kind === "warmup" ? "text-text-3" : "text-text",
                             )}
                           >
-                            {setText(s, def, units.mass)}
+                            {setLine(s, def?.tracking, units.mass, { withUnit: true, perSide: def?.perSide })}
                           </span>
                           {s.rir != null ? (
                             <span className="font-mono text-13 text-text-3">{s.rir} in reserve</span>
@@ -264,21 +263,6 @@ function StrengthDetail({
       <EditSetSheet workout={workout} target={editing} onClose={() => setEditing(null)} />
     </>
   );
-}
-
-function setText(s: WorkoutSet, def: ExerciseDefinition | undefined, unit: "lb" | "kg"): string {
-  const load =
-    s.massKg > 0
-      ? formatMass(s.massKg, unit)
-      : def?.tracking === "bodyweight_reps" || def?.tracking === "duration"
-        ? "Bodyweight"
-        : formatMass(0, unit);
-  if (def?.tracking === "duration")
-    return s.massKg > 0 ? `${load} · ${s.durationS ?? 0} s` : `${s.durationS ?? 0} s`;
-  if (def?.tracking === "carry")
-    return `${load}${def.perSide ? " / hand" : ""} · ${s.distanceM ?? 0} m`;
-  const perSide = def?.perSide && s.massKg > 0 ? " / hand" : "";
-  return `${load}${perSide} × ${s.reps ?? 0}`;
 }
 
 function EditSetSheet({

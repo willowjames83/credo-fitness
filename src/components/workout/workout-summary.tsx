@@ -126,7 +126,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
       <div className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
         {o ? (
           <Disclosure title="Exercises" value={`${o.exercises.length}`} contentClassName="px-0 pb-0">
-            <ExerciseList exercises={o.exercises} unit={unit} nameOf={nameOf} />
+            <ExerciseList exercises={o.exercises} unit={unit} nameOf={nameOf} perSideOf={perSide} />
           </Disclosure>
         ) : null}
         {o ? (
@@ -201,7 +201,7 @@ function ScoreText({ label, before, after }: { label: string; before: number | n
   );
 }
 
-function ExerciseList({ exercises, unit, nameOf }: { exercises: ExerciseOutcome[]; unit: MassUnit; nameOf: (id: string) => string }) {
+function ExerciseList({ exercises, unit, nameOf, perSideOf }: { exercises: ExerciseOutcome[]; unit: MassUnit; nameOf: (id: string) => string; perSideOf: (id: string) => boolean }) {
   return (
     <ul className="[&>*]:border-t [&>*]:border-border">
       {exercises.map((e) => (
@@ -209,7 +209,7 @@ function ExerciseList({ exercises, unit, nameOf }: { exercises: ExerciseOutcome[
           <div className="min-w-0 flex-1">
             <p className="truncate text-15 font-medium text-text">{nameOf(e.exerciseId)}</p>
             <p className="text-13 text-text-2">
-              {e.sets} {e.sets === 1 ? "set" : "sets"} · best <span className="font-mono">{setText(e.best, e.tracking, unit, { withUnit: true })}</span>
+              {e.sets} {e.sets === 1 ? "set" : "sets"} · best <span className="font-mono">{setText(e.best, e.tracking, unit, { withUnit: true, perSide: perSideOf(e.exerciseId) })}</span>
               {e.targets.total > 0 ? (
                 <>
                   {" · "}

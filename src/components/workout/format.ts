@@ -14,23 +14,24 @@ export function massNumber(kg: number, unit: MassUnit): string {
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
-/** Compact set text: "225 × 8", "BW × 10", "BW+10 × 6", "45 s", "40 m · 32/hand". */
+/** Compact set text: "225 × 8", "BW × 10", "BW+10 × 6", "45 s", "40 m · 32"; with units "225 lb × 8", "20 lb / hand × 9". The one way a set reads. */
 export function setText(
   set: Pick<WorkoutSet, "massKg" | "reps" | "durationS" | "distanceM">,
   tracking: Tracking | undefined,
   unit: MassUnit,
-  opts: { withUnit?: boolean } = {},
+  opts: { withUnit?: boolean; perSide?: boolean } = {},
 ): string {
   const load = set.massKg > 0 ? massNumber(set.massKg, unit) : null;
+  const hand = opts.perSide && load ? " / hand" : "";
   switch (tracking) {
     case "duration":
       return `${load ? `${load} · ` : ""}${set.durationS ?? 0} s`;
     case "carry":
-      return `${set.distanceM ?? 0} m${load ? ` · ${load}` : ""}`;
+      return `${set.distanceM ?? 0} m${load ? ` · ${load}${opts.withUnit ? ` ${unit}` : ""}${hand}` : ""}`;
     case "bodyweight_reps":
       return `${load ? `BW+${load}` : "BW"} × ${set.reps ?? 0}`;
     default:
-      return `${load ?? 0}${opts.withUnit && load ? ` ${unit}` : ""} × ${set.reps ?? 0}`;
+      return `${load ?? 0}${opts.withUnit && load ? ` ${unit}` : ""}${hand} × ${set.reps ?? 0}`;
   }
 }
 

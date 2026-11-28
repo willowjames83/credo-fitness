@@ -17,8 +17,9 @@ import { Disclosure } from "@/components/ui/disclosure";
 export function NextTargetCard({ def, unit }: { def: ExerciseDefinition; unit: MassUnit }) {
   const { data } = useUserData();
   const now = useNow();
-  const minute = Math.floor(now / 60_000) * 60_000;
-  const next = useMemo(() => (minute === 0 ? null : nextPrescriptionFor(data, def.id, minute)), [data, def.id, minute]);
+  // As of now (useNow ticks each minute), never a rounded-down minute: a session finished
+  // moments ago must already count, as it does on the summary and Today.
+  const next = useMemo(() => (now === 0 ? null : nextPrescriptionFor(data, def.id, now)), [data, def.id, now]);
   if (!next) return null;
   const today = getExercise(next.exerciseId, data.customExercises) ?? def;
   const inPlan = inActivePlan(data, def.id);
