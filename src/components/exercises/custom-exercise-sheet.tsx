@@ -169,7 +169,13 @@ function CustomExerciseForm({
         checked={draft.perSide}
         onCheckedChange={(v) => set("perSide", v)}
         label="Load is per hand"
-        description="For dumbbells and single-arm or single-leg work."
+        description="You log what one hand holds: dumbbells, kettlebells."
+      />
+      <Switch
+        checked={draft.unilateral}
+        onCheckedChange={(v) => set("unilateral", v)}
+        label="One side at a time"
+        description="Single-arm or single-leg: a set is both sides, so it takes twice as long."
       />
       <Button type="submit" variant="primary" size="lg" block loading={saving}>
         {editing ? "Save changes" : "Create exercise"}

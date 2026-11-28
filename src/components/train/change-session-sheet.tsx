@@ -18,7 +18,8 @@ import {
   fitWorkoutToTime,
   getExercise,
   isLive,
-  oneOffSession,
+  oneOffLengths,
+  SESSION_FOCI,
   type GymProfile,
   type NextSession,
   type SessionFocus,
@@ -57,16 +58,25 @@ export function ChangeSessionSheet({
   /** "Edit first": the caller closes this sheet and opens the session preview with the workout. */
   onEdit: (workout: Workout) => void;
 }) {
+  // "Log a past workout" is a mode of this sheet; its title says which one is open.
+  const [past, setPast] = useState(false);
+  if (!open && past) setPast(false);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Change session">
-      {open ? <ChangeSession data={data} next={next} onClose={() => onOpenChange(false)} onEdit={onEdit} /> : null}
+    <Sheet
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) setPast(false);
+        onOpenChange(o);
+      }}
+      title={past ? "Log a past workout" : "Change session"}
+    >
+      {open ? <ChangeSession data={data} next={next} past={past} setPast={setPast} onClose={() => onOpenChange(false)} onEdit={onEdit} /> : null}
     </Sheet>
   );
 }
 
 type Place = { id: string; label: string; gym: GymProfile | null };
 
-const FOCI: SessionFocus[] = ["auto", "full_body", "upper", "lower", "push", "pull"];
 const FOCUS_CHIP: Record<SessionFocus, string> = { auto: "Auto", full_body: "Full body", upper: "Upper", lower: "Lower", push: "Push", pull: "Pull" };
 
 function presetGym(id: "dumbbells_home" | "bodyweight_only" | "full_gym", name: string): GymProfile {
@@ -89,11 +99,15 @@ function ChangeSession({
   next,
   onClose,
   onEdit,
+  past,
+  setPast,
 }: {
   data: UserData;
   next: NextSession | null;
   onClose: () => void;
   onEdit: (w: Workout) => void;
+  past: boolean;
+  setPast: (f: (p: boolean) => boolean) => void;
 }) {
   const router = useRouter();
   // Starting unmounts the sheet before the route changes (see `useSheetLeave`).
@@ -108,7 +122,6 @@ function ChangeSession({
   // One timestamp per opening (the body mounts on open): the built session is stable while it is open.
   const [opened] = useState(() => now());
   // "Log a past workout": the same choices, built and dated as of an earlier start.
-  const [past, setPast] = useState(false);
   const [when, setWhen] = useSessionDate({ startedAt: opened - 24 * 60 * 60_000, durationMin: SESSION_MIN_MINUTES });
   const pastStart = past ? sessionWindowOf({ ...when, minutes: SESSION_MIN_MINUTES }, opened).window?.startedAt ?? null : null;
   const pastProblem = past ? sessionWindowOf({ ...when, minutes: SESSION_MIN_MINUTES }, opened).problem : null;
@@ -119,6 +132,12 @@ function ChangeSession({
   const focus = choice.startsWith("focus:") ? (choice.slice(6) as SessionFocus) : null;
 
   const usual = String(data.preferences?.sessionMinutes ?? 45);
+  // A one-off is built at every length it can fill (the sheet never offers a length the engine
+  // cannot build); the chosen length, or the longest fillable one under it, is shown.
+  const lengths = useMemo(
+    () => (day ? null : oneOffLengths(data, { focus: focus ?? "auto", gym: place.gym, now: at, newId })),
+    [data, day, focus, place, at],
+  );
   const built = useMemo(() => {
     const age = data.profile?.birthYear != null ? ageFrom(data.profile.birthYear, at) : undefined;
     const presetId = place.gym?.id.startsWith("preset:") ? place.gym.id : null;
@@ -126,22 +145,24 @@ function ChangeSession({
     if (day && next) {
       const w = buildWorkout(data, { programDay: day, program: next.program, week: next.week, isDeload: next.isDeload, gym: place.gym, now: at, newId });
       const full = estimateSessionMinutes(w.exercises, { custom: data.customExercises, age });
-      if (time === "full" || Number(time) >= full) return { workout: stamp(w), minutes: full, reason: null as string | null, oneOff: false, full };
+      if (time === "full" || Number(time) >= full) return { workout: stamp(w), minutes: full, reason: null as string | null, oneOff: false, full, length: null as SessionLength | null };
       const fit = fitWorkoutToTime(w, Number(time), { custom: data.customExercises, age, favorites: favoriteIds(data) });
-      return { workout: stamp(fit.workout), minutes: fit.minutes, reason: null, oneOff: false, full };
+      return { workout: stamp(fit.workout), minutes: fit.minutes, reason: null, oneOff: false, full, length: null };
     }
-    const minutes = Number(time === "full" ? usual : time) as SessionLength;
-    const r = oneOffSession(data, { focus: focus ?? "auto", minutes, gym: place.gym, now: at, newId });
-    return { workout: stamp(r.workout), minutes: r.minutes, reason: r.reason, oneOff: true, full: null as number | null };
-  }, [data, day, next, focus, time, place, at, usual]);
+    const want = Number(time === "full" ? usual : time);
+    const opts = lengths ?? [];
+    const pick = opts.findLast((l) => l.minutes <= want) ?? opts[0]!;
+    const r = pick.session;
+    return { workout: stamp(r.workout), minutes: r.minutes, reason: r.reason, oneOff: true, full: null as number | null, length: pick.minutes };
+  }, [data, day, next, time, place, at, usual, lengths]);
 
-  // A plan day offers its full length plus the shorter options; a one-off offers every length.
+  // A plan day offers its full length plus the shorter options; a one-off offers the lengths it can fill.
   const times: Array<{ value: string; label: string; name: string }> = [
     ...(day && built.full != null ? [{ value: "full", label: `Full ~${built.full}`, name: `Full session, about ${built.full} minutes` }] : []),
-    ...TODAY_MINUTES.filter((m) => !day || built.full == null || m < built.full).map((m) => ({ value: String(m), label: String(m), name: `${m} minutes` })),
+    ...(lengths ? lengths.map((l) => l.minutes) : TODAY_MINUTES.filter((m) => built.full == null || m < built.full)).map((m) => ({ value: String(m), label: String(m), name: `${m} minutes` })),
   ];
   // The chip shown is the length the session was built for.
-  const timeValue = built.oneOff ? (time === "full" ? usual : time) : time === "full" || !times.some((t) => t.value === time) ? "full" : time;
+  const timeValue = built.oneOff ? String(built.length) : time === "full" || !times.some((t) => t.value === time) ? "full" : time;
   const labels = supersetLabels(built.workout.exercises);
   const note = built.oneOff
     ? next
@@ -186,7 +207,7 @@ function ChangeSession({
                 </Chip>
               ))
             : null}
-          {FOCI.map((f) => (
+          {SESSION_FOCI.map((f) => (
             <Chip key={f} value={`focus:${f}`}>
               {FOCUS_CHIP[f]}
             </Chip>

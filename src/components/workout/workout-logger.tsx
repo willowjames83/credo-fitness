@@ -476,7 +476,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
                   <span className="font-mono text-13 text-text-2">{labels.get(focused.id) ?? list.indexOf(focused) + 1}</span>{" "}
                   {defOf(focused.exerciseId)?.name ?? "Exercise"}
                 </span>
-                <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-text-3 transition-transform duration-150 motion-reduce:transition-none", railOpen && "rotate-180")} />
+                <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-text-3 transition-transform duration-150 motion-reduce:transition-none max-[359px]:hidden", railOpen && "rotate-180")} />
               </button>
             ) : null}
             <p className="truncate font-mono text-13 text-text-2" aria-label={past ? `Logged for ${fmtPastDay(workout.startedAt, clock)}` : `Elapsed ${formatClock(elapsed)}`}>
@@ -491,8 +491,10 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           {rest ? (
             <RestChip timer={rest} nextText={restNext} expanded={restOpen} onToggle={() => setRestOpen((o) => !o)} onClose={() => setRest(null)} />
           ) : null}
-          <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={askFinish}>
-            Finish
+          {/* Under 360 px with a rest running, Finish is a check so the exercise name keeps its room. */}
+          <Button variant={allDone ? "ember" : "secondary"} size="sm" onClick={askFinish} className={cn(rest && "max-[359px]:px-2.5")}>
+            {rest ? <Check aria-hidden className="hidden size-4 max-[359px]:block" /> : null}
+            <span className={cn(rest && "max-[359px]:sr-only")}>Finish</span>
           </Button>
           <IconButton label="Workout options" icon={<Ellipsis />} onClick={() => setSheet("menu")} className="-mr-2" />
         </div>

@@ -49,11 +49,21 @@ function DateForm({ workout, custom, onFinish }: { workout: Workout; custom?: Cu
   const [estimate] = useState(() => Math.max(5, Math.round(estimateSessionMinutes(workout.exercises, { custom }))));
   const [value, setValue] = useSessionDate({ startedAt: workout.startedAt, durationMin: estimate });
   const [tried, setTried] = useState(false);
+  // A problem shows once the lifter changed a field (a length under five minutes says so at once).
+  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const { window, problem } = sessionWindowOf(value, now);
   return (
     <div className="flex flex-col gap-5 pb-2">
-      <SessionDateFields value={value} onChange={setValue} now={now} problem={tried ? problem : null} />
+      <SessionDateFields
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          setTouched(true);
+        }}
+        now={now}
+        problem={tried || touched ? problem : null}
+      />
       <Button
         variant="ember"
         size="lg"

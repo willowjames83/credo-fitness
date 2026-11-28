@@ -16,7 +16,7 @@
  */
 import { getExercise } from "../catalog/exercises";
 import type { Id, MassUnit, ProgressionInsight, Timestamp, UserData } from "../types";
-import { MS_PER_DAY, formatMass, roundLoadKg } from "../units";
+import { MS_PER_DAY, displayMassValue, formatMass, roundLoadKg } from "../units";
 import { bestE1rm, exerciseHistory, loggedExerciseIds, type ExerciseSession } from "./e1rm";
 import { isAccessoryForRecords, personalRecords, recordKind } from "./prs";
 import { describeStep, nextChangeFor, upcomingPrescriptions, type NextData, type NextStep, type Upcoming } from "./next-time";
@@ -119,7 +119,8 @@ export function progressionInsights(data: InsightData, asOf: Timestamp, opts: { 
       } else if (prevBest > 0 && latest.performedE1rmKg > prevBest + 0.05 && recent && latest.bestSet) {
         push({
           kind: "pr",
-          title: `New estimated 1RM: ${fmt(latest.performedE1rmKg)}`,
+          // Whole units, as every other screen shows an est. 1RM.
+          title: `New estimated 1RM: ${Math.round(displayMassValue(latest.performedE1rmKg, unit))} ${unit}`,
           detail: `Set during your last session with ${fmt(latest.bestSet.massKg)} × ${latest.bestSet.reps}.`,
           currentKg: latest.performedE1rmKg,
         });

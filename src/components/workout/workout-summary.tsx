@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/cn";
 import { blockLine } from "@/lib/programming";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
-import { durationText, nextStepText, setText, summaryHeadline, volumeText } from "./format";
+import { durationText, nextStepText, setText, summaryHeadline, volumeText, weekHardSetsText } from "./format";
 import { SessionRecords } from "./session-records";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", month: "long", day: "numeric" });
@@ -134,7 +134,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
             title="This week"
             value={
               <span data-testid="summary-week">
-                {o.week.plannedHardSets ? `${fmtSets(o.week.hardSets)}/${fmtSets(o.week.plannedHardSets)}` : fmtSets(o.week.hardSets)} hard sets
+                {weekHardSetsText(o.week.hardSets, o.week.plannedHardSets)}
               </span>
             }
           >
@@ -166,7 +166,6 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
   );
 }
 
-const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 function NextRow({ name, text }: { name: string; text: string }) {
   return (

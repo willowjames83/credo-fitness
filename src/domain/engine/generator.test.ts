@@ -3,7 +3,7 @@ import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvaila
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
 import { bodyHalf, countsAsPull, isPower, isUnilateralLower, redundantGroups } from "./roles";
-import { BIG_MOVERS, FAVORITE_RATIONALE, exerciseCapFor, exerciseCountFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
+import { BIG_MOVERS, FAVORITE_RATIONALE, exerciseCapFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
 const DAYS: Preferences["daysPerWeek"][] = [2, 3, 4, 5, 6];
@@ -33,10 +33,6 @@ describe("splits and counts", () => {
     expect(splitFor(4).days.map((d) => d.label)).toEqual(["Upper A", "Lower A", "Upper B", "Lower B"]);
     expect(splitFor(5).days).toHaveLength(5);
     expect(splitFor(6).days.map((d) => d.label)).toEqual(["Push", "Pull", "Legs", "Push B", "Pull B", "Legs B"]);
-  });
-
-  it("allots ~8 minutes per exercise", () => {
-    expect(MINUTES.map(exerciseCountFor)).toEqual([3, 5, 7, 9, 11]);
   });
 });
 

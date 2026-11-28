@@ -280,11 +280,6 @@ export function splitFor(daysPerWeek: number, split: SplitPreference = "auto"): 
   }
 }
 
-/** First engine's exercise count (~8 minutes per exercise). Kept for compatibility; the generator now uses the time model. */
-export function exerciseCountFor(sessionMinutes: number): number {
-  return Math.max(2, Math.floor(sessionMinutes / 8));
-}
-
 const MCGILL_IDS = ["bird_dog", "mcgill_curlup", "side_plank"] as const;
 
 export interface GenerateOptions {

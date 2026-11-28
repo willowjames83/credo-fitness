@@ -7,7 +7,7 @@ import { weekVolume } from "../selectors/volume";
 import { buildWorkout, nextSession } from "./session";
 import { runSimulation } from "./simulate";
 import { estimateSessionMinutes } from "./time";
-import { autoFocus, fitWorkoutToTime, focusDay, oneOffSession, TODAY_MINUTES, type ConcreteFocus } from "./today";
+import { autoFocus, FILL_TOLERANCE_MIN, fitWorkoutToTime, focusDay, oneOffLengths, oneOffSession, TODAY_MINUTES, type ConcreteFocus } from "./today";
 import { exerciseCapFor } from "./generator";
 import { bodyHalf, redundantGroups } from "./roles";
 
@@ -149,6 +149,20 @@ describe("focusDay", () => {
     const withFav = { ...base, exerciseSettings: [setting("hammer_curl", { favorite: true })] };
     const d = focusDay(withFav, "pull", { minutes: 45, equipment: ALL_EQUIPMENT, asOf: SAT });
     expect(d.exercises.map((e) => e.exerciseId)).toContain("hammer_curl");
+  });
+});
+
+describe("oneOffLengths", () => {
+  it("offers only the lengths the engine can fill, shortest always", () => {
+    for (const gym of [undefined, dumbbells]) {
+      for (const focus of ["push", "pull", "full_body"] as const) {
+        const lengths = oneOffLengths(base, { focus, gym, now: SAT, newId });
+        expect(lengths[0]!.minutes).toBe(TODAY_MINUTES[0]);
+        for (const l of lengths.slice(1)) expect(l.session.minutes, `${focus} ${l.minutes}`).toBeGreaterThanOrEqual(l.minutes - FILL_TOLERANCE_MIN);
+      }
+    }
+    // A dumbbell push day cannot fill 90 minutes: it is not offered.
+    expect(oneOffLengths(base, { focus: "push", gym: dumbbells, now: SAT, newId }).map((l) => l.minutes)).not.toContain(90);
   });
 });
 

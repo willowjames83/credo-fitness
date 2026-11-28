@@ -522,15 +522,18 @@ test.describe("Train · logging a session", () => {
     await page.getByRole("button", { name: "Change session" }).click();
     const sheet = page.getByRole("dialog", { name: "Change session" });
     await sheet.getByRole("button", { name: "Log a past workout" }).click();
+    // The sheet says which job it is doing now.
+    const pastSheet = page.getByRole("dialog", { name: "Log a past workout" });
+    await expect(pastSheet).toBeVisible();
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     // Never in the future.
-    await sheet.getByLabel("Date").fill(iso(new Date(Date.now() + 86_400_000)));
-    await expect(sheet.getByRole("alert")).toContainText("future");
-    await expect(sheet.getByRole("button", { name: "Log it" })).toBeDisabled();
+    await pastSheet.getByLabel("Date").fill(iso(new Date(Date.now() + 86_400_000)));
+    await expect(pastSheet.getByRole("alert")).toContainText("future");
+    await expect(pastSheet.getByRole("button", { name: "Log it" })).toBeDisabled();
     const yesterday = new Date(Date.now() - 86_400_000);
-    await sheet.getByLabel("Date").fill(iso(yesterday));
-    await sheet.getByLabel("Start").fill("07:30");
-    await sheet.getByRole("button", { name: "Log it" }).click();
+    await pastSheet.getByLabel("Date").fill(iso(yesterday));
+    await pastSheet.getByLabel("Start").fill("07:30");
+    await pastSheet.getByRole("button", { name: "Log it" }).click();
     await expect(page).toHaveURL(/\/app\/train\/session$/);
     await expect(page.locator("[data-logger-header]")).toContainText("Yesterday · 07:30");
     await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
@@ -539,6 +542,13 @@ test.describe("Train · logging a session", () => {
 
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     const when = page.getByRole("dialog", { name: "When was it?" });
+    // A length under five minutes is not clamped silently: it stays as typed and says why.
+    await when.getByLabel("Length").fill("3");
+    await when.getByLabel("Length").blur();
+    await expect(when.getByLabel("Length")).toHaveValue("3");
+    await expect(when.getByRole("alert")).toContainText("at least 5 minutes");
+    await when.getByRole("button", { name: "Finish workout" }).click();
+    await expect(when).toBeVisible();
     await when.getByLabel("Length").fill("45");
     await when.getByRole("button", { name: "Finish workout" }).click();
     await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();

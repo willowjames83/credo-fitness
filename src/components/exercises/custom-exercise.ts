@@ -8,6 +8,8 @@ export interface CustomExerciseDraft {
   pattern: MovementPattern;
   tracking: TrackingMode;
   perSide: boolean;
+  /** Done one side at a time (single-arm or single-leg): each set covers both sides. */
+  unilateral: boolean;
 }
 
 const COMPOUND_PATTERNS: readonly MovementPattern[] = ["push", "pull", "hinge", "squat", "lunge", "carry", "power"];
@@ -21,6 +23,7 @@ export function draftFrom(def?: ExerciseDefinition | null): CustomExerciseDraft 
     pattern: def?.pattern ?? "isolation",
     tracking: def?.tracking ?? "weight_reps",
     perSide: def?.perSide ?? false,
+    unilateral: (def?.tags ?? []).includes("unilateral"),
   };
 }
 
@@ -48,6 +51,8 @@ export function definitionFromDraft(id: Id, d: CustomExerciseDraft, previous?: E
     difficulty: "beginner",
     tracking: d.tracking,
     perSide: d.perSide,
+    // One side at a time is timed as two sides a set (`sidesPerSet`); other tags are kept.
+    tags: [...(previous?.tags ?? []).filter((t) => t !== "unilateral"), ...(d.unilateral ? (["unilateral"] as const) : [])],
     bodyweightMultiplier: loaded ? (carry ? 0.25 : compound ? (d.perSide ? 0.12 : 0.3) : d.perSide ? 0.05 : 0.1) : 0,
     incrementKg: barbell ? 2.5 : d.perSide ? 1 : 2.5,
     defaults: timed

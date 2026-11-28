@@ -222,7 +222,7 @@ and `generateProgramWithReport(...) → {program, audit, dayMinutes, minimumDose
 (every day within ±10% of the session length unless a flagged short day; `belowBand` names the major muscles a minimum-dose plan leaves short; `fullPrimerDays` where the McGill primer runs in full when it rotates).
 `profile` takes `experience`, `goal` and optionally `birthYear` (age adjustments); `preferences`
 optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWeek, split?)`,
-`DEFAULT_BLOCK_WEEKS` (6), `COMPACT_SESSION_MINUTES` (35), `BRIEF_SESSION_MINUTES` (50), `exerciseCountFor(minutes)` (legacy), `FAVORITE_RATIONALE`,
+`DEFAULT_BLOCK_WEEKS` (6), `COMPACT_SESSION_MINUTES` (35), `BRIEF_SESSION_MINUTES` (50), `FAVORITE_RATIONALE`,
 `exerciseCapFor(minutes, style?, daysPerWeek?, emphasis?)` (strength exercises a session holds:
 5–9, see PROGRAMMING.md §3.3), `twoSetAllowance(work)` (a third), `isFragment(sets, sessionsForMuscle)`,
 `BIG_MOVERS`.

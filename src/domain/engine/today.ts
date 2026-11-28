@@ -311,6 +311,24 @@ function equipmentOf(data: UserData, gym?: GymProfile | null): readonly Equipmen
  * come from history exactly as in a planned session; a deload week or a layoff applies here too.
  * The workout has no `programId`, so finishing it does not move the plan.
  */
+/** A length is offered only when the session it builds comes within this many minutes of it. */
+export const FILL_TOLERANCE_MIN = 10;
+
+/**
+ * The one-off sessions at every length the engine can actually fill for this focus and place,
+ * shortest first. A length is left out when its session would run more than `FILL_TOLERANCE_MIN`
+ * short (a 90-minute push day with dumbbells builds about 45: offering 90 would promise a length
+ * it cannot build). The shortest length is always kept.
+ */
+export function oneOffLengths(data: UserData, opts: Omit<OneOffOptions, "minutes">): Array<{ minutes: SessionLength; session: OneOffSession }> {
+  const out: Array<{ minutes: SessionLength; session: OneOffSession }> = [];
+  for (const m of TODAY_MINUTES) {
+    const session = oneOffSession(data, { ...opts, minutes: m });
+    if (out.length === 0 || session.minutes >= m - FILL_TOLERANCE_MIN) out.push({ minutes: m, session });
+  }
+  return out;
+}
+
 export function oneOffSession(data: UserData, opts: OneOffOptions): OneOffSession {
   const auto = opts.focus === "auto" ? autoFocus(data, opts.now) : null;
   const focus: ConcreteFocus = auto?.focus ?? (opts.focus as ConcreteFocus);

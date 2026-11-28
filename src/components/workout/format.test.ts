@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStepText, recordText, setAside, summaryHeadline } from "./format";
+import { nextStepText, recordText, setAside, summaryHeadline, weekHardSetsText } from "./format";
 
 describe("nextStepText", () => {
   it("names the step in the lifter's units", () => {
@@ -63,5 +63,14 @@ describe("recordText", () => {
   it("reads a heavier load at the prescribed reps as heaviest yet", () => {
     expect(recordText({ kind: "reps", e1rmKg: 20, previousE1rmKg: null, set: { massKg: 16, reps: 10 }, previousReps: null }, "kg")).toEqual({ value: null, label: "heaviest yet", gain: null });
     expect(recordText({ kind: "reps", e1rmKg: 20, previousE1rmKg: null, set: { massKg: 14, reps: 11 }, previousReps: 10 }, "lb").gain).toBe("+1 rep");
+  });
+});
+
+describe("weekHardSetsText", () => {
+  it("says the week against the plan in words", () => {
+    expect(weekHardSetsText(45, 60)).toBe("45 of 60 hard sets");
+    expect(weekHardSetsText(60, 60)).toBe("60 hard sets, as planned");
+    expect(weekHardSetsText(80, 60)).toBe("80 hard sets, 20 over plan");
+    expect(weekHardSetsText(12.5, null)).toBe("12.5 hard sets");
   });
 });

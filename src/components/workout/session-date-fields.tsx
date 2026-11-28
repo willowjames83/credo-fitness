@@ -77,7 +77,9 @@ export function SessionDateFields({
         <TextField label="Start" type="time" value={value.time} onChange={(e) => onChange({ ...value, time: e.target.value })} />
       </div>
       {showDuration ? (
-        <NumberField label="Length" unit="min" integer min={SESSION_MIN_MINUTES} max={SESSION_MAX_MINUTES} value={value.minutes} onValueChange={(m) => onChange({ ...value, minutes: m })} />
+        // No min or max here: a length out of range stays as typed and the problem below says why
+        // (clamping it silently would log a length the lifter never entered).
+        <NumberField label="Length" unit="min" integer value={value.minutes} onValueChange={(m) => onChange({ ...value, minutes: m })} />
       ) : null}
       {problem ? (
         <p role="alert" className="text-13 text-danger-ink">

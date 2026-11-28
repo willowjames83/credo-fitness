@@ -155,3 +155,17 @@ export function recordText(
     gain: gain > 0 ? `+${Math.max(1, Math.round(gain))} ${unit}` : null,
   };
 }
+
+const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+/**
+ * The week's hard sets against the plan, in words: "45 of 60 hard sets" (on the way), "60 hard
+ * sets, as planned", "80 hard sets, 20 over plan" (more than the plan asks, from extra sessions);
+ * without a plan just the count.
+ */
+export function weekHardSetsText(hardSets: number, planned: number | null): string {
+  if (!planned) return `${fmtSets(hardSets)} hard sets`;
+  if (hardSets < planned) return `${fmtSets(hardSets)} of ${fmtSets(planned)} hard sets`;
+  if (hardSets === planned) return `${fmtSets(hardSets)} hard sets, as planned`;
+  return `${fmtSets(hardSets)} hard sets, ${fmtSets(hardSets - planned)} over plan`;
+}

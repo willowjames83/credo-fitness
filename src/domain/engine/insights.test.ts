@@ -55,7 +55,7 @@ describe("progressionInsights", () => {
     const pr = ins.find((i) => i.kind === "pr")!;
     expect(pr.exerciseId).toBe("bench_press");
     expect(pr.currentKg).toBeCloseTo(85 * (1 + 5 / 30), 6);
-    expect(pr.title).toContain("99.2 kg");
+    expect(pr.title).toContain("99 kg");
     // A week and a half later it is no longer news.
     expect(progressionInsights(emptyData({ workouts: ws }), asOf + 10 * DAY).some((i) => i.kind === "pr")).toBe(false);
   });
