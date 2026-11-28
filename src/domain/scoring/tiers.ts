@@ -40,6 +40,34 @@ export const SCORE_TIERS: Readonly<Record<ScoreDomain, ReadonlyArray<{ min: numb
     { min: 31, label: "Inconsistent" },
     { min: 0, label: "Underfeeding" },
   ],
+  sleep: [
+    { min: 81, label: "Well rested" },
+    { min: 61, label: "Rested" },
+    { min: 41, label: "Getting there" },
+    { min: 21, label: "Short" },
+    { min: 0, label: "Running on empty" },
+  ],
+  mind: [
+    { min: 81, label: "Grounded" },
+    { min: 61, label: "Steady" },
+    { min: 41, label: "Building" },
+    { min: 21, label: "Occasional" },
+    { min: 0, label: "Just starting" },
+  ],
+  steps: [
+    { min: 81, label: "On the move" },
+    { min: 61, label: "Active" },
+    { min: 41, label: "Getting there" },
+    { min: 21, label: "Light" },
+    { min: 0, label: "Sedentary" },
+  ],
+  alcohol: [
+    { min: 81, label: "Clear" },
+    { min: 61, label: "Within limit" },
+    { min: 41, label: "Near the limit" },
+    { min: 21, label: "Over the limit" },
+    { min: 0, label: "Well over" },
+  ],
 };
 
 /** Label shown instead of a tier when there is not enough data to score. */

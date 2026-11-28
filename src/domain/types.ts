@@ -30,7 +30,13 @@ export interface SyncMeta {
 }
 
 export type Pillar = "strength" | "stability" | "cardio" | "nutrition";
-export type ScoreDomain = "credo" | Pillar;
+/** Categories beyond the four pillars that a person can turn on (daily check-ins). */
+export type ExtraCategory = "sleep" | "mind" | "steps" | "alcohol";
+/** Everything the Credo Score can count: the four pillars and the extras. */
+export type ScoreCategory = Pillar | ExtraCategory;
+/** How much a category counts toward the total; "off" leaves it out. */
+export type Importance = "off" | "low" | "medium" | "high";
+export type ScoreDomain = "credo" | ScoreCategory;
 
 export type Sex = "male" | "female";
 export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
@@ -260,6 +266,21 @@ export interface Preferences extends SyncMeta {
   proteinTargetG?: number | null;
   // Stability
   warmupBeforeWorkout: boolean;
+  // Scoring (all optional; absent → the defaults in `scoring/personal.ts`)
+  /** What counts toward the Credo Score and how much. Absent categories keep their default. */
+  scoring?: Partial<Record<ScoreCategory, Importance>> | null;
+  /** Daily step target (default 8,000). */
+  stepsTarget?: number | null;
+  /** Drinks a week to stay at or under (default 7; 0 for none). */
+  alcoholWeeklyLimit?: number | null;
+  /** Days a week to meditate or journal (default 5). */
+  mindDaysTarget?: number | null;
+  /** Strength sessions a week to aim for (default: the active plan's days per week). */
+  strengthDaysTarget?: number | null;
+  /** Mobility, stretching or balance sessions a week to aim for (default 3). */
+  stabilitySessionsTarget?: number | null;
+  /** Hours of sleep a night to aim for (default 7). */
+  sleepTargetH?: number | null;
 }
 
 export interface GymProfile extends SyncMeta {
@@ -488,7 +509,10 @@ export type BodyMetricKind =
   | "resting_hr" // bpm
   | "hrv" // ms
   | "sleep" // hours
-  | "steps"; // count
+  | "steps" // count
+  | "alcohol" // drinks that day (0 is a logged dry day)
+  | "meditation" // minutes that day
+  | "journal"; // 1 = journaled that day
 
 export interface BodyMetric extends SyncMeta {
   day: DayKey;
@@ -579,12 +603,25 @@ export interface PillarScore {
   components: Array<{ key: string; label: string; score: number; weight: number; detail?: string }>;
 }
 
+/** A category's score: the shape of `PillarScore`, for any category. */
+export type CategoryScore = Omit<PillarScore, "pillar"> & { pillar: ScoreCategory };
+
 export interface CredoScores {
   asOf: Timestamp;
   /** Weighted composite of the pillars that have a score. Null until at least one pillar scores. */
   credo: number | null;
   label: string;
   pillars: Record<Pillar, PillarScore>;
+}
+
+/** The Credo Score as this person set it up: which categories count and by how much. */
+export interface PersonalScores extends CredoScores {
+  /** Every category's score, whether it counts or not. */
+  categories: Record<ScoreCategory, CategoryScore>;
+  /** The categories that count, in display order. */
+  enabled: ScoreCategory[];
+  /** Each category's share of the total, 0–1, summing to 1 over `enabled` (0 when off). */
+  shares: Record<ScoreCategory, number>;
 }
 
 export interface PersonalRecord {

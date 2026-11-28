@@ -1,6 +1,6 @@
 "use client";
 
-import type { Pillar } from "@/domain";
+import type { Pillar, ScoreCategory } from "@/domain";
 import { CARD_DIMENSIONS, type CardModel, type CardSize, type PrCardModel, type ScoreCardModel, type WorkoutCardModel } from "./card-model";
 import type { CardPalette } from "./palette";
 
@@ -93,24 +93,27 @@ function wrap(ctx: Ctx, text: string, width: number, o: TextOpts, maxLines: numb
 
 const rad = (deg: number) => ((deg - 90) * Math.PI) / 180;
 
-function arcs(diameter: number, stroke: number, gapPx: number) {
+/** The brand mark's four arcs; a score card passes the person's own categories and weights. */
+const MARK_ARCS: ReadonlyArray<{ pillar: ScoreCategory; weight: number }> = RING_ORDER.map((p) => ({ pillar: p, weight: WEIGHT[p] }));
+
+function arcs(diameter: number, stroke: number, gapPx: number, parts: ReadonlyArray<{ pillar: ScoreCategory; weight: number }> = MARK_ARCS) {
   const r = diameter / 2 - stroke / 2;
   const gap = ((gapPx + stroke) / r) * (180 / Math.PI);
-  const total = RING_ORDER.reduce((a, p) => a + WEIGHT[p], 0);
-  const available = 360 - gap * RING_ORDER.length;
+  const total = parts.reduce((a, p) => a + p.weight, 0) || 1;
+  const available = 360 - gap * parts.length;
   let cursor = gap / 2;
   return {
     r,
-    spans: RING_ORDER.map((p) => {
-      const sweep = (WEIGHT[p] / total) * available;
-      const span = { pillar: p, start: cursor, end: cursor + sweep };
+    spans: parts.map((p) => {
+      const sweep = (p.weight / total) * available;
+      const span = { pillar: p.pillar, start: cursor, end: cursor + sweep };
       cursor += sweep + gap;
       return span;
     }),
   };
 }
 
-/** The four-arc ring. `fills` per pillar 0–1 (null = track only). */
+/** The ring: four arcs by default, or `opts.parts`. `fills` per category 0–1 (null = track only). */
 function ring(
   ctx: Ctx,
   cx: number,
@@ -118,10 +121,10 @@ function ring(
   diameter: number,
   stroke: number,
   palette: CardPalette,
-  fills: Partial<Record<Pillar, number | null>>,
-  opts: { gapPx?: number; tracks?: boolean } = {},
+  fills: Partial<Record<ScoreCategory, number | null>>,
+  opts: { gapPx?: number; tracks?: boolean; parts?: ReadonlyArray<{ pillar: ScoreCategory; weight: number }> } = {},
 ) {
-  const { r, spans } = arcs(diameter, stroke, opts.gapPx ?? Math.max(4, diameter * 0.022));
+  const { r, spans } = arcs(diameter, stroke, opts.gapPx ?? Math.max(4, diameter * 0.022), opts.parts);
   ctx.lineCap = "round";
   ctx.lineWidth = stroke;
   for (const s of spans) {
@@ -306,7 +309,9 @@ function drawScore(ctx: Ctx, m: ScoreCardModel, size: CardSize, p: CardPalette) 
   const d = story ? 780 : 540;
   const cy = story ? 860 : 548;
   const fills = Object.fromEntries(m.pillars.map((x) => [x.pillar, x.score === null ? null : x.score / 100]));
-  ring(ctx, 540, cy, d, story ? 46 : 32, p, fills);
+  ring(ctx, 540, cy, d, story ? 46 : 32, p, fills, { parts: m.pillars });
+  // The legend has room for four: the categories with the biggest share, in display order.
+  const legend = m.pillars.length <= 4 ? m.pillars : [...m.pillars].sort((a, b) => b.weight - a.weight).slice(0, 4).sort((a, b) => m.pillars.indexOf(a) - m.pillars.indexOf(b));
   const numSize = story ? 330 : 230;
   draw(ctx, m.score === null ? "—" : String(m.score), 540, cy + numSize * 0.2, {
     size: numSize,
@@ -331,7 +336,7 @@ function drawScore(ctx: Ctx, m: ScoreCardModel, size: CardSize, p: CardPalette) 
   // Pillars.
   if (story) {
     const colW = (1080 - 2 * M) / 4;
-    m.pillars.forEach((x, i) => {
+    legend.forEach((x, i) => {
       const px = M + i * colW;
       const py = 1500;
       ctx.fillStyle = p.fill[x.pillar];
@@ -344,7 +349,7 @@ function drawScore(ctx: Ctx, m: ScoreCardModel, size: CardSize, p: CardPalette) 
     tagline(ctx, p, 1800);
   } else {
     const colW = (1080 - 2 * M) / 4;
-    m.pillars.forEach((x, i) => {
+    legend.forEach((x, i) => {
       const px = M + i * colW;
       const py = 966;
       ctx.fillStyle = p.fill[x.pillar];

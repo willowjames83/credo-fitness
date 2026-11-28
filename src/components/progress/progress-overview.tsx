@@ -220,13 +220,20 @@ export function ProgressOverview() {
         ) : null}
 
         <section aria-labelledby="pillars-heading">
-          <SectionHeader title={<span id="pillars-heading">Pillars</span>} />
+          <SectionHeader
+            title={<span id="pillars-heading">What counts</span>}
+            action={
+              <Link href="/app/you/score" className="text-13 font-medium text-text-2 hover:text-text">
+                Change
+              </Link>
+            }
+          />
           <ul className="divide-y divide-border rounded-card border border-border bg-surface">
-            {PILLAR_ORDER.map((p) => {
+            {(scores?.enabled ?? PILLAR_ORDER).map((p) => {
               const meta = PILLAR_META[p];
-              const s = scores?.pillars[p];
+              const s = scores?.categories[p];
               const locked = !pillarScores && p !== "strength";
-              const series = locked ? [] : history.map((h) => h[p]);
+              const series = locked ? [] : history.map((h) => h.categories[p]);
               const d = locked ? null : delta[p];
               return (
                 <li key={p}>

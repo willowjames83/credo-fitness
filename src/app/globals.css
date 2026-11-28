@@ -42,6 +42,14 @@
   --cardio-ink: #1d4fd0;
   --nutrition: #7c3aed;
   --nutrition-ink: #6a2bd9;
+  --sleep: #5a6394;
+  --sleep-ink: #4c5583;
+  --mind: #c4397a;
+  --mind-ink: #a82e67;
+  --steps: #5f8a1c;
+  --steps-ink: #4b6e14;
+  --alcohol: #0b7fa8;
+  --alcohol-ink: #096a8c;
   --success: #2d8a4e;
   --success-ink: #1f6e3b;
   --warning: #b86e12;
@@ -76,6 +84,14 @@
   --cardio-ink: #6e9dff;
   --nutrition: #aa8cff;
   --nutrition-ink: #aa8cff;
+  --sleep: #a3acd9;
+  --sleep-ink: #a3acd9;
+  --mind: #f18fbb;
+  --mind-ink: #f18fbb;
+  --steps: #a9cc5a;
+  --steps-ink: #a9cc5a;
+  --alcohol: #56c4ea;
+  --alcohol-ink: #56c4ea;
   --success: #4cb978;
   --success-ink: #4cb978;
   --warning: #e0a04a;
@@ -110,6 +126,14 @@
     --cardio-ink: #6e9dff;
     --nutrition: #aa8cff;
     --nutrition-ink: #aa8cff;
+    --sleep: #a3acd9;
+    --sleep-ink: #a3acd9;
+    --mind: #f18fbb;
+    --mind-ink: #f18fbb;
+    --steps: #a9cc5a;
+    --steps-ink: #a9cc5a;
+    --alcohol: #56c4ea;
+    --alcohol-ink: #56c4ea;
     --success: #4cb978;
     --success-ink: #4cb978;
     --warning: #e0a04a;
@@ -131,6 +155,10 @@
   --stability-tint: color-mix(in srgb, var(--stability) var(--tint-amount), var(--surface));
   --cardio-tint: color-mix(in srgb, var(--cardio) var(--tint-amount), var(--surface));
   --nutrition-tint: color-mix(in srgb, var(--nutrition) var(--tint-amount), var(--surface));
+  --sleep-tint: color-mix(in srgb, var(--sleep) var(--tint-amount), var(--surface));
+  --mind-tint: color-mix(in srgb, var(--mind) var(--tint-amount), var(--surface));
+  --steps-tint: color-mix(in srgb, var(--steps) var(--tint-amount), var(--surface));
+  --alcohol-tint: color-mix(in srgb, var(--alcohol) var(--tint-amount), var(--surface));
   --success-tint: color-mix(in srgb, var(--success) var(--tint-amount), var(--surface));
   --warning-tint: color-mix(in srgb, var(--warning) var(--tint-amount), var(--surface));
   --danger-tint: color-mix(in srgb, var(--danger) var(--tint-amount), var(--surface));
@@ -139,6 +167,10 @@
   --stability-track: color-mix(in srgb, var(--stability) var(--track-amount), var(--surface-2));
   --cardio-track: color-mix(in srgb, var(--cardio) var(--track-amount), var(--surface-2));
   --nutrition-track: color-mix(in srgb, var(--nutrition) var(--track-amount), var(--surface-2));
+  --sleep-track: color-mix(in srgb, var(--sleep) var(--track-amount), var(--surface-2));
+  --mind-track: color-mix(in srgb, var(--mind) var(--track-amount), var(--surface-2));
+  --steps-track: color-mix(in srgb, var(--steps) var(--track-amount), var(--surface-2));
+  --alcohol-track: color-mix(in srgb, var(--alcohol) var(--track-amount), var(--surface-2));
 
   /* Heart-rate zones 1–5 (data only). */
   --zone-1: color-mix(in srgb, var(--text-3) 55%, var(--surface-2));
@@ -202,6 +234,22 @@
   --color-nutrition-ink: var(--nutrition-ink);
   --color-nutrition-tint: var(--nutrition-tint);
   --color-nutrition-track: var(--nutrition-track);
+  --color-sleep: var(--sleep);
+  --color-sleep-ink: var(--sleep-ink);
+  --color-sleep-tint: var(--sleep-tint);
+  --color-sleep-track: var(--sleep-track);
+  --color-mind: var(--mind);
+  --color-mind-ink: var(--mind-ink);
+  --color-mind-tint: var(--mind-tint);
+  --color-mind-track: var(--mind-track);
+  --color-steps: var(--steps);
+  --color-steps-ink: var(--steps-ink);
+  --color-steps-tint: var(--steps-tint);
+  --color-steps-track: var(--steps-track);
+  --color-alcohol: var(--alcohol);
+  --color-alcohol-ink: var(--alcohol-ink);
+  --color-alcohol-tint: var(--alcohol-tint);
+  --color-alcohol-track: var(--alcohol-track);
 
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);

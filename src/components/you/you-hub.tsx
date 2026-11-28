@@ -6,7 +6,7 @@ import { ListGroup, ListRow, PageHeader, SectionHeader, Skeleton } from "@/compo
 import { PlanRow } from "@/components/billing/plan-row";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
-import { currentProteinTargetG } from "@/domain";
+import { currentProteinTargetG, enabledCategories, scoringOf } from "@/domain";
 import { BrowserOnly } from "@/components/app/browser-only";
 import { InstallPrompt } from "@/components/app/install-prompt";
 import { GOAL_LABEL } from "./labels";
@@ -58,6 +58,8 @@ function Hub({ version }: { version: string }) {
   const activeProgram = data.programs.find((p) => p.id === data.programState?.activeProgramId);
   const units = profile ? `${profile.units.mass} · ${profile.units.distance}` : undefined;
   const protein = currentProteinTargetG(data, now);
+  const counted = enabledCategories(scoringOf(data.preferences)).length;
+  const scoreMix = `${counted} ${counted === 1 ? "category" : "categories"}`;
 
   return (
     <>
@@ -73,6 +75,11 @@ function Hub({ version }: { version: string }) {
           href="/app/you/units"
           title="Units and appearance"
           trailing={units}
+        />
+        <ListRow
+          href="/app/you/score"
+          title="What counts"
+          trailing={<Value>{scoreMix}</Value>}
         />
         <YouHubExtras />
       </Group>

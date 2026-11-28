@@ -58,6 +58,9 @@ export * from "./scoring/strength";
 export * from "./scoring/cardio";
 export * from "./scoring/stability";
 export * from "./scoring/nutrition";
+export * from "./scoring/personal";
+export * from "./scoring/daily";
+export * from "./scoring/goals";
 export * from "./scoring/credo";
 
 // Selectors
@@ -66,6 +69,7 @@ export * from "./selectors/exercises";
 export * from "./selectors/activity";
 export * from "./selectors/history";
 export * from "./selectors/volume";
+export * from "./selectors/week";
 export * from "./selectors/week-summary";
 export * from "./selectors/lifts";
 export * from "./selectors/momentum";

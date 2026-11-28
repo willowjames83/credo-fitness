@@ -12,7 +12,9 @@ import {
   type DistanceUnit,
   type MassUnit,
   type PersonalRecord,
+  type PersonalScores,
   type Pillar,
+  type ScoreCategory,
 } from "@/domain";
 import { formatShortDistance, type WorkoutShareSnapshot } from "@/domain/coach";
 
@@ -54,7 +56,8 @@ export interface ScoreCardModel {
   kind: "score";
   score: number | null;
   tier: string;
-  pillars: Array<{ pillar: Pillar; label: string; score: number | null; weight: number }>;
+  /** The categories that count for this person, with their share of the total. */
+  pillars: Array<{ pillar: ScoreCategory; label: string; score: number | null; weight: number }>;
   /** "+4 this week", or null. */
   delta: string | null;
   date: string;
@@ -149,10 +152,20 @@ export function workoutCardModel(snapshot: WorkoutShareSnapshot, maxSets = 6): W
   };
 }
 
-const PILLAR_LABEL: Record<Pillar, string> = { strength: "Strength", cardio: "Cardio", stability: "Stability", nutrition: "Protein" };
+const PILLAR_LABEL: Record<ScoreCategory, string> = {
+  strength: "Strength",
+  cardio: "Cardio",
+  stability: "Stability",
+  nutrition: "Protein",
+  sleep: "Sleep",
+  mind: "Mind",
+  steps: "Steps",
+  alcohol: "Alcohol",
+};
 
-export function scoreCardModel(scores: CredoScores, opts: { delta?: number | null } = {}): ScoreCardModel {
-  const order: Pillar[] = ["strength", "cardio", "stability", "nutrition"];
+export function scoreCardModel(scores: CredoScores | PersonalScores, opts: { delta?: number | null } = {}): ScoreCardModel {
+  const personal = "enabled" in scores ? scores : null;
+  const order: ScoreCategory[] = personal ? personal.enabled : ["strength", "cardio", "stability", "nutrition"];
   const d = opts.delta ?? null;
   return {
     kind: "score",
@@ -161,8 +174,8 @@ export function scoreCardModel(scores: CredoScores, opts: { delta?: number | nul
     pillars: order.map((p) => ({
       pillar: p,
       label: PILLAR_LABEL[p],
-      score: scores.pillars[p].score,
-      weight: PILLAR_WEIGHTS[p],
+      score: personal ? personal.categories[p].score : scores.pillars[p as Pillar].score,
+      weight: personal ? personal.shares[p] : PILLAR_WEIGHTS[p as Pillar],
     })),
     delta: d !== null && d !== 0 ? `${d > 0 ? "+" : "−"}${Math.abs(Math.round(d))} this week` : null,
     date: formatCardDate(scores.asOf),

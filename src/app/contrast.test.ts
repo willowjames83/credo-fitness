@@ -61,7 +61,7 @@ describe.each([
   });
 
   it("ink colours pass AA on surfaces and on their own tints (badges, notices)", () => {
-    for (const k of ["ember", "stability", "cardio", "nutrition", "success", "warning", "danger"]) {
+    for (const k of ["ember", "stability", "cardio", "nutrition", "sleep", "mind", "steps", "alcohol", "success", "warning", "danger"]) {
       for (const bg of ["bg", "surface"]) expect(ratio(c(`${k}-ink`), c(bg)), `${k}-ink on ${bg}`).toBeGreaterThanOrEqual(4.5);
       expect(ratio(c(`${k}-ink`), tint(k)), `${k}-ink on ${k}-tint`).toBeGreaterThanOrEqual(4.5);
     }
@@ -73,7 +73,7 @@ describe.each([
   });
 
   it("data colours and the strong border pass 3:1 against surfaces (charts, rings, focus)", () => {
-    for (const k of ["ember", "stability", "cardio", "nutrition", "success", "warning", "danger", "border-strong"])
+    for (const k of ["ember", "stability", "cardio", "nutrition", "sleep", "mind", "steps", "alcohol", "success", "warning", "danger", "border-strong"])
       for (const bg of ["bg", "surface"]) expect(ratio(c(k), c(bg)), `${k} on ${bg}`).toBeGreaterThanOrEqual(3);
   });
 });

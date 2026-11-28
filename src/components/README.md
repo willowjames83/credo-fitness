@@ -71,7 +71,7 @@ See them all with sample values at `/app/dev/ui` (dev only).
 All take plain numbers, need an accessible `label` (ScoreRing builds its own), follow the theme and
 respect reduced motion.
 
-- **ScoreRing** `{ score: number|null; tier?; pillars: Record<Pillar,{score: number|null; weight: number}>; size?: 96–280; showLabel?; animate?; label? }` — four arcs (strength, cardio, stability, nutrition) sized by weight, filled by score; serif numeral, tier in caps.
+- **ScoreRing** `{ score: number|null; tier?; pillars: Partial<Record<ScoreCategory,{score: number|null; weight: number}>>; size?: 96–280; showLabel?; animate?; label? }` — one arc per category given (the ones that count: by default strength, cardio, stability, nutrition), sized by weight, filled by score; serif numeral, tier in caps.
 - **Ring** `{ value; max?; size?; thickness?; tone?; label; children? (centre) }`
 - **Sparkline** `{ data: (number|null)[]; height?; tone?; area?; showLast?; label }`
 - **LineChart** `{ series: {label, points: {x,y}[]}; comparison?; marks?: {x,y}[]; target?: {value,label?}; height?; tone?; formatX?; formatY?; yDomain?; minSpan?; label }` — direct end label, pointer/touch/arrow-key scrubbing. `marks` are hollow dots off the line (deload sessions); `minSpan` is the smallest y range drawn, so a one-point move is not a cliff.

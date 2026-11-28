@@ -50,6 +50,8 @@ sync across devices. No feature runs on mock data.
   standards to compare against). Forms keep the phone's keyboard up from name to age, Enter moves
   field to field, and the one bottom button stays above the keyboard. Validation is one kind line
   after Continue; nothing optional blocks.
+- *What to track* (after the goal): the eight categories as checkboxes, the four pillars ticked;
+  ticked extras come on at medium, unticked pillars go off (`trackingPatch`).
 - *Experience*, *goal*, *rep range* (4–6, 7–12 or 8–15, the goal's default marked "For your
   goal"; it follows a later goal change only while it is still that default), *equipment*:
   single-choice steps; the tap is the answer and moves on.
@@ -66,8 +68,12 @@ sync across devices. No feature runs on mock data.
   takes focus. The step is in the URL and answers in local storage: a reload resumes in place,
   the browser's Back goes one step back, and a link past unanswered steps starts at the first gap.
 
-**Today** — Credo Score ring; four pillar cards (each with its week-over-week delta) with the
-weakest flagged and one nudge; today's session with a single Start action; under it, one row for
+**Today** — Credo Score ring and a cell per category that counts (each with its week-over-week
+delta; more than four wrap to a second row) with the weakest pillar flagged and one nudge;
+today's session with a single Start action; *Your week*, the week's strength sessions side by
+side (done ones open their session, the next opens Train, later ones the plan; it scrolls
+sideways; `weekSessionsPlan`); a check-in chip per daily category that is on (two taps to log,
+one for Journal); under it, one row for
 the last strength session (the records it set, or its size; opens the session) and one for what
 goes up next time — the last session's steps in its summary's own words ("3 lifts go up · Bench
 Press +5 → 160 lb", or a stalled lift; a sheet with one row per lift in the same wording, a record
@@ -223,7 +229,10 @@ plans, repaired once, and falls back to the engine when it still fails; the prev
 as "Build my plan" (days, weekly volume table, balance checks).
 
 **You** — profile, units (lb/kg, mi/km), theme, gym profiles, targets, account and sync status,
-export (JSON and CSV), import, delete all data.
+export (JSON and CSV), import, delete all data. *What counts* (`/app/you/score`): a switch and
+Low / Medium / High per category with each one's share of the total, and each category's goal
+(protein and Zone 2 link to Targets, where their suggestions live); the last category on cannot be
+switched off.
 
 **Sharing** — share cards (PR, workout summary, Credo Score) rendered to PNG and sent through the
 Web Share API; public links `/s/[code]` for a workout summary or a program, with "Use this
@@ -321,10 +330,37 @@ price ids enable billing; without them every feature is unlocked.
 
 These settle the places where the old copies disagreed or were unfinished.
 
-- **Composite weights**: strength 35%, cardio 35%, stability 15%, nutrition 15% (the most recent
-  decision, commit `b7522e0`). Pillars with no data are excluded and the rest re-normalised.
+- **Composite weights**: by default strength 35%, cardio 35%, stability 15%, nutrition 15% (the
+  most recent decision, commit `b7522e0`). Categories with no data are excluded and the rest
+  re-normalised.
+- **A personal score** (2026-11-28): each person chooses what counts. Every category is off, or
+  low, medium or high importance (weights 15/25/35, normalised over what is on;
+  `Preferences.scoring`, `scoring/personal.ts`). The defaults are the four pillars at high, high,
+  low, low (exactly 35/35/15/15) with the extras off, so a score only changes when its owner
+  changes what counts. An off category leaves the score, the ring and Today; its page and its
+  data stay.
+- **Daily check-in categories** (`scoring/daily.ts`), each one number a day stored as a body
+  metric and scored over the last 7 days (ending today once today is logged, else yesterday):
+  *Sleep* (hours; each night against 7–9, duration 70% + logging 30%), *Mind* (days with a
+  meditation, in minutes, or a one-tap journal mark, against 5 days a week), *Steps* (average of
+  logged days against 8,000, 70% + logging 30%) and *Alcohol* (the logged days' rate as a week's
+  drinks against a limit of 7: 100 for none, 70 at the limit, 0 at twice it; a dry day is logged
+  as 0; 70% + logging 30%). The targets are preferences. Journaling is a mark, not text: nothing
+  written is stored.
+- **A goal per category** (`scoring/goals.ts`, 2026-11-28): what success looks like, set by the
+  person. Strength: sessions a week (default the plan's days; `strengthDaysTarget`). Cardio: Zone 2
+  minutes a week. Stability: mobility sessions a week (`stabilitySessionsTarget`, default 3; the
+  score's mobility component uses it). Nutrition: protein a day. Sleep: hours a night
+  (`sleepTargetH`, default 7; a night scores 100 from the goal up to 9 h). Mind: days a week
+  (7 reads "Every day"). Steps: a day. Alcohol: a weekly limit. `categoryGoal` gives each one's
+  wording and standing this week or today; every category page shows it with a bar.
+- **Strength Score = 80% level + 20% consistency** (owner's decision, 2026-11-28). Level is the
+  eight movements as before (and is still what `percentile` reports). Consistency is finished
+  strength sessions in the last four weeks against the sessions-a-week goal, 100 when met,
+  pro-rated for someone who started within those four weeks; with no session logged the score is
+  the level alone (`strengthConsistency`).
 - **Tier labels**: as in the previous web app's `SCORE_TIERS` (now `src/domain/scoring/tiers.ts`).
-- **Strength Score**: 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
+- **Strength Score** (the level; see consistency below): 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
   from `ios/Credo/Credo/Scoring/StrengthStandards.swift` (ratios of 1RM to bodyweight by sex and
   age bracket). Fixes: Upper Pull counts bodyweight pull-ups; Core uses plank or hanging knee
   raise; Grip uses dead hang; Carry uses farmer carry; Endurance uses push-ups and pull-ups.
@@ -358,8 +394,8 @@ These settle the places where the old copies disagreed or were unfinished.
 ## 5. Design system
 
 **Idea.** Calm, editorial, precise — the opposite of neon gym apps. Warm neutrals, one brand
-colour, and one signature: the **Credo Score set as a large serif numeral inside a four-arc ring**
-(one arc per pillar, sized by weight, filled by score). That motif repeats on Today, on share
+colour, and one signature: the **Credo Score set as a large serif numeral inside a ring of arcs**
+(one arc per category that counts, four by default, sized by weight, filled by score). That motif repeats on Today, on share
 cards and on the app icon. Everything around it stays quiet. The landing hero instead carries Leonardo's Vitruvian Man itself (public-domain scan, lifted into
 three ink masks in `public/marketing/`, built by `scripts/vitruvian/`), revealed from the navel and
 then moving between its two poses, under the headline "Evidence-backed training for longevity"
@@ -406,6 +442,10 @@ appear only on data (arcs, charts, small markers), never as chrome.
 | `stability` | `#1A7A6D` | `#45BBA9` |
 | `cardio` | `#2563EB` | `#6E9DFF` |
 | `nutrition` | `#7C3AED` | `#AA8CFF` |
+| `sleep` | `#5A6394` | `#A3ACD9` |
+| `mind` | `#C4397A` | `#F18FBB` |
+| `steps` | `#5F8A1C` | `#A9CC5A` |
+| `alcohol` | `#0B7FA8` | `#56C4EA` |
 | `success` / `warning` / `danger` | `#2D8A4E` / `#B86E12` / `#C43B3B` | `#4CB978` / `#E0A04A` / `#F0706A` |
 
 Both themes are first-class; the default follows the system and the user can override it. Text on

@@ -13,7 +13,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserData } from "@/data/hooks";
 import {
-  PILLAR_WEIGHTS,
   ageFrom,
   currentProteinTargetG,
   dayKey,
@@ -29,6 +28,7 @@ import {
   trainingStreakWeeks,
   upcomingPrescriptions,
   weakestPillar,
+  weekSessionsPlan,
   weekOverWeekDelta,
   weeklyZone2Minutes,
   type Pillar,
@@ -38,6 +38,9 @@ import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { fmtLongDate, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
 import { PillarCards, type PillarCardData } from "./pillar-cards";
+import { DailyCheckin } from "@/components/checkin/daily-checkin";
+import { WeekStrip } from "./week-strip";
+import { isPillar } from "@/components/progress/pillar-meta";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
 import { TodayLinks } from "./lists";
@@ -74,20 +77,19 @@ export function TodayScreen() {
     // The same built session (rotation, favourites, loads) and estimate as the Train hub.
     const plan = next ? plannedSession(data, next, Math.floor(now / 60_000) * 60_000) : null;
     const weakest = weakestPillar(scores);
-    const allScored = Object.values(scores.pillars).every((p) => p.score != null);
+    const allScored = scores.enabled.every((c) => scores.categories[c].score != null);
     const flagged: Pillar | null = weakest;
 
-    const pillars: PillarCardData[] = (
-      ["strength", "cardio", "stability", "nutrition"] as const
-    ).map((p) => {
-      const s = scores.pillars[p];
+    // One cell per category that counts for this person.
+    const pillars: PillarCardData[] = scores.enabled.map((p) => {
+      const s = scores.categories[p];
       return {
         pillar: p,
         score: s.score,
         tier: s.label,
         delta: delta[p],
         weakest: flagged === p && !(!allScored && s.score == null),
-        lever: pillarLever(p, s, p === "strength" ? strength.subscores : undefined),
+        lever: isPillar(p) ? pillarLever(p, scores.pillars[p], p === "strength" ? strength.subscores : undefined) : undefined,
       };
     });
 
@@ -105,7 +107,6 @@ export function TodayScreen() {
         new Date(m.startedAt).toDateString() === today.toDateString(),
     );
 
-    const firstUnscored = pillars.find((x) => x.score == null) ?? null;
     // One build of the upcoming plan days behind every "next time": the last session's steps
     // (the same as its summary) and the increase notes in the sheet.
     const upcoming = upcomingPrescriptions(data, now);
@@ -124,9 +125,9 @@ export function TodayScreen() {
       nudge:
         scores.credo != null
           ? flagged
-            ? pillars.find((x) => x.pillar === flagged)!.lever
+            ? (pillars.find((x) => x.pillar === flagged)?.lever ?? null)
             : null
-          : (firstUnscored?.lever ?? null),
+          : (pillars.find((x) => x.score == null && x.lever)?.lever ?? null),
       next,
       plan,
       active,
@@ -138,6 +139,7 @@ export function TodayScreen() {
         !warmedToday &&
         !active?.warmupDone,
       week,
+      weekPlan: weekSessionsPlan(data, now),
       planned,
       zone2,
       zone2Target,
@@ -192,24 +194,12 @@ export function TodayScreen() {
                 score={fullScore ? scores.credo : scores.pillars.strength.score}
                 tier={fullScore ? scores.label : "Strength Score"}
                 size={196}
-                pillars={{
-                  strength: {
-                    score: scores.pillars.strength.score,
-                    weight: PILLAR_WEIGHTS.strength,
-                  },
-                  cardio: {
-                    score: fullScore ? scores.pillars.cardio.score : null,
-                    weight: PILLAR_WEIGHTS.cardio,
-                  },
-                  stability: {
-                    score: fullScore ? scores.pillars.stability.score : null,
-                    weight: PILLAR_WEIGHTS.stability,
-                  },
-                  nutrition: {
-                    score: fullScore ? scores.pillars.nutrition.score : null,
-                    weight: PILLAR_WEIGHTS.nutrition,
-                  },
-                }}
+                pillars={Object.fromEntries(
+                  scores.enabled.map((c) => [
+                    c,
+                    { score: fullScore || c === "strength" ? scores.categories[c].score : null, weight: scores.shares[c] },
+                  ]),
+                )}
               />
             </Link>
             {!fullScore ? (
@@ -233,7 +223,7 @@ export function TodayScreen() {
                       ? model.pillars
                       : model.pillars.map((p) => ({ ...p, weakest: false }))
                   }
-                  locked={pillarScores ? undefined : ["cardio", "stability", "nutrition"]}
+                  locked={pillarScores ? undefined : scores.enabled.filter((c) => c !== "strength")}
                 />
                 {model.nudge && (pillarScores || scores.credo == null) ? (
                   <Nudge lever={model.nudge} />
@@ -251,6 +241,10 @@ export function TodayScreen() {
             planned={model.planned}
             warmupPrompt={model.warmupPrompt && warmups}
           />
+
+          <WeekStrip week={model.weekPlan} nextMinutes={model.plan?.minutes ?? null} className="min-w-0 lg:col-span-2" />
+
+          <DailyCheckin enabled={scores.enabled} metrics={data.bodyMetrics} today={model.todayKey} className="lg:col-span-2" />
 
           <TodayLinks
             insights={model.insights}

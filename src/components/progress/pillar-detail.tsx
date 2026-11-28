@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Info } from "lucide-react";
+import { Check, ChevronRight, Info } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { CoachEntry } from "@/components/coach";
 import { LineChart } from "@/components/charts/line-chart";
@@ -15,7 +15,9 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useUserData } from "@/data/hooks";
 import {
-  PILLAR_WEIGHTS,
+  categoryGoal,
+  isExtraCategory,
+  sharePercents,
   addDaysToKey,
   dayKey,
   formatMass,
@@ -24,8 +26,10 @@ import {
   scoreMemo,
   strengthBreakdown,
   weekOverWeekDelta,
+  type CategoryGoal,
+  type CategoryScore,
   type Pillar,
-  type PillarScore,
+  type ScoreCategory,
 } from "@/domain";
 import type { StrengthBreakdown, StrengthSubscore } from "@/domain/scoring/strength";
 import { toneFill, type Tone } from "@/components/ui/tone";
@@ -33,12 +37,14 @@ import { useNow, useScores, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
 import { fmtDate, fmtSigned } from "./format";
 import { ordinal, pillarLever, type Lever } from "./levers";
-import { PILLAR_META } from "./pillar-meta";
+import { PILLAR_META, isPillar } from "./pillar-meta";
+import { CategoryLog } from "@/components/checkin/category-log";
 import { ProGate } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
 import { FREE_TREND_WEEKS } from "@/lib/entitlements";
 
-export function PillarDetail({ pillar }: { pillar: Pillar }) {
+/** A category's page: its score and trend, what builds it, and (for the daily check-ins) its log. */
+export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
   const { data } = useUserData();
   const scores = useScores();
   const now = useNow();
@@ -61,11 +67,15 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
     () => (pillar === "strength" ? strengthBreakdown(data, now, { unit: units.mass }) : null),
     [pillar, data, now, units.mass],
   );
-  const score: PillarScore | undefined = scores?.pillars[pillar];
-  const lever = score ? pillarLever(pillar, score, strength?.subscores) : null;
+  const score: CategoryScore | undefined = scores?.categories[pillar];
+  const lever = scores && isPillar(pillar) ? pillarLever(pillar, scores.pillars[pillar], strength?.subscores) : null;
+  // Its share of the total as this person set it up; 0 when it is switched off.
+  const share = scores ? sharePercents(scores.shares)[pillar] : 0;
+  const shareLine = share > 0 ? `${share}% of your Credo Score` : "Not counted in your Credo Score";
+  const goal = useMemo(() => categoryGoal(data, now, pillar), [data, now, pillar]);
   const points = history
-    .filter((h) => h[pillar] != null)
-    .map((h) => ({ x: h.weekStart, y: h[pillar]! }));
+    .filter((h) => h.categories[pillar] != null)
+    .map((h) => ({ x: h.weekStart, y: h.categories[pillar]! }));
 
   return (
     <Screen>
@@ -80,7 +90,7 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
       <Sheet open={about} onOpenChange={setAbout} title={`${meta.name} score`}>
         <p className="text-15 text-text-2">{meta.blurb}</p>
         <p className="mt-3 text-15 text-text-2">
-          {Math.round(PILLAR_WEIGHTS[pillar] * 100)}% of your Credo Score
+          {shareLine}
           {strength?.demographic ? `, compared with ${strength.demographic}` : ""}.
         </p>
       </Sheet>
@@ -132,7 +142,9 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
                 </p>
               </div>
               <p className="mt-2 text-13 text-text-3">
-                {Math.round(PILLAR_WEIGHTS[pillar] * 100)}% of your Credo Score
+                <Link href="/app/you/score" className="underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-text" data-testid="category-share">
+                  {shareLine}
+                </Link>
               </p>
               {points.length >= 2 ? (
                 <LineChart
@@ -149,7 +161,11 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
             </section>
           </ProGate>
 
+          <GoalCard goal={goal} tone={meta.tone} />
+
           {lever ? <LeverCard lever={lever} scored={score.score != null} /> : null}
+
+          {isExtraCategory(pillar) ? <CategoryLog category={pillar} metrics={data.bodyMetrics} today={dayKey(now)} /> : null}
 
           {pillar === "strength" && strength ? (
             <StrengthSubscores breakdown={strength} unit={units.mass} now={now} />
@@ -182,6 +198,33 @@ export function PillarDetail({ pillar }: { pillar: Pillar }) {
   );
 }
 
+/** What success looks like here, and where the person stands against it this week or today. */
+function GoalCard({ goal, tone }: { goal: CategoryGoal; tone: (typeof PILLAR_META)[Pillar]["tone"] }) {
+  // Protein and Zone 2 are set (with their suggestions) on Targets; the rest on What counts.
+  const href = goal.category === "cardio" || goal.category === "nutrition" ? "/app/you/targets" : "/app/you/score";
+  const over = goal.limit && goal.value != null && !goal.met;
+  return (
+    <section aria-label="Goal" className="rounded-card border border-border bg-surface px-4 py-3.5" data-testid="category-goal">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-15 text-text-2">
+          Goal: <span className="font-semibold text-text">{goal.label}</span>
+        </p>
+        <Link href={href} className="shrink-0 text-13 font-medium text-text-2 hover:text-text">
+          Change
+        </Link>
+      </div>
+      <Meter value={Math.round(goal.fraction * 100)} tone={over ? "warning" : tone} />
+      <p className="mt-2 flex items-center gap-1.5 text-13 text-text-2" data-testid="category-goal-progress">
+        {goal.met ? <Check aria-hidden className="size-4 text-success-ink" strokeWidth={3} /> : null}
+        <span className={cn(goal.met && "font-medium text-text")}>
+          {goal.progress}
+          {goal.met ? (goal.limit ? ": within your limit" : ": goal met") : over ? ": over your limit" : ""}
+        </span>
+      </p>
+    </section>
+  );
+}
+
 /** The one thing that would move the score most, as a single linked row. */
 function LeverCard({ lever, scored }: { lever: Lever; scored: boolean }) {
   return (
@@ -204,7 +247,7 @@ function Components({
   score,
   tone,
 }: {
-  score: PillarScore;
+  score: CategoryScore;
   tone: (typeof PILLAR_META)[Pillar]["tone"];
 }) {
   const total = score.components.reduce((a, c) => a + c.weight, 0) || 1;
@@ -253,6 +296,9 @@ function StrengthSubscores({
   unit: "lb" | "kg";
   now: number;
 }) {
+  // The eight movements are the strength level: 80% of the score once consistency counts.
+  const consistency = breakdown.score.components.find((c) => c.key === "consistency");
+  const levelShare = consistency ? 1 - consistency.weight : 1;
   return (
     <section aria-labelledby="subscores-heading">
       <SectionHeader
@@ -267,7 +313,7 @@ function StrengthSubscores({
                 <>
                   <span className="block truncate">
                     {s.label}
-                    <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * 100)}%</span>
+                    <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * levelShare * 100)}%</span>
                   </span>
                   <span className="block truncate text-13 font-normal text-text-2">{s.keyLift?.name ?? "No result yet"}</span>
                 </>
@@ -286,6 +332,22 @@ function StrengthSubscores({
           </li>
         ))}
       </ul>
+      {consistency ? (
+        <div className="mt-3 rounded-card border border-border bg-surface px-4 py-3" data-testid="strength-consistency">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-15 font-medium text-text">
+              Consistency
+              <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(consistency.weight * 100)}%</span>
+            </span>
+            <span className="shrink-0 text-13 text-text-2">
+              <span className="font-mono text-17 text-text">{consistency.score}</span>
+              <span className="text-text-3"> / 100</span>
+            </span>
+          </div>
+          <Meter value={consistency.score} tone="strength" />
+          {consistency.detail ? <p className="mt-2 text-13 text-text-2">{consistency.detail}</p> : null}
+        </div>
+      ) : null}
     </section>
   );
 }

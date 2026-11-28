@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
-import { ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -25,7 +25,8 @@ import {
   updateProgramState,
   newId,
 } from "@/data/repo";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, liftingStyleParts, type Equipment, type ExperienceLevel, type AuditContext, type TrainingGoal, prefsPatch, planPrefsOf, type PlanPrefs, type RepRangePreference } from "@/domain";
+import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, liftingStyleParts, type Equipment, type ExperienceLevel, type AuditContext, type TrainingGoal, prefsPatch, planPrefsOf, type PlanPrefs, type RepRangePreference, SCORE_CATEGORIES, type ScoreCategory } from "@/domain";
+import { PILLAR_META } from "@/components/progress/pillar-meta";
 import { REP_RANGE_CHOICES, accessoryRange } from "@/lib/programming";
 import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
@@ -46,6 +47,7 @@ import {
   massUnitPatch,
   draftPlanPrefs,
   goalPatch,
+  trackedCategories,
   equipmentOf,
   nextStep,
   planFor,
@@ -351,6 +353,7 @@ export function OnboardingFlow() {
   else if (step === "experience")
     content = <ExperienceStep {...stepProps} onChoose={(v) => choose("experience", { experience: v })} />;
   else if (step === "goal") content = <GoalStep {...stepProps} onChoose={(v) => choose("goal", { goal: v })} />;
+  else if (step === "track") content = <TrackStep {...stepProps} />;
   else if (step === "reps") content = <RepsStep {...stepProps} onChoose={(v) => choose("reps", { repRange: v })} />;
   else if (step === "schedule") content = <ScheduleStep {...stepProps} />;
   else if (step === "equipment")
@@ -701,6 +704,68 @@ function GoalStep({ d, patch, onChoose }: StepProps & { onChoose: (v: TrainingGo
     </>
   );
 }
+
+/** What counts toward the score: tick the categories to track (the four pillars start ticked). */
+function TrackStep({ d, patch, errors }: StepProps) {
+  const titleId = useId();
+  const on = trackedCategories(d);
+  const toggle = (c: ScoreCategory) => patch({ track: SCORE_CATEGORIES.filter((x) => (x === c ? !on.includes(c) : on.includes(x))) });
+  return (
+    <>
+      <StepTitle id={titleId} title="What do you want to track?" />
+      <ul aria-labelledby={titleId} className="flex flex-col gap-2">
+        {SCORE_CATEGORIES.map((c) => {
+          const meta = PILLAR_META[c];
+          const checked = on.includes(c);
+          return (
+            <li key={c}>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                onClick={() => toggle(c)}
+                className={cn(
+                  "flex min-h-14 w-full items-center gap-3 rounded-card border px-4 py-2.5 text-left transition-colors",
+                  checked ? "border-text bg-surface" : "border-border bg-surface active:bg-surface-2",
+                )}
+              >
+                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", meta.dot)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-15 font-semibold text-text">{meta.name}</span>
+                  <span className="block text-13 text-text-2">{TRACK_LINE[c]}</span>
+                </span>
+                <span
+                  aria-hidden
+                  className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border", checked ? "border-text bg-text text-bg" : "border-border-strong")}
+                >
+                  {checked ? <Check className="size-4" strokeWidth={3} /> : null}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {errors?.track ? (
+        <p role="alert" className="mt-3 text-13 text-danger-ink">
+          {errors?.track}
+        </p>
+      ) : (
+        <p className="mt-3 text-13 text-text-2">These make up your Credo Score. You can change them any time.</p>
+      )}
+    </>
+  );
+}
+
+const TRACK_LINE: Record<ScoreCategory, string> = {
+  strength: "Workouts and how strong you are",
+  cardio: "Zone 2 and harder sessions",
+  stability: "Warm-ups, core and mobility",
+  nutrition: "Protein each day",
+  sleep: "Hours slept",
+  mind: "Meditation and journaling",
+  steps: "Daily steps",
+  alcohol: "Drinks, against a weekly limit",
+};
 
 /** The rep range, asked once: the goal's default is marked, the tap is the answer. */
 function RepsStep({ d, patch, onChoose }: StepProps & { onChoose: (v: RepRangePreference) => void }) {

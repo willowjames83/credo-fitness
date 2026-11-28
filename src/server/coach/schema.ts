@@ -14,7 +14,10 @@ const text = z.string().max(L.text);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const kg = z.number().min(0).max(5_000);
 const n = (max: number) => z.number().min(0).max(max);
+/** The four pillars (the only ones a pillar can be "weakest" of). */
 const pillar = z.enum(["strength", "cardio", "stability", "nutrition"]);
+/** Every category the score can count: the pillars and the daily check-ins. */
+const category = z.enum(["strength", "cardio", "stability", "nutrition", "sleep", "mind", "steps", "alcohol"]);
 
 const setSummary = z.strictObject({
   massKg: kg,
@@ -92,7 +95,9 @@ export const coachContextSchema = z.strictObject({
     pillars: z
       .array(
         z.strictObject({
-          pillar,
+          pillar: category,
+          // Percent of the Credo Score this category counts for (absent from older clients).
+          share: n(100).optional(),
           score: n(100).nullable(),
           label: name,
           components: z
@@ -100,7 +105,7 @@ export const coachContextSchema = z.strictObject({
             .max(L.components),
         }),
       )
-      .max(4),
+      .max(8),
   }),
   strength: z.strictObject({
     subscores: z

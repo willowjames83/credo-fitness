@@ -12,7 +12,7 @@ import {
   dayKey,
   isAvoided,
   isFavorite,
-  type CredoScores,
+  type PersonalScores,
   type DayKey,
   type DistanceUnit,
   type Id,
@@ -58,7 +58,7 @@ export function useUnits(): { mass: MassUnit; distance: DistanceUnit } {
 }
 
 /** Live Credo Score and pillar scores. `undefined` while data is loading. */
-export function useScores(): CredoScores | undefined {
+export function useScores(): PersonalScores | undefined {
   const { data, loading } = useUserData();
   const now = useNow();
   return useMemo(() => (loading ? undefined : computeScores(data, now)), [data, loading, now]);
