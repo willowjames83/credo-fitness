@@ -339,6 +339,10 @@ test.describe("Train · the plan's intent", () => {
     expect(active?.programId ?? null).toBeNull();
 
     await page.getByRole("button", { name: /^Complete (set 1 of \d+|warm-up)$/ }).click();
+    // Wait until the set is saved as done before finishing.
+    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+    // No drawer from the hub is left behind on the logger (it would host the logger's dialogs).
+    await expect(page.locator('[data-sheet-layer="drawer"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
     await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();

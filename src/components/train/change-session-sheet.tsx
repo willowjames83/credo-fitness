@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -55,9 +56,19 @@ export function ChangeSessionSheet({
   /** "Edit first": the caller closes this sheet and opens the session preview with the workout. */
   onEdit: (workout: Workout) => void;
 }) {
+  const [leaving, setLeaving] = useState(false);
+  // Opened again after leaving (back on the hub): render the sheet again.
+  if (leaving && open) setLeaving(false);
+  // Leaving for the logger unmounts the sheet at once: the hub stays mounted (hidden) after the
+  // route changes, and a drawer left mid-close there would host the logger's dialogs.
+  if (leaving) return null;
+  const leave = () => {
+    setLeaving(true);
+    onOpenChange(false);
+  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Change session">
-      {open ? <ChangeSession data={data} next={next} onClose={() => onOpenChange(false)} onEdit={onEdit} /> : null}
+      {open ? <ChangeSession data={data} next={next} onClose={() => onOpenChange(false)} onLeave={leave} onEdit={onEdit} /> : null}
     </Sheet>
   );
 }
@@ -82,7 +93,19 @@ function placesFor(data: UserData): Place[] {
   return out;
 }
 
-function ChangeSession({ data, next, onClose, onEdit }: { data: UserData; next: NextSession | null; onClose: () => void; onEdit: (w: Workout) => void }) {
+function ChangeSession({
+  data,
+  next,
+  onClose,
+  onLeave,
+  onEdit,
+}: {
+  data: UserData;
+  next: NextSession | null;
+  onClose: () => void;
+  onLeave: () => void;
+  onEdit: (w: Workout) => void;
+}) {
   const router = useRouter();
   const { mass: unit } = useUnits();
   const places = useMemo(() => placesFor(data), [data]);
@@ -135,7 +158,8 @@ function ChangeSession({ data, next, onClose, onEdit }: { data: UserData; next: 
     setStarting(true);
     const t = now();
     await beginWorkout(() => ({ ...built.workout, startedAt: t, createdAt: t, updatedAt: t }));
-    onClose();
+    // Unmount the sheet before the route changes: updates to the then-hidden hub are deferred.
+    flushSync(onLeave);
     router.push(SESSION_PATH);
   }
 
@@ -228,7 +252,7 @@ function ChangeSession({ data, next, onClose, onEdit }: { data: UserData; next: 
             variant="ghost"
             size="sm"
             onClick={() => {
-              onClose();
+              flushSync(onLeave);
               router.push(`${SESSION_PATH}?start=empty`);
             }}
           >
