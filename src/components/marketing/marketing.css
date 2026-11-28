@@ -71,18 +71,27 @@ html:has(.mk-site) {
   transform: rotate(45deg);
 }
 
-/* ── Hero drawing (vitruvian.tsx): pencil strokes drawn in once on first paint. ── */
+/* ── Hero drawing (vitruvian.tsx): a sepia pencil study drawn in once on first paint. ── */
 .mk-vitruvian {
+  /* Sepia, like Leonardo's ink: the text colour warmed with a little ember. */
+  --mk-ink: color-mix(in oklab, var(--text) 80%, var(--ember-ink));
+  --mk-ink-soft: color-mix(in oklab, var(--text-3) 85%, var(--ember-ink));
   fill: none;
-  stroke: var(--text);
+  stroke: var(--mk-ink);
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.mk-vitruvian .mk-faint {
-  stroke: var(--text-3);
+.mk-vitruvian .mk-faint,
+.mk-vitruvian .mk-hair {
+  stroke: var(--mk-ink-soft);
 }
 .mk-vitruvian .mk-hatch {
-  opacity: 0.55;
+  stroke: var(--mk-ink-soft);
+  opacity: 0.8;
+}
+.mk-vitruvian .mk-script {
+  stroke: var(--mk-ink-soft);
+  opacity: 0.6;
 }
 .mk-core {
   fill: var(--ember);
