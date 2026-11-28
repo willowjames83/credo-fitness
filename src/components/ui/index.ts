@@ -2,7 +2,7 @@ export { Button, buttonStyles, type ButtonProps, type ButtonVariant, type Button
 export { IconButton, type IconButtonProps } from "./icon-button";
 export { FavoriteButton, type FavoriteButtonProps } from "./favorite-button";
 export { Card, type CardProps } from "./card";
-export { Sheet, type SheetProps } from "./sheet";
+export { Sheet, leaveSheet, useSheetLeave, type Leave, type SheetProps } from "./sheet";
 export { ConfirmDialog, type ConfirmDialogProps } from "./confirm-dialog";
 export { SegmentedControl, type SegmentedControlProps, type SegmentOption } from "./segmented-control";
 export { Tabs, TabList, Tab, TabPanel } from "./tabs";

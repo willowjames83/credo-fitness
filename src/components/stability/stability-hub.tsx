@@ -15,6 +15,8 @@ import {
   SegmentedControl,
   Sheet,
   Skeleton,
+  leaveSheet,
+  type Leave,
 } from "@/components/ui";
 import { createLocalStore } from "@/components/cardio/local-store";
 import { formatClock, useTicker } from "@/components/cardio/player-hooks";
@@ -72,6 +74,7 @@ function StabilityHubContent() {
   const router = useRouter();
   const [routine, setRoutine] = useState<MobilityRoutine | null>(null);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const routineSheet = useRef<Leave | null>(null);
 
   const play = (r: MobilityRoutine, source: "warmup" | "routine") => {
     startRoutine(r, source);
@@ -129,10 +132,8 @@ function StabilityHubContent() {
         routine={routine}
         open={routineOpen}
         onOpenChange={setRoutineOpen}
-        onStart={(r) => {
-          setRoutineOpen(false);
-          play(r, "routine");
-        }}
+        leaveRef={routineSheet}
+        onStart={(r) => leaveSheet(routineSheet, () => play(r, "routine"))}
       />
     </Screen>
   );
@@ -414,11 +415,13 @@ function RoutineSheet({
   open,
   onOpenChange,
   onStart,
+  leaveRef,
 }: {
   routine: MobilityRoutine | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onStart: (r: MobilityRoutine) => void;
+  leaveRef: React.Ref<Leave | null>;
 }) {
   if (!routine) return null;
   const totalS = totalDurationS(buildSteps(routine));
@@ -426,6 +429,7 @@ function RoutineSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
+      leaveRef={leaveRef}
       title={routine.name}
       description={routine.summary}
       footer={

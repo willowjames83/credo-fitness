@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactElement, ReactNode } from "react";
+import { createContext, useCallback, useContext, useImperativeHandle, useState, type MouseEvent, type ReactElement, type ReactNode, type Ref, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { Drawer } from "vaul";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
@@ -28,15 +29,51 @@ export interface SheetProps {
   /** Disable drag/backdrop/escape dismissal while something is in progress. */
   dismissible?: boolean;
   className?: string;
+  /**
+   * Receives the sheet's `leave` (see `useSheetLeave`) for actions defined outside the sheet,
+   * such as a footer button: `leaveSheet(ref, () => router.push(href))`.
+   */
+  leaveRef?: Ref<Leave | null>;
 }
 
 function isInsideNestedDialog(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("[data-nested-dialog]") !== null;
 }
 
+export type Leave = (navigate: () => void) => void;
+const LeaveContext = createContext<Leave>((navigate) => navigate());
+
+/**
+ * For a sheet action that changes the route (`router.push`/`replace`): `leave(() =>
+ * router.push(href))` closes and unmounts the sheet synchronously, then navigates.
+ *
+ * Why: the App Router keeps the previous screen mounted but hidden, and updates to a hidden screen
+ * are deferred, so a sheet merely closed before navigating stays in the DOM mid-close. Its drawer
+ * then hosts the next screen's dialogs (a `ConfirmDialog` portals into the top drawer), which
+ * opened nothing: Finish did nothing on the logger. Links inside a sheet do this on their own.
+ */
+export function useSheetLeave(): Leave {
+  return useContext(LeaveContext);
+}
+
+/** `leave` through a sheet's `leaveRef` (navigates directly when the sheet is not mounted). */
+export function leaveSheet(ref: RefObject<Leave | null>, navigate: () => void): void {
+  (ref.current ?? ((go) => go()))(navigate);
+}
+
+/** A plain left click on an in-app link inside the sheet: the route is about to change. */
+function isInAppNavigation(e: MouseEvent): boolean {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
+  const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+  if (!(a instanceof HTMLAnchorElement) || (a.target && a.target !== "_self") || a.hasAttribute("download")) return false;
+  const url = new URL(a.href, window.location.href);
+  return url.origin === window.location.origin && url.pathname !== window.location.pathname;
+}
+
 /**
  * The create/edit surface: a draggable bottom sheet on phones (Vaul) and a centred dialog from
- * 768 px (Base UI Dialog). Both trap focus, restore it on close and close on Escape.
+ * 768 px (Base UI Dialog). Both trap focus, restore it on close and close on Escape. A sheet
+ * that navigates unmounts first (`useSheetLeave`; in-app links inside it do so on their own).
  *
  * Layering (tokens in globals.css): tab bar and rail `--z-chrome` < sheets `--z-sheet` <
  * dialogs `--z-dialog` < toasts `--z-toast`. A `ConfirmDialog` opened while a sheet is open is
@@ -45,8 +82,33 @@ function isInsideNestedDialog(target: EventTarget | null): boolean {
  */
 export function Sheet(props: SheetProps) {
   const isTablet = useMediaQuery(MEDIA_TABLET);
-  return isTablet ? <DialogSheet {...props} /> : <DrawerSheet {...props} />;
+  const { onOpenChange } = props;
+  const [left, setLeft] = useState(false);
+  // Opened again after leaving (back on the screen): render the sheet again.
+  if (left && props.open) setLeft(false);
+  const leave = useCallback<Leave>(
+    (navigate) => {
+      flushSync(() => {
+        setLeft(true);
+        onOpenChange(false);
+      });
+      navigate();
+    },
+    [onOpenChange],
+  );
+  useImperativeHandle(props.leaveRef, () => leave, [leave]);
+  const onClickCapture = (e: MouseEvent) => {
+    if (isInAppNavigation(e)) leave(() => {});
+  };
+  if (left) return null;
+  return (
+    <LeaveContext.Provider value={leave}>
+      {isTablet ? <DialogSheet {...props} onClickCapture={onClickCapture} /> : <DrawerSheet {...props} onClickCapture={onClickCapture} />}
+    </LeaveContext.Provider>
+  );
 }
+
+type InnerProps = SheetProps & { onClickCapture: (e: MouseEvent) => void };
 
 function Header({
   title,
@@ -118,7 +180,8 @@ function DrawerSheet({
   hideClose,
   dismissible = true,
   className,
-}: SheetProps) {
+  onClickCapture,
+}: InnerProps) {
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange} dismissible={dismissible} repositionInputs>
       {trigger ? <Drawer.Trigger asChild>{trigger}</Drawer.Trigger> : null}
@@ -126,6 +189,7 @@ function DrawerSheet({
         <Drawer.Overlay className="fixed inset-0 z-(--z-sheet) bg-scrim" />
         <Drawer.Content
           data-sheet-layer="drawer"
+          onClickCapture={onClickCapture}
           // A ConfirmDialog opened over this sheet portals inside it (see confirm-dialog.tsx):
           // keep Escape and taps on it from dismissing the sheet underneath.
           onEscapeKeyDown={(e) => {
@@ -176,7 +240,8 @@ function DialogSheet({
   hideClose,
   dismissible = true,
   className,
-}: SheetProps) {
+  onClickCapture,
+}: InnerProps) {
   return (
     <Dialog.Root
       open={open}
@@ -191,6 +256,7 @@ function DialogSheet({
         <Dialog.Viewport className="fixed inset-0 z-(--z-sheet) flex items-center justify-center p-6">
           <Dialog.Popup
             data-sheet-layer="dialog"
+            onClickCapture={onClickCapture}
             className={cn(
               "flex max-h-[min(85dvh,760px)] w-full max-w-[560px] flex-col overflow-hidden rounded-sheet border border-border bg-surface text-text shadow-float outline-none",
               "transition-[transform,opacity] duration-200 ease-out data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0",

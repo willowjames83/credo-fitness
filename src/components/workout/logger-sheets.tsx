@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, useSheetLeave } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { TextArea } from "@/components/ui/text-area";
@@ -37,16 +37,22 @@ export function ActionSheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={title} description={description}>
+      <ActionList actions={actions} />
+    </Sheet>
+  );
+}
+
+/** The actions; choosing one unmounts the sheet first, since an action may change the route. */
+function ActionList({ actions }: { actions: ActionItem[] }) {
+  const leave = useSheetLeave();
+  return (
       <ul className="-mx-2 flex flex-col">
         {actions.map((a) => (
           <li key={a.label}>
             <button
               type="button"
               disabled={a.disabled}
-              onClick={() => {
-                onOpenChange(false);
-                a.onSelect();
-              }}
+              onClick={() => leave(() => void a.onSelect())}
               className={cn(
                 "flex min-h-14 w-full items-center gap-3 rounded-control px-2 text-left active:bg-surface-2 disabled:opacity-40",
                 a.destructive ? "text-danger-ink" : "text-text",
@@ -65,7 +71,6 @@ export function ActionSheet({
           </li>
         ))}
       </ul>
-    </Sheet>
   );
 }
 

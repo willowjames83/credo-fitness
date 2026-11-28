@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, useSheetLeave } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -35,14 +35,15 @@ const PRESETS: Record<string, { label: string; equipment: readonly Equipment[] }
 export function BuildPlanSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Build my plan">
-      {open ? <Builder onDone={() => onOpenChange(false)} /> : null}
+      {open ? <Builder /> : null}
     </Sheet>
   );
 }
 
-function Builder({ onDone }: { onDone: () => void }) {
+function Builder() {
   const { data } = useUserData();
   const router = useRouter();
+  const leave = useSheetLeave();
   const prefs = useMemo(() => data.preferences ?? { ...defaultPreferences(), updatedAt: 0 }, [data.preferences]);
   const gyms = data.gymProfiles.filter(isLive);
   const goal0 = data.profile?.goal ?? "general_fitness";
@@ -104,8 +105,8 @@ function Builder({ onDone }: { onDone: () => void }) {
       const stored = await put("programs", program);
       await activateProgram(stored);
       toast({ title: "Your new plan is active", type: "success" });
-      onDone();
-      router.push(`/app/train/programs/${encodeURIComponent(stored.id)}`);
+      // Unmount before the route changes (see `useSheetLeave`).
+      leave(() => router.push(`/app/train/programs/${encodeURIComponent(stored.id)}`));
     } catch {
       toast({ title: "Could not save the plan", type: "error" });
       setSaving(false);

@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeftRight, ArrowUp, Plus, X } from "lucide-react";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, useSheetLeave } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { useUserData } from "@/data/hooks";
@@ -21,28 +20,18 @@ import { prescriptionLine } from "@/lib/programming";
  * edited session starts as the active workout; the program itself is unchanged.
  */
 export function SessionPreviewSheet({ open, onOpenChange, initial }: { open: boolean; onOpenChange: (o: boolean) => void; initial: Workout | null }) {
-  const [leaving, setLeaving] = useState(false);
-  if (leaving && open) setLeaving(false);
-  // Starting unmounts the sheet at once (see ChangeSessionSheet): a drawer left mid-close on the
-  // hidden hub would host the logger's dialogs.
-  if (leaving) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Before you start" description="Changes apply to this session only.">
       {open && initial ? (
-        <PreviewEditor
-          key={initial.id}
-          initial={initial}
-          onLeave={() => {
-            setLeaving(true);
-            onOpenChange(false);
-          }}
-        />
+<PreviewEditor key={initial.id} initial={initial} />
       ) : null}
     </Sheet>
   );
 }
 
-function PreviewEditor({ initial, onLeave }: { initial: Workout; onLeave: () => void }) {
+function PreviewEditor({ initial }: { initial: Workout }) {
+  // Starting unmounts the sheet before the route changes (see `useSheetLeave`).
+  const leave = useSheetLeave();
   const { data } = useUserData();
   const { mass: unit } = useUnits();
   const router = useRouter();
@@ -59,9 +48,7 @@ function PreviewEditor({ initial, onLeave }: { initial: Workout; onLeave: () => 
     setStarting(true);
     const t = now();
     await beginWorkout(() => ({ ...draft, startedAt: t, createdAt: t, updatedAt: t }));
-    // Unmount the sheet before the route changes: updates to the then-hidden hub are deferred.
-    flushSync(onLeave);
-    router.push(SESSION_PATH);
+    leave(() => router.push(SESSION_PATH));
   }
 
   return (

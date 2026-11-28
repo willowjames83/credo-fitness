@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Play } from "lucide-react";
-import { Button, Chip, ChipGroup, Disclosure, Sheet, Stepper } from "@/components/ui";
+import { Button, Chip, ChipGroup, Disclosure, Sheet, Stepper, leaveSheet, type Leave } from "@/components/ui";
 import {
   CARDIO_PROTOCOLS,
   CARDIO_PROTOCOL_LIST,
@@ -39,6 +39,7 @@ export function StartSessionSheet(props: StartSheetProps) {
 
 function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: StartSheetProps) {
   const router = useRouter();
+  const sheet = useRef<Leave | null>(null);
   const { zones } = useCardioContext();
   const initial = CARDIO_PROTOCOLS[initialProtocol].structure;
   const [type, setType] = useState<CardioType>(defaultType);
@@ -97,14 +98,15 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
     unlockAudio();
     if (protocol !== "free") maybeAskNotificationPermission();
     startLiveCardio(type, protocol, options);
-    onOpenChange(false);
-    router.push(LIVE_CARDIO_PATH);
+    // Unmount before the route changes (see `useSheetLeave`).
+    leaveSheet(sheet, () => router.push(LIVE_CARDIO_PATH));
   };
 
   return (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
+      leaveRef={sheet}
       title="Start a session"
       footer={
         locked ? (
