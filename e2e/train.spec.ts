@@ -183,9 +183,27 @@ test.describe("Train · the plan's intent", () => {
     await expect(page.getByRole("article", { name: a2 })).toBeVisible();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, 0:(2\d|30) left/);
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Next: A2/);
+    // One page per exercise: only the exercise being done, no list of what comes next.
+    await expect(page.getByRole("region", { name: "Up next" })).toHaveCount(0);
+    // A swipe right turns back a page (to A1); a swipe left turns forward again (to A2).
+    const a1 = (await page.getByRole("button", { name: /^A1\. / }).getAttribute("aria-label"))!.replace(/^A1\. /, "").replace(/, \d+ of \d+ sets$/, "");
+    const swipe = (dx: number) =>
+      page.locator("[data-exercise-page]").evaluate((el, d) => {
+        const r = el.getBoundingClientRect();
+        const y = r.top + 40;
+        const x = r.left + r.width / 2;
+        const at = (type: string, cx: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", clientX: cx, clientY: y, isPrimary: true }));
+        at("pointerdown", x);
+        at("pointerup", x + d);
+      }, dx);
+    await swipe(120);
+    await expect(page.getByRole("article", { name: a1 })).toBeVisible();
+    await swipe(-120);
+    await expect(page.getByRole("article", { name: a2 })).toBeVisible();
     // A2's set completes the round: back to A1 after the pair's longer rest.
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, (0:[4-5]\d|1:\d\d|2:\d\d) left/);
+    await expect(page.getByRole("article", { name: a1 })).toBeVisible();
   });
 
   for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [1280, 800]] as const) {

@@ -122,6 +122,10 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   offers only the lengths a one-off can fill (`oneOffLengths`, within 10 minutes).
   Empty workout lives in that sheet, and so does **Log a past workout**: the same choices, built
   and dated as of an earlier date and start (`docs/PROGRAMMING.md` §3.7b–c).
+- Logger as pages, one exercise each (the rail lists the rest; there is no "Up next" list under
+  it): a page slides in from the side it comes from, so a superset flips between partners after
+  each set, and a touch swipe turns to the next or previous exercise
+  (`workout/use-exercise-pages.ts`).
 - Logger: the exercise header states the prescription in the hub's words (`prescriptionLine`,
   then effort and rest); position is on the exercise rail. Large weight/reps steppers,
   previous-session values inline, tap to complete a set (one tap per set that went to plan; rests

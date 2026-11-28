@@ -56,6 +56,7 @@ import { ExerciseCard, type LiveHint } from "./exercise-card";
 import { BlockNote } from "./block-note";
 import { useAskReadiness, usePerSetRir } from "./logger-prefs";
 import { PairStrip } from "./pair-strip";
+import { useExercisePages } from "./use-exercise-pages";
 import { ReadinessCard } from "./readiness-card";
 import { ExerciseInfoSheet } from "./exercise-info-sheet";
 import { primeAudio } from "./feedback";
@@ -240,6 +241,11 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     setFocusId(id);
     setSelectedSetId(null);
   };
+  const pageRef = useRef<HTMLDivElement>(null);
+  const pageGestures = useExercisePages(pageRef, focusIndex, focused?.id ?? null, (step) => {
+    const to = list[focusIndex + step];
+    if (to) focusExercise(to.id);
+  });
 
   // ───────────── actions ─────────────
 
@@ -572,6 +578,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           />
         ) : null}
 
+        {/* One page per exercise: only the exercise being done (the rail above lists the rest). */}
+        <div ref={pageRef} data-exercise-page className="touch-pan-y" {...pageGestures}>
         {focused && pair.length > 1 ? (
           <PairStrip list={list} block={pair} focusIndex={focusIndex} labels={labels} defOf={defOf} unit={unit} onSelect={focusExercise} />
         ) : null}
@@ -625,8 +633,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
         ) : (
           <EmptyWorkout onAdd={() => setSheet("add")} />
         )}
+        </div>
 
-        {focused ? <UpNext list={list} focusIndex={focusIndex} defOf={defOf} labels={labels} onSelect={focusExercise} /> : null}
       </div>
 
       {/* Bottom dock: the one primary action (the rest timer lives in the top bar) */}
@@ -874,39 +882,6 @@ function ExerciseRail({
         </li>
       </ol>
     </nav>
-  );
-}
-
-function UpNext({
-  list,
-  focusIndex,
-  defOf,
-  labels,
-  onSelect,
-}: {
-  list: Workout["exercises"];
-  focusIndex: number;
-  defOf: (id: Id) => { name: string } | undefined;
-  labels: Map<Id, string>;
-  onSelect: (id: Id) => void;
-}) {
-  const rest = list.slice(focusIndex + 1).filter((e) => !e.skipped && e.sets.some((s) => !s.completedAt));
-  if (rest.length === 0) return null;
-  return (
-    <section aria-label="Up next" className="mt-8">
-      <h3 className="mb-2 label-caps text-text-2">Up next</h3>
-      <ul className="overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
-        {rest.slice(0, 4).map((e) => (
-          <li key={e.id}>
-            <button type="button" onClick={() => onSelect(e.id)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
-              <span className="w-6 shrink-0 font-mono text-13 text-text-3">{labels.get(e.id) ?? list.indexOf(e) + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-15 text-text">{defOf(e.exerciseId)?.name ?? "Exercise"}</span>
-              <span className="font-mono text-13 text-text-2">{((n) => `${n} ${n === 1 ? "set" : "sets"}`)(e.sets.filter((s) => s.kind === "working").length)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
