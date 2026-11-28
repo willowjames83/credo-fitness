@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvailable } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
-import { countsAsPull, isPower, redundantGroups } from "./roles";
+import { bodyHalf, countsAsPull, isPower, isUnilateralLower, redundantGroups } from "./roles";
 import { BIG_MOVERS, FAVORITE_RATIONALE, exerciseCapFor, exerciseCountFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
@@ -356,6 +356,25 @@ describe("volume rebalancing (PROGRAMMING.md §3.3)", () => {
     const ids = r.program.days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
     for (const id of ["wrist_curl", "reverse_curl", "reverse_wrist_curl", "towel_wring", "plate_pinch"]) expect(ids).not.toContain(id);
     expect(r.shortDays).toBe(true);
+  });
+});
+
+describe("requirements the search keeps", () => {
+  it("keeps single-leg work in strength and muscle plans too (the search may not fold the only split squat into the squat)", () => {
+    for (const [goal, days, minutes, split] of [["increase_strength", 4, 75, "full_body"], ["build_muscle", 4, 90, "push_pull"], ["increase_strength", 3, 45, "upper_lower"]] as const) {
+      const p = gen({ goal, experience: "advanced" }, { daysPerWeek: days, sessionMinutes: minutes, split, supersetStyle: "mostly", emphasis: "strength", repRange: "4-6" });
+      expect(p.days.some((d) => d.exercises.some((e) => isUnilateralLower(getExercise(e.exerciseId)!))), `${goal} ${days}x${minutes}`).toBe(true);
+    }
+  });
+
+  it("puts upper-body power (a throw or push press, not a jump) on an upper day", () => {
+    const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 45, split: "upper_lower", emphasis: "hypertrophy", repRange: "8-15" }, EQUIPMENT_PRESETS.dumbbells_home);
+    for (const d of p.days.filter((x) => x.label.startsWith("Upper"))) for (const e of d.exercises.filter((x) => x.role === "power")) expect(bodyHalf(getExercise(e.exerciseId)!), e.exerciseId).toBe("upper");
+  });
+
+  it("a hypertrophy emphasis gets a side-delt raise, not a front raise", () => {
+    const p = gen({ goal: "build_muscle", experience: "intermediate" }, { daysPerWeek: 3, sessionMinutes: 60, emphasis: "hypertrophy" }, EQUIPMENT_PRESETS.dumbbells_home);
+    expect(ids(p).some((id) => id === "lateral_raise" || id === "cable_lateral_raise" || id === "band_lateral_raise")).toBe(true);
   });
 });
 

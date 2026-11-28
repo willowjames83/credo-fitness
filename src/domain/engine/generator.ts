@@ -187,6 +187,8 @@ const CORE = s("core", "core", ["core"], ["core"]);
 const CARRY = s("carry", "carry", ["carry"], ["forearms", "traps", "core"]);
 const POWER = s("power", "power", ["power", "hinge"], ["glutes", "hamstrings", "quads", "chest", "core", "shoulders"]);
 const POWER_OLDER = s("powerOlder", "power", ["power", "hinge"], ["glutes", "hamstrings", "quads", "chest", "core", "shoulders"], "power");
+/** Upper-body power for a day without legs: throws and push presses. */
+const POWER_UPPER: Slot = { key: "power", role: "power", patterns: ["power"], muscles: ["chest", "shoulders", "core"], prefer: ["med_ball_chest_pass", "db_push_press", "med_ball_slam", "clap_push_up", "push_press"] };
 const TRAPS = s("traps", "accessory", ["isolation"], ["traps"]);
 /** Grip work, only where grip has no other training (bodyweight-only gyms). */
 const GRIP = s("grip", "accessory", ["isolation", "pull"], ["forearms"]);
@@ -633,7 +635,8 @@ export function generateProgramWithReport(
   // One power movement a week for health goals and lifters 60+.
   if (wantsPower) {
     const day = days[powerDay]!;
-    const c = pickFor(age >= 60 ? POWER_OLDER : POWER, day.used);
+    // On an upper-body day (a 2-day upper/lower week whose lower day carries the carry) the power work is a throw or a push press, not a jump.
+    const c = pickFor(day.tpl.lower ? (age >= 60 ? POWER_OLDER : POWER) : POWER_UPPER, day.used);
     if (c) add(day, c.def, "power", "power", 2, c.favorite);
   }
 
@@ -820,10 +823,18 @@ export function generateProgramWithReport(
    * it trains the front delt; the side delt needs a raise. Without this rule a hypertrophy plan
    * sat "in band" on shoulders from pressing half-credits with no lateral raise at all.
    */
-  const isSideDelt = (def: ExerciseDefinition) => def.pattern === "isolation" && def.primaryMuscles.includes("shoulders") && !countsAsPull(def);
+  // A front raise trains the front delt (pressing already does) and a push-up plus the serratus: neither is a side-delt raise.
+  const isSideDelt = (def: ExerciseDefinition) => def.pattern === "isolation" && def.primaryMuscles.includes("shoulders") && !countsAsPull(def) && def.id !== "front_raise" && def.id !== "push_up_plus";
   const sideDeltOk = emphasis !== "hypertrophy" || exp === "beginner" || compact || exclude.has("shoulders") || !EXERCISES.some((d) => isSideDelt(d) && usable(d, 2));
   const sideDeltShort = (): boolean => !sideDeltOk && !days.some((d) => d.picks.some((p) => isSideDelt(p.def)));
-  const errorCount = () => auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.length + floorShort().length + Number(sideDeltShort());
+  /**
+   * Single-leg work is an audit error only for longevity and general fitness, but every plan with
+   * legs to train keeps it once the requirement pass has added it (the search may not fold the
+   * only split squat into the back squat).
+   */
+  const singleLegAvailable = EXERCISES.some((d) => isUnilateralLower(d) && usable(d, 2));
+  const singleLegShort = (): boolean => lowerOk && singleLegAvailable && !days.some((d) => d.picks.some((p) => isUnilateralLower(p.def)));
+  const errorCount = () => auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.length + floorShort().length + Number(sideDeltShort()) + Number(singleLegShort());
   const tryChange = (apply: () => void, undo: () => void): boolean => {
     const before = errorCount();
     apply();
@@ -1352,7 +1363,7 @@ export function generateProgramWithReport(
     const totalTime = () => days.reduce((a, d) => a + timeCost(dayTime.get(d)!), 0);
     let current = structCost() + totalTime();
     // A removal may never introduce a new kind of audit error (dropping the only lunge, carry, …).
-    const errorKeys = () => new Set([...auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.map((e) => `${e.code}|${e.message.split(" ")[0]}`), ...floorShort().map((m) => `floor|${m}`), ...(sideDeltShort() ? ["side_delt"] : [])]);
+    const errorKeys = () => new Set([...auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.map((e) => `${e.code}|${e.message.split(" ")[0]}`), ...floorShort().map((m) => `floor|${m}`), ...(sideDeltShort() ? ["side_delt"] : []), ...(singleLegShort() ? ["single_leg"] : [])]);
     let baseKeys = errorKeys();
     const noNewErrors = () => {
       const keys = errorKeys();
@@ -1717,7 +1728,8 @@ export function generateProgramWithReport(
       else addSlot(FLOOR_SLOTS.filter((sl) => sl.muscles.includes(m)), (d) => d.primaryMuscles.includes(m));
     }
     if (sideDeltShort()) addSlot([DELT], isSideDelt);
-    return audit.errors.length + floorShort().length + Number(sideDeltShort());
+    if (singleLegShort()) addSlot([LUNGE, SL_HINGE], isUnilateralLower);
+    return audit.errors.length + floorShort().length + Number(sideDeltShort()) + Number(singleLegShort());
   }
 
   /**
