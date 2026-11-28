@@ -1,0 +1,72 @@
+/*
+ * Marketing-only CSS: entrance and scroll-reveal motion, and the blog category filter.
+ * Tokens only (CSS variables from globals.css). Imported by src/app/(marketing)/layout.tsx.
+ */
+
+/* ── Entrance: staggered rise on first paint. Delay via --d on the element. ── */
+@keyframes mk-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-enter {
+    animation: mk-enter 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  /* Scroll reveal, where scroll-driven animations exist (no JS). Elsewhere content is just shown. */
+  @supports (animation-timeline: view()) {
+    .mk-reveal {
+      animation: mk-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+/* ── Blog filter: the client filter sets data-blog-filter; cards carry data-category. ── */
+[data-blog-filter="strength"] [data-category]:not([data-category="strength"]),
+[data-blog-filter="cardio"] [data-category]:not([data-category="cardio"]),
+[data-blog-filter="stability"] [data-category]:not([data-category="stability"]),
+[data-blog-filter="nutrition"] [data-category]:not([data-category="nutrition"]),
+[data-blog-filter="longevity"] [data-category]:not([data-category="longevity"]) {
+  display: none;
+}
+
+/* The featured post leads the "All" view and appears in the grid only when filtered. */
+[data-blog-filter]:not([data-blog-filter="all"]) [data-featured] {
+  display: none;
+}
+[data-blog-filter="all"] [data-featured-copy] {
+  display: none;
+}
+/* "All" lists the featured post and the next eleven until "Show all" (blog-filter.tsx, SHOWN).
+   The grid's first child is the hidden featured copy, so the 13th child is the 12th post shown. */
+[data-blog-filter="all"]:not([data-blog-more]) [data-category]:nth-child(n + 13) {
+  display: none;
+}
+
+/* Anchor targets clear the sticky header. Scoped: this file stays loaded after navigating to /app. */
+html:has(.mk-site) {
+  scroll-padding-top: 80px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.mk-site) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Long-form FAQ disclosure marker. */
+.mk-faq summary::-webkit-details-marker {
+  display: none;
+}
+.mk-faq[open] .mk-faq-icon {
+  transform: rotate(45deg);
+}

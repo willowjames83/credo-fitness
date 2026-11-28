@@ -1,0 +1,49 @@
+Push/Pull · 2 days
+A 2-day push/pull plan for muscle, 60-minute sessions, built for your equipment. 60-minute sessions: this is a minimum-dose plan — the essentials first, enough to keep making progress, with Chest below their ideal weekly volume because that is what fits the time.
+progression: double · deload after 6 training weeks
+minimum dose: true · short days: false
+
+Push + Squat — about 62 min
+  A Back Squat                      4 × 7–12    RIR 2    rest  90 s  main      double
+  A Lateral Raise                   2 × 10–15   RIR 1    rest  90 s  accessory double
+  B Bench Press                     4 × 7–12    RIR 2    rest  90 s  main      double
+  B Bulgarian Split Squat           4 × 7–12    RIR 2    rest  90 s  secondary double
+  C Incline DB Press                4 × 7–12    RIR 2    rest  75 s  secondary double
+  C Face Pull                       4 × 10–15   RIR 1    rest  75 s  accessory double
+    Overhead Press                  4 × 7–12    RIR 2    rest  90 s  secondary double
+    Tricep Pushdown                 4 × 10–15   RIR 1    rest  60 s  accessory double
+
+Pull + Hinge — about 65 min
+    Trap Bar Deadlift               4 × 7–12    RIR 2    rest 120 s  main      double
+    Barbell Row                     4 × 7–12    RIR 2    rest 120 s  main      double
+    Pull-up                         4 × 6–8     RIR 2    rest  90 s  secondary reps_to_load
+    Hip Thrust                      4 × 10–15   RIR 1    rest  60 s  accessory double
+    Leg Curl                        4 × 10–15   RIR 1    rest  60 s  accessory double
+    Dumbbell Curl                   4 × 10–15   RIR 1    rest  60 s  accessory double
+    Calf Raise                      4 × 10–15   RIR 1    rest  60 s  accessory double
+    Pallof Press                    3 × 12      RIR 2    rest  45 s  core      double
+
+Weekly hard sets (band) status
+  chest           8  (12–18)  below  max/session 8
+  back           12  (12–18)  in  max/session 10
+  shoulders    15.5  (12–18)  in  max/session 14
+  biceps          8  (12–15)  below  max/session 8
+  triceps        10  (12–15)  below  max/session 10
+  forearms        8  (4–18)  in  max/session 8
+  traps           7  (4–18)  in  max/session 4
+  core           11  (12–23)  below  max/session 6
+  quads          12  (12–18)  in  max/session 8
+  hamstrings     12  (12–18)  in  max/session 8
+  glutes         12  (12–18)  in  max/session 6
+  calves          4  (12–15)  below  max/session 4
+Patterns: push 12, pull 12, hinge 8, squat 4, lunge 4, core 3, isolation 18
+Planes: push_horizontal 8, push_vertical 4, pull_horizontal 8, pull_vertical 4
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
+Errors: none
+Notes: 
+  - Chest: 8 sets a week, under the 12–18 band.
+  - Shoulders: 14 hard sets in one session; spreading them across days works better.
+  - Biceps: 8 sets a week, under the 12–15 band.
+  - Triceps: 10 sets a week, under the 12–15 band.
+  - Core: 11 sets a week, under the 12–23 band.
+  - Calves: 4 sets a week, under the 12–15 band.

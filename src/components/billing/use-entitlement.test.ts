@@ -1,0 +1,66 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from "vitest";
+import { clientEntitlement, type BillingStatus } from "./use-entitlement";
+
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 10, 27, 12);
+
+const status = (over: Partial<BillingStatus> = {}): BillingStatus => ({
+  billingEnabled: true,
+  mode: "fake",
+  signedIn: false,
+  userId: null,
+  trialDays: 14,
+  account: null,
+  serverNow: NOW,
+  ...over,
+});
+
+describe("clientEntitlement", () => {
+  it("is unlocked and unknown before the server answers", () => {
+    expect(clientEntitlement(null, NOW, NOW)).toMatchObject({ known: false, plan: "pro", billingEnabled: false });
+  });
+
+  it("unlocks everything when billing is off", () => {
+    expect(clientEntitlement(status({ billingEnabled: false, mode: "off" }), NOW - 99 * DAY, NOW)).toMatchObject({
+      known: true,
+      plan: "pro",
+      source: "unconfigured",
+    });
+  });
+
+  it("guests: the trial runs from onboarding, and is unknown until the profile loads", () => {
+    expect(clientEntitlement(status(), undefined, NOW).known).toBe(false);
+    expect(clientEntitlement(status(), NOW - 5 * DAY, NOW)).toMatchObject({ plan: "trial", trialDaysLeft: 9 });
+    expect(clientEntitlement(status(), NOW - 20 * DAY, NOW)).toMatchObject({ plan: "free" });
+    expect(clientEntitlement(status(), null, NOW)).toMatchObject({ plan: "free" });
+  });
+
+  it("accounts: the server's trial start and subscription win over the device", () => {
+    const signedIn = status({
+      signedIn: true,
+      userId: "u1",
+      account: {
+        trialStartedAt: NOW - 20 * DAY,
+        subscription: { status: "active", interval: "year", currentPeriodEnd: NOW + 100 * DAY, cancelAtPeriodEnd: false },
+        lifetime: false,
+        hasBillingAccount: true,
+        pendingCheckout: null,
+      },
+    });
+    // A fresh onboarding on this device does not restart the trial.
+    expect(clientEntitlement(signedIn, NOW, NOW)).toMatchObject({ plan: "pro", source: "subscription", interval: "year" });
+    const lapsed = { ...signedIn, account: { ...signedIn.account!, subscription: null } };
+    expect(clientEntitlement(lapsed, NOW, NOW)).toMatchObject({ plan: "free" });
+  });
+
+  it("offline, a cached trial still ends on time", () => {
+    const signedIn = status({
+      signedIn: true,
+      userId: "u1",
+      account: { trialStartedAt: NOW, subscription: null, lifetime: false, hasBillingAccount: false, pendingCheckout: null },
+    });
+    expect(clientEntitlement(signedIn, null, NOW + 13 * DAY).plan).toBe("trial");
+    expect(clientEntitlement(signedIn, null, NOW + 14 * DAY).plan).toBe("free");
+  });
+});

@@ -1,58 +1,56 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono, Instrument_Sans, DM_Serif_Display } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
+import "@fontsource-variable/instrument-sans/index.css";
+import "@fontsource-variable/geist-mono/index.css";
 import "./globals.css";
+import { PwaClient } from "@/components/pwa/pwa-client";
+import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
-
-const dmSerifDisplay = DM_Serif_Display({
-  variable: "--font-dm-serif",
-  subsets: ["latin"],
-  weight: ["400"],
-});
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://credo.fit";
+const DESCRIPTION =
+  "Strength, stability, cardio and protein. One app, one score. Built on the science of living longer and better.";
 
 export const metadata: Metadata = {
-  title: "Credo — Train for Longevity",
-  description:
-    "Strength, stability, cardio, and nutrition. One app, one score. Built for people who want to be strong, active, and metabolically healthy at 80.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: "Credo",
+  title: {
+    default: "Credo — Train for Longevity",
+    template: "%s · Credo",
+  },
+  description: DESCRIPTION,
   openGraph: {
-    title: "Credo — Train for Longevity",
-    description:
-      "Strength, stability, cardio, and nutrition in one app. One score for every dimension of exercise that matters for longevity.",
     type: "website",
+    siteName: "Credo",
+    title: "Credo — Train for the body you want today, and need at 80",
+    description: DESCRIPTION,
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Credo — Train for Longevity",
-    description:
-      "Strength, stability, cardio, and nutrition in one app. One score for every dimension of exercise that matters for longevity.",
+    title: "Credo — Train for the body you want today, and need at 80",
+    description: DESCRIPTION,
   },
+  appleWebApp: { capable: true, title: "Credo", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSans.variable} ${dmSerifDisplay.variable} antialiased`}
-      >
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content={THEME_COLORS.light} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body>
         {children}
+        <PwaClient />
       </body>
     </html>
   );

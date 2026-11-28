@@ -1,33 +1,16 @@
-import { MobileFrame } from "@/components/app/mobile-frame";
-import { AppHeader } from "@/components/app/app-header";
-import { TabBar } from "@/components/app/tab-bar";
+import type { Metadata } from "next";
+import { AppShell } from "@/components/app/app-shell";
+import { SyncRunner } from "@/data/sync";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export const metadata: Metadata = {
+  title: { default: "Credo", template: "%s · Credo" },
+};
+
+export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "100vh",
-        background: "#F0F0F2",
-        padding: 20,
-      }}
-    >
-      <MobileFrame>
-        <AppHeader />
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          {children}
-        </div>
-        <TabBar />
-      </MobileFrame>
-    </div>
+    <AppShell>
+      <SyncRunner />
+      {children}
+    </AppShell>
   );
 }

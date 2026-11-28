@@ -1,0 +1,55 @@
+Full Body · 3 days
+A 3-day full body plan for longevity, 45-minute sessions, built for your equipment. To fit 45 minutes the full McGill primer runs on Full Body A and Full Body C, one primer movement on the other days, and the carry and power work alternate across the week.
+progression: linear · deload after 6 training weeks
+minimum dose: false · short days: false
+
+Full Body A — about 42 min
+    Bird Dog                        1 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      1 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Bodyweight Squat                3 × 15–25   RIR 2    rest 120 s  main      reps_to_load
+    Push-up                         3 × 8–20    RIR 2    rest 120 s  main      reps_to_load
+    Glute Bridge                    3 × 12–20   RIR 2    rest  60 s  secondary reps_to_load
+    Table Row                       3 × 7–12    RIR 2    rest  75 s  secondary reps_to_load
+    Towel Wring                     2 × 20–30 s RIR 1    rest  45 s  accessory time_distance
+    Single-Leg Calf Raise           3 × 12–20   RIR 1    rest  45 s  accessory reps_to_load
+
+Full Body B — about 43 min
+    McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Jump Squat                      2 × 5–8     RIR 3    rest 105 s  power     reps_to_load
+    Single-Leg Glute Bridge         3 × 10–15   RIR 2    rest 165 s  main      reps_to_load
+    Doorframe Row                   4 × 10–15   RIR 2    rest 120 s  secondary reps_to_load
+    Pike Push-up                    4 × 7–12    RIR 2    rest 120 s  secondary reps_to_load
+    Single-Leg Calf Raise           2 × 12–20   RIR 1    rest  90 s  accessory reps_to_load
+
+Full Body C — about 43 min
+    Bird Dog                        1 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      1 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Bodyweight Squat                3 × 15–25   RIR 2    rest 120 s  main      reps_to_load
+    Table Row                       3 × 7–12    RIR 2    rest 120 s  main      reps_to_load
+    Push-up                         3 × 8–20    RIR 2    rest  75 s  secondary reps_to_load
+    Doorframe Bodyweight Curl       3 × 10–15   RIR 1    rest  45 s  accessory reps_to_load
+    Single-Leg Calf Raise           3 × 12–20   RIR 1    rest  45 s  accessory reps_to_load
+    Bear Crawl                      2 × 10–20 m RIR 2    rest  60 s  carry     time_distance
+
+Weekly hard sets (band) status
+  chest           8  (6–10)  in  max/session 3
+  back           10  (6–10)  in  max/session 4
+  shoulders       9  (6–10)  in  max/session 4
+  biceps          8  (6–8)  in  max/session 4.5
+  triceps         6  (6–8)  in  max/session 2.5
+  forearms      5.5  (4–10)  in  max/session 2
+  traps           5  (4–10)  in  max/session 2
+  core           14  (6–13)  above  max/session 6.5
+  quads           7  (6–10)  in  max/session 4
+  hamstrings      6  (6–10)  in  max/session 3
+  glutes          9  (6–10)  in  max/session 4.5
+  calves          8  (6–8)  in  max/session 3
+Patterns: push 10, pull 10, hinge 6, squat 6, carry 2, power 2, isolation 13
+Planes: push_horizontal 6, push_vertical 4, pull_horizontal 10, pull_vertical 0
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: note; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
+Errors: none
+Notes: 
+  - Core: 14 sets a week, above the 6–13 band.
+  - No vertical (pull-up or pulldown) work this week — a door-frame pull-up bar or bands would add it.

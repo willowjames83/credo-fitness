@@ -1,0 +1,53 @@
+Full Body · 3 days
+A 3-day full body plan for muscle, 60-minute sessions, built for your equipment.
+progression: double · deload after 6 training weeks
+minimum dose: false · short days: false
+
+Full Body A — about 55 min
+  A Back Squat                      4 × 7–12    RIR 2    rest  90 s  main      double
+  A Slider Leg Curl                 4 × 10–12   RIR 1    rest  90 s  accessory reps_to_load
+  B Bench Press                     4 × 7–12    RIR 2    rest  90 s  main      double
+  B Chest-Supported Dumbbell Row    3 × 7–12    RIR 2    rest  90 s  secondary double
+  C Chin-up                         3 × 7–10    RIR 2    rest  75 s  secondary reps_to_load
+  C Lateral Raise                   3 × 10–15   RIR 1    rest  75 s  accessory double
+  D Tricep Pushdown                 4 × 10–15   RIR 1    rest  60 s  accessory double
+  D Dumbbell Calf Raise             4 × 10–15   RIR 1    rest  60 s  accessory double
+
+Full Body B — about 60 min
+    Trap Bar Deadlift               4 × 7–12    RIR 2    rest 120 s  main      double
+  A Pull-up                         4 × 6–8     RIR 2    rest  90 s  main      reps_to_load
+  A Dumbbell Overhead Press         4 × 7–12    RIR 2    rest  90 s  secondary double
+  B Dumbbell Reverse Lunge          4 × 7–12    RIR 2    rest  75 s  secondary double
+  B Cable Fly                       4 × 10–15   RIR 1    rest  75 s  accessory double
+  C Overhead Tricep Extension       4 × 10–15   RIR 1    rest  60 s  accessory double
+  C Calf Raise                      4 × 10–15   RIR 1    rest  60 s  accessory double
+    Pallof Press                    3 × 12      RIR 2    rest  45 s  core      double
+
+Full Body C — about 63 min
+  A Leg Press                       4 × 7–12    RIR 2    rest  90 s  main      double
+  A Single-Leg RDL                  4 × 10–15   RIR 1    rest  90 s  accessory double
+  B Barbell Row                     4 × 7–12    RIR 2    rest  90 s  main      double
+  B Incline DB Press                4 × 7–12    RIR 2    rest  90 s  secondary double
+  C Hip Thrust                      4 × 10–15   RIR 1    rest  60 s  accessory double
+  C Dumbbell Fly                    4 × 10–15   RIR 1    rest  60 s  accessory double
+  D Dumbbell Curl                   4 × 10–15   RIR 1    rest  60 s  accessory double
+  D Seated Calf Raise               4 × 10–15   RIR 1    rest  60 s  accessory double
+
+Weekly hard sets (band) status
+  chest          16  (12–18)  in  max/session 8
+  back           18  (12–18)  in  max/session 6
+  shoulders      18  (12–18)  in  max/session 7.5
+  biceps       12.5  (12–15)  in  max/session 6
+  triceps        14  (12–15)  in  max/session 6
+  forearms      9.5  (4–18)  in  max/session 4
+  traps           7  (4–18)  in  max/session 3
+  core           15  (12–23)  in  max/session 7
+  quads          16  (12–18)  in  max/session 8
+  hamstrings     18  (12–18)  in  max/session 8
+  glutes         18  (12–18)  in  max/session 8
+  calves         12  (12–15)  in  max/session 4
+Patterns: push 12, pull 14, hinge 12, squat 8, lunge 4, core 3, isolation 39
+Planes: push_horizontal 8, push_vertical 4, pull_horizontal 7, pull_vertical 7
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
+Errors: none
+Notes: none

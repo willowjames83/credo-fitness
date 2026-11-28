@@ -1,0 +1,59 @@
+Full Body · 3 days
+A 3-day full body plan for longevity, 60-minute sessions, built for your equipment.
+progression: double · deload after 6 training weeks
+minimum dose: false · short days: false
+
+Full Body A — about 64 min
+    Bird Dog                        2 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  2 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      2 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Kettlebell Swing                2 × 10      RIR 3    rest  90 s  power     double
+    Back Squat                      4 × 7–12    RIR 2    rest 150 s  main      double
+    Bench Press                     4 × 7–12    RIR 2    rest 150 s  main      double
+    Barbell Row                     2 × 7–10    RIR 2    rest 120 s  secondary double
+    Tricep Pushdown                 3 × 10–15   RIR 1    rest  60 s  accessory double
+    Seated Calf Raise               3 × 10–15   RIR 1    rest  60 s  accessory double
+    Farmer Carry                    2 × 40 m    RIR 2    rest  90 s  carry     time_distance
+
+Full Body B — about 60 min
+    Bird Dog                        2 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  2 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      2 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Trap Bar Deadlift               3 × 7–12    RIR 2    rest 150 s  main      double
+    Pull-up                         4 × 6–8     RIR 2    rest 150 s  main      reps_to_load
+    Dumbbell Bench Press            2 × 7–12    RIR 2    rest 120 s  secondary double
+    Overhead Press                  2 × 7–12    RIR 2    rest 120 s  secondary double
+    Hip Thrust                      3 × 10–15   RIR 1    rest  60 s  accessory double
+    Dumbbell Calf Raise             3 × 10–15   RIR 1    rest  60 s  accessory double
+    Kettlebell Farmer Carry         2 × 40 m    RIR 2    rest  90 s  carry     time_distance
+
+Full Body C — about 63 min
+    Bird Dog                        2 × 8       RIR 4    rest  20 s  primer    reps_to_load
+    McGill Curl-Up                  2 × 6       RIR 4    rest  20 s  primer    reps_to_load
+    Side Plank                      2 × 20 s    RIR 4    rest  20 s  primer    time_distance
+    Leg Press                       3 × 7–12    RIR 2    rest 150 s  main      double
+    Barbell Row                     4 × 9–12    RIR 2    rest 150 s  main      double
+    Bulgarian Split Squat           2 × 7–12    RIR 2    rest 120 s  secondary double
+    Incline DB Press                2 × 7–12    RIR 2    rest 120 s  secondary double
+    Cable Pull-Through              2 × 10–15   RIR 1    rest  60 s  accessory double
+    Dumbbell Curl                   3 × 10–15   RIR 1    rest  60 s  accessory double
+    Calf Raise                      3 × 10–15   RIR 1    rest  60 s  accessory double
+
+Weekly hard sets (band) status
+  chest           8  (8–12)  in  max/session 4
+  back         11.5  (8–12)  in  max/session 5.5
+  shoulders       8  (8–12)  in  max/session 4
+  biceps          8  (8–10)  in  max/session 5
+  triceps         8  (8–10)  in  max/session 5
+  forearms       12  (4–12)  in  max/session 5.5
+  traps         8.5  (4–12)  in  max/session 3.5
+  core          8.5  (8–15)  in  max/session 3.5
+  quads          12  (8–12)  in  max/session 5
+  hamstrings    9.5  (8–12)  in  max/session 4.5
+  glutes         12  (8–12)  in  max/session 5.5
+  calves          9  (8–10)  in  max/session 3
+Patterns: push 10, pull 10, hinge 8, squat 7, lunge 2, carry 4, power 2, isolation 15
+Planes: push_horizontal 8, push_vertical 2, pull_horizontal 6, pull_vertical 4
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
+Errors: none
+Notes: none

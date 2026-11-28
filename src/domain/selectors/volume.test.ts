@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import { at, emptyData, preferences, profile, workout } from "../testing/fixtures";
+import type { Program } from "../types";
+import { loggedContributors, loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
+
+const NOW = at(2026, 3, 5, 20); // Thursday
+const program: Program = {
+  id: "p",
+  createdAt: 0,
+  updatedAt: 0,
+  name: "P",
+  summary: "P",
+  source: "custom",
+  goal: "build_muscle",
+  difficulty: "intermediate",
+  daysPerWeek: 2,
+  progression: "double",
+  blockWeeks: 6,
+  days: [
+    { id: "a", label: "A", focus: ["chest"], exercises: [{ exerciseId: "bench_press", sets: 4, repMin: 8, repMax: 12, restS: 90 }] },
+    { id: "b", label: "B", focus: ["back"], exercises: [{ exerciseId: "barbell_row", sets: 4, repMin: 8, repMax: 12, restS: 90 }] },
+  ],
+};
+
+describe("sessionVolume", () => {
+  it("counts hard sets (RIR ≤ 4 or unknown), muscles, patterns and volume load", () => {
+    const w = workout(at(2026, 3, 3), [
+      { id: "bench_press", sets: [[80, 8, 2], [80, 8, 5], [80, 8]] },
+      { id: "db_bench_press", sets: [[30, 10]] },
+      { id: "pullup", sets: [[0, 8], [10, 6]] },
+    ]);
+    const v = sessionVolume(w);
+    expect(v.workingSets).toBe(6);
+    expect(v.hardSets).toBe(5); // the RIR 5 set is not hard
+    expect(v.muscles.chest).toBe(3);
+    expect(v.patterns.push).toBe(4);
+    // 80 × 8 × 3 + 30 × 10 × 2 (per hand × 2) + 10 × 6 (added load only).
+    expect(v.volumeLoadKg).toBe(1920 + 600 + 60);
+  });
+});
+
+describe("sessionVolume patterns", () => {
+  it("counts power-role work under Power, not its lift pattern", () => {
+    const w = workout(at(2026, 3, 3), [
+      { id: "kettlebell_swing", sets: [[24, 10], [24, 10], [24, 10]] },
+      { id: "rdl", sets: [[80, 8]] },
+    ]);
+    w.exercises[0]!.role = "power";
+    const v = sessionVolume(w);
+    expect(v.patterns.power).toBe(3);
+    expect(v.patterns.hinge).toBe(1);
+    // Power work is still not a hard set.
+    expect(v.hardSets).toBe(1);
+  });
+});
+
+describe("loggedVolume", () => {
+  it("groups by ISO week with bands and status", () => {
+    const data = emptyData({
+      profile: profile({ goal: "build_muscle" }),
+      preferences: preferences(),
+      workouts: [workout(at(2026, 3, 3), [{ id: "bench_press", sets: [[80, 8], [80, 8]] }]), workout(at(2026, 2, 24), [{ id: "bench_press", sets: [[80, 8]] }])],
+    });
+    const lv = loggedVolume(data, { asOf: NOW, weeks: 2 });
+    expect(lv.weeks).toHaveLength(2);
+    expect(lv.weeks[1]!.week).toBe("2026-W10");
+    expect(lv.weeks[1]!.hardSets).toBe(2);
+    expect(lv.weeks[0]!.hardSets).toBe(1);
+    const chest = lv.weeks[1]!.muscles.find((m) => m.muscle === "chest")!;
+    expect(chest).toMatchObject({ sets: 2, min: 12, max: 18, status: "below" });
+    expect(JSON.parse(JSON.stringify(lv))).toEqual(lv);
+  });
+});
+
+describe("loggedContributors", () => {
+  it("lists what fed a muscle that week, adding up to its weekly hard sets", () => {
+    const swing = workout(at(2026, 3, 4), [{ id: "kettlebell_swing", sets: [[24, 10]] }]);
+    swing.exercises[0]!.role = "power";
+    const data = emptyData({
+      profile: profile({ goal: "build_muscle" }),
+      preferences: preferences(),
+      workouts: [
+        workout(at(2026, 3, 3), [
+          { id: "barbell_row", sets: [[60, 8], [60, 8], [60, 8, 6]] },
+          { id: "pullup", sets: [[0, 8]] },
+          { id: "bench_press", sets: [[80, 8]] },
+        ]),
+        swing,
+        workout(at(2026, 2, 24), [{ id: "barbell_row", sets: [[60, 8]] }]),
+      ],
+    });
+    const lv = loggedVolume(data, { asOf: NOW, weeks: 1 });
+    const week = lv.weeks[0]!;
+    const list = loggedContributors(data, week.start, "back", NOW);
+    expect(list.map((c) => c.exerciseId)).toEqual(["barbell_row", "pullup"]);
+    expect(list[0]).toMatchObject({ sets: 2, credit: 1, hardSets: 2 }); // the RIR 6 set is not hard
+    const total = list.reduce((a, c) => a + c.hardSets, 0);
+    expect(total).toBe(week.muscles.find((m) => m.muscle === "back")!.sets);
+    expect(loggedContributors(data, week.start, "chest", NOW).map((c) => c.exerciseId)).toEqual(["bench_press"]);
+  });
+});
+
+describe("plannedVsLogged", () => {
+  it("compares the plan's week with what is logged and what the remaining sessions add", () => {
+    const data = emptyData({
+      profile: profile({ goal: "build_muscle" }),
+      preferences: preferences(),
+      programs: [program],
+      programState: { id: "me", createdAt: 0, updatedAt: 0, activeProgramId: "p", startedAt: 0, week: 1, nextDayIndex: 1 },
+      workouts: [workout(at(2026, 3, 3), [{ id: "bench_press", sets: [[80, 8], [80, 8], [80, 8], [80, 8]] }], { programId: "p" })],
+    });
+    const r = plannedVsLogged(data, NOW);
+    expect(r.planned.chest).toBe(4);
+    expect(r.logged.chest).toBe(4);
+    expect(r.remainingDayIds).toEqual(["b"]);
+    expect(r.remaining.back).toBe(4);
+    expect(r.projected.back).toBe(4);
+    expect(r.totals).toEqual({ planned: 8, logged: 4, remaining: 4, projected: 8 });
+  });
+
+  const base = {
+    profile: profile({ goal: "build_muscle" as const }),
+    preferences: preferences(),
+    programState: { id: "me", createdAt: 0, updatedAt: 0, activeProgramId: "p", startedAt: 0, week: 1, nextDayIndex: 0 },
+  };
+  const three: Program = { ...program, daysPerWeek: 3, days: [...program.days, { ...program.days[0]!, id: "c", label: "C" }] };
+  const old: Program = { ...program, id: "old" };
+
+  it("counts sessions from a program switched away from mid-week as done", () => {
+    // Monday and Tuesday on the old program, then a switch to the 3-day plan: one session is left.
+    const data = emptyData({
+      ...base,
+      programs: [old, three],
+      workouts: [
+        workout(at(2026, 3, 2, 9), [{ id: "bench_press", sets: [[80, 8], [80, 8], [80, 8], [80, 8]] }], { programId: "old" }),
+        workout(at(2026, 3, 3, 9), [{ id: "barbell_row", sets: [[80, 8], [80, 8], [80, 8], [80, 8]] }], { programId: "old" }),
+      ],
+    });
+    data.programState = { ...base.programState, activeProgramId: three.id };
+    const r = plannedVsLogged(data, NOW);
+    expect(r.remainingDayIds).toEqual(["a"]);
+    expect(r.logged.chest + r.logged.back).toBe(8);
+    expect(r.projected.chest).toBe(8);
+    expect(r.projected.back).toBe(4);
+    expect(r.totals).toMatchObject({ logged: 8, remaining: 4, projected: 12 });
+  });
+
+  it("never projects more sessions than calendar days left, and not a second one today", () => {
+    const sunday = at(2026, 3, 8, 10);
+    const data = emptyData({ ...base, programs: [three] });
+    expect(plannedVsLogged(data, sunday).remainingDayIds).toHaveLength(1);
+    const trained = emptyData({ ...base, programs: [three], workouts: [workout(at(2026, 3, 8, 8), [{ id: "bench_press", sets: [[80, 8]] }], { programId: "p" })] });
+    expect(plannedVsLogged(trained, sunday).remainingDayIds).toEqual([]);
+    expect(plannedVsLogged(emptyData({ ...base, programs: [three] }), at(2026, 3, 2, 8)).remainingDayIds).toEqual(["a", "b", "c"]);
+  });
+
+  it("is inclusive to the end of asOf's minute", () => {
+    const started = at(2026, 3, 5, 18) + 30_000; // 18:00:30
+    const minute = at(2026, 3, 5, 18); // 18:00:00, as screens pass it
+    const data = emptyData({ ...base, programs: [program], workouts: [workout(started, [{ id: "bench_press", sets: [[80, 8], [80, 8]] }], { programId: "p" })] });
+    expect(plannedVsLogged(data, minute).logged.chest).toBe(2);
+    expect(loggedVolume(data, { asOf: minute }).weeks[0]!.hardSets).toBe(2);
+    expect(loggedVolume(data, { asOf: minute - 60_000 }).weeks[0]!.hardSets).toBe(0);
+  });
+});
