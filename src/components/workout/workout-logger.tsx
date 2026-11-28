@@ -23,9 +23,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
-import { newId, now, put } from "@/data/repo";
+import { newId, now } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { alternativesFor, applyReadiness, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
+import { alternativesFor, applyReadiness, asksForEffort, isAccessoryForRecords, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
 import {
   addSet,
   completeSet,
@@ -47,7 +47,6 @@ import {
   supersetLabels,
   uncompleteSet,
   updateSet,
-  workingSetsDone,
   workoutProgress,
   type SetPatch,
 } from "@/domain/engine/logging";
@@ -65,7 +64,7 @@ import { PlateSheet } from "./plate-sheet";
 import { RestBar, RestSettingsSheet, useRestTimer } from "./rest-timer";
 import { RirPrompt } from "./rir-prompt";
 import { restText } from "./format";
-import { discardWorkout, finishWorkout } from "./session-store";
+import { discardWorkout, finishWorkout, saveActive } from "./session-store";
 import { useKeyboardOpen } from "./use-keyboard-open";
 import { useWakeLock } from "./use-wake-lock";
 
@@ -75,30 +74,47 @@ type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "reor
  * Persist every change: local state is the source of truth for the screen (instant), and the
  * latest version is written to IndexedDB right behind it (coalesced, in order).
  */
-function useWorkoutState(initial: Workout) {
+function useWorkoutState(initial: Workout, stored: Workout | undefined) {
   const [workout, setWorkout] = useState(initial);
   const latest = useRef(initial);
   const pending = useRef<Workout | null>(null);
-  const writing = useRef(false);
+  const writing = useRef<Promise<void> | null>(null);
+  /** `updatedAt` of the newest version this screen wrote or adopted. */
+  const known = useRef(initial.updatedAt);
+  /** Finished or discarded somewhere else (another tab, another device, an earlier Finish). */
+  const [closed, setClosed] = useState<"finished" | "discarded" | null>(null);
+  const seen = useRef(false);
+  /** Set while this screen finishes or discards, so its own close is not mistaken for another's. */
+  const leaving = useRef(false);
 
-  const flush = useCallback(async () => {
-    if (writing.current) return;
-    writing.current = true;
-    try {
-      while (pending.current) {
-        const next = pending.current;
-        pending.current = null;
-        await put("workouts", next);
+  const flush = useCallback((): Promise<void> => {
+    if (writing.current) return writing.current;
+    const run = (async () => {
+      try {
+        while (pending.current && !leaving.current) {
+          const next = pending.current;
+          pending.current = null;
+          const r = await saveActive(next);
+          if ("closed" in r) {
+            pending.current = null;
+            setClosed(r.closed);
+            return;
+          }
+          known.current = Math.max(known.current, r.saved.updatedAt);
+        }
+      } catch {
+        toast({ title: "Could not save the last change", description: "It will be retried with your next edit.", type: "error" });
+      } finally {
+        writing.current = null;
       }
-    } catch {
-      toast({ title: "Could not save the last change", description: "It will be retried with your next edit.", type: "error" });
-    } finally {
-      writing.current = false;
-    }
+    })();
+    writing.current = run;
+    return run;
   }, []);
 
   const commit = useCallback(
     (fn: (w: Workout) => Workout) => {
+      if (closed) return;
       const next = fn(latest.current);
       if (next === latest.current) return;
       latest.current = next;
@@ -106,17 +122,50 @@ function useWorkoutState(initial: Workout) {
       pending.current = next;
       void flush();
     },
-    [flush],
+    [flush, closed],
   );
 
-  return { workout, commit, latest };
+  // A newer version saved elsewhere (a second tab, or sync from another device) replaces this
+  // screen's copy, so the next edit here never overwrites it with a stale one.
+  /* eslint-disable react-hooks/set-state-in-effect -- adopts an external (IndexedDB) change */
+  useEffect(() => {
+    if (leaving.current) return;
+    if (!stored) {
+      if (seen.current) setClosed("discarded");
+      return;
+    }
+    seen.current = true;
+    if (stored.status !== "active") {
+      setClosed("finished");
+      return;
+    }
+    if (stored.updatedAt > known.current && !pending.current && !writing.current) {
+      known.current = stored.updatedAt;
+      latest.current = stored;
+      setWorkout(stored);
+    }
+  }, [stored]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  /** Wait for every edit to be written (before finishing), then stop writing. */
+  const settle = useCallback(async () => {
+    await flush();
+    leaving.current = true;
+  }, [flush]);
+
+  const resume = useCallback(() => {
+    leaving.current = false;
+  }, []);
+
+  return { workout, commit, latest, closed, settle, resume };
 }
 
 export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFinished: (w: Workout) => void }) {
   const router = useRouter();
   const { data } = useUserData();
   const { mass: unit } = useUnits();
-  const { workout, commit, latest } = useWorkoutState(initial);
+  const stored = useMemo(() => data.workouts.find((w) => w.id === initial.id), [data.workouts, initial.id]);
+  const { workout, commit, latest, closed, settle, resume } = useWorkoutState(initial, stored);
   const clock = useNow(1000);
   const keyboard = useKeyboardOpen();
   useWakeLock(true);
@@ -134,7 +183,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   });
   const [selectedSetId, setSelectedSetId] = useState<Id | null>(null);
   const [hints, setHints] = useState<Record<Id, LiveHint | null>>({});
-  const [askReadiness, setAskReadiness] = useAskReadiness();
+  const [askReadiness] = useAskReadiness();
   const [perSetRir] = usePerSetRir();
   const [readinessSkipped, setReadinessSkipped] = useState(false);
   const [railOpen, setRailOpen] = useState(false);
@@ -167,6 +216,20 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     [data.workouts, focused, workout.id],
   );
 
+  // What a set must beat to be a record: the log before this session (records match the summary's).
+  const baseline = useMemo(
+    () => (focused ? recordBaseline(data, focused.exerciseId, { before: workout.startedAt, excludeWorkoutId: workout.id }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the exercise, not each edit of it
+    [data.workouts, data.benchmarkResults, focused?.exerciseId, workout.startedAt, workout.id],
+  );
+  const flags = useMemo(
+    () =>
+      focused && baseline
+        ? liveSetFlags(focused, { tracking: focusedDef?.tracking, accessory: isAccessoryForRecords(focused, custom), baseline, previous: previous?.sets ?? null })
+        : undefined,
+    [focused, focusedDef, baseline, previous, custom],
+  );
+
   const focusExercise = (id: Id | null) => {
     setFocusId(id);
     setSelectedSetId(null);
@@ -193,7 +256,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       setHints((h) => ({ ...h, [ex.id]: liveAutoregulation(updated, set.id) }));
       next = latest.current;
     }
-    if (set.kind === "working" && workingSetsDone(updated) && updated.rir == null && tracking !== "duration") setRirFor(ex.id);
+    if (set.kind === "working" && asksForEffort(updated, tracking)) setRirFor(ex.id);
     const f = focusAfterSet(next, ex.id, set.id);
     setSelectedSetId(null);
     // The next exercise's card and set are revealed by `useRevealActiveSet`.
@@ -257,8 +320,23 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     commit((w) => updateSet(w, focused.id, setId, patch, { cascade }));
   }
 
+  // Finished or discarded somewhere else: leave this copy instead of editing a closed workout.
+  useEffect(() => {
+    if (!closed) return;
+    setRest(null);
+    if (closed === "finished" && stored) {
+      toast("This workout was finished in another window");
+      onFinished(stored);
+    } else {
+      toast("This workout was discarded in another window");
+      router.replace("/app/train");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closed]);
+
   async function doFinish() {
     setRest(null);
+    await settle();
     if (workoutProgress(latest.current).completedSets === 0) {
       // Nothing logged: nothing to save, and the plan stays on this day.
       await discardWorkout(latest.current);
@@ -270,12 +348,14 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       const done = await finishWorkout(latest.current, data);
       onFinished(done);
     } catch {
+      resume();
       toast({ title: "Could not finish the workout", type: "error" });
     }
   }
 
   async function doDiscard() {
     setRest(null);
+    await settle();
     await discardWorkout(latest.current);
     toast("Workout discarded");
     router.replace("/app/train");
@@ -428,10 +508,6 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           <ReadinessCard
             onAnswer={answerReadiness}
             onSkip={() => setReadinessSkipped(true)}
-            onNever={() => {
-              setAskReadiness(false);
-              toast("Credo won't ask again. Turn it back on in Rest timer settings.");
-            }}
           />
         ) : null}
         {readinessUndo ? (
@@ -483,6 +559,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             perSetRir={perSetRir}
             onSetRir={(id, r) => commit((w) => updateSet(w, focused.id, id, { rir: r }))}
             previous={previous}
+            flags={flags}
             note={focusedDef ? exerciseNote(data, focusedDef.id) : null}
             selectedSetId={selectedSet?.id ?? null}
             hint={hints[focused.id] ?? null}
@@ -511,6 +588,10 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
               setSheet("plates");
             }}
             onUnskip={() => commit((w) => setSkipped(w, focused.id, false))}
+            onHoldDone={(id, sec) => {
+              changeSet(id, { durationS: sec }, false);
+              completeSelected();
+            }}
           />
         ) : (
           <EmptyWorkout onAdd={() => setSheet("add")} />

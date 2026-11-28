@@ -195,8 +195,11 @@ function mapExercise(workout: Workout, exerciseId: Id, fn: (e: WorkoutExercise) 
 export type SetPatch = Partial<Pick<WorkoutSet, "massKg" | "reps" | "durationS" | "distanceM" | "rir" | "kind">>;
 
 /**
- * Edit one set. With `cascade`, the same value is carried forward to the later working sets
- * that are not checked off yet, so changing the first set's weight sets up the rest.
+ * Edit one set. With `cascade`, a new load is carried forward to the later unchecked working
+ * sets that had the same load (changing the first set's weight sets up the rest; back-offs
+ * after a top set keep theirs). Reps, seconds and metres are what happened on this set, so they
+ * carry only to later sets that have no target of their own and had the same value (typing a
+ * session by hand), never over a prescribed target.
  */
 export function updateSet(workout: Workout, exerciseId: Id, setId: Id, patch: SetPatch, opts: { cascade?: boolean } = {}): Workout {
   return mapExercise(workout, exerciseId, (e) => {
@@ -208,10 +211,14 @@ export function updateSet(workout: Workout, exerciseId: Id, setId: Id, patch: Se
       sets: e.sets.map((s, k) => {
         if (k === i) return { ...s, ...patch };
         if (opts.cascade && k > i && !s.completedAt && s.kind === "working" && source.kind === "working") {
-          const carry: SetPatch = { ...patch };
-          delete carry.kind;
-          delete carry.rir;
-          return { ...s, ...carry };
+          const carry: SetPatch = {};
+          if (patch.massKg != null && Math.abs(s.massKg - source.massKg) < 1e-6) carry.massKg = patch.massKg;
+          if (s.targetReps == null) {
+            if (patch.reps !== undefined && s.reps === source.reps) carry.reps = patch.reps;
+            if (patch.durationS !== undefined && s.durationS === source.durationS) carry.durationS = patch.durationS;
+            if (patch.distanceM !== undefined && s.distanceM === source.distanceM) carry.distanceM = patch.distanceM;
+          }
+          return Object.keys(carry).length > 0 ? { ...s, ...carry } : s;
         }
         return s;
       }),

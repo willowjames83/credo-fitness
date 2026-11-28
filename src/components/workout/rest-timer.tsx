@@ -101,7 +101,7 @@ function useTick(timer: RestTimer | null): number {
   return now;
 }
 
-function CountdownRing({ fraction, size = 48, done }: { fraction: number; size?: number; done: boolean }) {
+function CountdownRing({ fraction, size = 40, done }: { fraction: number; size?: number; done: boolean }) {
   const stroke = 4;
   const r = size / 2 - stroke / 2;
   const c = 2 * Math.PI * r;
@@ -152,7 +152,7 @@ export function RestBar({
         role="timer"
         aria-label={done ? "Rest over" : `Rest, ${formatClock(left)} left`}
         className={cn(
-          "flex items-center gap-2 rounded-card border bg-surface px-3 py-2 shadow-float transition-colors duration-200 min-[360px]:gap-3 [@media(max-height:700px)]:py-1",
+          "flex items-center gap-2 rounded-card border bg-surface px-3 py-1.5 shadow-float transition-colors duration-200 min-[360px]:gap-3 [@media(max-height:700px)]:py-1",
           done ? "border-success" : "border-border",
         )}
       >
@@ -172,7 +172,7 @@ export function RestBar({
             <span className={cn("font-mono text-22 leading-none font-medium tracking-tight whitespace-nowrap min-[360px]:text-30 [@media(max-height:700px)]:text-22", done ? "text-success-ink" : "text-text")}>
               {done ? "Go" : formatClock(left)}
             </span>
-            <span className="mt-1 truncate text-13 text-text-2 [@media(max-height:700px)]:mt-0.5 [@media(max-height:700px)]:text-11">
+            <span className="mt-0.5 truncate text-13 text-text-2 [@media(max-height:700px)]:mt-0.5 [@media(max-height:700px)]:text-11">
               {done ? (nextText ?? "Rest over") : timer.partner ? (nextText ?? "Superset") : (nextText ?? `Rest ${restText(restDurationS(timer))}`)}
             </span>
           </span>

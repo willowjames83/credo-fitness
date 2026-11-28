@@ -146,6 +146,26 @@ describe("edits", () => {
     expect(w.exercises[0]!.sets.map((x) => x.massKg)).toEqual([45, 60, 55, 55]);
   });
 
+  it("carries a load only to later sets that had the same load (back-offs keep theirs)", () => {
+    const e = ex({ sets: [s("working", 100, 5), s("working", 90, 8), s("working", 90, 8)] });
+    let w = active([e]);
+    w = updateSet(w, e.id, e.sets[0]!.id, { massKg: 105 }, { cascade: true });
+    expect(w.exercises[0]!.sets.map((x) => x.massKg)).toEqual([105, 90, 90]);
+    w = updateSet(w, e.id, e.sets[1]!.id, { massKg: 92.5 }, { cascade: true });
+    expect(w.exercises[0]!.sets.map((x) => x.massKg)).toEqual([105, 92.5, 92.5]);
+  });
+
+  it("never carries reps over a later set's own target, and carries them between untargeted sets", () => {
+    const ramp = ex({ sets: [12, 11, 10].map((r) => ({ ...s("working", 50, r), targetReps: r })) });
+    let w = active([ramp]);
+    w = updateSet(w, ramp.id, ramp.sets[0]!.id, { reps: 13 }, { cascade: true });
+    expect(w.exercises[0]!.sets.map((x) => x.reps)).toEqual([13, 11, 10]);
+    const free = ex({ sets: [s("working", 50, 8), s("working", 50, 8), s("working", 50, 6)] });
+    w = active([free]);
+    w = updateSet(w, free.id, free.sets[0]!.id, { reps: 10 }, { cascade: true });
+    expect(w.exercises[0]!.sets.map((x) => x.reps)).toEqual([10, 10, 6]);
+  });
+
   it("completes, un-completes, adds and removes sets", () => {
     const e = ex({ sets: [s("working", 60, 8)] });
     let w = active([e]);

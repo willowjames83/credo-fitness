@@ -1,4 +1,4 @@
-import { displayMassValue, formatMass, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { displayMassValue, formatMass, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -74,6 +74,37 @@ export function sessionBestText(
   if (tracking === "carry") return setText({ massKg: h.topMassKg, distanceM: h.maxDistanceM }, tracking, unit);
   if (h.bestSet) return setText(h.bestSet, tracking, unit);
   return `${h.sets} sets`;
+}
+
+/**
+ * The exercise's prescription for someone mid-set: a ramp of different rep targets gets its unit
+ * ("12, 11, 11, 10 reps"); "3 × 8", "1 × 5 + 3 × 7" and timed or distance targets already read.
+ */
+export function planLine(text: string, tracking: Tracking | undefined): string {
+  if (tracking === "duration" || tracking === "carry") return text;
+  return /(^|\+ )\d+(, \d+)+$/.test(text) ? `${text} reps` : text;
+}
+
+/**
+ * The quiet line under a set: only what the row itself does not already say. The target shows
+ * once the entered value is off it ("Aim 11"), the effort only when it differs from the
+ * exercise's ("2–3 in reserve"); last time's set is what to beat ("Last 110 × 10").
+ */
+export function setAside(
+  set: Pick<WorkoutSet, "kind" | "targetReps" | "targetRir" | "reps" | "durationS" | "distanceM">,
+  tracking: Tracking | undefined,
+  exerciseEffort: string | null,
+): string | null {
+  if (set.kind !== "working") return null;
+  const parts: string[] = [];
+  const amount = tracking === "duration" ? set.durationS : tracking === "carry" ? set.distanceM : set.reps;
+  const u = tracking === "duration" ? " s" : tracking === "carry" ? " m" : "";
+  if (set.targetReps != null && amount !== set.targetReps) parts.push(`Aim ${set.targetReps}${u}`);
+  if (set.targetRir != null) {
+    const effort = rirPhrase(set.targetRir);
+    if (effort !== exerciseEffort) parts.push(effort);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 /** "60 → 62.5 kg", "8 → 9 reps", "40 → 45 s", "30 → 35 m" for a next-time step. */

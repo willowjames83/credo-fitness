@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStepText, recordText, summaryHeadline } from "./format";
+import { nextStepText, planLine, recordText, setAside, summaryHeadline } from "./format";
 
 describe("nextStepText", () => {
   it("names the step in the lifter's units", () => {
@@ -11,6 +11,29 @@ describe("nextStepText", () => {
     expect(nextStepText({ metric: "distance", from: 30, to: 35 }, "lb")).toBe("30 → 35 m");
     expect(nextStepText({ metric: "reps", from: 44, to: 46, total: true }, "kg")).toBe("+2 reps total");
     expect(nextStepText({ metric: "reps", from: 44, to: 45, total: true }, "kg")).toBe("+1 rep total");
+  });
+});
+
+describe("planLine", () => {
+  it("gives a ramp of rep targets its unit and leaves the rest alone", () => {
+    expect(planLine("12, 11, 11, 10", "weight_reps")).toBe("12, 11, 11, 10 reps");
+    expect(planLine("1 × 5 + 8, 8, 7", "weight_reps")).toBe("1 × 5 + 8, 8, 7 reps");
+    expect(planLine("3 × 8", "weight_reps")).toBe("3 × 8");
+    expect(planLine("1 × 5 + 3 × 7", "weight_reps")).toBe("1 × 5 + 3 × 7");
+    expect(planLine("45, 40 s", "duration")).toBe("45, 40 s");
+  });
+});
+
+describe("setAside", () => {
+  const set = { kind: "working" as const, targetReps: 10, targetRir: 2, reps: 10 };
+  it("says nothing the row already says", () => {
+    expect(setAside(set, "weight_reps", "1–2 in reserve")).toBeNull();
+    expect(setAside({ ...set, kind: "warmup" }, "weight_reps", null)).toBeNull();
+  });
+  it("shows the target once the value is off it, and an effort that differs from the exercise's", () => {
+    expect(setAside({ ...set, reps: 8 }, "weight_reps", "1–2 in reserve")).toBe("Aim 10");
+    expect(setAside({ ...set, targetRir: 3 }, "weight_reps", "1–2 in reserve")).toBe("3 in reserve");
+    expect(setAside({ kind: "working", targetReps: 40, durationS: 35 }, "duration", null)).toBe("Aim 40 s");
   });
 });
 
