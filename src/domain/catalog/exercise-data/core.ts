@@ -30,7 +30,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     equipment: ["bodyweight"],
     pattern: "core",
     staple: true,
-    perSide: true,
     tracking: "duration",
     reps: [20, 30],
     rest: 30,
@@ -40,7 +39,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Hold for the prescribed time on each side",
     ],
     mistakes: ["Hips sagging toward the floor", "Rolling the chest toward the floor"],
-    tags: ["mcgill", "anti_rotation"],
+    tags: ["unilateral", "mcgill", "anti_rotation"],
   }),
   ex({
     id: "bird_dog",
@@ -50,7 +49,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     equipment: ["bodyweight"],
     pattern: "core",
     staple: true,
-    perSide: true,
     tracking: "bodyweight_reps",
     inc: 0,
     reps: [8, 10],
@@ -61,7 +59,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Hold for 5-10 seconds, squeezing glute at the top",
     ],
     mistakes: ["Arching the lower back as the leg lifts", "Kicking the leg up too high"],
-    tags: ["mcgill", "anti_rotation", "balance"],
+    tags: ["unilateral", "mcgill", "anti_rotation", "balance"],
   }),
   // ── anti-extension / flexion ──
   ex({
@@ -88,7 +86,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     primary: ["core"],
     equipment: ["bodyweight"],
     pattern: "core",
-    perSide: true,
     tracking: "bodyweight_reps",
     inc: 0,
     reps: [8, 12],
@@ -99,7 +96,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Slowly extend opposite arm and leg, then return",
     ],
     mistakes: ["Lower back arching off the floor", "Moving fast instead of controlled"],
-    tags: ["anti_rotation"],
+    tags: ["unilateral", "anti_rotation"],
   }),
   ex({
     id: "hollow_hold",
@@ -221,7 +218,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     secondary: ["shoulders"],
     equipment: ["bands"],
     pattern: "core",
-    perSide: true,
     tracking: "bodyweight_reps",
     inc: 0,
     reps: [10, 15],
@@ -232,7 +228,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Hold two seconds without letting the band turn you",
     ],
     mistakes: ["Rotating toward the anchor", "Shrugging the shoulders"],
-    tags: ["anti_rotation"],
+    tags: ["unilateral", "anti_rotation"],
   }),
   ex({
     id: "cable_woodchop",
@@ -260,7 +256,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     secondary: ["glutes"],
     equipment: ["bench"],
     pattern: "core",
-    perSide: true,
     difficulty: "intermediate",
     tracking: "duration",
     reps: [15, 30],
@@ -271,6 +266,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Squeeze the top leg into the bench to hold",
     ],
     mistakes: ["Hips sagging", "Starting with the long lever before mastering the knee version"],
+    tags: ["unilateral"],
   }),
   ex({
     id: "turkish_getup",
@@ -320,7 +316,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     secondary: ["shoulders"],
     equipment: ["bodyweight"],
     pattern: "core",
-    perSide: true,
     tracking: "bodyweight_reps",
     inc: 0,
     reps: [10, 20],
@@ -331,7 +326,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Keep the hips level — no rocking",
     ],
     mistakes: ["Hips swaying with each tap", "Rushing the taps"],
-    tags: ["anti_rotation"],
+    tags: ["unilateral", "anti_rotation"],
   }),
   // ── rotational power ──
   ex({
@@ -361,7 +356,6 @@ export const CORE_AND_CARRY_EXERCISES = [
     equipment: ["medicine_ball"],
     pattern: "power",
     compound: true,
-    perSide: true,
     bw: 0.05,
     reps: [5, 8],
     rest: 60,
@@ -371,7 +365,7 @@ export const CORE_AND_CARRY_EXERCISES = [
       "Let the back foot pivot as the hips turn",
     ],
     mistakes: ["Throwing with the arms only", "Keeping the feet planted so the spine twists"],
-    tags: ["power", "anti_rotation"],
+    tags: ["unilateral", "power", "anti_rotation"],
   }),
   // ── carries & crawls ──
   ex({

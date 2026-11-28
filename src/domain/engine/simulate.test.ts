@@ -131,18 +131,26 @@ describe("equipment-limited lifters progress", () => {
     for (const j of jumps(r)) expect(j.to <= j.from * 1.1 + 1e-6 || j.allowed, `${j.id} ${j.from} → ${j.to}`).toBe(true);
   });
 
-  it("bodyweight only: reps climb and ladders move up", () => {
+  it("bodyweight only: reps climb, and at the top with no rung for the level the tempo slows (never an advanced rung for an intermediate)", () => {
     const r = runSimulation({ profile: intermediate, preferences: preferences({ daysPerWeek: 3, sessionMinutes: 45 }), equipment: EQUIPMENT_PRESETS.bodyweight_only, start: START, weeks: 24 });
-    const ids = (s: (typeof r.sessions)[number]) => s.workout.exercises.map((e) => e.exerciseId);
-    const firstIds = new Set(r.sessions.slice(0, 3).flatMap(ids));
-    const lastIds = new Set(r.sessions.slice(-3).flatMap(ids));
-    const moved = [...lastIds].some((id) => !firstIds.has(id) && (getExercise(id)!.ladder?.length ?? 0) > 0);
     const reps = (s: (typeof r.sessions)[number]) =>
       s.workout.exercises.filter((e) => getExercise(e.exerciseId)!.tracking === "bodyweight_reps").reduce((a, e) => a + e.sets.reduce((b, x) => b + (x.kind === "working" ? (x.reps ?? 0) : 0), 0), 0);
     const early = r.sessions.slice(0, 3).reduce((a, s) => a + reps(s), 0);
     const late = r.sessions.slice(-6, -3).reduce((a, s) => a + reps(s), 0);
-    expect(moved || late > early).toBe(true);
-    expect(moved).toBe(true);
+    expect(late).toBeGreaterThan(early);
+    const all = r.sessions.flatMap((s) => s.workout.exercises);
+    // Pistols and archer push-ups are earned at the advanced level only.
+    expect(all.filter((e) => getExercise(e.exerciseId)!.difficulty === "advanced").map((e) => e.exerciseId)).toEqual([]);
+    // The coach's answer at the top: a slower tempo at the same range, not 4 × 21–25.
+    expect(all.some((e) => e.role !== "primer" && /slow the lowering/.test(e.rationaleShort ?? ""))).toBe(true);
+    for (const e of all) if (getExercise(e.exerciseId)!.tracking === "bodyweight_reps") expect(e.target.repMax, e.exerciseId).toBeLessThanOrEqual(Math.max(20, getExercise(e.exerciseId)!.defaults.repMax));
+  });
+
+  it("bodyweight only, beginner: ladders still move up", () => {
+    const beginner = profile({ birthYear: 1986, experience: "beginner", goal: "longevity" });
+    const r = runSimulation({ profile: beginner, preferences: preferences({ daysPerWeek: 3, sessionMinutes: 45 }), equipment: EQUIPMENT_PRESETS.bodyweight_only, start: START, weeks: 24 });
+    const moves = r.sessions.flatMap((s) => s.workout.exercises).filter((e) => /Up a rung/.test(e.rationaleShort ?? ""));
+    expect(moves.length).toBeGreaterThan(0);
   });
 });
 

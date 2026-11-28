@@ -119,6 +119,15 @@ describe("auditProgram", () => {
     expect(a.notes.some((n) => n.code === "time")).toBe(true);
   });
 
+  it("flags three near-identical exercises in one session, not two", () => {
+    const three = plan([pe("push_up", 3), pe("decline_push_up", 3), pe("diamond_push_up", 3), pe("table_row", 4), pe("bodyweight_squat", 3)]);
+    const a = auditProgram(three, { goal: "build_muscle", experience: "intermediate" });
+    const e = a.errors.find((x) => x.code === "redundant");
+    expect(e?.message).toMatch(/Push-up.*Decline.*Diamond|do the same job/);
+    const two = plan([pe("push_up", 3), pe("decline_push_up", 3), pe("table_row", 4), pe("bodyweight_squat", 3)]);
+    expect(auditProgram(two, { goal: "build_muscle", experience: "intermediate" }).errors.map((x) => x.code)).not.toContain("redundant");
+  });
+
   it("respects excluded muscles", () => {
     const noLegs = plan([pe("bench_press", 4), pe("barbell_row", 5), pe("ohp", 3), pe("lat_pulldown", 3)]);
     const a = auditProgram(noLegs, { goal: "build_muscle", experience: "beginner", excludeMuscles: ["quads", "hamstrings", "glutes", "calves", "core"] });

@@ -5,58 +5,55 @@ minimum dose: false · short days: true
 
 Upper A — about 68 min
     Barbell Row                     5 × 4–6     RIR 2    rest 240 s  main      top_set
-    Bench Press                     4 × 4–6     RIR 2    rest 240 s  main      top_set
+    Bench Press                     5 × 4–6     RIR 2    rest 240 s  main      top_set
     Pull-up                         2 × 6–8     RIR 2    rest 150 s  secondary reps_to_load
-    Incline DB Press                2 × 4–6     RIR 2    rest 150 s  secondary double
     Dumbbell Overhead Press         2 × 4–6     RIR 2    rest 150 s  secondary double
     Cable Fly                       2 × 8–12    RIR 1    rest  90 s  accessory double
     Tricep Pushdown                 3 × 8–12    RIR 1    rest  90 s  accessory double
     Hammer Curl                     2 × 8–12    RIR 1    rest  90 s  accessory double
 
-Lower A — about 60 min
+Lower A — about 50 min
     Back Squat                      5 × 4–6     RIR 2    rest 240 s  main      top_set
-    Dumbbell Reverse Lunge          2 × 4–6     RIR 2    rest 150 s  secondary double
+    Dumbbell Reverse Lunge          4 × 4–6     RIR 2    rest 150 s  secondary double
     Romanian Deadlift               2 × 4–6     RIR 2    rest 150 s  secondary double
-    Single-Leg Glute Bridge         3 × 8–15    RIR 1    rest  90 s  accessory reps_to_load
     Leg Curl                        3 × 8–12    RIR 1    rest  90 s  accessory double
     Calf Raise                      3 × 8–12    RIR 1    rest  90 s  accessory double
-    Band Pallof Press               3 × 10–15   RIR 2    rest  60 s  core      reps_to_load
 
-Upper B — about 67 min
+Upper B — about 68 min
     Pull-up                         5 × 6–8     RIR 2    rest 240 s  main      reps_to_load
-    Overhead Press                  4 × 4–6     RIR 2    rest 240 s  main      top_set
+    Overhead Press                  5 × 4–6     RIR 2    rest 240 s  main      top_set
     Cable Row                       2 × 4–6     RIR 2    rest 150 s  secondary double
     Incline Bench Press             2 × 4–6     RIR 2    rest 150 s  secondary double
-    Dumbbell Fly                    3 × 8–12    RIR 1    rest  90 s  accessory double
-    Overhead Tricep Extension       3 × 8–12    RIR 1    rest  90 s  accessory double
-    Dumbbell Curl                   3 × 8–12    RIR 1    rest  90 s  accessory double
+    Dumbbell Fly                    3 × 8–12    RIR 1    rest  75 s  accessory double
+    Overhead Tricep Extension       2 × 8–12    RIR 1    rest  75 s  accessory double
+    Dumbbell Curl                   3 × 8–12    RIR 1    rest  75 s  accessory double
 
-Lower B — about 38 min
-    Trap Bar Deadlift               2 × 4–6     RIR 2    rest 240 s  main      top_set
-    Bulgarian Split Squat           4 × 4–6     RIR 2    rest 150 s  secondary double
-    Hip Thrust                      2 × 8–12    RIR 1    rest  90 s  accessory double
+Lower B — about 46 min
+    Trap Bar Deadlift               4 × 4–6     RIR 2    rest 240 s  main      top_set
+    Bulgarian Split Squat           3 × 4–6     RIR 2    rest 150 s  secondary double
+    Hip Thrust                      3 × 8–12    RIR 1    rest  90 s  accessory double
     Seated Calf Raise               3 × 8–12    RIR 1    rest  90 s  accessory double
     Pallof Press                    3 × 12      RIR 2    rest  60 s  core      double
 
 Weekly hard sets (band) status
-  chest          13  (10–16)  in  max/session 8
-  back           16  (10–16)  in  max/session 7
-  shoulders    15.5  (10–16)  in  max/session 6.5
+  chest          12  (10–16)  in  max/session 7
+  back           17  (10–16)  above  max/session 7
+  shoulders    14.5  (10–16)  in  max/session 7.5
   biceps         12  (10–13)  in  max/session 6.5
-  triceps        13  (10–13)  in  max/session 7
-  forearms     10.5  (4–16)  in  max/session 5
-  traps         4.5  (4–16)  in  max/session 2.5
-  core           18  (10–20)  in  max/session 9
-  quads          13  (10–16)  in  max/session 7
-  hamstrings     14  (10–16)  in  max/session 10
-  glutes       15.5  (10–16)  in  max/session 8.5
+  triceps        12  (10–13)  in  max/session 6.5
+  forearms     11.5  (4–16)  in  max/session 5
+  traps         5.5  (4–16)  in  max/session 2.5
+  core           15  (10–20)  in  max/session 6
+  quads          16  (10–16)  in  max/session 9
+  hamstrings   14.5  (10–16)  in  max/session 9.5
+  glutes       15.5  (10–16)  in  max/session 8
   calves          6  (10–13)  below  max/session 3
-Patterns: push 14, pull 14, hinge 9, squat 5, lunge 6, core 6, isolation 25
-Planes: push_horizontal 8, push_vertical 6, pull_horizontal 7, pull_vertical 7
+Patterns: push 14, pull 14, hinge 9, squat 5, lunge 7, core 3, isolation 24
+Planes: push_horizontal 7, push_vertical 7, pull_horizontal 7, pull_vertical 7
 Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
 Errors: none
 Notes: 
+  - Back: 17 sets a week, above the 10–16 band.
   - Calves: 6 sets a week, under the 10–13 band.
-  - Lower A takes about 60 min, shorter than your 75.
-  - Upper B takes about 67 min, shorter than your 75.
-  - Lower B takes about 38 min, shorter than your 75.
+  - Lower A takes about 50 min, shorter than your 75.
+  - Lower B takes about 46 min, shorter than your 75.

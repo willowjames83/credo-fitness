@@ -1,50 +1,51 @@
 Full Body · 2 days
-A 2-day full body plan for longevity, 30-minute sessions, built for your equipment. 30-minute sessions: this is a minimum-dose plan — two hard sets of the essentials, enough to keep making progress, with Chest, Shoulders and Quads below their ideal weekly volume because that is what fits the time. To fit 30 minutes the full McGill primer runs on Full Body A, one primer movement on the other days, and the carry and power work alternate across the week.
+A 2-day full body plan for longevity, 30-minute sessions, built for your equipment. 30-minute sessions: this is a minimum-dose plan — two hard sets of the essentials, enough to keep making progress, with Chest and Shoulders below their ideal weekly volume because that is what fits the time. To fit 30 minutes the full McGill primer runs on Full Body A, one primer movement on the other days, and the carry and power work alternate across the week.
 progression: linear · deload after 6 training weeks
 minimum dose: true · short days: false
 
-Full Body A — about 32 min
+Full Body A — about 33 min
     Bird Dog                        1 × 8       RIR 4    rest  20 s  primer    reps_to_load
     McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
     Side Plank                      1 × 20 s    RIR 4    rest  20 s  primer    time_distance
     Goblet Squat                    2 × 7–12    RIR 2    rest 120 s  main      linear
     Dumbbell Reverse Lunge          2 × 7–12    RIR 2    rest  60 s  secondary double
-    Glute Bridge                    2 × 12–20   RIR 2    rest  60 s  secondary reps_to_load
+    B-Stance Romanian Deadlift      2 × 7–12    RIR 2    rest  60 s  secondary double
     Dumbbell Floor Press            2 × 7–12    RIR 2    rest  60 s  secondary double
-    Lateral Raise                   2 × 10–15   RIR 1    rest  30 s  accessory double
+    Rear Delt Fly                   2 × 10–15   RIR 1    rest  30 s  accessory double
     Farmer Carry                    2 × 40 m    RIR 2    rest  60 s  carry     time_distance
 
 Full Body B — about 32 min
     McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
     Dumbbell Push Press             2 × 5–8     RIR 3    rest  60 s  power     double
-    Dumbbell Romanian Deadlift      3 × 7–12    RIR 2    rest 120 s  main      linear
-    Dumbbell Bent-Over Row          2 × 7–12    RIR 2    rest  75 s  secondary double
-    Table Row                       3 × 7–12    RIR 2    rest  75 s  secondary reps_to_load
-    Push-up                         3 × 8–20    RIR 2    rest  75 s  secondary reps_to_load
+    Dumbbell Romanian Deadlift      2 × 7–12    RIR 2    rest 120 s  main      linear
+    Dumbbell Bent-Over Row          3 × 7–12    RIR 2    rest  60 s  secondary double
+    Dumbbell Floor Press            3 × 7–12    RIR 2    rest  60 s  secondary double
+    Heel-Elevated Goblet Squat      2 × 10–15   RIR 1    rest  45 s  accessory double
 
 Weekly hard sets (band) status
   chest           5  (6–10)  below  max/session 3
-  back          6.5  (6–10)  in  max/session 6.5
+  back            6  (6–10)  in  max/session 4
   shoulders     5.5  (6–10)  below  max/session 4
-  biceps        2.5  (6–8)  below_floor  max/session 2.5
-  triceps       3.5  (6–8)  below_floor  max/session 2
+  biceps        1.5  (6–8)  below_floor  max/session 1.5
+  triceps         5  (6–8)  below  max/session 3
   forearms      4.5  (4–10)  in  max/session 2.5
-  traps         5.5  (4–10)  in  max/session 3
-  core            7  (6–13)  in  max/session 4
-  quads           4  (6–10)  below  max/session 4
-  hamstrings      6  (6–10)  in  max/session 3
-  glutes        6.5  (6–10)  in  max/session 5
+  traps         4.5  (4–10)  in  max/session 3
+  core            4  (6–13)  below  max/session 3
+  quads           6  (6–10)  in  max/session 4
+  hamstrings      6  (6–10)  in  max/session 4
+  glutes          6  (6–10)  in  max/session 4
   calves          0  (6–8)  below_floor
-Patterns: push 5, pull 5, hinge 5, squat 2, lunge 2, carry 2, power 2, isolation 2
-Planes: push_horizontal 5, push_vertical 0, pull_horizontal 5, pull_vertical 0
-Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: note; Horizontal and vertical pull: note; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
+Patterns: push 5, pull 3, hinge 4, squat 4, lunge 2, carry 2, power 2, isolation 2
+Planes: push_horizontal 5, push_vertical 0, pull_horizontal 3, pull_vertical 0
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: note; Single-leg work: pass; Horizontal and vertical push: note; Horizontal and vertical pull: note; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
 Errors: none
 Notes: 
   - Chest: 5 sets a week, under the 6–10 band.
   - Shoulders: 5.5 sets a week, under the 6–10 band.
-  - Biceps gets 2.5 hard sets a week (below 4); fine if it is not a priority.
-  - Triceps gets 3.5 hard sets a week (below 4); fine if it is not a priority.
-  - Quads: 4 sets a week, under the 6–10 band.
+  - Biceps gets 1.5 hard sets a week (below 4); fine if it is not a priority.
+  - Triceps: 5 sets a week, under the 6–8 band.
+  - Core: 4 sets a week, under the 6–13 band.
   - Calves gets 0 hard sets a week (below 4); fine if it is not a priority.
+  - 4 hinge sets against 6 squat and lunge sets — keep them within 30% of each other.
   - No overhead pressing this week.
   - No vertical (pull-up or pulldown) work this week — a door-frame pull-up bar or bands would add it.

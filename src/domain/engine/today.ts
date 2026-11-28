@@ -16,13 +16,14 @@
  * (the next planned day stays next), while its sets count toward the week's logged volume like
  * every other strength session. Pure: everything comes in through the arguments.
  */
-import { ALL_EQUIPMENT } from "../catalog/exercises";
+import { ALL_EQUIPMENT, getExercise } from "../catalog/exercises";
 import { isLive } from "../records";
 import { exercisePreferences } from "../selectors/exercises";
 import { weekVolume } from "../selectors/volume";
-import type { Equipment, ExerciseRole, GymProfile, Preferences, Id, MuscleGroup, ProgramDay, SplitPreference, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
+import type { Equipment, ExerciseDefinition, ExerciseRole, GymProfile, Preferences, Id, MuscleGroup, ProgramDay, SplitPreference, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
 import { ageFrom, startOfIsoWeek } from "../units";
-import { generateProgram } from "./generator";
+import { COMPACT_SESSION_MINUTES, generateProgram } from "./generator";
+import { bodyHalf } from "./roles";
 import { regionRecovery } from "./recovery";
 import { buildWorkout, nextSession } from "./session";
 import { estimateSessionMinutes } from "./time";
@@ -183,26 +184,65 @@ export function autoFocus(data: UserData, asOf: Timestamp): FocusChoice {
   return { focus: "full_body", reason: "Both halves need work this week" };
 }
 
-/** Which generated split holds a day for each focus, and which days of it qualify. */
-const FOCUS_SPLIT: Record<ConcreteFocus, { split: Exclude<SplitPreference, "auto">; days: 2 | 3 | 4; pick: number[] }> = {
-  full_body: { split: "full_body", days: 3, pick: [0, 1, 2] },
-  upper: { split: "upper_lower", days: 2, pick: [0] },
-  lower: { split: "upper_lower", days: 2, pick: [1] },
-  push: { split: "push_pull_legs", days: 3, pick: [0] },
-  pull: { split: "push_pull_legs", days: 3, pick: [1] },
+/**
+ * Which generated split holds a day for each focus, and which days of it qualify. The source week
+ * is sized from the minutes, not the other way round: a one-off is one session of a week whose
+ * days carry about what the minutes hold. Short and middle sessions come from a 3-day full-body or
+ * 4-day upper/lower week; an hour and more from a 2-day week (a 2-day lower day packs a week of
+ * leg work into one session — nine exercises in 45 minutes — so it is only the source when the
+ * lifter has the time for it).
+ */
+function focusSplit(focus: ConcreteFocus, minutes: SessionLength): { split: Exclude<SplitPreference, "auto">; days: 2 | 3 | 4; pick: number[] } {
+  const long = minutes >= 60;
+  switch (focus) {
+    case "full_body":
+      return long ? { split: "full_body", days: 2, pick: [0, 1] } : { split: "full_body", days: 3, pick: [0, 1, 2] };
+    case "upper":
+      return long ? { split: "upper_lower", days: 2, pick: [0] } : { split: "upper_lower", days: 4, pick: [0, 2] };
+    case "lower":
+      return long ? { split: "upper_lower", days: 2, pick: [1] } : { split: "upper_lower", days: 4, pick: [1, 3] };
+    case "push":
+      return { split: "push_pull_legs", days: 3, pick: [0] };
+    case "pull":
+      return { split: "push_pull_legs", days: 3, pick: [1] };
+  }
+}
+
+const LOWER_BODY: readonly MuscleGroup[] = ["quads", "hamstrings", "glutes", "calves"];
+/**
+ * Muscles a focus leaves out. The generator treats them as excluded (no floors or balance rules
+ * pull them in), and anything left that leads with one is dropped: no calf raise in a push
+ * session, no Y raise in a lower one. Pull keeps the shoulders (face pulls, rear-delt flies).
+ */
+const OFF_FOCUS: Readonly<Record<ConcreteFocus, readonly MuscleGroup[]>> = {
+  full_body: [],
+  upper: LOWER_BODY,
+  lower: ["chest", "back", "shoulders", "biceps", "triceps", "traps"],
+  push: ["back", "biceps", "traps", ...LOWER_BODY],
+  pull: ["chest", "triceps", ...LOWER_BODY],
 };
+
+/** Power work that suits a focus: jumps and swings for legs, throws and presses for the upper body, none for pull. */
+function powerSuits(focus: ConcreteFocus, def: ExerciseDefinition): boolean {
+  if (focus === "full_body") return true;
+  if (focus === "pull") return false;
+  return (bodyHalf(def) === "lower") === (focus === "lower");
+}
 
 /**
  * A one-off day for a focus, built by the plan generator from the lifter's own preferences
  * (superset style, emphasis, rep range, favourites, avoided exercises) for the given minutes and
  * equipment. Of the generator's candidate days for the focus, the one whose exercises were
- * trained least recently wins, so repeated one-offs vary.
+ * trained least recently wins, so repeated one-offs vary. The day is the work asked for: a power
+ * movement only when it matches the focus (no skater jumps opening an upper session), and up to
+ * 35 minutes at most one primer movement (the rest of the McGill Big 3 belongs to the warm-up).
  */
 export function focusDay(data: UserData, focus: ConcreteFocus, opts: { minutes: SessionLength; equipment: readonly Equipment[]; asOf: Timestamp }): ProgramDay {
-  const spec = FOCUS_SPLIT[focus];
+  const spec = focusSplit(focus, opts.minutes);
   const profile = data.profile ?? { experience: "beginner" as const, goal: "general_fitness" as const, birthYear: undefined };
   const prefs = data.preferences;
   const exercisePrefs = exercisePreferences(data, opts.asOf);
+  const off = new Set<MuscleGroup>(OFF_FOCUS[focus]);
   const program = generateProgram(
     { experience: profile.experience, goal: profile.goal, birthYear: profile.birthYear },
     {
@@ -213,8 +253,8 @@ export function focusDay(data: UserData, focus: ConcreteFocus, opts: { minutes: 
       emphasis: prefs?.emphasis,
       repRange: prefs?.repRange,
       split: spec.split,
-      focusMuscles: prefs?.focusMuscles ?? [],
-      excludeMuscles: prefs?.excludeMuscles ?? [],
+      focusMuscles: (prefs?.focusMuscles ?? []).filter((m) => !off.has(m)),
+      excludeMuscles: [...new Set([...(prefs?.excludeMuscles ?? []), ...off])],
       updatedAt: opts.asOf,
     },
     opts.equipment,
@@ -224,7 +264,21 @@ export function focusDay(data: UserData, focus: ConcreteFocus, opts: { minutes: 
   const staleness = (d: ProgramDay) => d.exercises.filter((e) => e.role === "main" || e.role === "secondary").reduce((acc, e) => acc + (last?.get(e.exerciseId) ?? 0), 0);
   const candidates = spec.pick.map((i) => program.days[i]).filter((d): d is ProgramDay => !!d);
   const day = [...candidates].sort((a, b) => staleness(a) - staleness(b))[0] ?? program.days[0]!;
-  return { ...day, id: `oneoff:${focus}`, label: FOCUS_LABEL[focus] };
+  let primers = 0;
+  const exercises = day.exercises.filter((pe) => {
+    const def = getExercise(pe.exerciseId, data.customExercises);
+    if (!def) return true;
+    if (pe.role === "primer") return opts.minutes > COMPACT_SESSION_MINUTES || primers++ === 0;
+    if (pe.role === "power") return powerSuits(focus, def);
+    if (pe.role === "core" || pe.role === "carry") return true;
+    return !off.has(def.primaryMuscles[0]!);
+  });
+  const kept = exercises.map((pe) => (pe.role === "primer" && opts.minutes <= COMPACT_SESSION_MINUTES ? { ...pe, sets: 1 } : pe));
+  // A superset partner left alone becomes a straight exercise.
+  const groups = new Map<string, number>();
+  for (const pe of kept) if (pe.supersetGroup) groups.set(pe.supersetGroup, (groups.get(pe.supersetGroup) ?? 0) + 1);
+  const tidy = kept.map((pe) => (pe.supersetGroup && (groups.get(pe.supersetGroup) ?? 0) < 2 ? { ...pe, supersetGroup: undefined } : pe));
+  return { ...day, exercises: tidy, id: `oneoff:${focus}`, label: FOCUS_LABEL[focus] };
 }
 
 // ───────────────────────────── one-off session ─────────────────────────────

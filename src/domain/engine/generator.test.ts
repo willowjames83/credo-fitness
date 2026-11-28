@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvailable } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
-import { countsAsPull, isPower } from "./roles";
-import { FAVORITE_RATIONALE, exerciseCountFor, generateProgram, generateProgramWithReport, splitFor } from "./generator";
+import { bodyHalf, countsAsPull, isPower, isUnilateralLower, redundantGroups } from "./roles";
+import { BIG_MOVERS, FAVORITE_RATIONALE, exerciseCapFor, exerciseCountFor, generateProgram, generateProgramWithReport, isFragment, splitFor, twoSetAllowance } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
 const DAYS: Preferences["daysPerWeek"][] = [2, 3, 4, 5, 6];
@@ -356,5 +356,120 @@ describe("volume rebalancing (PROGRAMMING.md §3.3)", () => {
     const ids = r.program.days.flatMap((d) => d.exercises.map((e) => e.exerciseId));
     for (const id of ["wrist_curl", "reverse_curl", "reverse_wrist_curl", "towel_wring", "plate_pinch"]) expect(ids).not.toContain(id);
     expect(r.shortDays).toBe(true);
+  });
+});
+
+describe("requirements the search keeps", () => {
+  it("keeps single-leg work in strength and muscle plans too (the search may not fold the only split squat into the squat)", () => {
+    for (const [goal, days, minutes, split] of [["increase_strength", 4, 75, "full_body"], ["build_muscle", 4, 90, "push_pull"], ["increase_strength", 3, 45, "upper_lower"]] as const) {
+      const p = gen({ goal, experience: "advanced" }, { daysPerWeek: days, sessionMinutes: minutes, split, supersetStyle: "mostly", emphasis: "strength", repRange: "4-6" });
+      expect(p.days.some((d) => d.exercises.some((e) => isUnilateralLower(getExercise(e.exerciseId)!))), `${goal} ${days}x${minutes}`).toBe(true);
+    }
+  });
+
+  it("puts upper-body power (a throw or push press, not a jump) on an upper day", () => {
+    const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 45, split: "upper_lower", emphasis: "hypertrophy", repRange: "8-15" }, EQUIPMENT_PRESETS.dumbbells_home);
+    for (const d of p.days.filter((x) => x.label.startsWith("Upper"))) for (const e of d.exercises.filter((x) => x.role === "power")) expect(bodyHalf(getExercise(e.exerciseId)!), e.exerciseId).toBe("upper");
+  });
+
+  it("a hypertrophy emphasis gets a side-delt raise, not a front raise", () => {
+    const p = gen({ goal: "build_muscle", experience: "intermediate" }, { daysPerWeek: 3, sessionMinutes: 60, emphasis: "hypertrophy" }, EQUIPMENT_PRESETS.dumbbells_home);
+    expect(ids(p).some((id) => id === "lateral_raise" || id === "cable_lateral_raise" || id === "band_lateral_raise")).toBe(true);
+  });
+});
+
+describe("coach's details (from reading 32 plans)", () => {
+  it("no goblet squat for 4–6: a dumbbell squat or hinge starts its strength range at 6", () => {
+    const p = gen({ goal: "general_fitness", experience: "intermediate" }, { daysPerWeek: 2, sessionMinutes: 60, emphasis: "strength", repRange: "4-6" }, EQUIPMENT_PRESETS.dumbbells_home);
+    for (const e of p.days.flatMap((d) => d.exercises)) {
+      const d = getExercise(e.exerciseId)!;
+      if (d.tracking === "weight_reps" && (d.pattern === "squat" || d.pattern === "hinge") && d.equipment.includes("dumbbell")) expect(e.repMin, d.id).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it("a compact session runs nothing but a main lift at four sets", () => {
+    for (const goal of ["general_fitness", "increase_strength", "build_muscle"] as const) {
+      const p = gen({ goal, experience: "advanced" }, { daysPerWeek: 3, sessionMinutes: 30, supersetStyle: "mostly" });
+      for (const e of p.days.flatMap((d) => d.exercises)) if (e.role !== "main") expect(e.sets, `${goal} ${e.exerciseId}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("with dumbbells but no bar, the vertical-pull day still rows", () => {
+    const p = gen({ goal: "get_lean", experience: "beginner" }, { daysPerWeek: 3, sessionMinutes: 60 }, EQUIPMENT_PRESETS.dumbbells_home);
+    for (const d of p.days) expect(d.exercises.some((e) => getExercise(e.exerciseId)!.pattern === "pull"), d.label).toBe(true);
+  });
+
+  it("a main lift trained once a week keeps its sets at four days (no trap-bar deadlift 2 × 4–6 for an advanced lifter)", () => {
+    const p = gen({ goal: "increase_strength", experience: "advanced" }, { daysPerWeek: 4, sessionMinutes: 75, split: "upper_lower" });
+    const once = p.days.flatMap((d) => d.exercises).filter((e) => e.role === "main" && p.days.filter((d) => d.exercises.some((x) => x.exerciseId === e.exerciseId && x.role === "main")).length === 1);
+    expect(once.length).toBeGreaterThan(0);
+    for (const e of once) expect(e.sets, e.exerciseId).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("rep ranges a lifter recognises", () => {
+  it("gives a bodyweight leg or calf movement the lifter's own range when a dumbbell can load it", () => {
+    const calves = (eq: readonly Equipment[]) =>
+      gen({ goal: "build_muscle", experience: "intermediate" }, { daysPerWeek: 3, sessionMinutes: 60, repRange: "7-12" }, eq)
+        .days.flatMap((d) => d.exercises)
+        .filter((e) => getExercise(e.exerciseId)!.tracking === "bodyweight_reps" && ["squat", "lunge", "hinge", "isolation"].includes(getExercise(e.exerciseId)!.pattern) && getExercise(e.exerciseId)!.primaryMuscles.some((m) => ["calves", "quads", "glutes"].includes(m)));
+    const withDumbbells = calves(EQUIPMENT_PRESETS.dumbbells_home);
+    expect(withDumbbells.length).toBeGreaterThan(0);
+    for (const e of withDumbbells) expect(e.repMax, e.exerciseId).toBeLessThanOrEqual(15);
+    // Bodyweight only: the exercise keeps its own (higher) range; the progression slows the tempo at the top.
+    expect(calves(EQUIPMENT_PRESETS.bodyweight_only).some((e) => e.repMax > 15)).toBe(true);
+  });
+});
+
+describe("session shape (a coach's session, not a list)", () => {
+  it("caps strength exercises by session length, superset style, emphasis and frequency", () => {
+    expect([30, 45, 60, 75, 90].map((m) => exerciseCapFor(m))).toEqual([5, 6, 7, 8, 9]);
+    expect([30, 45, 60, 75, 90].map((m) => exerciseCapFor(m, "mostly"))).toEqual([6, 7, 8, 9, 9]);
+    // The owner's setup: 60 minutes, mostly supersets, hypertrophy.
+    expect(exerciseCapFor(60, "mostly", 3, "hypertrophy")).toBe(8);
+    expect(exerciseCapFor(45, "none", 2, "hypertrophy")).toBe(7);
+    expect(exerciseCapFor(90, "mostly", 2, "hypertrophy")).toBe(9);
+  });
+
+  it("allows a third of a session's strength work at two sets; none counts on a muscle trained four times a week", () => {
+    expect([3, 6, 7, 9].map((n) => twoSetAllowance(n))).toEqual([1, 2, 3, 3]);
+    expect(isFragment(2, 2)).toBe(true);
+    expect(isFragment(3, 2)).toBe(false);
+    expect(isFragment(2, 4)).toBe(false);
+  });
+
+  it("never programs three near-identical exercises, even with bodyweight only (push-up, decline and diamond push-up)", () => {
+    for (const days of [2, 3] as const)
+      for (const minutes of [30, 45, 75, 90] as const)
+        for (const goal of ["increase_strength", "general_fitness", "build_muscle"] as const) {
+          const p = gen({ goal, experience: "advanced" }, { daysPerWeek: days, sessionMinutes: minutes, emphasis: "hypertrophy", repRange: "8-15" }, EQUIPMENT_PRESETS.bodyweight_only);
+          for (const d of p.days) {
+            const work = d.exercises.filter((e) => e.role !== "primer" && e.role !== "power").map((e) => getExercise(e.exerciseId)!);
+            for (const g of redundantGroups(work)) expect(g.length, `${days}x${minutes} ${goal} ${d.label}: ${g.map((x) => x.id).join(", ")}`).toBeLessThan(3);
+          }
+        }
+  });
+
+  it("prefers a real variation to a near-duplicate when the gym has one (no renegade row beside a dumbbell row)", () => {
+    for (const style of ["none", "some", "mostly"] as const) {
+      const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 60, supersetStyle: style, emphasis: "strength" }, EQUIPMENT_PRESETS.dumbbells_home);
+      for (const d of p.days) {
+        const work = d.exercises.map((e) => getExercise(e.exerciseId)!);
+        expect(redundantGroups(work).filter((g) => g.some((x) => x.id === "renegade_row")), `${style} ${d.label}`).toEqual([]);
+      }
+    }
+  });
+
+  it("consolidates a 2-day, 60-minute week into fuller exercises (the review found nine two-set fragments in a day)", () => {
+    // Two sets of a big mover is a fragment in a 2-day week (each muscle is trained twice).
+    expect(BIG_MOVERS.has("chest") && isFragment(2, 2)).toBe(true);
+    for (const eq of [ALL_EQUIPMENT, EQUIPMENT_PRESETS.dumbbells_home, EQUIPMENT_PRESETS.bodyweight_only]) {
+      const p = gen({ goal: "general_fitness", experience: "intermediate", birthYear: 1978 }, { daysPerWeek: 2, sessionMinutes: 60, emphasis: "strength", supersetStyle: "none" }, eq);
+      for (const d of p.days) {
+        const strength = d.exercises.filter((e) => e.role === "main" || e.role === "secondary" || e.role === "accessory");
+        expect(d.exercises.filter((e) => e.role !== "primer" && e.role !== "power").length, d.label).toBeLessThanOrEqual(exerciseCapFor(60, "none", 2, "strength"));
+        expect(strength.filter((e) => BIG_MOVERS.has(getExercise(e.exerciseId)!.primaryMuscles[0]!) && isFragment(e.sets, 2)).length, `${d.label}: ${strength.map((e) => `${e.exerciseId}×${e.sets}`).join(", ")}`).toBeLessThanOrEqual(twoSetAllowance(strength.length) + 1);
+      }
+    }
   });
 });

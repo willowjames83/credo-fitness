@@ -95,7 +95,8 @@ marked **(owner)**; deliberate deviations from the first draft are collected in 
 - **Errors** (the plan is wrong): unknown or unavailable exercise, empty day, impossible
   prescription, a major muscle (chest, back, shoulders, quads, hamstrings, glutes, core) under
   4 hard sets, a muscle over 1.5 × its band top a week, more than 14 hard sets for one muscle in
-  one session, a missing squat/lunge, hinge, push or pull pattern, and the balance errors above.
+  one session, a missing squat/lunge, hinge, push or pull pattern, the balance errors above, and three near-identical exercises
+  in one session (`redundant`, §3.3a).
   **Notes** (worth knowing): below or above the band, small muscles under the floor, 10–14 sets
   for a muscle in one session, days outside ±10% of the session length.
 - `weeklyVolume(program, custom?)` → `{ muscles, patterns, planes, perDay, totalSets, hardSets }`.
@@ -209,6 +210,57 @@ strength lift like a trap-bar deadlift; a power movement never fills a main, sec
 accessory slot. The same rule holds in generation, weekly rotation and the swap for an
 unavailable exercise; a plan without roles infers a power role for power-tagged exercises.
 
+### 3.3a Sessions a coach would write (fourth revision)
+
+A sweep of 935 generated plans found the volume right and the sessions wrong: 480 days with ten or
+more exercises, 178 with six or more two-set fragments, push-up + decline + diamond push-up on one
+day, renegade row beside a dumbbell row. The generator now prices the shape of each session.
+
+- **Near-duplicates** (`nearDuplicate`, `redundantGroups` in `roles.ts`): the same movement
+  (scapular isolation counts as pulling), plane, loading style (a barbell and dumbbells count as one
+  free weight; so do a bodyweight and a dumbbell split squat), bench angle, laterality (with load)
+  and lead muscle; any two bodyweight variations of a movement; isolation by its muscle alone.
+  Real variations: bench press and incline dumbbell press, back squat and leg press, RDL and hip
+  thrust, RDL and single-leg RDL, lateral raise and rear-delt fly. The pick prefers a real
+  variation, accepts a pair, never makes a third copy; the search costs a pair 2 and three 30; the
+  audit makes three an error. A focus muscle may keep a second variation. Where the equipment
+  leaves no variety (door-frame and table rows), a pair with more sets is the answer, never a third.
+- **Exercise cap** (`exerciseCapFor`): 5 strength exercises (everything but the primer and power)
+  at 30 minutes, 6 at 45, 7 at 60, 8 at 75, 9 at 90, one more each for a superset day, a hypertrophy
+  emphasis and a 2-day week, never more than 6/7/8/9 at 30/45/60/75+. Hard: the fill stops at the
+  cap and a final pass folds or drops the least useful exercise (a day anchor only when nothing
+  else can go, never a main lift or a favourite, never at the cost of an audit error).
+- **Two-set fragments** (`isFragment`, `twoSetAllowance`): past the compact length a two-set
+  exercise is a fragment unless its lead muscle is trained in four or more sessions a week; a third
+  of a day's strength work may be fragments (half at four or more days). The search prices every
+  fragment; the audit matrices hold the big movers (`BIG_MOVERS`) to the allowance + 1 outside
+  minimum-dose plans. A `merge` move folds an exercise into another with the same lead muscle.
+- **Main lifts** keep their prescribed sets unless something matters more (a cost per set below
+  it, at three days or fewer, and at four or more for a lift trained once a week). A full-body or
+  upper day that presses far more than it pulls costs a little. A compact session runs nothing but
+  a main lift at four sets.
+- **Choosing**: variety across the week only among a slot's preferred options and never from a
+  loaded lift to an unloaded one; outside the preference list, compounds then loaded before
+  unloaded; a slot whose preferred options share a plane falls back only within it (no door-frame
+  row in the pull-up slot; with dumbbells the vertical-pull anchor becomes another loaded row); a
+  superset day crowded with barbell and machine stations picks portable partners (not bands); an
+  upper day's power is a throw or a push press; single-leg work stays once added, for every goal;
+  the hypertrophy side-delt rule wants a lateral raise, not a front raise.
+- **Ranges**: a bodyweight leg or calf movement in a gym with dumbbells takes the lifter's own
+  range (at the top: hold a dumbbell); a dumbbell or kettlebell squat or hinge starts a strength
+  range at 6 (no goblet squat for 4–6).
+- **Rotation** (`rotationFits`): a rotated-in exercise does the same job (the bullets above plus
+  core function, anti-rotation and bridge vs deadlift; a front raise is not a side-delt raise), is
+  never a progression (no ladder move, never a ladder's third rung or later: Nordic curls, pistols,
+  archer push-ups and weighted pull-ups are earned), never a band for a loaded tool, keeps half the
+  load capacity and load steps no coarser than max(20%, 1.5 × the original's) of a working load,
+  and is capped at the lifter's level.
+
+Sweep, before → after: days with 10+ exercises (primer and power included) 480 → 171 (strength
+exercises over the cap 425 → 0); days with 6+ two-set fragments 178 → 7 (all at four days a week);
+near-duplicate groups of three 87 → 0, pairs 1,122 → 432; muscle rows in band (45 min+, 3–4 days)
+94.3% → 92.1%; no audit errors, no day over +10%. Rotations over 243 plans: 179 distinct → 89.
+
 ### 3.4 Progression (`engine/progression.ts`)
 
 | Mode | Used for | Rule |
@@ -217,7 +269,7 @@ unavailable exercise; a plan without roles infers a power role for power-tagged 
 | **Double progression** | Secondary lifts, accessories, dumbbell and machine work, main lifts with a hypertrophy emphasis or intermediates with a balanced one | Hold the load and add reps. Add the smallest increment once (a) every set reaches the top, **or** (b) every per-set target of the last session was met with the first set at the top (the targets already allow half a rep of fatigue per set, so "12, 11, 11, 10" done as asked completes the range), **or** (c) the first set shows the top at the target reserve — its reps plus the reserve over target, at the same load — with the later sets holding up. Reps at the new load come from the last session's own sets (reps + reserve, uncapped Epley; never more than were done), never below the bottom of the range. If the increment is more than 7.5% of the load, first widen the range by 3 reps and wait for every set to complete it ((b) and (c) do not apply). Too easy (3+ in reserve) → add load now. |
 | **Power (role)** | Swings, throws, jumps, cleans in the power slot | Fixed, crisp reps at the bottom of the range, never widened. One load step after two clean sessions in a row (every rep done at 3+ in reserve); hold when reps slowed. Deload: fewer sets at ~90%. |
 | **Top set + back-offs** | Main barbell/machine lifts with a strength emphasis, and advanced lifters with a balanced one | One top set at the day's target reps and reserve from the RIR-aware e1RM of the last top set; beat the reps → add load; back-offs at 90%. |
-| **Reps → load** | Bodyweight reps | Add a rep a set to the top of the range; then the next ladder rung (no skipping more than one, difficulty at most one level above the lifter, equipment available), or external load where the gym allows it, or extend the reps by 5 with a slower tempo. |
+| **Reps → load** | Bodyweight reps | Add a rep a set to the top of the range; then the next ladder rung (no skipping more than one, difficulty at most one level above the lifter, equipment available), or external load where the gym allows it, or a slower tempo (3-second lowering, a pause) at the same range — never extended reps (`BODYWEIGHT_EXTEND` 0). An advanced rung (Nordic curls, pistols, archer push-ups) only for advanced lifters; a weighted rung starts with the smallest plate; rungs below the planned one trained in another slot (a stalled chin-up's eccentric pull-ups) never set this slot's rung. |
 | **Time / distance** | Holds and carries | +5 s or +5 m per session to the cap, then load (carries) or hold quality. |
 
 Effort **(owner)**: working sets are prescribed at 1–2 reps in reserve every training week — see
@@ -311,6 +363,17 @@ weeks.
   "Welcome back". Scheduled deloads do not fall in a return week. `nextSession` reports
   `layoff` and `deload` using `asOf`.
 
+- **Recovery** (`engine/recovery.ts`; the Train hub's card and Auto). Each session leaves a region
+  a stimulus in hard-set equivalents: per set 1.0 for a region a primary muscle is in, 0.5 for a
+  secondary-only region; easy sets (5+ in reserve) half; power 0.5 for its movers and 0.2 for its
+  bracers; carries 0.3 for grip and traps, 0.15 for the core and shoulders that only hold position;
+  a hinge a quarter set for the back (erectors held isometrically); the McGill primer 0.2. Four hard
+  sets of primary work = fully fatigued (100); decay is linear over the region's base hours (24–72,
+  stretched past 9 sets); sessions add up. The first version gave every region an exercise touched
+  the session's full fatigue: a lower day with swings and carries read back 79%, shoulders 72% and
+  arms 72% that evening; it now reads back 37% (recovering), shoulders 15% and arms 14% (fresh), and
+  Auto picks upper because the legs are still recovering.
+
 ### 3.7 Warm-ups
 
 Ramp sets scale with the working load relative to bodyweight (both hands for dumbbells): none
@@ -331,11 +394,13 @@ and one primary action.
   the power movement, accessories, main lifts to three sets, core and carries, the primer,
   secondary lifts, main lifts to two sets, favourite accessories last. Main lifts are never
   removed; a superset partner left alone becomes straight.
-- **One-off by focus** (`focusDay`, `oneOffSession`): the plan generator builds the day (full body
-  from a 3-day full-body week, upper/lower from a 2-day upper/lower week, push/pull from a 3-day
-  push/pull/legs week) from the lifter's own superset style, emphasis, rep range, favourites and
-  avoided exercises, for the minutes and the place's equipment; of several candidate days the one
-  trained least recently wins. `buildWorkout` then gives it per-set targets from history (1–2 in
+- **One-off by focus** (`focusDay`, `oneOffSession`): the plan generator builds the day from the
+  lifter's own superset style, emphasis, rep range, favourites and avoided exercises, for the
+  minutes and the place's equipment; of several candidate days the one trained least recently wins.
+  The source week is sized from the minutes: under an hour a 3-day full-body or 4-day upper/lower
+  week, an hour and more a 2-day week; push and pull from push/pull/legs. The focus's other muscles
+  are excluded (no calf raise in a push session); power only when it matches the focus (none for
+  pull); up to 35 minutes at most one primer movement (the rest belongs to the warm-up). `buildWorkout` then gives it per-set targets from history (1–2 in
   reserve), deload and layoff rules, and the time fit.
 - **Auto** (`autoFocus`): a half of the body that is still fatigued is left alone; otherwise the
   half clearly further below this week's bands wins (≥ 1.5× and ≥ 4 weighted sets), else full body.
@@ -413,6 +478,11 @@ deadlifts so every major muscle gets the minimum dose.
 - **Deload calendar** (`block.test.ts`): weeks 7/14 with full adherence; a 50% week in week 4
   moves the deload to week 11; ~65% for three weeks cuts it and restarts the count; 70% and 75%
   still deload; exactly 60% is light.
+- **Session shape** (`checkShape` in both audit matrices): every day within its exercise cap, never
+  three near-identical exercises, and (up to three days a week, past the compact length, outside a
+  minimum-dose plan) no more than one big-mover fragment over the allowance. Catalogue invariants
+  (`exercises.test.ts`): per-hand load only with dumbbells, kettlebells or cables; single-leg and
+  single-arm work tagged unilateral; every entry with a pattern, a lead muscle and cues.
 - **Golden plans** (`engine/__golden__/*.txt`): seven representative plans with their audits,
   including the owner's setup (full body, 3 × 60 min, mostly supersets, hypertrophy, 7–12).
 

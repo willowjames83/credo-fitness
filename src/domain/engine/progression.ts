@@ -141,8 +141,12 @@ export const POWER_CLEAN_RIR = 3;
 /** Holds add this many seconds per session; carries this many metres. */
 export const HOLD_STEP_S = 5;
 export const CARRY_STEP_M = 5;
-/** Bodyweight reps can extend this far past the top when there is no harder rung or load. */
-export const BODYWEIGHT_EXTEND = 5;
+/**
+ * Bodyweight reps never extend past the top of the range (owner review: "4 × 16–19" reads oddly):
+ * with no harder rung and no load to add, the next step is a slower tempo at the same range
+ * (3-second lowering, a pause at the bottom). Kept as a constant at 0 so the rule is explicit.
+ */
+export const BODYWEIGHT_EXTEND = 0;
 /** History older than this (with no global layoff) is re-based from e1RM with −10%. */
 export const STALE_DAYS = 28;
 const E1RM_WINDOW_DAYS = 90;
@@ -219,7 +223,8 @@ function rungEligible(rung: ExerciseDefinition, ctx: ProgressionContext): boolea
   if (ctx.equipment && !isAvailable(rung, ctx.equipment)) return false;
   if (ctx.usedIds?.has(rung.id)) return false;
   if ((ctx.avoid ?? []).includes(rung.id)) return false;
-  return difficultyRank(rung.difficulty) <= difficultyRank(ctx.profile.experience) + 1;
+  // One level up for an ordinary rung; an advanced rung (Nordic curls, pistols, archer push-ups) only for advanced lifters.
+  return difficultyRank(rung.difficulty) <= difficultyRank(ctx.profile.experience) + (rung.difficulty === "advanced" ? 0 : 1);
 }
 
 interface RungChoice {
@@ -239,7 +244,10 @@ function resolveRung(planned: ExerciseDefinition, range: { repMin: number; repMa
   if (!ladder || ladder.length < 2 || planned.tracking === "weight_reps") return { def: planned, move: null, why: null };
   let current = planned;
   let last: ExerciseSession | undefined;
-  for (const id of ladder) {
+  // Rungs below the planned one belong to another slot (a stalled chin-up stepping down to
+  // eccentric pull-ups shares the pull-up ladder): they never set this slot's rung.
+  const from = Math.max(0, ladder.indexOf(planned.id));
+  for (const id of ladder.slice(from)) {
     const h = exerciseHistory(ctx.workouts, id, { asOf: ctx.asOf, custom: ctx.custom });
     const l = h[h.length - 1];
     if (l && (!last || l.at > last.at)) {
@@ -503,6 +511,8 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
 
   // ── reps → load (bodyweight) ──
   if (mode === "reps_to_load" && (!lastLoaded || def.tracking === "bodyweight_reps")) {
+    // Onto a weighted rung (pull-ups at the top of their range): start with the smallest plate, not "weighted" at zero.
+    if (rung.move && rung.move.direction === "up" && def.id.startsWith("weighted_") && canAddLoad(def, ctx.equipment)) return build(step, range.repMin, why(`Start with ${fmt(step)} added`, `Start with ${fmt(step)} added for ${formatTarget(range.repMin)}.`), "history");
     if (!last) {
       return build(0, range.repMin, why(`Bodyweight, ${formatTarget(range)}`, `Bodyweight — ${formatTarget(range)}, stopping with ${rirPhrase(rir(0))}.`), "bodyweight");
     }

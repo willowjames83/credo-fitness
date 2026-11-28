@@ -62,6 +62,13 @@ an `asOf` / `now` timestamp. Everything is re-exported from `@/domain` (`src/dom
 | `searchExercises({query, muscle, includeSecondary, pattern, equipment, uses, maxDifficulty, custom})` | Name/alias/id search; name-prefix, then whole-word name matches, then alias matches. |
 | `alternativesFor(exercise, {equipment, exclude, excludeMuscles, maxDifficulty, favorites, avoid, custom, limit})` | Same pattern + shared primary muscle + available; favourites first; avoided dropped. |
 | `similarExercises(exercise, n?, custom?)` | Same pattern and overlapping muscles, any equipment (detail page). |
+| `loadSides(def) → 1 \| 2` | Times a logged load is lifted per set for volume load: 2 for per-hand (`perSide`) or one-side-at-a-time (`unilateral`) work. |
+
+Catalogue semantics (enforced by `exercises.test.ts` "catalogue invariants"): `perSide` means the
+load is per hand or per implement side — only dumbbells, kettlebells or cable handles, never a
+barbell, trap bar, machine or unloaded work; the `unilateral` tag means the work is done one side
+at a time (reps and time per side). Every entry has a pattern, a lead muscle and cues; isolation is
+never compound; increments fit the implement.
 
 ## `catalog/benchmarks.ts`
 
@@ -95,7 +102,12 @@ say), `progressionModeFor(def, role, experience, emphasis?)`, `emphasisForGoal(g
 `planeOf(def)` (push/pull × horizontal/vertical), `isBracingCore`, `isPower`, `suitsRole(def, role)`,
 `isUnilateralLower`, `isAxiallyLoaded`, `isGripLimited`, `stationOf`, `bodyHalf`, `loadsHeavy(def)`
 (barbell, trap bar or machine), `favoriteSuitsSlot(fav, original, role)` (`suitsRole`, and a main
-lift that loads heavily is replaced only by a favourite that does too).
+lift that loads heavily is replaced only by a favourite that does too). `loadingStyle(def)`
+(barbell, machine, cable, free weight, band, bodyweight), `angleOf(def)` (incline, decline, flat),
+`nearDuplicate(a, b)` (the same job in one session: movement, plane, loading — barbell and
+dumbbells as one, bodyweight squats and lunges as free weight — angle, laterality, lead muscle;
+isolation by muscle) and `redundantGroups(defs, same?)` (groups of two or more; three is an audit
+error).
 
 ### `volume.ts` — volume model and plan audit
 | Export | Description |
@@ -189,14 +201,20 @@ that load or heavier, at a load used before (the first set at a new, lighter loa
 | `loadStepKg(exercise, unit)`, `displayLoad(rec, unit)`, `DERIVED_START_CAP` | Logger helpers. |
 
 ### `recovery.ts`
-`regionRecovery(workouts, asOf, {custom?}) → RegionRecovery[]` (six regions), `regionOf(muscle)`,
-`recoveryStatus(fatigue)`, `fatiguedRegions(list)`, `BASE_RECOVERY_HOURS`, `REGIONS`.
+`regionRecovery(workouts, asOf, {custom?}) → RegionRecovery[]` (six regions; fatigue follows the
+stimulus: primary 1.0 / secondary 0.5 per set, easy sets half, power 0.5/0.2, carries 0.3/0.15,
+hinges a quarter set for the back, 4 hard sets = fully fatigued, sessions add up),
+`exerciseStimulus(def, exercise, sets)`, `initialFatigue(stimulus)`, `recoveryHours(region, stimulus)`,
+`FULL_FATIGUE_SETS` (4), `regionOf(muscle)`, `recoveryStatus(fatigue)`, `fatiguedRegions(list)`,
+`BASE_RECOVERY_HOURS`, `REGIONS`.
 
 ### `rotation.ts`
 `rotateExercises(day, {week, variety, equipment?, excludeMuscles?, maxDifficulty?, custom?, exercisePrefs?}) → ExerciseSlot[]`
 (`{originalExerciseId, exerciseId, pinned, rotated, favorite}`), `rotationCycle(week, variety)`,
-`rotationPeriodWeeks(variety)` (low: never, medium: 3 weeks, high: 2 weeks), `isPinned(id)`, `PINNED_EXERCISE_IDS`.
-`buildWorkout` never rotates a main lift.
+`rotationPeriodWeeks(variety)` (low: never, medium: 3 weeks, high: 2 weeks), `isPinned(id)`, `PINNED_EXERCISE_IDS`,
+`rotationFits(original, alt)` (a real alternative: same job, never a ladder move or a hard rung,
+similar load capacity and steps). `buildWorkout` never rotates a main lift and caps rotated-in
+exercises at the lifter's level.
 
 ### `generator.ts`
 `generateProgram(profile, preferences, gym | equipment[], {now?, id?, exercisePrefs?}) → Program`
@@ -204,7 +222,10 @@ and `generateProgramWithReport(...) → {program, audit, dayMinutes, minimumDose
 (every day within ±10% of the session length unless a flagged short day; `belowBand` names the major muscles a minimum-dose plan leaves short; `fullPrimerDays` where the McGill primer runs in full when it rotates).
 `profile` takes `experience`, `goal` and optionally `birthYear` (age adjustments); `preferences`
 optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWeek, split?)`,
-`DEFAULT_BLOCK_WEEKS` (6), `COMPACT_SESSION_MINUTES` (35), `BRIEF_SESSION_MINUTES` (50), `exerciseCountFor(minutes)` (legacy), `FAVORITE_RATIONALE`.
+`DEFAULT_BLOCK_WEEKS` (6), `COMPACT_SESSION_MINUTES` (35), `BRIEF_SESSION_MINUTES` (50), `exerciseCountFor(minutes)` (legacy), `FAVORITE_RATIONALE`,
+`exerciseCapFor(minutes, style?, daysPerWeek?, emphasis?)` (strength exercises a session holds:
+5–9, see PROGRAMMING.md §3.3), `twoSetAllowance(work)` (a third), `isFragment(sets, sessionsForMuscle)`,
+`BIG_MOVERS`.
 
 ### `session.ts`
 | Export | Description |
@@ -223,7 +244,7 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 |---|---|
 | `fitWorkoutToTime(workout, minutes, {custom?, age?, favorites?}) → {workout, minutes, setsCut, exercisesCut}` | Trim a built workout to the minutes by role priority; main lifts stay (2+ sets), favourites last, supersets valid. |
 | `autoFocus(data, asOf) → {focus, reason}` | Full body / upper / lower from this week's logged volume and recovery. |
-| `focusDay(data, focus, {minutes, equipment, asOf}) → ProgramDay` | A one-off day built by the generator from the lifter's preferences, favourites and avoided exercises. |
+| `focusDay(data, focus, {minutes, equipment, asOf}) → ProgramDay` | A one-off day built by the generator from the lifter's preferences, favourites and avoided exercises; source week sized from the minutes; off-focus muscles excluded; power only on focus; at most one primer move up to 35 minutes. |
 | `oneOffSession(data, {focus, minutes, gym?, now, newId}) → {workout, focus, reason, minutes}` | Ready-to-log one-off (no `programId`: never moves the plan; counts toward weekly volume). |
 | `SessionFocus`, `ConcreteFocus`, `SESSION_FOCI`, `FOCUS_LABEL`, `TODAY_MINUTES`, `SessionLength` | Choices. |
 

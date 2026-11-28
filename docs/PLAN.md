@@ -106,6 +106,8 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   the lifter's style; accessory rotation (never main lifts) on the chosen variety; stall
   responses and bodyweight ladders; deloads, layoffs and readiness applied. Every plan — engine,
   library, custom or AI — is checked by one audit (`auditProgram`) against the lifter's goal.
+  Sessions read like a coach wrote them: an exercise cap by length, few two-set fragments, no
+  near-identical exercises, rotations only into real alternatives (PROGRAMMING.md §3.3a).
 - The hub lists today's session with one prescription line per exercise ("4 × 10–12 · 110 lb":
   sets × today's targets · load — the same line in the preview and the Change session sheet).
   Two quiet actions under Start: Preview & edit, and **Change session** — one sheet for the
@@ -320,8 +322,9 @@ These settle the places where the old copies disagreed or were unfinished.
   Avoided exercises are excluded from every automatic choice but stay loggable by hand.
 - **Starting loads**: from onboarding 1RMs when given (70% × derived ratios), else bodyweight ×
   exercise multiplier × experience (0.65 / 1.0 / 1.25) × sex factor, deliberately conservative.
-- **Recovery**: six regions with base recovery 24–72 h scaled by volume, as in
-  `MuscleRecovery.swift`.
+- **Recovery**: six regions with base recovery 24–72 h scaled by volume (first from
+  `MuscleRecovery.swift`); fatigue follows the stimulus — primary vs secondary credit, sets and
+  effort, power and carries as light work for the muscles that only brace (PROGRAMMING.md §3.6).
 - **Benchmarks**: all ten Credo Ten tests plus VO₂ max, single-leg balance and wall sit get
   age/sex norm tables. Tables without an authoritative source are marked as estimates in code.
 
