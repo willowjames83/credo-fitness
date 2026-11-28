@@ -112,7 +112,7 @@ export function LiftRow({
       ? `Baseline · ${trend.lastAt != null ? fmtDate(trend.lastAt, now) : ""}`
       : trend.change && trend.change.weeks < windowWeeks - 1
         ? // A history shorter than the window: say what the change is over.
-          `${liftMetricLabel(trend.metric)} · change over ${trend.change.weeks} wk`
+          `${liftMetricLabel(trend.metric)} · in ${trend.change.weeks} wk`
         : `${liftMetricLabel(trend.metric)} · ${trend.lastAt != null ? fmtDate(trend.lastAt, now) : ""}`;
   return (
     <Link
