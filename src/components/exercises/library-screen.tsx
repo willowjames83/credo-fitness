@@ -5,7 +5,6 @@ import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { IconButton } from "@/components/ui/icon-button";
 import { TextField } from "@/components/ui/text-field";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Sheet } from "@/components/ui/sheet";
 import { Select } from "@/components/ui/select";
@@ -34,7 +33,7 @@ import { ExerciseRow } from "./exercise-row";
 import { EQUIPMENT_LABEL, PATTERN_LABEL, exerciseMeta, muscleLabel } from "./labels";
 import { useActiveGym } from "./use-gym";
 
-type View = "all" | "favorites" | "avoided";
+type View = "all" | "avoided";
 type Sort = "az" | "most" | "recent";
 
 /**
@@ -61,7 +60,6 @@ export function LibraryScreen() {
 
   const results = useMemo(() => {
     let list = searchExercises({ query: q, muscle, uses, pattern, equipment: atGym ? gymEquipment : null, custom: data.customExercises });
-    if (view === "favorites") list = list.filter((e) => favs.includes(e.id));
     if (view === "avoided") list = list.filter((e) => avoided.has(e.id));
     if (sort !== "az" || !q) {
       const byId = new Map(list.map((e) => [e.id, e]));
@@ -71,7 +69,7 @@ export function LibraryScreen() {
       list = ordered.map((id) => byId.get(id)!);
     }
     return list;
-  }, [q, muscle, uses, pattern, atGym, gymEquipment, data.customExercises, view, favs, avoided, sort, usage]);
+  }, [q, muscle, uses, pattern, atGym, gymEquipment, data.customExercises, view, avoided, sort, usage]);
 
   const filterCount = [muscle, uses, pattern].filter(Boolean).length + (atGym ? 1 : 0);
   const browsing = !q && filterCount === 0 && view === "all";
@@ -128,17 +126,6 @@ export function LibraryScreen() {
             onChange={(e) => setQuery(e.target.value)}
             leading={<Search aria-hidden className="size-[18px]" />}
           />
-          <SegmentedControl
-            label="Show"
-            size="sm"
-            value={view}
-            onValueChange={(v) => setView(v as View)}
-            options={[
-              { value: "all", label: "All" },
-              { value: "favorites", label: "Favourites" },
-              { value: "avoided", label: "Don’t recommend" },
-            ]}
-          />
           <div className="-mx-gutter flex items-center gap-2 overflow-x-auto px-gutter py-0.5 [scrollbar-width:none] lg:-mx-8 lg:px-8">
             <Chip pressed={filtersOpen || filterCount > 0} onPressedChange={() => setFiltersOpen(true)} icon={<SlidersHorizontal />}>
               Filters{filterCount ? ` · ${filterCount}` : ""}
@@ -148,6 +135,9 @@ export function LibraryScreen() {
                 At my gym
               </Chip>
             ) : null}
+            <Chip pressed={view === "avoided"} onPressedChange={(on) => setView(on ? "avoided" : "all")}>
+              Don’t recommend
+            </Chip>
             {muscle ? <ActiveChip label={muscleLabel(muscle)} onClear={() => setMuscle(null)} /> : null}
             {uses ? <ActiveChip label={EQUIPMENT_LABEL[uses]} onClear={() => setUses(null)} /> : null}
             {pattern ? <ActiveChip label={PATTERN_LABEL[pattern]} onClear={() => setPattern(null)} /> : null}
@@ -291,9 +281,6 @@ function ActiveChip({ label, onClear }: { label: string; onClear: () => void }) 
 }
 
 function EmptyResults({ view, query, onClear, onCreate }: { view: View; query: string; onClear: () => void; onCreate: () => void }) {
-  if (view === "favorites" && !query) {
-    return <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">No favourites yet. Tap the heart on any exercise.</p>;
-  }
   if (view === "avoided" && !query) {
     return <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">Nothing marked “Don’t recommend”. Use it on an exercise’s page to keep it out of your plans.</p>;
   }

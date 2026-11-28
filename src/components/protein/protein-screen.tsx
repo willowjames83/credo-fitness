@@ -13,7 +13,7 @@ import {
   type DayKey,
   type ProteinEntry,
 } from "@/domain";
-import { loggedAtFor } from "@/domain/nutrition/pacing";
+import { loggedAtFor } from "@/domain/nutrition/week";
 import { BrowserOnly } from "@/components/app/browser-only";
 import { addEntry, sortPresets } from "./actions";
 import { CustomAmountSheet } from "./custom-sheet";

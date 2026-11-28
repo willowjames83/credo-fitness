@@ -33,7 +33,7 @@ import {
   type WorkoutSet,
 } from "@/domain";
 import { DEFAULT_ZONE2_TARGET_MIN } from "@/domain";
-import { loggedAtFor } from "@/domain/nutrition/pacing";
+import { loggedAtFor } from "@/domain/nutrition/week";
 import { defineTool, ToolFailure } from "./define";
 import {
   dayInput,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProteinEntry } from "../types";
 import { parseDayKey } from "../units";
-import { dayFractionElapsed, loggedAtFor, proteinPacing, proteinWeek } from "./pacing";
+import { loggedAtFor, proteinWeek } from "./week";
 
 const at = (day: string, h: number, m = 0) => parseDayKey(day) + h * 3_600_000 + m * 60_000;
 
@@ -17,40 +17,6 @@ function entry(day: string, grams: number, over: Partial<ProteinEntry> = {}): Pr
     ...over,
   };
 }
-
-describe("dayFractionElapsed", () => {
-  it("runs from 07:00 to 21:00", () => {
-    expect(dayFractionElapsed(at("2026-11-27", 6))).toBe(0);
-    expect(dayFractionElapsed(at("2026-11-27", 14))).toBeCloseTo(0.5);
-    expect(dayFractionElapsed(at("2026-11-27", 22))).toBe(1);
-  });
-});
-
-describe("proteinPacing", () => {
-  const noon = at("2026-11-27", 14); // half way: 80 g expected of 160
-  it("is done at or over the target", () => {
-    expect(proteinPacing(160, 160, noon)).toMatchObject({ state: "done", remainingG: 0 });
-  });
-  it("is early before the window", () => {
-    expect(proteinPacing(0, 160, at("2026-11-27", 6)).state).toBe("early");
-  });
-  it("tolerates small gaps", () => {
-    expect(proteinPacing(70, 160, noon).state).toBe("on_pace");
-    expect(proteinPacing(100, 160, noon).state).toBe("ahead");
-  });
-  it("says how far behind", () => {
-    const p = proteinPacing(30, 160, noon);
-    expect(p.state).toBe("behind");
-    expect(p.message).toContain("50 g");
-    expect(p.remainingG).toBe(130);
-  });
-  it("suggests a small snack late in the day", () => {
-    expect(proteinPacing(140, 160, at("2026-11-27", 22)).message).toContain("20 g");
-  });
-  it("handles a missing target", () => {
-    expect(proteinPacing(50, 0, noon).message).toBe("");
-  });
-});
 
 describe("proteinWeek", () => {
   it("summarises seven days ending on the given day", () => {

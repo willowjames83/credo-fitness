@@ -9,7 +9,7 @@ import {
   type ProteinEntry,
   type UserData,
 } from "@/domain";
-import { proteinWeek } from "@/domain/nutrition/pacing";
+import { proteinWeek } from "@/domain/nutrition/week";
 import { weekdayInitial } from "./format";
 
 /** Seven days against the target: days hit, average and streak. */
