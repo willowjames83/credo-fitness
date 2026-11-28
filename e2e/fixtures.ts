@@ -86,8 +86,9 @@ export async function readLocal(page: Page, collection: string): Promise<Record<
 }
 
 /**
- * Onboarding through the real screens, from wherever the gate sent the visitor: welcome → about
- * you → experience → goal → schedule → equipment → known lifts (skipped) → first week → Start.
+ * Onboarding through the real screens, from wherever the gate sent the visitor: welcome → name →
+ * about you → experience → goal → time → equipment → known lifts (skipped) → first week → Start.
+ * Experience, goal and equipment are single-choice steps: the tap is the answer and moves on.
  */
 export async function onboard(
   page: Page,
@@ -95,22 +96,23 @@ export async function onboard(
 ) {
   await page.waitForURL(/\/app\/onboarding/);
   await page.getByRole("button", { name: "Get started" }).click();
-  await expect(page.getByRole("heading", { name: "About you" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
   await page.getByLabel("Name").fill(name);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: `Nice to meet you, ${name}.` })).toBeVisible();
   await page.getByLabel("Age").fill(age);
-  await page.getByRole("radio", { name: "Women's standards" }).click();
   await page.getByRole("radio", { name: unit, exact: true }).click();
   await page.getByLabel("Weight", { exact: true }).fill(weight);
+  await page.getByRole("radio", { name: "Women's standards" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How much have you trained?" })).toBeVisible();
   await page.getByRole("radio", { name: /Intermediate/ }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Longevity/ }).click();
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Full gym/ }).click();
   await expect(page.getByRole("heading", { name: "Know your numbers?" })).toBeVisible();
   await page.getByRole("button", { name: "Skip" }).click();
   await expect(page.getByRole("heading", { name: `${name}, your first week` })).toBeVisible();

@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { epley, lbToKg } from "@/domain";
 import {
+  CHOICE_STEPS,
+  STEPS,
+  answeredPatch,
   buildOnboardingRecords,
   planReportFor,
   defaultDraft,
   firstInvalidStep,
+  hasAnyLift,
   heightCmOf,
+  isAnswered,
+  isStep,
   liftE1rmKg,
   massUnitPatch,
+  nextStep,
+  previousStep,
+  progressOf,
   restoreDraft,
+  stepDirection,
   stepsFor,
   unitsForLocale,
   validateStep,
@@ -67,6 +77,7 @@ describe("defaults and steps", () => {
     expect(stepsFor({ experience: null })).not.toContain("lifts");
     expect(stepsFor({ experience: "advanced" })).toEqual([
       "welcome",
+      "name",
       "about",
       "experience",
       "goal",
@@ -77,6 +88,55 @@ describe("defaults and steps", () => {
     ]);
   });
 
+  it("moves forward and back through the steps this draft takes", () => {
+    expect(nextStep("welcome", { experience: "beginner" })).toBe("name");
+    expect(nextStep("equipment", { experience: "beginner" })).toBe("plan");
+    expect(nextStep("equipment", { experience: "advanced" })).toBe("lifts");
+    expect(nextStep("plan", { experience: "advanced" })).toBeNull();
+    expect(previousStep("plan", { experience: "beginner" })).toBe("equipment");
+    expect(previousStep("plan", { experience: "intermediate" })).toBe("lifts");
+    expect(previousStep("name", { experience: "beginner" })).toBe("welcome");
+    expect(previousStep("welcome", { experience: "beginner" })).toBe("welcome");
+    expect(stepDirection("goal", "schedule")).toBe(1);
+    expect(stepDirection("goal", "about")).toBe(-1);
+    expect(stepDirection("goal", "goal")).toBe(0);
+    expect(isStep("goal")).toBe(true);
+    expect(isStep("nope")).toBe(false);
+    expect(isStep(null)).toBe(false);
+  });
+
+  it("keeps the progress total fixed whichever steps are taken", () => {
+    expect(progressOf("welcome")).toBe(0);
+    expect(progressOf("plan")).toBe(1);
+    const order = STEPS.map(progressOf);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // A beginner skips known lifts: the bar jumps past it rather than changing length.
+    expect(progressOf("plan") - progressOf("equipment")).toBeCloseTo(2 / (STEPS.length - 1), 9);
+  });
+
+  it("advances on one tap only for single-choice steps", () => {
+    expect([...CHOICE_STEPS].sort()).toEqual(["equipment", "experience", "goal"]);
+    for (const s of ["name", "about", "schedule", "lifts", "plan"] as const) expect(CHOICE_STEPS.has(s)).toBe(false);
+  });
+
+  it("shows a choice as made only once it was made, keeping the default meanwhile", () => {
+    const d = defaultDraft("en-US");
+    expect(isAnswered(d, "goal")).toBe(false);
+    expect(d.goal).toBe("longevity");
+    const p = answeredPatch(d, "goal");
+    expect(p.answered).toEqual(["goal"]);
+    expect(isAnswered({ ...d, ...p }, "goal")).toBe(true);
+    // Answering twice does not repeat it.
+    expect(answeredPatch({ ...d, ...p }, "goal").answered).toEqual(["goal"]);
+  });
+
+  it("knows when known lifts were started", () => {
+    expect(hasAnyLift(complete())).toBe(false);
+    const d = complete();
+    d.lifts.back_squat = { weight: null, reps: 5 };
+    expect(hasAnyLift(d)).toBe(true);
+  });
+
   it("defaults distance to match the weight unit", () => {
     expect(massUnitPatch("kg")).toEqual({ massUnit: "kg", distanceUnit: "km", weight: null });
     expect(massUnitPatch("lb")).toEqual({ massUnit: "lb", distanceUnit: "mi", weight: null });
@@ -84,9 +144,12 @@ describe("defaults and steps", () => {
 });
 
 describe("validateStep", () => {
-  it("asks for the required answers on About you", () => {
+  it("asks for a name, then the required answers on About you", () => {
+    expect(Object.keys(validateStep("name", defaultDraft("en-US")))).toEqual(["name"]);
+    expect(validateStep("name", complete({ name: "  " })).name).toBeDefined();
+    expect(validateStep("name", complete())).toEqual({});
     const e = validateStep("about", defaultDraft("en-US"));
-    expect(Object.keys(e).sort()).toEqual(["age", "name", "sex", "weight"]);
+    expect(Object.keys(e).sort()).toEqual(["age", "sex", "weight"]);
     expect(validateStep("about", complete())).toEqual({});
   });
 
@@ -123,9 +186,10 @@ describe("validateStep", () => {
 
 describe("firstInvalidStep", () => {
   it("sends a reloaded draft back to the first unanswered step", () => {
-    expect(firstInvalidStep(defaultDraft("en-US"), "plan")).toBe("about");
+    expect(firstInvalidStep(defaultDraft("en-US"), "plan")).toBe("name");
+    expect(firstInvalidStep({ ...defaultDraft("en-US"), name: "Kai" }, "plan")).toBe("about");
     expect(firstInvalidStep(complete(), "plan")).toBeNull();
-    expect(firstInvalidStep(defaultDraft("en-US"), "about")).toBeNull();
+    expect(firstInvalidStep(defaultDraft("en-US"), "name")).toBeNull();
   });
 });
 
@@ -140,6 +204,11 @@ describe("restoreDraft", () => {
     expect(r.name).toBe("Kai");
     expect(r.lifts.bench_press.weight).toBe(100);
     expect(r.lifts.back_squat).toEqual({ weight: null, reps: null });
+  });
+
+  it("restores which choices were made, dropping unknown steps", () => {
+    expect(restoreDraft({ version: 1, answered: ["goal", "nope", 3] }, "en-US").answered).toEqual(["goal"]);
+    expect(restoreDraft({ version: 1, answered: "goal" }, "en-US").answered).toEqual([]);
   });
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Sheet } from "@/components/ui/sheet";
 import { IconButton } from "@/components/ui/icon-button";
+import { ListRow } from "@/components/ui/list-row";
 import { NumberField } from "@/components/ui/number-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
 import { toast } from "@/components/ui/toast";
-import { ScoreRing } from "@/components/charts/score-ring";
 import { useProfile } from "@/data/hooks";
 import {
   create,
@@ -24,24 +24,33 @@ import {
   updateProgramState,
   newId,
 } from "@/data/repo";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PILLAR_WEIGHTS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, type Equipment, type ExperienceLevel, type AuditContext, type Pillar, type TrainingGoal, prefsPatch, type PlanPrefs } from "@/domain";
+import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, liftingStyleParts, type Equipment, type ExperienceLevel, type AuditContext, type TrainingGoal, prefsPatch, type PlanPrefs } from "@/domain";
 import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
+import { PillarRing } from "./pillar-ring";
+import { useKeyboardInset } from "./keyboard-inset";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
 import { PlanPreview } from "@/components/programs/plan-preview";
 import {
+  CHOICE_STEPS,
   KNOWN_LIFTS,
-  STEPS,
-  stepsFor,
+  answeredPatch,
   buildOnboardingRecords,
   firstInvalidStep,
+  hasAnyLift,
+  isAnswered,
+  isStep,
   liftE1rmKg,
   massUnitPatch,
   draftPlanPrefs,
   equipmentOf,
+  nextStep,
   planFor,
   planReportFor,
+  previousStep,
+  progressOf,
   restoreDraft,
+  stepDirection,
   validateStep,
   type DraftErrors,
   type EquipmentPreset,
@@ -50,6 +59,9 @@ import {
 } from "./draft";
 
 const STORAGE_KEY = "credo.onboarding.v1";
+const FORM_ID = "onboarding-step";
+/** How long a tapped choice shows as selected before the next step comes in. */
+const CHOICE_BEAT_MS = 240;
 
 function readStored(): unknown {
   try {
@@ -82,11 +94,15 @@ function depth(delta = 0): number {
   }
 }
 
-function isStep(s: string | null): s is StepId {
-  return s !== null && (STEPS as readonly string[]).includes(s);
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
-/** One question per screen. Answers persist in localStorage, the step lives in the URL. */
+/**
+ * One question per screen. Answers persist in localStorage and the step lives in the URL, so a
+ * reload resumes where it was and the browser's Back goes one step back. Single-choice steps
+ * advance on the tap; the rest have one button at the bottom that stays above the keyboard.
+ */
 export function OnboardingFlow() {
   const params = useSearchParams();
   const router = useRouter();
@@ -99,6 +115,10 @@ export function OnboardingFlow() {
   const [errors, setErrors] = useState<DraftErrors>({});
   const [saving, setSaving] = useState(false);
   const finishing = useRef(false);
+  const keyboard = useKeyboardInset();
+  const [exactEquipment, setExactEquipment] = useState(
+    () => !sameEquipment(draft.equipment, EQUIPMENT_PRESETS[draft.equipmentPreset]),
+  );
 
   const patch = useCallback((p: Partial<OnboardingDraft>) => {
     setDraft((d) => {
@@ -157,9 +177,56 @@ export function OnboardingFlow() {
     if (profile?.onboardedAt && !finishing.current) router.replace(nextPath);
   }, [profile, router, nextPath]);
 
-  const steps = stepsFor(draft);
-  const questionSteps: StepId[] = steps.filter((s) => s !== "welcome");
-  const index = Math.max(0, questionSteps.indexOf(step));
+  // Each new step slides in from the side it comes from (fades only, under reduced motion it
+  // just appears) and takes focus, so screen readers announce it: its heading, or on the name
+  // step the field itself.
+  const body = useRef<HTMLDivElement>(null);
+  /** The step on screen (also read by the choice timer, to know whether the person moved on). */
+  const shown = useRef<StepId>(step);
+  useLayoutEffect(() => {
+    const from = shown.current;
+    shown.current = step;
+    if (from === step) return;
+    const el = body.current;
+    if (!el) return;
+    const dir = stepDirection(from, step);
+    if (!prefersReducedMotion() && typeof el.animate === "function") {
+      el.animate(
+        [
+          { opacity: 0, transform: `translateX(${dir * 28}px)` },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+      );
+    }
+    const target =
+      step === "name" && dir > 0
+        ? el.querySelector<HTMLElement>("input")
+        : el.querySelector<HTMLElement>("h1");
+    target?.focus({ preventScroll: true });
+  }, [step]);
+
+  // A tapped choice shows as selected for a beat, then the next step comes in.
+  const timer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (timer.current) window.clearTimeout(timer.current);
+  }, []);
+
+  function advance(from: StepId, d: OnboardingDraft) {
+    const n = nextStep(from, d);
+    if (n) go(n);
+  }
+
+  function choose(from: StepId, p: Partial<OnboardingDraft>) {
+    const after = { ...draft, ...p, ...answeredPatch(draft, from) };
+    patch({ ...p, ...answeredPatch(draft, from) });
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      // The person may have gone back (or the browser did) during the beat.
+      if (shown.current === from) advance(from, after);
+    }, CHOICE_BEAT_MS);
+  }
 
   function next() {
     const e = validateStep(step, draft);
@@ -169,26 +236,29 @@ export function OnboardingFlow() {
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[aria-invalid="true"]');
         first?.focus({ preventScroll: true });
-        first?.scrollIntoView({ block: "center", behavior: "smooth" });
+        first?.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
       });
       return;
     }
-    const i = steps.indexOf(step);
-    const n = steps[i + 1];
-    if (n) go(n);
+    const d = CHOICE_STEPS.has(step) ? { ...draft, ...answeredPatch(draft, step) } : draft;
+    if (d !== draft) patch(answeredPatch(draft, step));
+    advance(step, d);
   }
 
   function back() {
-    const i = steps.indexOf(step);
-    const prev = steps[Math.max(0, i - 1)]!;
+    if (timer.current) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
     if (depth() > 0) {
       depth(-1);
       window.history.back();
-    } else go(prev, "replace");
+    } else go(previousStep(step, draft), "replace");
   }
 
   async function finish() {
     const e = {
+      ...validateStep("name", draft),
       ...validateStep("about", draft),
       ...validateStep("experience", draft),
       ...validateStep("lifts", draft),
@@ -239,88 +309,133 @@ export function OnboardingFlow() {
     }
   }
 
-  if (step === "welcome") return <Welcome onStart={next} />;
+  // Whether this step was already answered when it came on screen (coming back to it). Only then
+  // does a single-choice step show Continue: on a first visit the tap is the answer, and the
+  // button must not appear under the finger during the beat before the next step.
+  const [entry, setEntry] = useState(() => ({ step, answered: isAnswered(draft, step) }));
+  if (entry.step !== step) setEntry({ step, answered: isAnswered(draft, step) });
+
+  const stepProps = { d: draft, patch, errors };
+  let content: ReactNode = null;
+  if (step === "name") content = <NameStep {...stepProps} />;
+  else if (step === "about") content = <AboutStep {...stepProps} />;
+  else if (step === "experience")
+    content = <ExperienceStep {...stepProps} onChoose={(v) => choose("experience", { experience: v })} />;
+  else if (step === "goal") content = <GoalStep {...stepProps} onChoose={(v) => choose("goal", { goal: v })} />;
+  else if (step === "schedule") content = <ScheduleStep {...stepProps} />;
+  else if (step === "equipment")
+    content = (
+      <EquipmentStep
+        {...stepProps}
+        exact={exactEquipment || Boolean(errors.equipment)}
+        onExact={() => setExactEquipment(true)}
+        onChoose={(v) => choose("equipment", { equipmentPreset: v, equipment: [...EQUIPMENT_PRESETS[v]] })}
+      />
+    );
+  else if (step === "lifts") content = <LiftsStep {...stepProps} />;
+  else if (step === "plan") content = <PlanStep {...stepProps} />;
+
+  // The one button at the bottom. A single-choice step has none until it was answered (the
+  // tap is the answer); coming back to it, Continue keeps the choice.
+  let action: ReactNode = null;
+  if (step === "welcome") action = null;
+  else if (step === "plan")
+    action = (
+      <Button variant="ember" size="lg" block loading={saving} onClick={finish}>
+        Start training
+      </Button>
+    );
+  else if (step === "lifts")
+    action = hasAnyLift(draft) ? (
+      <Button type="submit" form={FORM_ID} variant="primary" size="lg" block>
+        Continue
+      </Button>
+    ) : (
+      <Button type="submit" form={FORM_ID} variant="secondary" size="lg" block>
+        Skip
+      </Button>
+    );
+  else if (!CHOICE_STEPS.has(step) || entry.answered || (step === "equipment" && exactEquipment))
+    action = (
+      <Button type="submit" form={FORM_ID} variant="primary" size="lg" block>
+        Continue
+      </Button>
+    );
 
   return (
     <Screen>
-      <div className="flex min-h-[calc(100dvh-var(--safe-bottom))] flex-col">
-        <header className="sticky top-0 z-20 -mx-gutter bg-bg/92 px-gutter pt-safe backdrop-blur-xl lg:-mx-8 lg:px-8">
-          <div className="flex h-14 items-center gap-2">
-            <IconButton label="Back" icon={<ChevronLeft />} onClick={back} className="-ml-2.5" />
-            <ol
-              aria-label={`Step ${index + 1} of ${questionSteps.length}`}
-              className="flex flex-1 gap-1"
-            >
-              {questionSteps.map((s, i) => (
-                <li
-                  key={s}
-                  aria-current={i === index ? "step" : undefined}
-                  className={cn(
-                    "h-1 flex-1 rounded-full transition-colors duration-300",
-                    i <= index ? "bg-text" : "bg-border",
-                  )}
-                />
-              ))}
-            </ol>
-            <span className="w-12 text-right font-mono text-13 text-text-3">
-              {index + 1}/{questionSteps.length}
-            </span>
-          </div>
-        </header>
+      <div className="mx-auto flex min-h-[calc(100dvh-var(--safe-bottom))] w-full max-w-[480px] flex-col">
+        {step === "welcome" ? null : (
+          <header className="sticky top-0 z-20 -mx-gutter bg-bg/92 px-gutter pt-safe backdrop-blur-xl">
+            <div className="flex h-14 items-center gap-3">
+              <IconButton label="Back" icon={<ChevronLeft />} onClick={back} className="-ml-2.5" />
+              <Progress value={progressOf(step)} />
+              {/* Balances the back button so the bar sits centred. */}
+              <span aria-hidden className="w-8 shrink-0" />
+            </div>
+          </header>
+        )}
 
-        <div key={step} className="flex flex-1 animate-rise flex-col pt-6 pb-8">
-          {step === "about" ? <AboutStep d={draft} patch={patch} errors={errors} /> : null}
-          {step === "experience" ? (
-            <ExperienceStep d={draft} patch={patch} errors={errors} />
-          ) : null}
-          {step === "goal" ? <GoalStep d={draft} patch={patch} /> : null}
-          {step === "schedule" ? <ScheduleStep d={draft} patch={patch} /> : null}
-          {step === "equipment" ? <EquipmentStep d={draft} patch={patch} errors={errors} /> : null}
-          {step === "lifts" ? <LiftsStep d={draft} patch={patch} errors={errors} /> : null}
-          {step === "plan" ? <PlanStep d={draft} patch={patch} /> : null}
+        <div key={step} ref={body} className="flex flex-1 flex-col">
+          {step === "welcome" ? (
+            <Welcome onStart={() => go("name")} />
+          ) : (
+            <form
+              id={FORM_ID}
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                next();
+              }}
+              className="flex flex-1 flex-col pt-4 pb-8"
+            >
+              {content}
+            </form>
+          )}
         </div>
 
-        <footer className="sticky bottom-0 z-20 -mx-gutter mt-auto border-t border-border bg-bg/92 px-gutter pt-3 pb-[max(12px,var(--safe-bottom))] backdrop-blur-xl lg:-mx-8 lg:px-8">
-          {step === "plan" ? (
-            <Button variant="ember" size="lg" block loading={saving} onClick={finish}>
-              Start training
-            </Button>
-          ) : step === "lifts" ? (
-            <div className="flex gap-3">
-              <Button
-                variant="secondary"
-                size="lg"
-                className="flex-1"
-                onClick={() => {
-                  patch({
-                    lifts: {
-                      bench_press: { weight: null, reps: null },
-                      back_squat: { weight: null, reps: null },
-                      hex_bar_deadlift: { weight: null, reps: null },
-                    },
-                  });
-                  go("plan");
-                }}
-              >
-                Skip
-              </Button>
-              <Button variant="primary" size="lg" className="flex-1" onClick={next}>
-                Continue
-              </Button>
-            </div>
-          ) : (
-            <Button variant="primary" size="lg" block onClick={next}>
-              Continue
-            </Button>
-          )}
-        </footer>
+        {action ? (
+          <footer
+            className="sticky bottom-0 z-20 -mx-gutter mt-auto bg-bg/92 px-gutter pt-3 pb-[max(12px,var(--safe-bottom))] backdrop-blur-xl"
+            style={keyboard ? { transform: `translateY(-${keyboard}px)`, paddingBottom: 12 } : undefined}
+          >
+            {action}
+          </footer>
+        ) : null}
       </div>
     </Screen>
   );
 }
 
-function StepTitle({ title }: { title: ReactNode }) {
-  return <h1 className="mb-8 font-display display-tight text-balance text-44 text-text">{title}</h1>;
+/** How far through the flow: one bar whose length never changes. */
+function Progress({ value }: { value: number }) {
+  const pct = Math.round(value * 100);
+  return (
+    <div
+      role="progressbar"
+      aria-label="Setup progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+      className="h-1 flex-1 overflow-hidden rounded-full bg-border"
+    >
+      <div
+        className="h-full w-full origin-left rounded-full bg-text transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={{ transform: `scaleX(${Math.max(0.04, value)})` }}
+      />
+    </div>
+  );
+}
+
+function StepTitle({ title, id, lead }: { title: ReactNode; id?: string; lead?: ReactNode }) {
+  return (
+    <div className="mb-8">
+      <h1 id={id} tabIndex={-1} className="font-display display-tight text-balance text-44 text-text outline-none">
+        {title}
+      </h1>
+      {lead ? <p className="mt-3 text-15 text-text-2">{lead}</p> : null}
+    </div>
+  );
 }
 
 type StepProps = {
@@ -331,62 +446,73 @@ type StepProps = {
 
 // ───────────────────────────── welcome ─────────────────────────────
 
-const PILLARS: Pillar[] = ["strength", "cardio", "stability", "nutrition"];
-
 function Welcome({ onStart }: { onStart: () => void }) {
-  const ring = useMemo(
-    () =>
-      Object.fromEntries(
-        PILLARS.map((p) => [p, { score: 100, weight: PILLAR_WEIGHTS[p] }]),
-      ) as Record<Pillar, { score: number; weight: number }>,
-    [],
-  );
   return (
-    <Screen>
-      <div className="flex min-h-[calc(100dvh-var(--safe-bottom))] flex-col pt-safe">
-        <div className="flex flex-1 flex-col items-center justify-center pt-10 text-center">
-          <ScoreRing
-            score={null}
-            tier="Your Credo Score"
-            pillars={ring}
-            size={200}
-            label="Credo Score, four pillars"
-          />
-          <h1 className="mt-10 max-w-md font-display display-tight text-balance text-44 text-text">
-            Train for the body you want today, and need at 80.
-          </h1>
-        </div>
-        <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3 pt-10 pb-[max(20px,var(--safe-bottom))]">
-          <Button variant="ember" size="lg" block onClick={onStart}>
-            Get started
-          </Button>
-          <Link
-            href="/login"
-            className="flex min-h-11 items-center px-3 text-15 text-text-2 underline-offset-4 hover:text-text hover:underline"
-          >
-            I already have an account
-          </Link>
-        </div>
+    <div className="flex flex-1 flex-col pt-safe">
+      <div className="flex flex-1 flex-col items-center justify-center pt-10 text-center">
+        <PillarRing />
+        <h1
+          tabIndex={-1}
+          className="mt-10 max-w-sm font-display display-tight text-balance text-44 text-text outline-none"
+        >
+          Train for the body you want today, and need at 80.
+        </h1>
       </div>
-    </Screen>
+      <div className="flex w-full flex-col items-center gap-2 pt-10 pb-[max(20px,var(--safe-bottom))]">
+        <Button variant="ember" size="lg" block onClick={onStart}>
+          Get started
+        </Button>
+        <Link
+          href="/login"
+          className="flex min-h-11 items-center rounded-control px-3 text-15 text-text-2 underline-offset-4 hover:text-text hover:underline"
+        >
+          I already have an account
+        </Link>
+      </div>
+    </div>
   );
 }
 
-// ───────────────────────────── about you ─────────────────────────────
+// ───────────────────────────── name, about you ─────────────────────────────
 
-function AboutStep({ d, patch, errors = {} }: StepProps) {
+function NameStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle title="About you" />
+      <StepTitle title="What should we call you?" />
+      <TextField
+        label="Name"
+        hideLabel
+        value={d.name}
+        onChange={(e) => patch({ name: e.target.value })}
+        autoComplete="given-name"
+        autoCapitalize="words"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
+        placeholder="First name"
+        maxLength={60}
+        error={errors.name}
+      />
+    </>
+  );
+}
+
+function AboutStep({ d, patch, errors = {} }: StepProps) {
+  const weightId = useId();
+  const standardsId = useId();
+  const name = d.name.trim();
+  /** Enter moves to the next empty answer, then submits. */
+  function onEnter(e: KeyboardEvent<HTMLInputElement>, then: () => HTMLElement | null) {
+    if (e.key !== "Enter") return;
+    const target = then();
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
+  }
+  return (
+    <>
+      <StepTitle title={name ? `Nice to meet you, ${name}.` : "About you"} lead="For your starting loads and fair comparisons." />
       <div className="flex flex-col gap-6">
-        <TextField
-          label="Name"
-          value={d.name}
-          onChange={(e) => patch({ name: e.target.value })}
-          autoComplete="given-name"
-          placeholder="What should we call you?"
-          error={errors.name}
-        />
         <NumberField
           label="Age"
           value={d.age}
@@ -395,11 +521,44 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
           min={0}
           max={120}
           unit="years"
+          enterKeyHint="next"
+          onKeyDown={(e) => onEnter(e, () => document.getElementById(weightId))}
           error={errors.age}
         />
+        <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-end gap-3">
+          <NumberField
+            id={weightId}
+            label="Weight"
+            value={d.weight}
+            onValueChange={(v) => patch({ weight: v })}
+            min={0}
+            max={1000}
+            maxDecimals={1}
+            unit={d.massUnit}
+            enterKeyHint={d.sex ? "done" : "next"}
+            onKeyDown={(e) =>
+              onEnter(e, () =>
+                d.sex ? null : document.getElementById(standardsId)?.querySelector<HTMLElement>('[role="radio"]') ?? null,
+              )
+            }
+            error={errors.weight}
+          />
+          <div className="min-w-0 pb-0.5">
+            <SegmentedControl
+              label="Weight in"
+              value={d.massUnit}
+              options={[
+                { value: "lb", label: "lb" },
+                { value: "kg", label: "kg" },
+              ]}
+              onValueChange={(v) => patch(massUnitPatch(v))}
+            />
+          </div>
+        </div>
         <div>
           <span className="mb-2 block text-15 font-medium text-text">Compare me with</span>
           <BigPicker
+            id={standardsId}
             label="Compare me with"
             options={["female", "male"] as const}
             labels={{ female: "Women's standards", male: "Men's standards" }}
@@ -413,29 +572,6 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
               {errors.sex}
             </p>
           ) : null}
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-end gap-3">
-          <NumberField
-            label="Weight"
-            value={d.weight}
-            onValueChange={(v) => patch({ weight: v })}
-            min={0}
-            max={1000}
-            maxDecimals={1}
-            unit={d.massUnit}
-            error={errors.weight}
-          />
-          <div className="min-w-0 pb-0.5">
-          <SegmentedControl
-            label="Weight in"
-            value={d.massUnit}
-            options={[
-              { value: "lb", label: "lb" },
-              { value: "kg", label: "kg" },
-            ]}
-            onValueChange={(v) => patch(massUnitPatch(v))}
-          />
-          </div>
         </div>
       </div>
     </>
@@ -462,14 +598,17 @@ const EXPERIENCE: Array<{ value: ExperienceLevel; title: string; description: st
   },
 ];
 
-function ExperienceStep({ d, patch, errors = {} }: StepProps) {
+function ExperienceStep({ d, patch, errors = {}, onChoose }: StepProps & { onChoose: (v: ExperienceLevel) => void }) {
+  const titleId = useId();
   return (
     <>
-      <StepTitle title="How much have you trained?" />
+      <StepTitle id={titleId} title="How much have you trained?" />
       <ChoiceList
         label="Experience"
-        value={d.experience}
+        labelledBy={titleId}
+        value={isAnswered(d, "experience") ? d.experience : null}
         onValueChange={(v) => patch({ experience: v })}
+        onCommit={onChoose}
         options={EXPERIENCE}
         error={errors.experience}
       />
@@ -506,15 +645,20 @@ const GOALS: Array<{ value: TrainingGoal; title: string; description: string; ta
   },
 ];
 
-function GoalStep({ d, patch }: StepProps) {
+function GoalChoices({ value, onChange, onCommit, labelledBy }: { value: TrainingGoal | null; onChange: (v: TrainingGoal) => void; onCommit?: (v: TrainingGoal) => void; labelledBy?: string }) {
+  return <ChoiceList label="Goal" labelledBy={labelledBy} value={value} onValueChange={onChange} onCommit={onCommit} options={GOALS} />;
+}
+
+function GoalStep({ d, patch, onChoose }: StepProps & { onChoose: (v: TrainingGoal) => void }) {
+  const titleId = useId();
   return (
     <>
-      <StepTitle title="What are you training for?" />
-      <ChoiceList
-        label="Goal"
-        value={d.goal}
-        onValueChange={(v) => patch({ goal: v })}
-        options={GOALS}
+      <StepTitle id={titleId} title="What are you training for?" />
+      <GoalChoices
+        labelledBy={titleId}
+        value={isAnswered(d, "goal") ? d.goal : null}
+        onChange={(v) => patch({ goal: v })}
+        onCommit={onChoose}
       />
     </>
   );
@@ -531,38 +675,49 @@ function prefsToDraft(p: PlanPrefs): Partial<OnboardingDraft> {
   };
 }
 
-function ScheduleStep({ d, patch }: StepProps) {
+function ScheduleFields({ d, patch }: StepProps) {
+  return (
+    <PlanPreferencesForm
+      sections={["schedule"]}
+      value={draftPlanPrefs(d)}
+      // Only what this form changes: emphasis and rep range keep following the goal until chosen.
+      onChange={(p) => patch({ daysPerWeek: p.daysPerWeek, sessionMinutes: p.sessionMinutes, split: p.split })}
+    />
+  );
+}
+
+function ScheduleStep(props: StepProps) {
   return (
     <>
       <StepTitle title="How much time do you have?" />
-      <PlanPreferencesForm
-        sections={["schedule"]}
-        value={draftPlanPrefs(d)}
-        onChange={(p) => patch(prefsToDraft(p))}
-      />
+      <ScheduleFields {...props} />
     </>
   );
 }
 
 function BigPicker<V extends string | number>({
+  id,
   label,
   options,
   labels,
   value,
   onChange,
+  onCommit,
   className,
   textClassName,
 }: {
+  id?: string;
   label: string;
   options: readonly V[];
   labels?: Partial<Record<V, string>>;
   value: V | null;
   onChange: (v: V) => void;
+  onCommit?: (v: V) => void;
   className?: string;
   textClassName?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("grid grid-cols-5 gap-2", className)}>
+    <div id={id} role="radiogroup" aria-label={label} className={cn("grid grid-cols-5 gap-2", className)}>
       {options.map((o) => {
         const selected = o === value;
         return (
@@ -571,9 +726,12 @@ function BigPicker<V extends string | number>({
             type="button"
             role="radio"
             aria-checked={selected}
-            onClick={() => onChange(o)}
+            onClick={() => {
+              onChange(o);
+              onCommit?.(o);
+            }}
             className={cn(
-              "flex h-16 items-center justify-center rounded-card border font-mono text-22 transition-[background-color,border-color,color,transform] duration-150 active:scale-95",
+              "flex h-14 items-center justify-center rounded-card border font-mono text-22 transition-[background-color,border-color,color,transform] duration-150 active:scale-95",
               selected
                 ? "border-text bg-text text-bg"
                 : "border-border bg-surface text-text hover:border-border-strong",
@@ -625,51 +783,68 @@ const PRESETS: Array<{ value: EquipmentPreset; title: string; description: strin
   },
 ];
 
-function EquipmentStep({ d, patch, errors = {} }: StepProps) {
+/** Where you train: a preset, and the exact equipment once asked for. */
+function EquipmentFields({
+  d,
+  patch,
+  errors = {},
+  exact,
+  onExact,
+  answered,
+  onChoose,
+  labelledBy,
+}: StepProps & { exact: boolean; onExact: () => void; answered: boolean; onChoose?: (v: EquipmentPreset) => void; labelledBy?: string }) {
   const choices = ALL_EQUIPMENT.filter((e) => e !== "bodyweight");
-  const custom = !sameEquipment(d.equipment, EQUIPMENT_PRESETS[d.equipmentPreset]);
-  const [exact, setExact] = useState(custom || Boolean(errors.equipment));
+  const setPreset = (v: EquipmentPreset) => patch({ equipmentPreset: v, equipment: [...EQUIPMENT_PRESETS[v]] });
   return (
     <>
-      <StepTitle title="Where do you train?" />
       <ChoiceList
         label="Equipment preset"
-        value={d.equipmentPreset}
-        onValueChange={(v) => patch({ equipmentPreset: v, equipment: [...EQUIPMENT_PRESETS[v]] })}
+        labelledBy={labelledBy}
+        value={answered || exact ? d.equipmentPreset : null}
+        onValueChange={setPreset}
+        // With the exact list open, a preset only refills it; Continue moves on.
+        onCommit={exact ? undefined : onChoose}
         options={PRESETS}
       />
-      {exact || errors.equipment ? (
-      <div className="mt-8">
-        <p aria-hidden className="mb-3 text-15 font-medium text-text">
-          Equipment you have
-        </p>
-        <ChipGroup
-          label="Equipment you have"
-          multiple
-          value={d.equipment.filter((e) => e !== "bodyweight")}
-          onValueChange={(v) => patch({ equipment: [...(v as Equipment[]), "bodyweight"] })}
-        >
-          {choices.map((e) => (
-            <Chip key={e} value={e}>
-              {EQUIPMENT_LABEL[e]}
-            </Chip>
-          ))}
-        </ChipGroup>
-        {errors.equipment ? (
-          <p role="alert" className="mt-2 text-13 text-danger-ink">
-            {errors.equipment}
+      {exact ? (
+        <div className="mt-8">
+          <p aria-hidden className="mb-3 text-15 font-medium text-text">
+            Equipment you have
           </p>
-        ) : null}
-      </div>
+          <ChipGroup
+            label="Equipment you have"
+            multiple
+            value={d.equipment.filter((e) => e !== "bodyweight")}
+            onValueChange={(v) => patch({ equipment: [...(v as Equipment[]), "bodyweight"] })}
+          >
+            {choices.map((e) => (
+              <Chip key={e} value={e}>
+                {EQUIPMENT_LABEL[e]}
+              </Chip>
+            ))}
+          </ChipGroup>
+          {errors.equipment ? (
+            <p role="alert" className="mt-2 text-13 text-danger-ink">
+              {errors.equipment}
+            </p>
+          ) : null}
+        </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setExact(true)}
-          className="mt-4 flex min-h-11 items-center text-15 font-medium text-text-2 underline-offset-4 hover:text-text hover:underline"
-        >
+        <Button variant="ghost" size="sm" className="mt-3 -ml-3.5 self-start" onClick={onExact}>
           Choose exact equipment
-        </button>
+        </Button>
       )}
+    </>
+  );
+}
+
+function EquipmentStep(props: StepProps & { exact: boolean; onExact: () => void; onChoose: (v: EquipmentPreset) => void }) {
+  const titleId = useId();
+  return (
+    <>
+      <StepTitle id={titleId} title="Where do you train?" />
+      <EquipmentFields {...props} labelledBy={titleId} answered={isAnswered(props.d, "equipment")} />
     </>
   );
 }
@@ -680,22 +855,27 @@ function sameEquipment(a: readonly Equipment[], b: readonly Equipment[]): boolea
   return x.length === y.length && x.every((e) => y.includes(e));
 }
 
+function placeLabel(d: OnboardingDraft): string {
+  if (!sameEquipment(d.equipment, EQUIPMENT_PRESETS[d.equipmentPreset])) return "Your equipment";
+  return PRESETS.find((p) => p.value === d.equipmentPreset)?.title ?? "Your equipment";
+}
+
 // ───────────────────────────── known lifts ─────────────────────────────
 
 function LiftsStep({ d, patch, errors = {} }: StepProps) {
   return (
     <>
-      <StepTitle title="Know your numbers?" />
-      <p className="-mt-5 mb-6 text-15 text-text-2">Optional. A recent set of 12 reps or fewer.</p>
-      <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4">
-        {KNOWN_LIFTS.map((l) => {
+      <StepTitle title="Know your numbers?" lead="Optional. A recent set of 12 reps or fewer." />
+      <div className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface px-4">
+        {KNOWN_LIFTS.map((l, i) => {
           const v = d.lifts[l.id];
           const e1rm = liftE1rmKg(v, d.massUnit);
           const set = (p: Partial<typeof v>) =>
             patch({ lifts: { ...d.lifts, [l.id]: { ...v, ...p } } });
           const err = errors[`lift:${l.id}`];
+          const last = i === KNOWN_LIFTS.length - 1;
           return (
-            <fieldset key={l.id} className="border-b border-border pb-4 last:border-b-0">
+            <fieldset key={l.id} className="py-4">
               <legend className="sr-only">{l.name}</legend>
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <span aria-hidden className="text-17 font-semibold text-text">
@@ -717,6 +897,7 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
                   maxDecimals={1}
                   unit={d.massUnit}
                   placeholder="Weight"
+                  enterKeyHint="next"
                 />
                 <span aria-hidden className="pb-3.5 text-17 text-text-3">
                   ×
@@ -732,6 +913,7 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
                   max={50}
                   unit="reps"
                   placeholder="Reps"
+                  enterKeyHint={last ? "done" : "next"}
                 />
               </div>
               {err ? (
@@ -751,9 +933,17 @@ function LiftsStep({ d, patch, errors = {} }: StepProps) {
 
 const MCGILL = new Set(["bird_dog", "mcgill_curlup", "side_plank"]);
 
+type PlanSheet = null | "full" | "style" | "goal" | "schedule" | "place";
+
+/**
+ * The payoff: the week built from their answers. The answers it was built from sit on one line,
+ * each changeable in one tap (a sheet over the plan, which rebuilds underneath), and how they
+ * lift heads the week as a row that opens "How you lift".
+ */
 function PlanStep({ d, patch }: StepProps) {
   const [browsing, setBrowsing] = useState(d.plan !== "adaptive");
-  const [sheet, setSheet] = useState<null | "full" | "style">(null);
+  const [sheet, setSheet] = useState<PlanSheet>(null);
+  const [exact, setExact] = useState(() => !sameEquipment(d.equipment, EQUIPMENT_PRESETS[d.equipmentPreset]));
   const [now] = useState(() => Date.now());
   const program = useMemo(() => planFor(d, now, { program: "preview" }), [d, now]);
   const report = useMemo(() => (d.plan === "adaptive" ? planReportFor(d, now, { program: "preview" }) : null), [d, now]);
@@ -771,52 +961,89 @@ function PlanStep({ d, patch }: StepProps) {
   );
   const noFavourites = useMemo(() => new Set<string>(), []);
   const name = d.name.trim();
+  const adaptive = d.plan === "adaptive";
+  const style = liftingStyleParts(prefs, { goal: d.goal });
+  const goalTitle = GOALS.find((g) => g.value === d.goal)?.title ?? "";
+  const close = (o: boolean) => {
+    if (!o) setSheet(null);
+  };
+  const done = (
+    <Button variant="primary" size="lg" block onClick={() => setSheet(null)}>
+      Done
+    </Button>
+  );
 
   return (
     <>
       <StepTitle title={name ? `${name}, your first week` : "Your first week"} />
 
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="min-w-0 truncate text-17 font-semibold text-text">{program.name}</h2>
-        <span className="shrink-0 label-caps text-text-2">{program.days.length} sessions a week</span>
-      </div>
-      <ol className="divide-y divide-border rounded-card border border-border bg-surface">
-        {program.days.map((day, i) => {
-          const minutes = estimateDurationMin(day.exercises);
-          const primer = day.exercises.filter((e) => MCGILL.has(e.exerciseId));
-          const main =
-            primer.length === 3
-              ? day.exercises.filter((e) => !MCGILL.has(e.exerciseId))
-              : day.exercises;
-          return (
-            <li key={day.id} className="px-4 py-3.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-15 font-semibold text-text">
-                  <span className="mr-2 font-mono text-13 text-text-3">D{i + 1}</span>
-                  {day.label}
-                </span>
-                <span className="shrink-0 font-mono text-13 text-text-2">~{minutes} min</span>
-              </div>
-              <p className="mt-1 line-clamp-2 text-13 leading-5 text-text-2">
-                {primer.length === 3 ? "McGill Big 3 · " : ""}
-                {main.map((e) => getExercise(e.exerciseId)?.name ?? e.exerciseId).join(" · ")}
-              </p>
-            </li>
-          );
-        })}
-      </ol>
+      {adaptive ? (
+        <div className="-mt-4 mb-6">
+          <p className="label-caps text-text-2">Built from your answers</p>
+          <ul className="-ml-1.5 flex flex-wrap items-center" aria-label="Built from your answers">
+            <Answer label="Goal" value={goalTitle} onClick={() => setSheet("goal")} />
+            <Answer label="Days a week" value={`${d.daysPerWeek} days`} onClick={() => setSheet("schedule")} />
+            <Answer label="Session length" value={`${d.sessionMinutes} min`} onClick={() => setSheet("schedule")} />
+            <Answer label="Where you train" value={placeLabel(d)} onClick={() => setSheet("place")} last />
+          </ul>
+        </div>
+      ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-x-2">
-        {report ? (
-          <QuietButton onClick={() => setSheet("full")}>See the full plan</QuietButton>
-        ) : null}
-        {d.plan === "adaptive" ? (
-          <QuietButton onClick={() => setSheet("style")}>How you lift</QuietButton>
-        ) : null}
+      <div className="overflow-hidden rounded-card border border-border bg-surface">
+        {adaptive ? (
+          <ListRow
+            title="How you lift"
+            description={<span className="line-clamp-2">{style.join(" · ")}</span>}
+            chevron
+            onClick={() => setSheet("style")}
+            className="border-b border-border"
+          />
+        ) : (
+          <div className="border-b border-border px-4 py-3.5">
+            <p className="text-15 font-medium text-text">{program.name}</p>
+            <p className="text-13 text-text-2">{program.days.length} sessions a week · from the library</p>
+          </div>
+        )}
+        <ol aria-label="Sessions this week" className="divide-y divide-border">
+          {program.days.map((day, i) => {
+            const minutes = estimateDurationMin(day.exercises);
+            const primer = day.exercises.filter((e) => MCGILL.has(e.exerciseId));
+            const main =
+              primer.length === 3
+                ? day.exercises.filter((e) => !MCGILL.has(e.exerciseId))
+                : day.exercises;
+            return (
+              <li
+                key={`${i}-${day.label}`}
+                className="px-4 py-3.5 motion-safe:animate-rise"
+                style={{ animationDelay: `${60 + i * 60}ms` }}
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-15 font-semibold text-text">
+                    <span className="mr-2 font-mono text-13 text-text-3">D{i + 1}</span>
+                    {day.label}
+                  </span>
+                  <span className="shrink-0 font-mono text-13 text-text-2">~{minutes} min</span>
+                </div>
+                <p className="mt-1 line-clamp-2 text-13 leading-5 text-text-2">
+                  {primer.length === 3 ? "McGill Big 3 · " : ""}
+                  {main.map((e) => getExercise(e.exerciseId)?.name ?? e.exerciseId).join(" · ")}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
-      <div className="mt-6">
-        {browsing ? (
+      <div className="mt-3 flex flex-wrap gap-x-2">
+        {report ? <QuietButton onClick={() => setSheet("full")}>See the full plan</QuietButton> : null}
+        {browsing ? null : (
+          <QuietButton onClick={() => setBrowsing(true)}>Or pick a program from the library</QuietButton>
+        )}
+      </div>
+
+      {browsing ? (
+        <div className="mt-6">
           <ChoiceList
             label="Plan"
             value={d.plan}
@@ -826,7 +1053,7 @@ function PlanStep({ d, patch }: StepProps) {
                 value: "adaptive",
                 title: "Your adaptive plan",
                 tag: "Recommended",
-                description: "Generated for your answers. Adapts every session.",
+                description: "Built from your answers. Adapts every session.",
               },
               ...PROGRAM_TEMPLATES.map((t) => ({
                 value: t.id,
@@ -836,16 +1063,10 @@ function PlanStep({ d, patch }: StepProps) {
               })),
             ]}
           />
-        ) : (
-          <QuietButton onClick={() => setBrowsing(true)}>Or pick a program from the library</QuietButton>
-        )}
-      </div>
+        </div>
+      ) : null}
 
-      <Sheet
-        open={sheet === "full" && report !== null}
-        onOpenChange={(o) => !o && setSheet(null)}
-        title={program.name}
-      >
+      <Sheet open={sheet === "full" && report !== null} onOpenChange={close} title={program.name}>
         {report ? (
           <PlanPreview
             report={report}
@@ -859,23 +1080,51 @@ function PlanStep({ d, patch }: StepProps) {
           />
         ) : null}
       </Sheet>
-      <Sheet
-        open={sheet === "style"}
-        onOpenChange={(o) => !o && setSheet(null)}
-        title="How you lift"
-        footer={
-          <Button variant="primary" size="lg" block onClick={() => setSheet(null)}>
-            Done
-          </Button>
-        }
-      >
+      <Sheet open={sheet === "style"} onOpenChange={close} title="How you lift" footer={done}>
         <PlanPreferencesForm
-          sections={["style"]}
+          sections={["split", "style"]}
+          compact
           value={prefs}
           onChange={(p) => patch(prefsToDraft(p))}
         />
       </Sheet>
+      <Sheet open={sheet === "goal"} onOpenChange={close} title="Goal">
+        <GoalChoices
+          value={d.goal}
+          onChange={(v) => patch({ goal: v })}
+          onCommit={() => window.setTimeout(() => setSheet(null), CHOICE_BEAT_MS)}
+        />
+      </Sheet>
+      <Sheet open={sheet === "schedule"} onOpenChange={close} title="Time" footer={done}>
+        <ScheduleFields d={d} patch={patch} />
+      </Sheet>
+      <Sheet open={sheet === "place"} onOpenChange={close} title="Where you train" footer={done}>
+        <div className="flex flex-col">
+          <EquipmentFields d={d} patch={patch} exact={exact} onExact={() => setExact(true)} answered />
+        </div>
+      </Sheet>
     </>
+  );
+}
+
+/** One answer on the "built from" line: its value, tappable to change it. */
+function Answer({ label, value, onClick, last }: { label: string; value: string; onClick: () => void; last?: boolean }) {
+  return (
+    <li className="flex items-center">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={`${label}: ${value}. Change`}
+        className="flex min-h-11 items-center rounded-control px-1.5 text-15 font-medium text-text underline decoration-text-3 decoration-dotted underline-offset-[5px] transition-colors hover:decoration-text"
+      >
+        {value}
+      </button>
+      {last ? null : (
+        <span aria-hidden className="text-text-3">
+          ·
+        </span>
+      )}
+    </li>
   );
 }
 

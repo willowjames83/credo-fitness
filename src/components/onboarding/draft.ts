@@ -9,10 +9,11 @@ import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWit
 
 /**
  * Every step, in order. How you lift (split, emphasis, rep range, supersets) is not a step: the
- * engine defaults it from the goal, and it can be changed from the plan step or later.
+ * engine defaults it from the goal, and it is one tap away on the plan step (or later).
  */
 export const STEPS = [
   "welcome",
+  "name",
   "about",
   "experience",
   "goal",
@@ -26,6 +27,56 @@ export type StepId = (typeof STEPS)[number];
 /** The steps this draft goes through: known lifts are only asked of people who have trained. */
 export function stepsFor(d: Pick<OnboardingDraft, "experience">): StepId[] {
   return STEPS.filter((s) => s !== "lifts" || (d.experience != null && d.experience !== "beginner"));
+}
+
+export function isStep(s: string | null | undefined): s is StepId {
+  return s != null && (STEPS as readonly string[]).includes(s);
+}
+
+/** The step after `step` for this draft, or null at the end. */
+export function nextStep(step: StepId, d: Pick<OnboardingDraft, "experience">): StepId | null {
+  const steps = stepsFor(d);
+  const i = steps.indexOf(step);
+  return i < 0 ? null : (steps[i + 1] ?? null);
+}
+
+/** The step before `step` for this draft (welcome at the start). */
+export function previousStep(step: StepId, d: Pick<OnboardingDraft, "experience">): StepId {
+  const steps = stepsFor(d);
+  const i = steps.indexOf(step);
+  return steps[Math.max(0, i - 1)] ?? "welcome";
+}
+
+/** 1 when `to` comes after `from` in the flow, -1 when before, 0 when the same. */
+export function stepDirection(from: StepId, to: StepId): -1 | 0 | 1 {
+  const d = STEPS.indexOf(to) - STEPS.indexOf(from);
+  return d > 0 ? 1 : d < 0 ? -1 : 0;
+}
+
+/**
+ * How far through the flow a step is, 0–1. The denominator is fixed (every question step, known
+ * lifts included), so the bar never changes length mid-flow: someone who skips known lifts just
+ * moves on a step further.
+ */
+export function progressOf(step: StepId): number {
+  const questions = STEPS.length - 1;
+  return Math.max(0, STEPS.indexOf(step)) / questions;
+}
+
+/**
+ * Steps answered by one tap on a choice: choosing advances. (Every other step has a Continue
+ * button, because it has several fields or is optional.)
+ */
+export const CHOICE_STEPS: ReadonlySet<StepId> = new Set<StepId>(["experience", "goal", "equipment"]);
+
+/** Whether the person has answered this step themselves (not just carrying the default). */
+export function isAnswered(d: Pick<OnboardingDraft, "answered">, step: StepId): boolean {
+  return d.answered?.includes(step) ?? false;
+}
+
+/** The patch that marks a step answered. */
+export function answeredPatch(d: Pick<OnboardingDraft, "answered">, step: StepId): Pick<OnboardingDraft, "answered"> {
+  return { answered: isAnswered(d, step) ? (d.answered ?? []) : [...(d.answered ?? []), step] };
 }
 
 /** Choosing a weight unit also picks the matching distance unit (kg → km, lb → mi). */
@@ -77,6 +128,11 @@ export interface OnboardingDraft {
   lifts: Record<(typeof KNOWN_LIFTS)[number]["id"], KnownLift>;
   /** "adaptive" or a library template id. */
   plan: string;
+  /**
+   * Choice steps the person has answered. The defaults above stay in the draft (so skipping
+   * still builds a sensible plan), but a choice is only shown as selected once it was made.
+   */
+  answered?: StepId[];
 }
 
 /** US, Liberia and Myanmar use pounds and miles; the UK keeps miles with kilograms. */
@@ -121,6 +177,7 @@ export function defaultDraft(locale?: string | null): OnboardingDraft {
       hex_bar_deadlift: { weight: null, reps: null },
     },
     plan: "adaptive",
+    answered: [],
   };
 }
 
@@ -134,6 +191,7 @@ export function restoreDraft(raw: unknown, locale?: string | null): OnboardingDr
     ...r,
     equipment: Array.isArray(r.equipment) ? r.equipment : base.equipment,
     lifts: { ...base.lifts, ...(r.lifts ?? {}) },
+    answered: Array.isArray(r.answered) ? r.answered.filter((s) => isStep(s)) : [],
   };
 }
 
@@ -163,8 +221,8 @@ export function weightKgOf(d: OnboardingDraft): number | null {
 /** Kind, specific messages for whatever blocks the step. Empty when the step can continue. */
 export function validateStep(step: StepId, d: OnboardingDraft): DraftErrors {
   const e: DraftErrors = {};
+  if (step === "name" && !d.name.trim()) e.name = "Add a name, or a nickname.";
   if (step === "about") {
-    if (!d.name.trim()) e.name = "What should we call you?";
     if (d.age == null) e.age = "Add your age so we can compare you with people like you.";
     else if (d.age < AGE_RANGE.min || d.age > AGE_RANGE.max)
       e.age = `Enter an age between ${AGE_RANGE.min} and ${AGE_RANGE.max}.`;
@@ -207,6 +265,11 @@ export function firstInvalidStep(d: OnboardingDraft, upTo: StepId): StepId | nul
     if (Object.keys(validateStep(s, d)).length > 0) return s;
   }
   return null;
+}
+
+/** Whether anything was typed into known lifts (the step's one button reads Skip until then). */
+export function hasAnyLift(d: Pick<OnboardingDraft, "lifts">): boolean {
+  return KNOWN_LIFTS.some((l) => d.lifts[l.id].weight != null || d.lifts[l.id].reps != null);
 }
 
 /** Estimated 1RM in kg for a known lift, or null when incomplete. */

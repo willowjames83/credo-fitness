@@ -16,19 +16,26 @@ export interface Choice<V extends string> {
 
 /**
  * Large single-choice cards (a radio group with roving focus). Used for one-question onboarding
- * screens where each option needs a sentence of explanation.
+ * screens where each option needs a sentence of explanation. `onCommit` runs when an option is
+ * chosen deliberately (a tap, Enter or Space), not when arrow keys move through the options, so
+ * a step can advance on the choice without trapping keyboard users.
  */
 export function ChoiceList<V extends string>({
   label,
+  labelledBy,
   value,
   onValueChange,
+  onCommit,
   options,
   error,
   className,
 }: {
   label: string;
+  /** Id of a visible element that names the group (overrides `label` for assistive tech). */
+  labelledBy?: string;
   value: V | null;
   onValueChange: (value: V) => void;
+  onCommit?: (value: V) => void;
   options: ReadonlyArray<Choice<V>>;
   error?: string;
   className?: string;
@@ -57,7 +64,8 @@ export function ChoiceList<V extends string>({
     <div className={className}>
       <div
         role="radiogroup"
-        aria-label={label}
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
         aria-invalid={error ? true : undefined}
         className="flex flex-col gap-2.5"
       >
@@ -73,7 +81,10 @@ export function ChoiceList<V extends string>({
               role="radio"
               aria-checked={selected}
               tabIndex={i === active ? 0 : -1}
-              onClick={() => onValueChange(o.value)}
+              onClick={() => {
+                onValueChange(o.value);
+                onCommit?.(o.value);
+              }}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
                 "flex min-h-16 w-full items-start gap-3 rounded-card border bg-surface px-4 py-3.5 text-left",
