@@ -22,6 +22,8 @@ const APP = [
   "/app/progress/volume",
   "/app/progress/credo-ten",
   "/app/progress/history",
+  "/app/progress/lifts",
+  "/app/train/exercises/trap_bar_deadlift",
   "/app/protein",
   "/app/coach",
   "/app/you",
