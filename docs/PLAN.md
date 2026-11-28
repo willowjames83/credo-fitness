@@ -105,11 +105,24 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   the lifter's style; accessory rotation (never main lifts) on the chosen variety; stall
   responses and bodyweight ladders; deloads, layoffs and readiness applied. Every plan — engine,
   library, custom or AI — is checked by one audit (`auditProgram`) against the lifter's goal.
-- Logger: large weight/reps steppers, previous-session values inline, tap to complete a set,
-  auto rest timer with haptics and sound, add/remove/reorder sets and exercises, swap for a
-  same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry
-  sets, live autoregulation hints, screen wake lock, resume after reload.
-- Summary: duration, volume, sets, PRs, e1RM changes, score impact, share card.
+- Logger: large weight/reps steppers, previous-session values inline, tap to complete a set
+  (one tap per set that went to plan; rests run on their own and the next Complete restarts
+  them), auto rest timer with haptics and sound, add/remove/reorder sets and exercises, swap for
+  a same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry
+  sets (stopping the hold timer logs the time and checks the set off), live autoregulation hints,
+  screen wake lock, resume after reload. A set row says only what the row does not: last time's
+  set (what to beat), the target once the entered value is off it, an effort that differs from the
+  exercise's, and a mark when the set beats last time or is a record (counted like the records
+  list). A changed load carries to later sets that had the same load; reps never overwrite a
+  later set's own target. The readiness check-in is one compact row; "how did it feel?" follows
+  only hard rep-based work. Saves never turn a finished or discarded workout back into an active
+  one: a second tab adopts the other's edits and closes when the workout is finished there.
+- Summary (one screen, detail on tap): a one-line verdict (targets hit, records, volume against
+  the last time this day was done), records with share, "Goes up next time" from the engine's own
+  next prescription (main lifts and load increases first), then rows for exercises (best set,
+  targets, beat last time), this week's hard sets against the plan (what the session added per
+  muscle on tap), scores, and the next session with its block week (`deloadStatus`, the same as
+  the hub). Done is the one primary action; share and Back to Train are quiet.
 - Exercise library (≥220 exercises), built to be browsed with a thumb:
   - Favourites: a heart on every exercise row, on the detail page, in the logger and in the swap
     sheet — one tap, no confirmation. Browsing leads with Favourites and Recent, then A–Z under

@@ -223,8 +223,30 @@ own next-session target, "deload" a stall reset already applied. `insightsFor(da
 `detectDeload(sessions)`, `detectPlateau(sessions, asOf, compound)`.
 
 ### `logging.ts`
-Live-logger helpers (unchanged API); `SUPERSET_TRANSITION_S` is now 30 s (owner: 30–45 s between
-partners).
+Live-logger helpers; `SUPERSET_TRANSITION_S` is 30 s (owner: 30–45 s between partners).
+`updateSet(w, exId, setId, patch, {cascade})` carries a new load only to later unchecked working
+sets that had the same load (back-offs after a top set keep theirs); reps, seconds and metres
+carry only to later sets without a target of their own that had the same value.
+
+### `outcome.ts` — what a finished session did
+- `sessionOutcome(data, workoutId) → SessionOutcome | null`: duration, working and hard sets,
+  volume, `targets {hit,total}` (working sets with a target that reached it, in the exercise's
+  own terms), per exercise (`ExerciseOutcome`: best set, performed e1RM, targets, `vsLast`
+  better/same/worse against `previousPerformance`, `next` — the engine's next prescription where
+  it rises, `record`), `records` (`prsForWorkout`), `previous` (last time the same program day,
+  or a session of the same name, was done) and `week {hardSets, plannedHardSets, sessions}`.
+- `nextPrescription(data, workout, asOf)`: the next build of the same program day
+  (`buildWorkout`), else each exercise as if added by hand (`makeWorkoutExercise`).
+- `nextStep(today, next, tracking) → {metric: "load"|"reps"|"time"|"distance", from, to, total?}`:
+  only increases; straight sets compare per set ("8 → 9"), ramps compare totals.
+- `nextTimeSteps(exercises)`: the rising ones, main lifts and load increases first.
+- `setHitTarget`, `setScore`, `compareScore`, `bestSet`, `previousSameSession`.
+- Live marks: `recordBaseline(data, exerciseId, {before, excludeWorkoutId?})` and
+  `liveSetFlags(exercise, {tracking, accessory, baseline, previous}) → Map<setId, "record"|"better">`
+  — counted like `personalRecords` (no records the first time; rep records for accessories).
+- `asksForEffort(exercise, tracking)`: the "how did it feel?" prompt only after the last working
+  set of hard (≤ 3 in reserve, or unprescribed) rep-based work that is not a primer, power drill
+  or carry, and whose sets carry no RIR of their own.
 
 ### Test-only: `engine/simulate.ts`, `testing/render-plan.ts`
 `runSimulation({profile, preferences, equipment, start, weeks, lifter?, program?})` and
