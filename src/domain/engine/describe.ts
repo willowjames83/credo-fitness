@@ -20,14 +20,24 @@ export type PlanPreferenceFields = Partial<Pick<Preferences, "daysPerWeek" | "se
  */
 export function describePlanPreferences(prefs: PlanPreferenceFields, opts: { goal?: TrainingGoal; withMinutes?: boolean } = {}): string {
   const days = prefs.daysPerWeek ?? 3;
-  // The resolved split's own name in sentence case ("Upper/lower/full", "Push/pull/legs + full").
+  const [split, ...style] = liftingStyleParts(prefs, opts);
+  const schedule = opts.withMinutes && prefs.sessionMinutes ? `${days} × ${prefs.sessionMinutes} min` : `${days} days`;
+  return [split, schedule, ...style].join(", ");
+}
+
+/**
+ * How someone lifts, resolved the way the generator resolves it: split, emphasis, rep range and
+ * supersets, e.g. ["Full body", "balanced", "7–12 reps", "some supersets"]. The split is its own
+ * name for the day count in sentence case ("Upper/lower/full", "Push/pull/legs + full").
+ */
+export function liftingStyleParts(prefs: PlanPreferenceFields, opts: { goal?: TrainingGoal } = {}): [string, string, string, string] {
+  const days = prefs.daysPerWeek ?? 3;
   const name = splitFor(days, prefs.split ?? "auto").name;
   const splitText = name.charAt(0) + name.slice(1).toLowerCase();
   const emphasis = prefs.emphasis ?? emphasisForGoal(opts.goal ?? "general_fitness");
   const range = prefs.repRange ?? defaultRepRange(emphasis);
   const [lo, hi] = range.split("-").map(Number) as [number, number];
-  const schedule = opts.withMinutes && prefs.sessionMinutes ? `${days} × ${prefs.sessionMinutes} min` : `${days} days`;
-  return [splitText, schedule, emphasis, formatTarget({ repMin: lo, repMax: hi }), SUPERSET_TEXT[supersetStyleOf(prefs)]].join(", ");
+  return [splitText, emphasis, formatTarget({ repMin: lo, repMax: hi }), SUPERSET_TEXT[supersetStyleOf(prefs)]];
 }
 
 const PROGRESSION_TEXT: Record<ProgressionMode, string> = {
