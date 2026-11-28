@@ -28,6 +28,7 @@ import {
   trainingStreakWeeks,
   upcomingPrescriptions,
   weakestPillar,
+  weekSessionsPlan,
   weekOverWeekDelta,
   weeklyZone2Minutes,
   type Pillar,
@@ -38,6 +39,7 @@ import { fmtLongDate, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
 import { PillarCards, type PillarCardData } from "./pillar-cards";
 import { DailyCheckin } from "@/components/checkin/daily-checkin";
+import { WeekStrip } from "./week-strip";
 import { isPillar } from "@/components/progress/pillar-meta";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
@@ -137,6 +139,7 @@ export function TodayScreen() {
         !warmedToday &&
         !active?.warmupDone,
       week,
+      weekPlan: weekSessionsPlan(data, now),
       planned,
       zone2,
       zone2Target,
@@ -238,6 +241,8 @@ export function TodayScreen() {
             planned={model.planned}
             warmupPrompt={model.warmupPrompt && warmups}
           />
+
+          <WeekStrip week={model.weekPlan} nextMinutes={model.plan?.minutes ?? null} className="min-w-0 lg:col-span-2" />
 
           <DailyCheckin enabled={scores.enabled} metrics={data.bodyMetrics} today={model.todayKey} className="lg:col-span-2" />
 
