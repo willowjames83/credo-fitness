@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   ChevronDown,
   Ellipsis,
+  ListChecks,
   ListOrdered,
   NotebookPen,
   Plus,
@@ -58,6 +59,7 @@ import { useAskReadiness, usePerSetRir } from "./logger-prefs";
 import { PairStrip } from "./pair-strip";
 import { useExercisePages } from "./use-exercise-pages";
 import { ExerciseHistorySheet } from "./exercise-history-sheet";
+import { WorkoutOverviewSheet } from "./workout-overview-sheet";
 import { ReadinessCard } from "./readiness-card";
 import { ExerciseInfoSheet } from "./exercise-info-sheet";
 import { primeAudio } from "./feedback";
@@ -71,7 +73,7 @@ import { discardWorkout, finishWorkout, saveActive } from "./session-store";
 import { useKeyboardOpen } from "./use-keyboard-open";
 import { useWakeLock } from "./use-wake-lock";
 
-type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "history" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
+type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "history" | "overview" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
 
 /**
  * Persist every change: local state is the source of truth for the screen (instant), and the
@@ -468,7 +470,17 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
         <div className="flex h-14 items-center gap-1">
           <IconButton label="Minimise workout" icon={<ChevronDown />} href="/app/train" className="-ml-2.5" />
           <div className="min-w-0 flex-1 px-1">
-            <p className="truncate text-15 font-semibold text-text [@media(max-height:640px)]:hidden">{workout.name}</p>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setSheet("overview")}
+              className="flex max-w-full items-center gap-1 text-left text-15 font-semibold text-text [@media(max-height:640px)]:hidden"
+              data-testid="logger-overview"
+            >
+              <span className="truncate">{workout.name}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-text-3" />
+              <span className="sr-only">: workout overview</span>
+            </button>
             {/* Short screens: the rail folds away and the current exercise names the header instead. */}
             {focused ? (
               <button
@@ -672,11 +684,32 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       ) : null}
 
       {/* Sheets */}
+      <WorkoutOverviewSheet
+        open={sheet === "overview"}
+        onOpenChange={(o) => setSheet(o ? "overview" : null)}
+        workout={workout}
+        labels={labels}
+        defOf={defOf}
+        custom={custom}
+        unit={unit}
+        elapsed={past ? fmtPastDay(workout.startedAt, clock) : formatClock(elapsed)}
+        activeId={focused?.id ?? null}
+        onSelect={(id) => {
+          setSheet(null);
+          focusExercise(id);
+        }}
+        onAdd={() => setSheet("add")}
+        onFinish={() => {
+          setSheet(null);
+          askFinish();
+        }}
+      />
       <ActionSheet
         open={sheet === "menu"}
         onOpenChange={(o) => setSheet(o ? "menu" : null)}
         title="Workout"
         actions={[
+          { label: "Workout overview", icon: <ListChecks />, description: "Every exercise, what's done and what's left", onSelect: () => setSheet("overview") },
           { label: "Add exercise", icon: <Plus />, onSelect: () => setSheet("add") },
           { label: "Reorder exercises", icon: <ListOrdered />, disabled: list.length < 2, onSelect: () => setSheet("reorder") },
           { label: "Workout notes", icon: <NotebookPen />, description: workout.notes ? workout.notes.slice(0, 60) : undefined, onSelect: () => setSheet("notes") },

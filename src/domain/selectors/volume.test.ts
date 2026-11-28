@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { at, emptyData, preferences, profile, workout } from "../testing/fixtures";
 import type { Program } from "../types";
-import { liftedOver, loggedContributors, loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
+import { exerciseLogged, liftedOver, loggedContributors, loggedVolume, plannedVsLogged, sessionVolume } from "./volume";
 
 const NOW = at(2026, 3, 5, 20); // Thursday
 const program: Program = {
@@ -220,5 +220,38 @@ describe("liftedOver", () => {
     expect(r.buckets.at(-1)!.kg).toBe(2000); // November 2026
     expect(r.workouts).toBe(5);
     expect(r.totalKg).toBe(5000);
+  });
+});
+
+describe("exerciseLogged", () => {
+  const w = workout(at(2026, 11, 28, 10), [
+    { id: "bench_press", sets: [[60, 10], [65, 8], [65, 8]] },
+    { id: "bench_press", sets: [[60, 10], [60, 10]] },
+  ]);
+  const [all, part] = w.exercises as [(typeof w.exercises)[0], (typeof w.exercises)[0]];
+
+  it("sums load × reps of completed working sets and names the heaviest set", () => {
+    const r = exerciseLogged(all);
+    expect(r).toMatchObject({ done: 3, total: 3, workingSets: 3, finished: true, skipped: false });
+    expect(r.volumeKg).toBe(60 * 10 + 65 * 8 * 2);
+    expect(r.top).toEqual({ massKg: 65, reps: 8, durationS: 0, distanceM: 0 });
+    // The workout's volume is the sum of its exercises'.
+    expect(exerciseLogged(all).volumeKg + exerciseLogged(part).volumeKg).toBe(sessionVolume(w).volumeLoadKg);
+  });
+
+  it("counts what is done so far and is not finished until every set is", () => {
+    const half = { ...part, sets: part.sets.map((s, i) => (i === 1 ? { ...s, completedAt: undefined } : s)) };
+    const r = exerciseLogged(half);
+    expect(r).toMatchObject({ done: 1, total: 2, workingSets: 1, finished: false, volumeKg: 600 });
+  });
+
+  it("a timed exercise names its longest hold", () => {
+    const hold = { ...part, exerciseId: "plank", sets: part.sets.map((x, i) => ({ ...x, massKg: 0, reps: undefined, durationS: i === 0 ? 30 : 45 })) };
+    expect(exerciseLogged(hold).top).toMatchObject({ massKg: 0, durationS: 45 });
+    expect(exerciseLogged(hold).volumeKg).toBe(0);
+  });
+
+  it("a skipped exercise is finished and moved nothing", () => {
+    expect(exerciseLogged({ ...all, skipped: true })).toMatchObject({ finished: true, skipped: true, volumeKg: 0 });
   });
 });

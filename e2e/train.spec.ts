@@ -425,6 +425,37 @@ test.describe("Train · the plan's intent", () => {
 });
 
 test.describe("Train · logging a session", () => {
+  test("the workout overview shows time, weight lifted and where every exercise stands", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    // Log every set of the first exercise, so its row says what it added.
+    const first = (await page.locator("[data-exercise-card]").getAttribute("aria-label"))!;
+    while (await page.getByRole("article", { name: first }).isVisible()) {
+      const b = page.getByRole("button", { name: /^Complete (set|warm-up)/ });
+      if (!(await b.isVisible())) break;
+      await b.click();
+    }
+    await page.getByTestId("logger-overview").click();
+    const sheet = page.getByRole("dialog", { name: "Full Body A" });
+    await expect(sheet.getByTestId("workout-overview-stats")).toContainText("Lifted");
+    await expect(sheet.getByTestId("workout-overview-stats")).toContainText(/Sets\s*\d+\/\d+/);
+    const rows = sheet.getByRole("list", { name: "Exercises" }).getByRole("listitem");
+    await expect(rows.first()).toContainText(first);
+    await expect(rows.first().getByTestId("overview-status")).toContainText(/\d+ sets?/);
+    // An exercise not started shows its plan; tapping it opens its page.
+    const last = rows.last();
+    const lastName = (await last.locator("span.truncate.text-15").textContent())!;
+    await expect(last.getByTestId("overview-status")).not.toContainText("logged");
+    await last.getByRole("button").click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole("article", { name: lastName })).toBeVisible();
+    // Finish from the overview asks first.
+    await page.getByTestId("logger-overview").click();
+    await page.getByRole("dialog", { name: "Full Body A" }).getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText(/Finish with \d+ sets unchecked\?/);
+  });
+
   test("each exercise's page in the workout opens its full history without leaving the workout", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train/session?start=next");

@@ -129,6 +129,10 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   (`workout/use-exercise-pages.ts`). Each page has a History button: the exercise's full history
   (trend, best sets, last sessions, records) in a sheet, the same view as its page, without
   leaving the workout (`workout/exercise-history-sheet.tsx`).
+  The workout name in the header (and Workout overview in the menu) opens the whole workout at
+  a glance: time, weight lifted and sets so far, then every exercise as done (sets, best set,
+  pounds), part done ("2/3 logged") or its plan; a row opens its page; Add and Finish sit there
+  too (`workout/workout-overview-sheet.tsx`).
 - Logger: the exercise header states the prescription in the hub's words (`prescriptionLine`,
   then effort and rest); position is on the exercise rail. Large weight/reps steppers,
   previous-session values inline, tap to complete a set (one tap per set that went to plan; rests

@@ -84,6 +84,53 @@ export function sessionVolume(workout: Workout, custom?: CustomLookup): SessionV
   return { workoutId: workout.id, startedAt: workout.startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg: Math.round(volumeLoadKg * 10) / 10, isDeload: workout.isDeload === true };
 }
 
+/** One exercise of a workout so far: what the workout overview shows on its row. */
+export interface ExerciseLogged {
+  /** Completed sets of every kind, and all sets (warm-ups included), for "2/3 logged". */
+  done: number;
+  total: number;
+  /** Completed working sets. */
+  workingSets: number;
+  /** Σ load × reps of completed working sets, kg, counted as `sessionVolume` counts it. */
+  volumeKg: number;
+  /**
+   * The best completed working set, or null: the heaviest (most reps, then the longest hold or
+   * carry at that load), so a timed or carried exercise names its longest.
+   */
+  top: { massKg: number; reps: number; durationS: number; distanceM: number } | null;
+  /** Every set done (and at least one), or the exercise skipped. */
+  finished: boolean;
+  skipped: boolean;
+}
+
+export function exerciseLogged(e: WorkoutExercise, custom?: CustomLookup): ExerciseLogged {
+  const def = getExercise(e.exerciseId, custom);
+  const working = completedWorkingSets(e);
+  const loaded = def?.tracking === "weight_reps" || def?.tracking === "bodyweight_reps";
+  let volumeKg = 0;
+  let top: ExerciseLogged["top"] = null;
+  for (const s of working) {
+    const reps = s.reps ?? 0;
+    if (loaded && !e.skipped) volumeKg += s.massKg * reps * loadSides(def);
+    const cand = { massKg: s.massKg, reps, durationS: s.durationS ?? 0, distanceM: s.distanceM ?? 0 };
+    const better =
+      !top ||
+      cand.massKg > top.massKg ||
+      (cand.massKg === top.massKg && (cand.reps > top.reps || (cand.reps === top.reps && cand.durationS + cand.distanceM > top.durationS + top.distanceM)));
+    if (better) top = cand;
+  }
+  const done = e.sets.filter((s) => s.completedAt).length;
+  return {
+    done,
+    total: e.sets.length,
+    workingSets: working.length,
+    volumeKg: Math.round(volumeKg * 10) / 10,
+    top,
+    finished: !!e.skipped || (e.sets.length > 0 && done === e.sets.length),
+    skipped: !!e.skipped,
+  };
+}
+
 /** Exclusive upper bound for "up to `asOf`": the end of `asOf`'s minute (see the conventions). */
 export function throughMinute(asOf: Timestamp): Timestamp {
   return Math.floor(asOf / MS_PER_MIN) * MS_PER_MIN + MS_PER_MIN;
