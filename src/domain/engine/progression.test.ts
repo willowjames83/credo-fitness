@@ -35,6 +35,13 @@ describe("double progression", () => {
     expect(atTop.massKg).toBe(10);
     expect(atTop.repRange.repMax).toBe(15);
     expect(atTop.rationale).toMatch(/big jump/);
+    // The session keeps the plan's range on screen; the short reason says why reps go past it.
+    expect(atTop.widened).toBe(true);
+    expect(atTop.brief).toMatch(/^2 kg jump next → 1[3-5] reps first$/);
+    const holding = recommendSets(ex("lateral_raise"), ctx({ workouts: weekly("lateral_raise", [[[10, 13, 2], [10, 13, 2], [10, 13, 2]]], t), target: t, sets: 3, role: "accessory" }));
+    expect(holding.massKg).toBe(10);
+    expect(holding.sets.some((s) => s.reps > t.repMax)).toBe(true);
+    expect(holding.brief).toMatch(/2 kg jump next(,| →) .*1[4-5] reps first/);
     const widened = recommendSets(ex("lateral_raise"), ctx({ workouts: weekly("lateral_raise", [[[10, 15, 1], [10, 15, 1], [10, 15, 1]]], t), target: t, sets: 3, role: "accessory" }));
     expect(widened.massKg).toBe(12);
     expect(widened.sets.every((s) => s.reps >= t.repMin)).toBe(true);
@@ -137,6 +144,13 @@ describe("power work stays crisp (review: swings crept to 12, 11 reps)", () => {
     expect(rec.massKg).toBe(16);
     expect(rec.sets.every((s) => s.reps === 10)).toBe(true);
     expect(rec.brief).toMatch(/slowed/);
+  });
+
+  it("steps back when the reps fell well short", () => {
+    const two = weekly("kettlebell_swing", [[[16, 10, 3], [16, 10, 3]], [[20, 6, 0], [20, 5, 0]]], t);
+    const rec = recommendSets(ex("kettlebell_swing"), ctx({ workouts: two, target: t, sets: 2, role: "power", progression: "double" }));
+    expect(rec.massKg).toBe(16);
+    expect(rec.brief).toMatch(/^Short of 10 fast reps → back to 16 kg$/);
   });
 });
 
@@ -247,6 +261,19 @@ describe("time / distance", () => {
     expect(carry.massKg).toBeGreaterThan(24);
     expect(carry.massKg).toBeLessThanOrEqual(26.4);
   });
+
+  it("steps a carry back when it fell well short of the distance", () => {
+    const short = [workout(at(2026, 2, 25), [{ id: "farmer_carry", sets: [{ kg: 32, distanceM: 24 }, { kg: 32, distanceM: 24 }] }])];
+    const rec = recommendSets(ex("farmer_carry"), ctx({ workouts: short, target: { repMin: 40, repMax: 40 }, sets: 2, role: "carry" }));
+    expect(rec.massKg).toBeLessThan(32);
+    expect(rec.sets[0]!.reps).toBe(40);
+    expect(rec.brief).toMatch(/^Short of 40 m → /);
+    // Back at the lighter load for the full distance: hold it once more before trying again.
+    const back = [...short, workout(at(2026, 2, 27), [{ id: "farmer_carry", sets: [{ kg: rec.massKg, distanceM: 40 }, { kg: rec.massKg, distanceM: 40 }] }])];
+    const hold = recommendSets(ex("farmer_carry"), ctx({ workouts: back, target: { repMin: 40, repMax: 40 }, sets: 2, role: "carry" }));
+    expect(hold.massKg).toBe(rec.massKg);
+    expect(hold.brief).toMatch(/hold .* once more/);
+  });
 });
 
 describe("layoffs and stalls", () => {
@@ -270,6 +297,53 @@ describe("layoffs and stalls", () => {
     expect(r.stall?.action).toBe("drop_and_shift");
     expect(r.massKg).toBeLessThan(82.5);
     expect(r.repRange).toEqual({ repMin: 8, repMax: 10 });
+  });
+
+  it("an easy session at the lighter load after a stall response is not 'still stuck'", () => {
+    // Two grinding sessions at 82.5, then the stall response (75 kg, 2 reps more) done with 3 in reserve.
+    const rows = [[[80, 8, 2]], [[82.5, 8, 1]], [[82.5, 8, 0]], [[82.5, 8, 0]], [[75, 10, 3]]] as Array<Array<[number, number, number]>>;
+    const ws = rows.map((r, i) => workout(NOW - (rows.length - i) * 7 * DAY, [{ id: "db_bench_press", sets: [r[0]!, r[0]!, r[0]!], target: i === 4 ? { repMin: 8, repMax: 10 } : t }]));
+    const h = exerciseHistory(ws, "db_bench_press");
+    expect(detectStall(ex("db_bench_press"), h, new Map(ws.map((w) => [w.id, w])), 6).stalled).toBe(false);
+    const r = recommendSets(ex("db_bench_press"), ctx({ workouts: ws, target: t, sets: 3, role: "secondary" }));
+    expect(r.stall).toBeNull();
+    expect(r.brief).not.toMatch(/stuck|Stalled/);
+  });
+});
+
+describe("a lift on two plan days with different rep ranges", () => {
+  it("progresses each day from its own last session", () => {
+    const heavy = { repMin: 7, repMax: 12 };
+    const light = { repMin: 10, repMax: 15 };
+    const ws = [
+      workout(NOW - 9 * DAY, [{ id: "trap_bar_deadlift", sets: [[100, 9, 2], [100, 9, 2], [100, 9, 2]], target: heavy }], { programDayId: "A" }),
+      workout(NOW - 7 * DAY, [{ id: "trap_bar_deadlift", sets: [[80, 13, 2], [80, 13, 2], [80, 13, 2]], target: light }], { programDayId: "B" }),
+    ];
+    const a = recommendSets(ex("trap_bar_deadlift"), ctx({ workouts: ws, target: heavy, sets: 3, role: "main", progression: "double", programDayId: "A", dayRanges: new Map([["A", heavy], ["B", light]]) }));
+    expect(a.massKg).toBe(100);
+    expect(a.sets[0]!.reps).toBeGreaterThanOrEqual(10);
+    expect(a.brief).toMatch(/Hold 100 kg/);
+    // Without the plan day the latest session (another range) is "last time", as before.
+    const any = recommendSets(ex("trap_bar_deadlift"), ctx({ workouts: ws, target: heavy, sets: 3, role: "main", progression: "double" }));
+    expect(any.brief).not.toMatch(/Hold 100 kg/);
+  });
+});
+
+describe("a deload never adds load", () => {
+  it("holds the load a double-progression lift earned at the top of its range", () => {
+    const t = { repMin: 8, repMax: 12 };
+    const ws = weekly("bench_press", [[[80, 12, 2], [80, 12, 2], [80, 12, 2]]], t);
+    const r = recommendSets(ex("bench_press"), ctx({ workouts: ws, target: t, sets: 3, role: "secondary", deload: true }));
+    expect(r.massKg).toBeLessThanOrEqual(80);
+  });
+
+  it("does not put the first plate on a bodyweight lift in a deload week", () => {
+    const t = { repMin: 5, repMax: 8 };
+    const ws = weekly("weighted_pullup", [[[0, 8, 2], [0, 8, 2]]], t);
+    const normal = recommendSets(ex("weighted_pullup"), ctx({ workouts: ws, target: t, sets: 2, role: "main", equipment: ["pull_up_bar", "dumbbell"] }));
+    expect(normal.massKg).toBeGreaterThan(0);
+    const deload = recommendSets(ex("weighted_pullup"), ctx({ workouts: ws, target: t, sets: 2, role: "main", equipment: ["pull_up_bar", "dumbbell"], deload: true }));
+    expect(deload.sets.every((s) => s.massKg === 0)).toBe(true);
   });
 });
 

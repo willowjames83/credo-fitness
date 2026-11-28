@@ -81,6 +81,12 @@ export interface SetsRecommendation {
   source: LoadSource;
   ladder: { from: Id; to: Id; direction: "up" | "down" } | null;
   stall: StallResponse | null;
+  /**
+   * The rep range was widened past the plan's range because the next load step is a big jump
+   * (light dumbbells): the session keeps showing the plan's range and the per-set targets go past
+   * it, with a reason that says why.
+   */
+  widened?: boolean;
   /** True when the lifter has never logged this exercise. */
   firstExposure: boolean;
 }
@@ -104,6 +110,10 @@ export interface ProgressionContext {
   deload?: boolean;
   layoff?: LayoffState | null;
   lowReadiness?: boolean;
+  /** The plan day this prescription is for: a lift on two days with different rep ranges progresses each from its own sessions. */
+  programDayId?: Id | null;
+  /** The plan's rep range for this exercise on each plan day it is on (by plan day id). */
+  dayRanges?: ReadonlyMap<Id, { repMin: number; repMax: number }>;
   /** Fixed RIR override from the plan. */
   targetRir?: number | null;
   /** Equipment available (ladder rungs and added load must be possible). */
@@ -134,6 +144,8 @@ export const BACKOFF_FACTOR = 0.9;
 export const LINEAR_RESET = 0.9;
 export const STALL_DROP = 0.925;
 export const STALL_SHIFT_REPS = 2;
+/** How recent a same-range session must be to set "last time" for a lift trained in two rep ranges. */
+export const SAME_RANGE_DAYS = 21;
 /** Power work goes up one load step after this many clean sessions in a row… */
 export const POWER_CLEAN_SESSIONS = 2;
 /** …each with every rep done at this many reps in reserve or more. */
@@ -328,7 +340,9 @@ export function detectStall(
       return logged.length >= 2 ? logged.reduce((a, b) => a + b, 0) / logged.length : s.rir;
     })
     .filter((r): r is number => r != null);
-  const hard = rirs.length === recent.length && rirs.reduce((a, b) => a + b, 0) / rirs.length <= 1;
+  // Every one of the three sessions hard: an easy session (the lighter load after a stall
+  // response, done with 3 in reserve) is not "no progress at 0–1 in reserve".
+  const hard = rirs.length === recent.length && rirs.every((r) => r <= 1);
   const last = recent[recent.length - 1]!;
   const shifted = (last.target?.repMin ?? plannedRepMin) >= plannedRepMin + STALL_SHIFT_REPS;
   return { stalled: noProgress && hard, shifted, lastAt: last.at };
@@ -450,6 +464,18 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       rir: rir(i),
     }));
     let text = why;
+    // A deload is about 90% of the last normal session (this slot's, for a lift on two plan days
+    // with different ranges): it never adds load (a progression earned last time, or the first
+    // plate on a bodyweight lift, waits for the next block), and a lift trained twice in a deload
+    // week does not get lighter again from its first deload session.
+    if (ctx.deload) {
+      const pool = lastLoaded !== lastAny ? sessions.filter(fromSlot) : sessions;
+      const base = pool.findLast((s) => !byId.get(s.workoutId)?.isDeload)?.topMassKg;
+      if (base != null) {
+        kg = base;
+        sets = sets.map((s) => ({ ...s, massKg: kg }));
+      }
+    }
     if (ctx.deload && kg > 0) {
       kg = floorLoad(kg * DELOAD_LOAD_FACTOR, def, unit);
       sets = sets.map((s) => ({ ...s, kind: "straight", massKg: kg }));
@@ -470,12 +496,31 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       text += " Run down today: an extra rep in reserve.";
       short = withNote(short, "eased today");
     }
-    return { exerciseId: def.id, mode, massKg: sets[0]?.massKg ?? kg, sets, repRange: range, rationale: (ladderWhy + text).trim(), brief: short, source, ladder: rung.move, stall, firstExposure: first };
+    // Widened past the plan's range (a big next step): say why the reps go past it.
+    const widened = def.id === planned.id && def.tracking === "weight_reps" && range.repMin === plannedRange.repMin && range.repMax > plannedRange.repMax;
+    if (widened && !ctx.deload && !short.includes("jump next")) {
+      short = withNote(short.replace(/, add reps to \d+$/, ""), `${fmt(step)} jump next, so ${Math.max(...sets.map((s) => s.reps))} reps first`);
+    }
+    return { exerciseId: def.id, mode, massKg: sets[0]?.massKg ?? kg, sets, repRange: range, widened, rationale: (ladderWhy + text).trim(), brief: short, source, ladder: rung.move, stall, firstExposure: first };
   };
 
   const loaded = sessions.filter((s) => s.topMassKg > 0);
   const last = sessions[sessions.length - 1];
-  const lastLoaded = loaded[loaded.length - 1];
+  // A lift trained on two plan days with different rep ranges (a 7–12 day and a 10–15 day)
+  // progresses each day's slot from its own last session, when there is a recent one: "last
+  // time" at 10–15 reps says nothing about the load for 7–12.
+  const fromSlot = (s: ExerciseSession) => ctx.programDayId != null && byId.get(s.workoutId)?.programDayId === ctx.programDayId;
+  const lastAny = loaded[loaded.length - 1];
+  // (By the plan's ranges, not the stored targets: a stall response shifts a range on purpose.)
+  const lastDay = lastAny ? byId.get(lastAny.workoutId)?.programDayId : undefined;
+  const lastPlan = lastDay != null ? ctx.dayRanges?.get(lastDay) : undefined;
+  // A day where it stood in for another exercise (a favourite, a rotation) has no plan range of
+  // its own: its stored range counts unless it is this range shifted by a stall response.
+  const shift = (lastAny?.target?.repMin ?? Number.NaN) - plannedRange.repMin;
+  const storedOther = !!lastAny?.target && !((shift === 0 || shift === STALL_SHIFT_REPS) && lastAny.target.repMax - plannedRange.repMax === shift);
+  const otherRange = !!lastAny && !fromSlot(lastAny) && (lastPlan ? lastPlan.repMin !== plannedRange.repMin || lastPlan.repMax !== plannedRange.repMax : storedOther);
+  const lastLoaded = (otherRange && role !== "power" ? loaded.findLast((s) => fromSlot(s) && ctx.asOf - s.at <= SAME_RANGE_DAYS * MS_PER_DAY) : undefined) ?? lastAny;
+  const slotLoaded = lastLoaded !== lastAny ? loaded.filter(fromSlot) : loaded;
 
   // ── time / distance ──
   if (mode === "time_distance") {
@@ -501,9 +546,20 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
         let kg = round(L * 1.05, def, unit);
         if (kg <= L + 1e-6) kg = L + step;
         if (kg > effectiveLoad(def, L, ctx.bodyMassKg) * (1 + MAX_JUMP) && L > 0) kg = Math.max(L + step, floorLoad(L * (1 + MAX_JUMP), def, unit));
+        // That load fell short in the last few sessions: own this one twice before trying again.
+        const recent = sessions.slice(-4, -1);
+        const failedAt = recent.find((s) => s.topMassKg >= kg - 1e-6 && (isCarry ? s.maxDistanceM : s.maxDurationS) < cap);
+        const fullHere = sessions.slice(-2).filter((s) => Math.abs(s.topMassKg - L) < 1e-6 && (isCarry ? s.maxDistanceM : s.maxDurationS) >= cap).length;
+        if (failedAt && fullHere < 2) return build(L, cap, why(`Full ${tt(cap)} → hold ${fmt(L)} once more`, `Last time ${fmt(L)} for the full ${tt(cap)}; ${fmt(failedAt.topMassKg)} fell short recently, so own ${fmt(L)} twice before trying it again.`), "history");
         return build(kg, range.repMin, why(`Full ${tt(best)} done → ${fmt(kg)}`, `Last time ${fmt(L)} for the full ${tt(best)} → ${fmt(kg)}.`), "history");
       }
       return build(L, cap, why(`Full ${tt(cap)} held → slow the breathing`, `You hold the full ${tt(cap)} — keep it crisp; slow, controlled breathing makes it harder.`), L > 0 ? "history" : "bodyweight");
+    }
+    // A carry well short of the distance (under three quarters) at a load: too heavy to walk with
+    // good posture. One step lighter rather than the same miss again.
+    if (isCarry && L > 0 && best < cap * 0.75 && L - step >= minimumLoad(def, unit) - 1e-6) {
+      const kg = L - step;
+      return build(kg, cap, why(`Short of ${tt(cap)} → ${fmt(kg)}`, `Last time ${fmt(L)} for ${tt(best)} of ${tt(cap)} → ${fmt(kg)} for the full ${tt(cap)}, tall and steady.`), "history");
     }
     const t = Math.min(cap, Math.max(range.repMin, best + (isCarry ? CARRY_STEP_M : HOLD_STEP_S)));
     return build(L, t, why(`Last ${tt(best)} → aim for ${tt(t)}`, `Last time ${tt(best)} → aim for ${tt(t)}.`), L > 0 ? "history" : "bodyweight");
@@ -589,6 +645,11 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       const kg = P + step;
       return build(kg, T, why(`Two crisp sessions → ${fmt(kg)}`, `Two sessions of ${fmt(P)} × ${T} with plenty in reserve → ${fmt(kg)}, still ${T} fast reps.`), "history");
     }
+    // Well short of the reps (3+ missing): the load is too heavy to move fast; one step back.
+    if (Math.min(...ref.topSetReps) <= T - 3 && P - step >= minimumLoad(def, unit) - 1e-6) {
+      const kg = P - step;
+      return build(kg, T, why(`Short of ${T} fast reps → back to ${fmt(kg)}`, `Last time ${fmt(P)} × ${ref.topSetReps.join(", ")} — power work is ${T} fast reps, so back to ${fmt(kg)} and move it crisply.`), "history");
+    }
     const slow = Math.min(...ref.topSetReps) < T || (sessionRir(ref) ?? POWER_CLEAN_RIR) <= 1;
     return build(P, T, why(slow ? `Reps slowed → hold ${fmt(P)}, ${T} fast reps` : `Hold ${fmt(P)}: ${T} fast reps`, slow ? `Last time ${fmt(P)} × ${ref.topSetReps.join(", ")} — power work stays fast and crisp, so the load holds until it moves easily.` : `Power work stays at ${T} fast reps; the load goes up after two crisp sessions at ${fmt(P)}.`), "history");
   }
@@ -596,15 +657,18 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   // After a deload: the new block starts just above where the last one started, never more than
   // 10% under the peak (§3.5) — room to build past the peak instead of grinding from it.
   if (byId.get(lastLoaded.workoutId)?.isDeload && !ctx.deload) {
-    const pre = loaded.filter((x) => !byId.get(x.workoutId)?.isDeload);
+    const pre = slotLoaded.filter((x) => !byId.get(x.workoutId)?.isDeload);
     const peak = pre[pre.length - 1];
     if (peak) {
-      let k = loaded.indexOf(peak);
-      while (k > 0 && !byId.get(loaded[k - 1]!.workoutId)?.isDeload) k--;
-      const start = loaded[k]!;
+      let k = slotLoaded.indexOf(peak);
+      while (k > 0 && !byId.get(slotLoaded[k - 1]!.workoutId)?.isDeload) k--;
+      const start = slotLoaded[k]!;
       const lo = floorLoad(peak.topMassKg * RESTART_FLOOR, def, unit);
       const kg = Math.min(peak.topMassKg, Math.max(lo, start.topMassKg + step));
-      const reason = why(`New block: ${fmt(kg)}, a step under your peak`, `New block after the deload: ${fmt(kg)} — a step back from your peak of ${fmt(peak.topMassKg)} (last block started at ${fmt(start.topMassKg)}), so you build past it rather than grind from it.`);
+      const atPeak = Math.abs(kg - peak.topMassKg) < 1e-6;
+      const reason = atPeak
+        ? why(`New block: back at ${fmt(kg)}`, `New block after the deload: back at your peak load of ${fmt(kg)}, aiming for the reps you earned there before stepping up.`)
+        : why(`New block: ${fmt(kg)}, a step under your peak`, `New block after the deload: ${fmt(kg)} — a step back from your peak of ${fmt(peak.topMassKg)} (last block started at ${fmt(start.topMassKg)}), so you build past it rather than grind from it.`);
       if (mode === "top_set") return topSet(kg, repTarget, reason, "history");
       const ePeak = peak.e1rmKg;
       // At the peak's own load the reps it earned stand (the RIR-aware e1RM caps at 12 reps and
@@ -674,7 +738,9 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   }
   // A widened range (the next load step is a big jump) holds until every set completes it: one
   // short last set must not drop the targets back under the old top and stall the lift there.
-  if (mode === "double" && widenTop > range.repMax && prevTarget?.repMax === widenTop && minReps < widenTop) range = { repMin: range.repMin, repMax: widenTop };
+  // (A session built in a widened range shows the plan's range with per-set targets past it.)
+  const prevWide = Math.max(0, ...targetsOf(byId.get(lastLoaded.workoutId), def.id, L).map((t) => t ?? 0)) > range.repMax;
+  if (mode === "double" && widenTop > range.repMax && (prevTarget?.repMax === widenTop || prevWide) && minReps < widenTop) range = { repMin: range.repMin, repMax: widenTop };
 
   const progressed = (factor: number): number => {
     let kg = round(L * factor, def, unit);
@@ -772,7 +838,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   if (minReps >= range.repMax && widenTop > range.repMax) {
     range = { repMin: range.repMin, repMax: widenTop };
     const perSet = targetsAt(L, range.repMin, widenTop, lastReps.map((r) => Math.min(widenTop, r + 1)));
-    return build(L, perSet, why(`Big jump next → build to ${widenTop} first`, `${base} — the next step (${fmt(step)}) is a big jump, so first build to ${formatTarget(widenTop)} at ${fmt(L)}.`), "history");
+    return build(L, perSet, why(`${fmt(step)} jump next → ${Math.max(...perSet)} reps first`, `${base} — the next step (${fmt(step)}) is a big jump at this weight, so build past the top of the range to ${formatTarget(widenTop)} at ${fmt(L)} first, then step up.`), "history");
   }
   if (lastRir != null && lastRir >= 3 && L + step <= L * (1 + MAX_JUMP) + 1e-6) {
     const kg = L + step;

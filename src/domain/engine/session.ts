@@ -177,6 +177,16 @@ function resolveEquipment(data: Pick<UserData, "gymProfiles" | "preferences">, g
   return active?.equipment ?? ALL_EQUIPMENT;
 }
 
+/** The plan's rep range for an exercise on each plan day it is on, by plan day id. */
+export function dayRangesFor(programs: readonly Program[], exerciseId: Id): Map<Id, { repMin: number; repMax: number }> {
+  const out = new Map<Id, { repMin: number; repMax: number }>();
+  for (const p of programs) {
+    if (!isLive(p)) continue;
+    for (const d of p.days) for (const e of d.exercises) if (e.exerciseId === exerciseId) out.set(d.id, { repMin: e.repMin, repMax: e.repMax });
+  }
+  return out;
+}
+
 interface Ctx {
   data: UserData;
   now: Timestamp;
@@ -193,6 +203,8 @@ interface Ctx {
   avoid: readonly Id[];
   used: Set<Id>;
   warmedRegions: Set<string>;
+  /** The plan day being built (a lift on two days progresses each day from its own sessions). */
+  programDayId?: Id | null;
 }
 
 function makeSets(def: ExerciseDefinition | undefined, rec: SetsRecommendation, warmups: Array<{ massKg: number; reps: number }>, newId: () => Id): WorkoutSet[] {
@@ -252,6 +264,8 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
         layoff: ctx.layoff,
         lowReadiness: ctx.lowReadiness,
         targetRir: spec.targetRir,
+        programDayId: ctx.programDayId ?? null,
+        dayRanges: dayRangesFor(ctx.data.programs, d.id),
         equipment: ctx.equipment,
         usedIds: ctx.used,
         avoid: ctx.avoid,
@@ -283,7 +297,8 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
     }
   }
   const target = rec
-    ? { sets: rec.sets.length, repMin: rec.repRange.repMin, repMax: rec.repRange.repMax, restS: spec.restS }
+    ? // A range widened before a big load step still shows the plan's range; the set targets go past it.
+      { sets: rec.sets.length, repMin: rec.repRange.repMin, repMax: rec.widened ? spec.repMax : rec.repRange.repMax, restS: spec.restS }
     : { sets: spec.sets, repMin: spec.repMin, repMax: spec.repMax, restS: spec.restS };
   const we: WorkoutExercise = {
     id: ctx.newId(),
@@ -353,6 +368,7 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     layoff: layoff.tier === "none" ? null : layoff,
     lowReadiness: opts.readiness === "low",
   });
+  ctx.programDayId = opts.programDay.id;
 
   const slots = rotateExercises(opts.programDay, {
     week,

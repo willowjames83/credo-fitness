@@ -4,7 +4,7 @@ import { getProgramTemplate, instantiateProgram } from "../catalog/programs";
 import { at, emptyData, gym, preferences, profile, setting, uid, workout } from "../testing/fixtures";
 import type { Program, ProgramState, UserData } from "../types";
 import { FAVORITE_RATIONALE, generateProgram } from "./generator";
-import { DELOAD_VOLUME, advanceProgramState, applyReadiness, buildWorkout, estimateDurationMin, isDeloadWeek, nextSession, swapExercise } from "./session";
+import { DELOAD_VOLUME, advanceProgramState, dayRangesFor, applyReadiness, buildWorkout, estimateDurationMin, isDeloadWeek, nextSession, swapExercise } from "./session";
 
 const NOW = at(2026, 3, 2, 18);
 const newId = () => uid("gen");
@@ -275,5 +275,15 @@ describe("readiness and layoffs", () => {
     const bench = w.exercises.find((e) => e.exerciseId === "bench_press")!;
     expect(bench.rationale).toContain("Welcome back");
     expect(bench.recommendedKg!).toBeLessThanOrEqual(80 * 0.8);
+  });
+});
+
+describe("dayRangesFor", () => {
+  it("maps each plan day an exercise is on to its rep range there", () => {
+    const p = generateProgram(profile(), preferences({ daysPerWeek: 3 }), ALL_EQUIPMENT, { now: at(2026, 1, 5), id: "p" });
+    const pe = p.days[0]!.exercises.find((e) => e.role === "main")!;
+    const ranges = dayRangesFor([p], pe.exerciseId);
+    expect(ranges.get(p.days[0]!.id)).toEqual({ repMin: pe.repMin, repMax: pe.repMax });
+    expect(dayRangesFor([{ ...p, deletedAt: 1 }], pe.exerciseId).size).toBe(0);
   });
 });

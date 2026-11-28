@@ -30,13 +30,20 @@ function jumps(r: SimResult): Array<{ id: string; from: number; to: number; allo
     for (const e of workout.exercises) {
       const def = getExercise(e.exerciseId)!;
       const kg = effLoad(e, workout);
-      const prev = last.get(e.exerciseId);
+      // A lift on two plan days with different rep ranges carries a load per day: a jump is measured
+      // from that day's last load, or from the latest load on any day when that is heavier (the
+      // lifter already handles it).
+      const key = `${e.exerciseId}@${workout.programDayId ?? ""}`;
+      const prev = Math.max(last.get(key) ?? 0, last.get(e.exerciseId) ?? 0) || undefined;
       if (prev != null && prev > 0 && kg > prev) {
         // Allowed beyond 10%: the smallest increment itself is bigger than 10% (light dumbbells).
         const step = stepKg(def, "kg");
         out.push({ id: e.exerciseId, from: prev, to: kg, allowed: kg <= prev + step + 1e-6 && step / prev > 0.1 });
       }
-      if (kg > 0) last.set(e.exerciseId, kg);
+      if (kg > 0) {
+        last.set(key, kg);
+        last.set(e.exerciseId, kg);
+      }
     }
   }
   return out;

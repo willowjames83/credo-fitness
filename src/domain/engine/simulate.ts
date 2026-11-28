@@ -10,10 +10,15 @@
  *  - Within a session the lifter does the target reps when able; each later working set has
  *    half a rep less in the tank (fatigue). Reps possible at a load come from inverse Epley.
  *    Reported RIR = reps possible − reps done (0 = failed short of the target).
- *  - Adaptation: after each training week, an exercise with at least one hard set gains
+ *  - Power work (swings, jumps, throws) is never near its limit: its capacity is set so the first
+ *    prescription is about a quarter of what the lifter could move for one rep.
+ *  - Adaptation: after each training week, an exercise with at least one hard set (within four
+ *    reps of failure, measured honestly — not the logger's capped "3 or more") gains
  *    `gainPerWeek` × min(1, hard sets ÷ 4) of capacity (default 0.8%/week, a realistic rate for
- *    a trained intermediate). A week without training loses 1% (detraining). An optional
- *    ceiling per exercise models a lifter who has stalled.
+ *    a trained intermediate). The first `EARLY_WEEKS` trained weeks of a lift gain
+ *    `EARLY_GAIN`× that: a lifter starting a new plan relearns the movement and gains fast at
+ *    first (skill and practice), then settles. A week without training loses 1% (detraining).
+ *    An optional ceiling per exercise models a lifter who has stalled.
  *  - Adherence is a fraction of planned sessions done, sampled with a seeded PRNG so runs are
  *    deterministic. Layoffs skip whole weeks.
  */
@@ -21,6 +26,7 @@ import { getExercise } from "../catalog/exercises";
 import type { Equipment, Id, Preferences, Profile, Program, Readiness, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
 import { addDays } from "../units";
 import { generateProgram } from "./generator";
+import { isPower } from "./roles";
 import { advanceProgramState, buildWorkout, nextSession } from "./session";
 
 export interface SimLifter {
@@ -64,6 +70,11 @@ function prng(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** The first trained weeks of a lift gain faster (relearning a movement on a new plan)… */
+export const EARLY_WEEKS = 4;
+/** …by this factor over the base rate. */
+export const EARLY_GAIN = 3;
 
 const WEEKDAYS: Record<number, number[]> = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
 
@@ -119,6 +130,8 @@ export function runSimulation(input: SimulationInput): SimResult {
     bodyMetrics: input.base?.bodyMetrics ?? [],
   };
   const capacity = new Map<Id, number>();
+  /** Trained weeks per exercise so far. */
+  const exposure = new Map<Id, number>();
   const sessions: SimSession[] = [];
   let n = 0;
   const prefix = input.idPrefix ?? "sim";
@@ -145,7 +158,10 @@ export function runSimulation(input: SimulationInput): SimResult {
     // Adaptation (or detraining) at the end of the week.
     for (const [id, cap] of capacity) {
       const sets = hardSets.get(id) ?? 0;
-      let next = sets > 0 ? cap * (1 + gain * Math.min(1, sets / 4)) : cap * (away ? 0.99 : 1);
+      const trained = (exposure.get(id) ?? 0) + (sets > 0 ? 1 : 0);
+      exposure.set(id, trained);
+      const rate = gain * (trained <= EARLY_WEEKS ? EARLY_GAIN : 1);
+      let next = sets > 0 ? cap * (1 + rate * Math.min(1, sets / 4)) : cap * (away ? 0.99 : 1);
       const ceiling = lifter.ceilings?.[id];
       if (ceiling != null) next = Math.min(next, ceiling);
       capacity.set(id, next);
@@ -164,10 +180,12 @@ function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets:
     const first = working[0];
     if (!capacity.has(def.id) && first) {
       const r = first.targetReps ?? e.target.repMin;
-      if (def.tracking === "weight_reps") capacity.set(def.id, Math.max(first.massKg, 1) * (1 + (r + 4) / 30));
+      if (def.tracking === "weight_reps" && isPower(def)) capacity.set(def.id, Math.max(first.massKg, 1) * 4);
+      else if (def.tracking === "weight_reps") capacity.set(def.id, Math.max(first.massKg, 1) * (1 + (r + 4) / 30));
       else if (def.tracking === "bodyweight_reps") capacity.set(def.id, r + 4 + first.massKg / 1.25);
       else if (def.tracking === "duration") capacity.set(def.id, r + 15);
-      else capacity.set(def.id, Math.max(first.massKg, 1) * 1.3);
+      // Carries: the first load is a conservative guess; most lifters can carry half as much again.
+      else capacity.set(def.id, Math.max(first.massKg, 1) * 1.5);
     }
     const cap = capacity.get(def.id) ?? 0;
     const keep = Math.max(1, Math.round(working.length * volumeFraction));
@@ -186,6 +204,8 @@ function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets:
         }
         if (def.tracking === "carry") {
           const ok = s.massKg <= cap;
+          // A carry near the lifter's limit is hard work and drives adaptation like a hard set.
+          if (s.massKg >= cap * 0.85) hardSets.set(def.id, (hardSets.get(def.id) ?? 0) + 1);
           return { ...s, distanceM: ok ? target : Math.round(target * 0.6), completedAt: t };
         }
         let possible: number;
@@ -197,7 +217,9 @@ function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets:
         // Reported like the logger: 0, 1, 2 or "3 or more".
         const rir = Math.max(0, Math.min(3, possible - done));
         lastRir = rir;
-        if (rir <= 4) hardSets.set(def.id, (hardSets.get(def.id) ?? 0) + 1);
+        // A hard set is within four reps of failure (the true margin, not the capped report):
+        // easy deload sets do not drive adaptation.
+        if (possible - done <= 4) hardSets.set(def.id, (hardSets.get(def.id) ?? 0) + 1);
         return { ...s, reps: done, rir, completedAt: t };
       });
     return { ...e, sets, rir: lastRir == null ? null : Math.min(3, lastRir) };
