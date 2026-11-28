@@ -223,6 +223,50 @@ describe("liftedOver", () => {
   });
 });
 
+describe("liftedOver: compared with the span before", () => {
+  // Saturday 28 November 2026, 10:00. 100 kg × 10 = 1000 kg a session.
+  const asOf = at(2026, 11, 28, 10);
+  const lift = (when: number, kg = 100) => workout(when, [{ id: "bench_press", sets: [[kg, 10]] }]);
+
+  it("this week so far against last week to the same day and time", () => {
+    const data = emptyData({
+      workouts: [
+        lift(at(2026, 11, 24, 18)), // this Tuesday
+        lift(at(2026, 11, 26, 18), 150), // this Thursday: 1500
+        lift(at(2026, 11, 17, 18)), // last Tuesday
+        lift(at(2026, 11, 28, 18)), // this Saturday 18:00: after asOf, not yet
+        lift(at(2026, 11, 21, 18)), // last Saturday 18:00: after the same point last week
+      ],
+    });
+    const r = liftedOver(data, { asOf, range: "week" });
+    expect(r.totalKg).toBe(2500);
+    expect(r.previous).toMatchObject({ from: at(2026, 11, 16, 0), totalKg: 1000, workouts: 1 });
+    expect(r.changePct).toBe(150);
+  });
+
+  it("the month against the 30 days before; a drop is negative", () => {
+    const data = emptyData({ workouts: [lift(at(2026, 11, 20, 9)), lift(at(2026, 10, 20, 9)), lift(at(2026, 10, 10, 9))] });
+    const r = liftedOver(data, { asOf, range: "month" });
+    expect(r.totalKg).toBe(1000);
+    expect(r.previous.totalKg).toBe(2000);
+    expect(r.changePct).toBe(-50);
+  });
+
+  it("the year against the year before, to the same date", () => {
+    const data = emptyData({ workouts: [lift(at(2026, 3, 1, 9)), lift(at(2025, 3, 1, 9)), lift(at(2024, 11, 1, 9))] });
+    const r = liftedOver(data, { asOf, range: "year" });
+    expect(r.previous.from).toBe(at(2024, 12, 1, 0));
+    expect(r.previous.totalKg).toBe(1000);
+    expect(r.changePct).toBe(0);
+  });
+
+  it("no change to report when nothing was lifted before", () => {
+    const r = liftedOver(emptyData({ workouts: [lift(at(2026, 11, 27, 9))] }), { asOf, range: "3m" });
+    expect(r.previous.totalKg).toBe(0);
+    expect(r.changePct).toBeNull();
+  });
+});
+
 describe("exerciseLogged", () => {
   const w = workout(at(2026, 11, 28, 10), [
     { id: "bench_press", sets: [[60, 10], [65, 8], [65, 8]] },

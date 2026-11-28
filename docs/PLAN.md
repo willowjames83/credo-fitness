@@ -100,7 +100,8 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
 - Volume is a first-class number. The plan shows weekly hard sets per muscle against the target
   band; the Train hub shows this week's sets per muscle, planned versus logged; Progress has a
   Volume page that leads with pounds lifted (load × reps over this week by day, the last month by workout, 3 months
-  by week or a year by month, `liftedOver`; the Progress row shows this week's total), then
+  by week or a year by month, `liftedOver`, each with its change from the same span just before,
+  cut at the same point; the Progress row shows this week's total), then
   weekly sets per muscle
   and sets per movement pattern; each session summary shows what it added. The full programming design is in
   `docs/PROGRAMMING.md`.

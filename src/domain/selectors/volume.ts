@@ -358,12 +358,30 @@ export interface LiftedPeriod {
    */
   bucket: "day" | "session" | "week" | "month";
   buckets: Array<{ start: Timestamp; end: Timestamp; kg: number }>;
+  /**
+   * The same span just before, cut at the same point: last week to this weekday and time, the 30
+   * days before, the 13 weeks before, the 12 months before. So a part-done period is compared
+   * like for like.
+   */
+  previous: { from: Timestamp; to: Timestamp; totalKg: number; workouts: number };
+  /** Percent change from `previous` (rounded), or null when nothing was lifted then. */
+  changePct: number | null;
+}
+
+/** `ts` moved back one range's length: 7 days, 30 days, 13 weeks, or 12 calendar months. */
+function backOneRange(ts: Timestamp, range: LiftedRange): Timestamp {
+  if (range === "week") return addDays(ts, -7);
+  if (range === "month") return addDays(ts, -30);
+  if (range === "3m") return addDays(ts, -13 * 7);
+  const d = new Date(ts);
+  d.setFullYear(d.getFullYear() - 1);
+  return d.getTime();
 }
 
 /**
  * Pounds (kilograms) lifted — load × reps, as `sessionVolume` counts it — over this ISO week
  * ("week", Monday to Sunday), the last 30 days ("month"), the last 13 ISO weeks ("3m", this week included) or the last 12 calendar months
- * ("year", this month included).
+ * ("year", this month included), each with the same span just before it for comparison.
  */
 export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: LiftedRange }): LiftedPeriod {
   const { asOf, range } = opts;
@@ -389,13 +407,20 @@ export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: Lif
     bucket = "month";
     for (let i = 0; i < 12; i++) starts.push(addMonths(from, i));
   }
-  const sessions = strengthSessionsBetween(data.workouts, from, to)
-    .map((w) => {
-      const v = sessionVolume(w, data.customExercises);
-      return { workoutId: w.id, at: w.startedAt, kg: v.volumeLoadKg, deload: v.isDeload };
-    })
-    .filter((s) => s.kg > 0);
+  const lifted = (a: Timestamp, b: Timestamp) =>
+    strengthSessionsBetween(data.workouts, a, b)
+      .map((w) => {
+        const v = sessionVolume(w, data.customExercises);
+        return { workoutId: w.id, at: w.startedAt, kg: v.volumeLoadKg, deload: v.isDeload };
+      })
+      .filter((s) => s.kg > 0);
+  const sessions = lifted(from, to);
   const round = (n: number) => Math.round(n * 10) / 10;
+  const prevFrom = backOneRange(from, range);
+  const prevTo = backOneRange(to, range);
+  const before = lifted(prevFrom, prevTo);
+  const prevKg = round(before.reduce((a, s) => a + s.kg, 0));
+  const totalKg = round(sessions.reduce((a, s) => a + s.kg, 0));
   const buckets = starts.map((start, i) => {
     const end = starts[i + 1] ?? (bucket === "day" ? addDays(start, 1) : bucket === "week" ? addDays(start, 7) : addMonths(start, 1));
     return { start, end, kg: round(sessions.filter((s) => s.at >= start && s.at < end).reduce((a, s) => a + s.kg, 0)) };
@@ -404,10 +429,12 @@ export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: Lif
     range,
     from,
     to,
-    totalKg: round(sessions.reduce((a, s) => a + s.kg, 0)),
+    totalKg,
     workouts: sessions.length,
     sessions,
     bucket,
     buckets,
+    previous: { from: prevFrom, to: prevTo, totalKg: prevKg, workouts: before.length },
+    changePct: prevKg > 0 ? Math.round(((totalKg - prevKg) / prevKg) * 100) : null,
   };
 }

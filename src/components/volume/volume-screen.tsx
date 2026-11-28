@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -126,11 +126,11 @@ export function VolumeScreen() {
   );
 }
 
-const LIFTED_RANGES: Array<{ value: LiftedRange; label: string; span: string }> = [
-  { value: "week", label: "Week", span: "this week" },
-  { value: "month", label: "Month", span: "the last 30 days" },
-  { value: "3m", label: "3 mo", span: "the last 3 months" },
-  { value: "year", label: "Year", span: "the last 12 months" },
+const LIFTED_RANGES: Array<{ value: LiftedRange; label: string; span: string; versus: string }> = [
+  { value: "week", label: "Week", span: "this week", versus: "this time last week" },
+  { value: "month", label: "Month", span: "the last 30 days", versus: "the 30 days before" },
+  { value: "3m", label: "3 mo", span: "the last 3 months", versus: "the 3 months before" },
+  { value: "year", label: "Year", span: "the last 12 months", versus: "the year before" },
 ];
 const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short" });
 const weekdayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
@@ -143,7 +143,8 @@ const weekdayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; asOf: number; unit: MassUnit }) {
   const [range, setRange] = useState<LiftedRange>("week");
   const period = useMemo(() => liftedOver(data, { asOf, range }), [data, asOf, range]);
-  const span = LIFTED_RANGES.find((r) => r.value === range)!.span;
+  const { span, versus } = LIFTED_RANGES.find((r) => r.value === range)!;
+  const pct = period.changePct;
   const within = range === "week" ? span : `in ${span}`;
   // The week's bar in full strength (with its value) is the latest day lifted on, up to today.
   const today = period.buckets.findIndex((b) => asOf >= b.start && asOf < b.end);
@@ -162,6 +163,24 @@ function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; 
         <span className="text-13 text-text-2">
           {period.workouts} {period.workouts === 1 ? "workout" : "workouts"} {within}
         </span>
+      </p>
+      {/* Like for like: the same span just before, cut at the same point. Up is good news; down is
+          often a planned lighter week, so it is said plainly, not in red. */}
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-13" data-testid="volume-lifted-change">
+        {pct == null ? (
+          <span className="text-text-2">Nothing lifted in {versus} to compare with.</span>
+        ) : (
+          <>
+            <span className={cn("inline-flex items-center gap-0.5 font-mono", pct > 0 ? "text-success-ink" : "text-text")}>
+              {pct > 0 ? <ArrowUpRight aria-hidden className="size-3.5" /> : pct < 0 ? <ArrowDownRight aria-hidden className="size-3.5" /> : null}
+              {pct > 0 ? "+" : pct < 0 ? "−" : ""}
+              {Math.abs(pct)}%
+            </span>{" "}
+            <span className="text-text-2">
+              vs {versus} · <span className="font-mono">{volumeText(period.previous.totalKg, unit)}</span>
+            </span>
+          </>
+        )}
       </p>
       <SegmentedControl
         label="Lifted over"

@@ -16,9 +16,13 @@ test("Progress → Volume shows pounds lifted, weekly hard sets per muscle, patt
   const lifted = page.getByTestId("volume-lifted");
   await expect(lifted).toContainText(/\d[\d,]* (lb|kg)/);
   await expect(lifted).toContainText("this week");
+  // Each range is compared like for like with the span just before.
+  const change = page.getByTestId("volume-lifted-change");
+  await expect(change).toContainText(/(\d+% vs this time last week · \d[\d,]* (lb|kg))|(Nothing lifted in this time last week)/);
   await expect(page.getByRole("img", { name: /^(lb|kg) lifted per day over this week/ })).toBeVisible();
   await page.getByRole("radio", { name: "Month", exact: true }).click();
   await expect(lifted).toContainText("in the last 30 days");
+  await expect(change).toContainText(/vs the 30 days before|Nothing lifted in the 30 days before/);
   await expect(page.getByRole("img", { name: /^(lb|kg) lifted per workout over the last 30 days/ })).toBeVisible();
   await page.getByRole("radio", { name: "3 mo", exact: true }).click();
   await expect(lifted).toContainText("in the last 3 months");
