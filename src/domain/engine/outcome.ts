@@ -61,6 +61,8 @@ export interface SessionOutcome {
   /** All working sets with a target, and how many reached it. */
   targets: { hit: number; total: number };
   exercises: ExerciseOutcome[];
+  /** Exercises of the session left without a completed set (skipped, or finished early). */
+  skippedExercises: number;
   records: PersonalRecord[];
   /** The last time this program day (or, without one, a session of the same name) was done. */
   previous: { workoutId: Id; at: Timestamp; volumeKg: number; workingSets: number } | null;
@@ -345,6 +347,7 @@ export function sessionOutcome(data: OutcomeData, workoutId: Id): SessionOutcome
     volumeKg: workoutVolumeKg(workout, custom),
     targets: exercises.reduce((a, x) => ({ hit: a.hit + x.targets.hit, total: a.total + x.targets.total }), { hit: 0, total: 0 }),
     exercises,
+    skippedExercises: workout.exercises.filter((e) => done(e).length === 0).length,
     records,
     previous: prev
       ? { workoutId: prev.id, at: prev.startedAt, volumeKg: workoutVolumeKg(prev, custom), workingSets: prev.exercises.reduce((a, e) => a + done(e).length, 0) }

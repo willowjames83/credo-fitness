@@ -47,6 +47,7 @@ describe("summaryHeadline", () => {
     );
     expect(summaryHeadline({ ...base, records: [rec], previous: { workoutId: "p", at: 0, volumeKg: 5010, workingSets: 12 } })).toBe("Every target hit · a new record · same volume as last time");
     expect(summaryHeadline({ ...base, targets: { hit: 0, total: 0 }, workingSets: 1 })).toBe("1 working set");
+    expect(summaryHeadline({ ...base, skippedExercises: 2 })).toBe("Every target hit · 2 exercises skipped");
   });
 });
 

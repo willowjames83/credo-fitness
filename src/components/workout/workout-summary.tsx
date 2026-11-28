@@ -162,7 +162,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
             title="This week"
             value={
               <span data-testid="summary-week">
-                {o.week.plannedHardSets ? `${fmtSets(o.week.hardSets)} of ${fmtSets(o.week.plannedHardSets)}` : fmtSets(o.week.hardSets)} hard sets
+                {o.week.plannedHardSets ? `${fmtSets(o.week.hardSets)}/${fmtSets(o.week.plannedHardSets)}` : fmtSets(o.week.hardSets)} hard sets
               </span>
             }
           >

@@ -131,12 +131,14 @@ export function nextStepText(step: NextStep, unit: MassUnit, perSide?: boolean):
  * comparison with the last time this session was done. E.g. "Every target hit · 2 records ·
  * 6% more volume than last time".
  */
-export function summaryHeadline(o: Pick<SessionOutcome, "targets" | "records" | "previous" | "volumeKg" | "workingSets">): string {
+export function summaryHeadline(o: Pick<SessionOutcome, "targets" | "records" | "previous" | "volumeKg" | "workingSets"> & { skippedExercises?: number }): string {
   const parts: string[] = [];
   const { hit, total } = o.targets;
   if (total > 0) parts.push(hit === total ? "Every target hit" : `${hit} of ${total} targets hit`);
   else parts.push(`${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`);
   if (o.records.length > 0) parts.push(o.records.length === 1 ? "a new record" : `${o.records.length} new records`);
+  const skipped = o.skippedExercises ?? 0;
+  if (skipped > 0) parts.push(`${skipped} ${skipped === 1 ? "exercise" : "exercises"} skipped`);
   if (o.previous && o.previous.volumeKg > 0 && o.volumeKg > 0) {
     const change = Math.round((o.volumeKg / o.previous.volumeKg - 1) * 100);
     if (change >= 1) parts.push(`${change}% more volume than last time`);

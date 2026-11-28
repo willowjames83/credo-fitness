@@ -105,6 +105,7 @@ describe("sessionOutcome", () => {
     expect(o.week.hardSets).toBe(o.hardSets);
     expect(o.week.sessions).toBe(1);
     expect(o.previous).toBeNull();
+    expect(o.skippedExercises).toBe(0);
     // First time: nothing to compare against, and the first exposure is a baseline, not a record.
     expect(o.exercises.every((e) => e.vsLast === null)).toBe(true);
     expect(o.records).toEqual([]);
