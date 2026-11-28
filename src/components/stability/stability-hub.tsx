@@ -240,7 +240,8 @@ function ScoreRow({ now }: { now: number }) {
   const scores = useMemo(() => computeScores(data, now), [data, now]);
   const s = scores?.pillars.stability;
   const week = stabilityWeek(data.mobilitySessions, now);
-  const weekLine = `${week.sessions} ${week.sessions === 1 ? "session" : "sessions"} · ${week.minutes} min · ${week.mcgillDays} McGill ${week.mcgillDays === 1 ? "day" : "days"} this week`;
+  // One line at 390 px.
+  const weekLine = `This week: ${week.sessions} ${week.sessions === 1 ? "session" : "sessions"} · ${week.minutes} min · McGill ×${week.mcgillDays}`;
   if (!allowed) {
     return (
       <div className="flex flex-col gap-2">
@@ -264,10 +265,10 @@ function ScoreRow({ now }: { now: number }) {
     >
       <span className={cn("font-mono text-30 leading-none font-medium tracking-tight", s?.score == null && "text-text-3")}>{s?.score ?? "—"}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-15 font-medium text-text">
+        <span className="block truncate text-15 font-medium text-text">
           Stability score{s?.label ? <span className="font-normal text-stability-ink"> · {s.label}</span> : null}
         </span>
-        <span className="block text-13 text-text-2" data-testid="stability-week">
+        <span className="block truncate text-13 text-text-2" data-testid="stability-week">
           {s?.score == null ? "Do a warm-up or a routine to get a score" : weekLine}
         </span>
       </span>
