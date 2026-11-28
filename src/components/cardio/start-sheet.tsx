@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Play } from "lucide-react";
-import { Button, Chip, ChipGroup, Sheet, Stepper } from "@/components/ui";
+import { Check, Play } from "lucide-react";
+import { Button, Chip, ChipGroup, Disclosure, Sheet, Stepper } from "@/components/ui";
 import {
   CARDIO_PROTOCOLS,
   CARDIO_PROTOCOL_LIST,
@@ -150,40 +150,51 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
           })}
         </ChipGroup>
 
-        <div role="radiogroup" aria-label="Protocol" className="flex flex-col gap-2">
-          {CARDIO_PROTOCOL_LIST.map((p) => {
-            const selected = p.id === protocol;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => selectProtocol(p.id)}
-                className={cn(
-                  "flex min-h-14 items-start gap-3 rounded-card border p-4 text-left transition-colors duration-150",
-                  selected
-                    ? "border-cardio bg-cardio-tint"
-                    : "border-border bg-surface active:bg-surface-2",
-                )}
-              >
-                <span
-                  aria-hidden
+        <div>
+          <div
+            role="radiogroup"
+            aria-label="Protocol"
+            className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border"
+          >
+            {CARDIO_PROTOCOL_LIST.map((p) => {
+              const selected = p.id === protocol;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => selectProtocol(p.id)}
                   className={cn(
-                    "mt-1.5 size-2.5 shrink-0 rounded-full",
-                    p.targetZone ? ZONE_BG[p.targetZone - 1] : "bg-text-3",
+                    "flex min-h-13 w-full items-center gap-3 px-4 text-left transition-colors duration-100",
+                    selected ? "bg-cardio-tint" : "active:bg-surface-2",
                   )}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2 text-17 font-semibold">
+                >
+                  <span
+                    aria-hidden
+                    className={cn("size-2.5 shrink-0 rounded-full", p.targetZone ? ZONE_BG[p.targetZone - 1] : "bg-text-3")}
+                  />
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-15 font-medium text-text">
                     {p.name}
                     {isGuidedProtocol(p.id) ? <ProBadge feature="guided_cardio" /> : null}
                   </span>
-                  <span className="mt-0.5 block text-13 text-text-2">{p.summary}</span>
-                </span>
-              </button>
-            );
-          })}
+                  {selected ? <Check aria-hidden className="size-[18px] shrink-0 text-cardio-ink" /> : null}
+                </button>
+              );
+            })}
+          </div>
+          {/* The chosen protocol, described once. */}
+          <p className="mt-3 text-15 text-text-2">{def.summary}</p>
+          {hr ? (
+            <p className="mt-1 text-13 text-text-2">
+              Target: zone {target![0] === target![1] ? target![0] : `${target![0]}–${target![1]}`},{" "}
+              <span className="font-mono">{hr}</span>
+            </p>
+          ) : null}
+          <Disclosure variant="quiet" title="Why, and how it should feel" contentClassName="flex flex-col gap-1.5 text-15 text-text-2">
+            <p>{def.purpose}</p>
+            <p>{def.feel[0]}</p>
+          </Disclosure>
         </div>
 
         {locked ? (
@@ -193,19 +204,6 @@ function StartSheetForm({ open, onOpenChange, initialProtocol, defaultType }: St
             description={`${def.name} with a cue for every block is part of Pro. Free keeps the plain timer and steady Zone 2, and logging any session.`}
           />
         ) : null}
-        <div className="flex flex-col gap-4 rounded-card bg-surface-2 p-4">
-          <p className="text-15">{def.purpose}</p>
-          <div>
-            <span className="label-caps text-text-2">How it should feel</span>
-            <p className="mt-1 text-15 text-text-2">{def.feel[0]}</p>
-          </div>
-          {hr ? (
-            <p className="text-13 text-text-2">
-              Target: zone {target![0] === target![1] ? target![0] : `${target![0]}–${target![1]}`},{" "}
-              <span className="font-mono">{hr}</span>
-            </p>
-          ) : null}
-        </div>
 
         {def.configurable.includes("durationS") ? (
           <Stepper
