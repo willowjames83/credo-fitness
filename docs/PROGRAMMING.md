@@ -165,8 +165,10 @@ when the longevity work rotates it says where the full primer runs.
    other days already provide, penalising sets past the band top and refusing more than 10 hard
    sets for a muscle in one session. Sets come from the deficit spread over the days left (2–5).
 4. Repair the requirements (longevity basics, single-leg work, pull ≥ push — rear-delt pulling and
-   trimmed pressing before more rows — hinge ≈ knee, major-muscle floors), then fit every day to
-   time (§3.2).
+   trimmed pressing before more rows — hinge ≈ knee, major-muscle floors, and for a hypertrophy
+   emphasis past the compact length (intermediate and advanced) a side-delt raise when the
+   equipment allows: pressing credits "shoulders" but trains the front delt), then fit every day
+   to time (§3.2). The search never removes a requirement it repaired.
 5. **Rebalance the week against the bands** (`optimize`, a greedy local search). The cost of a
    plan is, per muscle, the distance from its target inside the band (cheap; cheaper above the
    target than below) plus a steep slope outside the band (steeper past +15% or under the 4-set
@@ -196,7 +198,11 @@ alternates a heavier day (lower half of the range) and a volume day (upper half)
 intermediate and advanced lifters. Age adjustments: from 50 main lifts floor at 5 reps and
 accessories at 8; from 60 at 6 and 10, one extra warm-up ramp and a weekly light power movement.
 Main lifts never rotate (rotation is for accessories and secondary work). Favourites-first and
-avoided exercises work as before; slots a favourite fits are filled first. A favourite fits a
+avoided exercises work as before; slots a favourite fits are filled first. A **main** slot the
+gym can load heavily (barbell, trap bar, machine) takes only a favourite that loads as heavily
+(`favoriteSuitsSlot`, `loadsHeavy`): a favourite goblet squat wins a secondary or accessory squat
+slot, never the back squat's place as the day's main lift (it capped the lift at one dumbbell —
+the review found a "30 lb goblet squat" main lift). Rotation applies the same rule. A favourite fits a
 slot only when the slot's **role** suits it (`suitsRole` in `roles.ts`): power slots take only
 explosive, submaximal, low-fatigue movements (swings, throws, jumps, cleans), never a heavy
 strength lift like a trap-bar deadlift; a power movement never fills a main, secondary or
@@ -208,7 +214,8 @@ unavailable exercise; a plan without roles infers a power role for power-tagged 
 | Mode | Used for | Rule |
 |---|---|---|
 | **Linear** | Beginner main lifts | Every set hit the target → one increment (two when it was clearly easy, 3+ in reserve). Miss → repeat; third miss in a row → reset 10%. |
-| **Double progression** | Secondary lifts, accessories, dumbbell and machine work, main lifts with a hypertrophy emphasis or intermediates with a balanced one | Hold the load and add reps; once every set reaches the top **or** the last session shows the top is there at the target reserve (RIR-aware e1RM), add the smallest increment and set reps from the e1RM at the new load (never below the bottom of the range). If the increment is more than 7.5% of the load, first widen the range by 3 reps. Too easy (3+ in reserve) → add load now. |
+| **Double progression** | Secondary lifts, accessories, dumbbell and machine work, main lifts with a hypertrophy emphasis or intermediates with a balanced one | Hold the load and add reps. Add the smallest increment once (a) every set reaches the top, **or** (b) every per-set target of the last session was met with the first set at the top (the targets already allow half a rep of fatigue per set, so "12, 11, 11, 10" done as asked completes the range), **or** (c) the first set shows the top at the target reserve — its reps plus the reserve over target, at the same load — with the later sets holding up. Reps at the new load come from the last session's own sets (reps + reserve, uncapped Epley; never more than were done), never below the bottom of the range. If the increment is more than 7.5% of the load, first widen the range by 3 reps and wait for every set to complete it ((b) and (c) do not apply). Too easy (3+ in reserve) → add load now. |
+| **Power (role)** | Swings, throws, jumps, cleans in the power slot | Fixed, crisp reps at the bottom of the range, never widened. One load step after two clean sessions in a row (every rep done at 3+ in reserve); hold when reps slowed. Deload: fewer sets at ~90%. |
 | **Top set + back-offs** | Main barbell/machine lifts with a strength emphasis, and advanced lifters with a balanced one | One top set at the day's target reps and reserve from the RIR-aware e1RM of the last top set; beat the reps → add load; back-offs at 90%. |
 | **Reps → load** | Bodyweight reps | Add a rep a set to the top of the range; then the next ladder rung (no skipping more than one, difficulty at most one level above the lifter, equipment available), or external load where the gym allows it, or extend the reps by 5 with a slower tempo. |
 | **Time / distance** | Holds and carries | +5 s or +5 m per session to the cap, then load (carries) or hold quality. |
@@ -255,7 +262,9 @@ weeks.
   `WorkoutSet.targetRir`. Since effort does not ramp, a block progresses through load and reps.
 - **Deload week**: about half the sets, ~90% loads, RIR 4+, no top sets.
 - **After a deload** the next block restarts just above where the last one started, but never
-  more than 5% under the peak (§6), with reps set from the e1RM at that load.
+  more than 5% under the peak (§6), with reps set from the e1RM at that load — or, when that is
+  the peak's own load, the reps the peak earned (adjusted to the target reserve): inverting the
+  12-rep-capped e1RM handed back fewer reps than were done before the deload.
 - **(owner) The fatigue clock is calendar weeks of real training** since the last deload, light
   week, layoff or program start — a pure function of `(data, asOf)`, never stored:
   - planned weekly volume = the program's hard sets a week (`weeklyVolume`); logged = hard sets
@@ -308,6 +317,33 @@ Ramp sets scale with the working load relative to bodyweight (both hands for dum
 below ~0.4×; one (60% × 5) to ~0.8×; two (50% × 5, 75% × 3) to ~1.25×; three (40% × 5,
 60% × 3, 80% × 2) above. Only the first loaded compound for each body region gets them. Lifters
 60+ get one extra (a 4-step ramp from 30% × 8 at the top tier).
+
+### 3.7b Changing today's session (`engine/today.ts`)
+
+Real days rarely match the plan: thirty minutes, a hotel with dumbbells, legs still wrecked. One
+sheet on the Train hub ("Change session") takes three choices with defaults — the session (the
+plan's next day preselected, another plan day, or Auto / Full body / Upper / Lower / Push / Pull),
+the minutes (the full session, or 30–90) and where (gym profiles, dumbbells only, bodyweight) —
+and one primary action.
+
+- **Fit to time** (`fitWorkoutToTime`): a built workout is trimmed to the minutes (within 5%) by
+  role priority — accessory sets to two, the primer to one round, core/carry/secondary sets to two,
+  the power movement, accessories, main lifts to three sets, core and carries, the primer,
+  secondary lifts, main lifts to two sets, favourite accessories last. Main lifts are never
+  removed; a superset partner left alone becomes straight.
+- **One-off by focus** (`focusDay`, `oneOffSession`): the plan generator builds the day (full body
+  from a 3-day full-body week, upper/lower from a 2-day upper/lower week, push/pull from a 3-day
+  push/pull/legs week) from the lifter's own superset style, emphasis, rep range, favourites and
+  avoided exercises, for the minutes and the place's equipment; of several candidate days the one
+  trained least recently wins. `buildWorkout` then gives it per-set targets from history (1–2 in
+  reserve), deload and layoff rules, and the time fit.
+- **Auto** (`autoFocus`): a half of the body that is still fatigued is left alone; otherwise the
+  half clearly further below this week's bands wins (≥ 1.5× and ≥ 4 weighted sets), else full body.
+  The sheet shows the one-line reason.
+- **The programme**: a planned day (next or another) keeps its programme id and the plan carries
+  on after it, as before. A one-off has no programme id: finishing it never moves the plan (the
+  next planned day stays next, and the sheet says so), and its sets count toward the week's
+  logged volume like any strength session.
 
 ### 3.8 Library programs
 
@@ -400,6 +436,13 @@ Derived state stays derived. New stored fields are optional and additive:
   derived from history, not stored).
 - **`selectors/activity.weeklyVolume`** (tonnage per week) was renamed `weeklyTonnage` so the
   spec's `weeklyVolume(program)` could take the name.
+- **Progression review** (third revision): a once-a-week double-progression lift took longer than
+  a block to complete its range because load waited for every set to reach the top while the
+  engine's own targets fell half a rep per set, and the effort check inverted a 12-rep-capped
+  e1RM (12 reps at 2 in reserve read as "10 possible"). In the demo the intermediate's bench sat at
+  110 lb for seven sessions. Rules (b) and (c) in §3.4 and the post-deload "earned reps" fix it;
+  the demo bench now goes up within the first block. Power work no longer runs double progression
+  with range widening (swings had crept to 13 reps).
 - **Short sessions** (second revision): the first version kept the primer, power, carry and three
   anchor lifts fixed in every day, so a 2 × 30 plan for a 62-year-old estimated at 45 and 40
   minutes and was merely flagged. Anchors are now elastic and rotate across the week (§3.2), and

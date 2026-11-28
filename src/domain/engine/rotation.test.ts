@@ -66,9 +66,31 @@ describe("rotateExercises", () => {
 });
 
 describe("favourites in rotation", () => {
+  /** The same day with the bench press as secondary work (not the day's main lift). */
+  const secondaryBench: ProgramDay = { ...day, exercises: day.exercises.map((e, i) => (i === 0 ? { ...e, role: "secondary" as const } : e)) };
+
   it("puts a fitting favourite into the slot in any week, even over a staple", () => {
-    const slots = rotateExercises(day, { week: 1, variety: "low", exercisePrefs: { favorites: ["db_bench_press"], avoid: [] } });
+    const slots = rotateExercises(secondaryBench, { week: 1, variety: "low", exercisePrefs: { favorites: ["db_bench_press"], avoid: [] } });
     expect(slots[0]).toMatchObject({ originalExerciseId: "bench_press", exerciseId: "db_bench_press", favorite: true, rotated: true });
+  });
+
+  it("never lets a dumbbell favourite replace a barbell main lift (review: a 30 lb goblet squat became the main lift)", () => {
+    const slots = rotateExercises(day, { week: 1, variety: "low", exercisePrefs: { favorites: ["db_bench_press"], avoid: [] } });
+    expect(slots[0]).toMatchObject({ exerciseId: "bench_press", rotated: false });
+    const squat: ProgramDay = {
+      id: "l",
+      label: "Lower",
+      focus: ["quads"],
+      exercises: [
+        { exerciseId: "back_squat", sets: 4, repMin: 6, repMax: 8, restS: 150, role: "main" },
+        { exerciseId: "leg_press", sets: 3, repMin: 10, repMax: 12, restS: 90, role: "secondary" },
+      ],
+    };
+    const s2 = rotateExercises(squat, { week: 1, variety: "low", exercisePrefs: { favorites: ["goblet_squat"], avoid: [] } });
+    expect(s2.map((x) => x.exerciseId)).toEqual(["back_squat", "goblet_squat"]);
+    // A favourite that loads as heavily still takes the main slot.
+    const s3 = rotateExercises(squat, { week: 1, variety: "low", exercisePrefs: { favorites: ["front_squat"], avoid: [] } });
+    expect(s3[0]!.exerciseId).toBe("front_squat");
   });
 
   it("keeps a favourite original and does not force unfitting favourites", () => {
@@ -84,7 +106,7 @@ describe("favourites in rotation", () => {
       ["db_bench_press", 900],
       ["db_floor_press", 100],
     ]);
-    const slots = rotateExercises(day, {
+    const slots = rotateExercises(secondaryBench, {
       week: 1,
       variety: "low",
       exercisePrefs: { favorites: ["db_bench_press", "db_floor_press"], avoid: [], lastUsed },

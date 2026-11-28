@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeftRight, ArrowUp, Plus, X } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
@@ -13,21 +14,35 @@ import { alternativesFor, estimateDurationMin, exercisePreferences, getExercise,
 import { insertExercises, makeWorkoutExercise, moveExercise, removeExercise, supersetLabels } from "@/domain/engine/logging";
 import { PickExerciseSheet } from "@/components/workout/logger-sheets";
 import { beginWorkout, SESSION_PATH } from "@/components/workout/session-store";
-import { loadText, targetText } from "@/components/workout/format";
+import { prescriptionLine } from "@/lib/programming";
 
 /**
  * Preview the planned session and adjust it before starting: swap, remove, reorder, add. The
  * edited session starts as the active workout; the program itself is unchanged.
  */
 export function SessionPreviewSheet({ open, onOpenChange, initial }: { open: boolean; onOpenChange: (o: boolean) => void; initial: Workout | null }) {
+  const [leaving, setLeaving] = useState(false);
+  if (leaving && open) setLeaving(false);
+  // Starting unmounts the sheet at once (see ChangeSessionSheet): a drawer left mid-close on the
+  // hidden hub would host the logger's dialogs.
+  if (leaving) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Before you start" description="Changes apply to this session only.">
-      {open && initial ? <PreviewEditor key={initial.id} initial={initial} onClose={() => onOpenChange(false)} /> : null}
+      {open && initial ? (
+        <PreviewEditor
+          key={initial.id}
+          initial={initial}
+          onLeave={() => {
+            setLeaving(true);
+            onOpenChange(false);
+          }}
+        />
+      ) : null}
     </Sheet>
   );
 }
 
-function PreviewEditor({ initial, onClose }: { initial: Workout; onClose: () => void }) {
+function PreviewEditor({ initial, onLeave }: { initial: Workout; onLeave: () => void }) {
   const { data } = useUserData();
   const { mass: unit } = useUnits();
   const router = useRouter();
@@ -44,7 +59,8 @@ function PreviewEditor({ initial, onClose }: { initial: Workout; onClose: () => 
     setStarting(true);
     const t = now();
     await beginWorkout(() => ({ ...draft, startedAt: t, createdAt: t, updatedAt: t }));
-    onClose();
+    // Unmount the sheet before the route changes: updates to the then-hidden hub are deferred.
+    flushSync(onLeave);
     router.push(SESSION_PATH);
   }
 
@@ -62,10 +78,7 @@ function PreviewEditor({ initial, onClose }: { initial: Workout; onClose: () => 
               <span className="w-7 shrink-0 font-mono text-13 text-text-3">{labels.get(e.id) ?? i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-15 font-medium text-text">{name}</p>
-                <p className="font-mono text-13 text-text-2">
-                  {targetText(e.target, def?.tracking)}
-                  {loadText(e.recommendedKg, unit) ? ` · ${loadText(e.recommendedKg, unit)}` : ""}
-                </p>
+                <p className="font-mono text-13 text-text-2">{prescriptionLine(e, unit, def)}</p>
               </div>
               <IconButton label={`Swap ${name}`} icon={<ArrowLeftRight />} size="md" onClick={() => setPicking({ mode: "swap", id: e.id })} />
               <div className="flex flex-col">

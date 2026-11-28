@@ -44,7 +44,7 @@ import type {
 } from "../types";
 import { ageFrom } from "../units";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, progressionModeFor, roleRank, suitsRole } from "./roles";
+import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, progressionModeFor, roleRank, suitsRole } from "./roles";
 import { applySupersetStyle, supersetStyleOf } from "./supersets";
 import { estimateSessionMinutes, setSeconds, transitionSeconds } from "./time";
 import {
@@ -374,7 +374,9 @@ export function generateProgramWithReport(
     slot.patterns.includes(def.pattern) && def.primaryMuscles.some((m) => slot.muscles.includes(m)) && suitsRole(def, slot.role);
 
   function favoriteFor(slot: Slot, used: Set<Id>): ExerciseDefinition | null {
-    const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id));
+    // A main slot the gym can load heavily (barbell, trap bar, machine) takes only a favourite that loads as heavily (`favoriteSuitsSlot`).
+    const heavyMain = slot.role === "main" && usableFor(slot, difficultyRank(exp)).some(loadsHeavy);
+    const ok = favorites.filter((d) => fits(d, slot) && usable(d, 2) && !used.has(d.id) && (!heavyMain || loadsHeavy(d)));
     ok.sort(
       (a, b) =>
         (weekUses.get(a.id) ?? 0) - (weekUses.get(b.id) ?? 0) ||
@@ -714,7 +716,15 @@ export function generateProgramWithReport(
     const { week } = credit();
     return ALL_MUSCLE_GROUPS.filter((m) => trainable.has(m) && week[m] < MIN_EFFECTIVE_SETS - 1e-9);
   };
-  const errorCount = () => auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.length + floorShort().length;
+  /**
+   * Side delts (hypertrophy emphasis, intermediate and advanced, past the compact length): pressing credits "shoulders", but
+   * it trains the front delt; the side delt needs a raise. Without this rule a hypertrophy plan
+   * sat "in band" on shoulders from pressing half-credits with no lateral raise at all.
+   */
+  const isSideDelt = (def: ExerciseDefinition) => def.pattern === "isolation" && def.primaryMuscles.includes("shoulders") && !countsAsPull(def);
+  const sideDeltOk = emphasis !== "hypertrophy" || exp === "beginner" || compact || exclude.has("shoulders") || !EXERCISES.some((d) => isSideDelt(d) && usable(d, 2));
+  const sideDeltShort = (): boolean => !sideDeltOk && !days.some((d) => d.picks.some((p) => isSideDelt(p.def)));
+  const errorCount = () => auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.length + floorShort().length + Number(sideDeltShort());
   const tryChange = (apply: () => void, undo: () => void): boolean => {
     const before = errorCount();
     apply();
@@ -749,6 +759,7 @@ export function generateProgramWithReport(
       ensure(() => allPicks().some((p) => p.role === "power" || isPower(p.def)), [age >= 60 ? POWER_OLDER : POWER], (d) => d.tpl.lower);
     }
     if (lowerOk) ensure(() => allPicks().some((p) => isUnilateralLower(p.def)), [LUNGE, SL_HINGE], (d) => d.tpl.lower, isUnilateralLower);
+    if (!sideDeltOk) ensure(() => !sideDeltShort(), [DELT], (d) => !d.tpl.lower || d.tpl.label.startsWith("Full"), isSideDelt);
   };
   ensureRequirements();
 
@@ -1160,7 +1171,7 @@ export function generateProgramWithReport(
     const totalTime = () => days.reduce((a, d) => a + timeCost(dayTime.get(d)!), 0);
     let current = structCost() + totalTime();
     // A removal may never introduce a new kind of audit error (dropping the only lunge, carry, …).
-    const errorKeys = () => new Set([...auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.map((e) => `${e.code}|${e.message.split(" ")[0]}`), ...floorShort().map((m) => `floor|${m}`)]);
+    const errorKeys = () => new Set([...auditProgram(assemble(), { ...auditCtx, skipTime: true }).errors.map((e) => `${e.code}|${e.message.split(" ")[0]}`), ...floorShort().map((m) => `floor|${m}`), ...(sideDeltShort() ? ["side_delt"] : [])]);
     let baseKeys = errorKeys();
     const noNewErrors = () => {
       const keys = errorKeys();
@@ -1486,7 +1497,8 @@ export function generateProgramWithReport(
       if (up) up.sets += Math.min(roleMax[up.role] - up.sets, Math.ceil(MIN_EFFECTIVE_SETS - credit().week[m]));
       else addSlot(FLOOR_SLOTS.filter((sl) => sl.muscles.includes(m)), (d) => d.primaryMuscles.includes(m));
     }
-    return audit.errors.length + floorShort().length;
+    if (sideDeltShort()) addSlot([DELT], isSideDelt);
+    return audit.errors.length + floorShort().length + Number(sideDeltShort());
   }
 
   fitTime();

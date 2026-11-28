@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutExercise, WorkoutSet } from "@/domain";
-import { blockLine, layoffMessage, musclesByRegion, progressionLine, progressionName, repsText, setKindLabel, setPlanSummary, setTargetText, splitChoices, supersetStructure } from "./programming";
+import { blockLine, layoffMessage, musclesByRegion, prescriptionLine, progressionLine, progressionName, repsText, setKindLabel, setPlanSummary, setTargetText, splitChoices, supersetStructure } from "./programming";
 
 const set = (id: string, p: Partial<WorkoutSet> = {}): WorkoutSet => ({ id, kind: "working", massKg: 100, reps: 8, completedAt: null, ...p });
 const ex = (sets: WorkoutSet[], p: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
@@ -9,6 +9,19 @@ const ex = (sets: WorkoutSet[], p: Partial<WorkoutExercise> = {}): WorkoutExerci
   target: { sets: sets.length, repMin: 8, repMax: 12, restS: 120 },
   sets,
   ...p,
+});
+
+describe("one-line prescription", () => {
+  it("reads like a programme: sets × today's target span · load", () => {
+    const four = ex([12, 11, 11, 10].map((r, i) => set(String(i), { massKg: 49.9, targetReps: r })));
+    expect(prescriptionLine(four, "lb")).toBe("4 × 10–12 · 110 lb");
+    expect(prescriptionLine(ex([set("a", { targetReps: 8 }), set("b", { targetReps: 8 })]), "kg")).toBe("2 × 8 · 100 kg");
+    const top = ex([set("a", { massKg: 102.06, targetReps: 5 }), set("b", { massKg: 92, targetReps: 7 }), set("c", { massKg: 92, targetReps: 7 })], { progression: "top_set" });
+    expect(prescriptionLine(top, "lb")).toBe("1 × 5 + 2 × 7 · 225 lb");
+    expect(prescriptionLine(ex([set("a", { massKg: 0, targetReps: 8 }), set("b", { massKg: 0, targetReps: 10 })]), "kg")).toBe("2 × 8–10");
+    expect(prescriptionLine(ex([set("a", { massKg: 0, reps: null, targetReps: 20 }), set("b", { massKg: 0, reps: null, targetReps: 20 })]), "kg", { tracking: "duration", perSide: false })).toBe("2 × 20 s");
+    expect(prescriptionLine(ex([set("a", { massKg: 9.07, targetReps: 10 })]), "lb", { tracking: "weight_reps", perSide: true })).toBe("1 × 10 · 20 lb / hand");
+  });
 });
 
 describe("per-set targets", () => {

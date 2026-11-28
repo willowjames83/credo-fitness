@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Heart, LayoutList, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -16,7 +15,6 @@ import { useNow, useUnits } from "@/lib/app-hooks";
 import {
   briefRationale,
   buildWorkout,
-  estimateDurationMin,
   favoriteIds,
   getExercise,
   isCompletedSession,
@@ -32,16 +30,16 @@ import {
 import { elapsedSeconds, supersetLabels } from "@/domain/engine/logging";
 import { formatClock } from "@/domain/engine/rest-timer";
 import { activeWorkoutOf, SESSION_PATH } from "@/components/workout/session-store";
-import { loadText } from "@/components/workout/format";
 import { muscleLabel } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
 import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { SessionPreviewSheet } from "./session-preview-sheet";
+import { ChangeSessionSheet } from "./change-session-sheet";
 import { RecoverySummary } from "./recovery-summary";
 import { ThisWeekVolume } from "@/components/volume/week-volume";
 import { BlockNote } from "@/components/workout/block-note";
 import { BlockSheet } from "@/components/workout/block-strip";
-import { blockLine, setPlanSummary, setsNumber, supersetStructure } from "@/lib/programming";
+import { blockLine, prescriptionLine, setPlanSummary, setsNumber, supersetStructure } from "@/lib/programming";
 
 /** `/app/train` (Strength): "What is my session today? Start it." Then the week, recovery, links. */
 export function TrainHub() {
@@ -66,27 +64,7 @@ function HubContent() {
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
           {active ? <ResumeCard workout={active} now={t} /> : null}
-          {next ? (
-            <NextSessionCard data={data} next={next} now={minute} hasActive={!!active} />
-          ) : (
-            <EmptyState
-              icon={<LayoutList />}
-              title="No program yet"
-              body="Pick a plan and Credo lines up every session for you."
-              action={
-                <>
-                  <Button variant="ember" href="/app/train/programs">
-                    Choose a program
-                  </Button>
-                  {!active ? (
-                    <Button variant="ghost" href={`${SESSION_PATH}?start=empty`}>
-                      Empty workout
-                    </Button>
-                  ) : null}
-                </>
-              }
-            />
-          )}
+          {next ? <NextSessionCard data={data} next={next} now={minute} hasActive={!!active} /> : <NoPlan data={data} hasActive={!!active} />}
           {next ? <WeekStrip data={data} now={minute} /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-8">
@@ -102,6 +80,35 @@ function HubContent() {
         </div>
       </div>
     </Screen>
+  );
+}
+
+/** No active program: choose one, or train today anyway (a one-off session or an empty workout). */
+function NoPlan({ data, hasActive }: { data: UserData; hasActive: boolean }) {
+  const [changing, setChanging] = useState(false);
+  const [preview, setPreview] = useState<Workout | null>(null);
+  return (
+    <>
+      <EmptyState
+        icon={<LayoutList />}
+        title="No program yet"
+        body="Pick a plan and Credo lines up every session for you."
+        action={
+          <>
+            <Button variant="ember" href="/app/train/programs">
+              Choose a program
+            </Button>
+            {!hasActive ? (
+              <Button variant="ghost" onClick={() => setChanging(true)}>
+                Build a session for today
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+      <ChangeSessionSheet open={changing} onOpenChange={setChanging} data={data} next={null} onEdit={setPreview} />
+      <SessionPreviewSheet open={preview !== null} onOpenChange={(o) => !o && setPreview(null)} initial={preview} />
+    </>
   );
 }
 
@@ -193,7 +200,7 @@ function NextSessionCard({
   const router = useRouter();
   const { mass: unit } = useUnits();
   const [preview, setPreview] = useState<Workout | null>(null);
-  const [pickDay, setPickDay] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
   const { workout: planned, minutes } = useMemo(() => plannedSession(data, next, now), [data, next, now]);
@@ -262,15 +269,13 @@ function NextSessionCard({
         </Button>
         <div className="flex flex-wrap justify-center gap-x-1">
           <QuietAction label="Preview & edit" disabled={hasActive} onClick={() => setPreview(buildFresh(data, next))} />
-          <QuietAction label="Other day" disabled={hasActive} onClick={() => setPickDay(true)} />
-          <QuietAction label="Empty workout" disabled={hasActive} onClick={() => router.push(`${SESSION_PATH}?start=empty`)} />
+          <QuietAction label="Change session" disabled={hasActive} onClick={() => setChanging(true)} />
         </div>
       </div>
 
       <ol className="mt-3 overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
         {planned.exercises.map((e, i) => {
           const def = getExercise(e.exerciseId, data.customExercises);
-          const load = loadText(e.recommendedKg, unit, def?.perSide);
           const plan = setPlanSummary(e, def?.tracking);
           const tag = labels.get(e.id);
           const joined = !!tag && i > 0 && planned.exercises[i - 1]!.supersetGroup === e.supersetGroup;
@@ -289,16 +294,15 @@ function NextSessionCard({
                   {tag ?? i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
-                      <span className="truncate">{name}</span>
-                      {favs.has(e.exerciseId) ? (
-                        <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} />
-                      ) : null}
-                    </span>
-                    <span className="shrink-0 font-mono text-13 text-text">{load ?? plan.text}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
+                    <span className="truncate">{name}</span>
+                    {favs.has(e.exerciseId) ? (
+                      <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} />
+                    ) : null}
                   </span>
-                  {load ? <span className="mt-0.5 block font-mono text-13 text-text-2">{plan.text}</span> : null}
+                  <span className="mt-0.5 block font-mono text-13 text-text-2" data-testid="prescription">
+                    {prescriptionLine(e, unit, def)}
+                  </span>
                 </span>
               </button>
               {open ? (
@@ -315,31 +319,7 @@ function NextSessionCard({
       </ol>
 
       <SessionPreviewSheet open={preview !== null} onOpenChange={(o) => !o && setPreview(null)} initial={preview} />
-      <Sheet open={pickDay} onOpenChange={setPickDay} title="Pick a day" description={next.program.name}>
-        <ul className="overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
-          {next.program.days.map((d, i) => (
-            <li key={d.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setPickDay(false);
-                  router.push(`${SESSION_PATH}?day=${encodeURIComponent(d.id)}`);
-                }}
-                className="flex min-h-15 w-full items-center gap-3 px-4 text-left active:bg-surface-2"
-              >
-                <span className="w-6 font-mono text-13 text-text-3">{i + 1}</span>
-                <span className="flex min-w-0 flex-1 flex-col py-2">
-                  <span className="text-15 font-medium text-text">{d.label}</span>
-                  <span className="truncate text-13 text-text-2">
-                    {d.exercises.length} exercises · ~{estimateDurationMin(d.exercises, data.customExercises)} min
-                  </span>
-                </span>
-                {i === next.dayIndex ? <Badge tone="ember">Next</Badge> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+      <ChangeSessionSheet open={changing} onOpenChange={setChanging} data={data} next={next} onEdit={setPreview} />
     </section>
   );
 }

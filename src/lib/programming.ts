@@ -119,6 +119,38 @@ export function setTargetText(set: Pick<WorkoutSet, "targetReps" | "targetRir">,
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+/** "10–12" for a list of rep targets, "12" when they agree. */
+function targetSpan(reps: readonly number[]): string {
+  const lo = Math.min(...reps);
+  const hi = Math.max(...reps);
+  return lo === hi ? `${lo}` : `${lo}–${hi}`;
+}
+
+/**
+ * The one-line prescription of a built workout exercise, as a lifter says it: sets × today's
+ * rep targets · load — "4 × 10–12 · 110 lb", "1 × 5 + 3 × 7 · 225 lb", "3 × 8", "2 × 20 s",
+ * "3 × 8–10 · 20 lb / hand". The span is today's per-set targets (the engine allows for fatigue
+ * set to set), not the plan's rep range. Used on the Train hub, the session preview and the
+ * "Change today" sheet; the logger shows each set's own target.
+ */
+export function prescriptionLine(
+  e: Pick<WorkoutExercise, "sets" | "progression" | "target" | "recommendedKg">,
+  unit: MassUnit,
+  def?: Pick<ExerciseDefinition, "tracking" | "perSide">,
+): string {
+  const tracking = def?.tracking;
+  const u = unitSuffix(tracking);
+  const working = e.sets.filter((s) => s.kind === "working");
+  const reps = working.map((s) => s.targetReps ?? s.reps ?? s.durationS ?? s.distanceM ?? e.target.repMin);
+  let text: string;
+  if (working.length === 0) text = `${e.target.sets} × ${formatRange(e.target.repMin, e.target.repMax)}${u}`;
+  else if (e.progression === "top_set" && working.length > 1) text = `1 × ${reps[0]}${u} + ${working.length - 1} × ${targetSpan(reps.slice(1))}${u}`;
+  else text = `${working.length} × ${targetSpan(reps)}${u}`;
+  const kg = working[0]?.massKg ?? e.recommendedKg;
+  if (kg == null || kg <= 0) return text;
+  return `${text} · ${formatMass(kg, unit)}${def?.perSide ? " / hand" : ""}`;
+}
+
 /** "185 lb × 8, 8, 7" style load and reps for a plan line. */
 export function loadAndReps(massKg: number | null | undefined, reps: readonly number[], unit: MassUnit, tracking?: Tracking, perSide?: boolean): string {
   const r = repsText(reps, tracking);

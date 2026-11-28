@@ -14,6 +14,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "@/components/ui/toast";
 import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
+import { useNow } from "@/lib/app-hooks";
+import { blockLine } from "@/lib/programming";
 import { newId, now, put } from "@/data/repo";
 import { PROGRAM_TEMPLATES, isLive, nextSession, type Program } from "@/domain";
 import { BuildPlanSheet } from "./build-plan-sheet";
@@ -38,7 +40,11 @@ export function ProgramsScreen() {
   const active = activeProgramOf(data);
   // The active program has its own card; the list holds the others.
   const others = data.programs.filter((p) => isLive(p) && p.id !== active?.id).sort((a, b) => b.updatedAt - a.updatedAt);
-  const next = active ? nextSession(data, 0) : null;
+  const t = useNow();
+  const next = active ? nextSession(data, Math.floor(t / 60_000) * 60_000) : null;
+  // The block position from the log (the same "Week 2 of 6" as the Train hub); `next.week` counts
+  // program cycles for accessory rotation and is not what a lifter means by "week".
+  const block = next ? blockLine(next.deload) : null;
   const adaptive = useCan("adaptive_plans");
   const aiPlans = useCan("ai_plans");
   const limit = useProgramLimit();
@@ -101,10 +107,8 @@ export function ProgramsScreen() {
                 />
               </Link>
               {next ? (
-                <p className="mt-1 text-15 text-text-2">
-                  Week <span className="font-mono text-text">{next.week}</span> · next:{" "}
-                  {next.day.label} (day {next.dayIndex + 1} of {active.days.length})
-                  {next.isDeload ? " · deload week" : ""}
+                <p className="mt-1 text-15 text-text-2" data-testid="active-program-position">
+                  {block ? `${block.title} · ` : ""}next: {next.day.label} (day {next.dayIndex + 1} of {active.days.length})
                 </p>
               ) : null}
               {isPlanStale(active, data) && !adaptive ? (

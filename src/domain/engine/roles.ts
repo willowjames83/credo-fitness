@@ -108,6 +108,23 @@ export function isUnilateralLower(def: ExerciseDefinition): boolean {
   );
 }
 
+/** Loads heavily and in fine steps: barbell, trap bar or machine work (a main lift's natural home). */
+export function loadsHeavy(def: Pick<ExerciseDefinition, "equipment">): boolean {
+  return def.equipment.includes("barbell") || def.equipment.includes("trap_bar") || def.equipment.includes("machine");
+}
+
+/**
+ * A favourite may take a slot held by `original` when the slot's role suits it (`suitsRole`) and,
+ * for a main lift, when it loads as heavily: a dumbbell goblet squat does not replace a barbell
+ * back squat as the day's main lift (it would cap the lift at whatever one dumbbell weighs); it
+ * wins secondary and accessory slots instead. A main lift that is itself a dumbbell, kettlebell
+ * or bodyweight lift can be replaced by any favourite of its kind.
+ */
+export function favoriteSuitsSlot(fav: ExerciseDefinition, original: Pick<ExerciseDefinition, "equipment">, role: ExerciseRole): boolean {
+  if (!suitsRole(fav, role)) return false;
+  return role !== "main" || !loadsHeavy(original) || loadsHeavy(fav);
+}
+
 /** Heavy spinal (axial) loading: barbell squats and hinges, trap-bar work. Never paired together. */
 export function isAxiallyLoaded(def: ExerciseDefinition): boolean {
   if (!(def.pattern === "squat" || def.pattern === "hinge" || def.pattern === "lunge")) return false;
