@@ -63,6 +63,83 @@ describe("double progression", () => {
   });
 });
 
+describe("double progression follows its own targets (review: a once-a-week lift never progressed)", () => {
+  const t = { repMin: 7, repMax: 12 };
+  /** One session whose working sets carry the per-set targets the engine prescribed. */
+  function prescribed(when: number, id: string, rows: Array<[number, number, number, number]>, extra: Partial<Workout> = {}): Workout {
+    const w = workout(when, [{ id, sets: rows.map(([kg, reps, rir]) => [kg, reps, rir] as [number, number, number]), target: t }], extra);
+    const e = w.exercises[0]!;
+    return { ...w, exercises: [{ ...e, sets: e.sets.map((s, i) => ({ ...s, targetReps: rows[i]![3], targetRir: 2 })) }] };
+  }
+
+  it("adds load when every per-set target was met and the first set reached the top", () => {
+    // The engine asked for 12, 11, 11, 10 (fatigue allowed for); the lifter did exactly that at 2 in reserve.
+    const w = prescribed(NOW - 7 * DAY, "bench_press", [[50, 12, 2, 12], [50, 11, 2, 11], [50, 11, 2, 11], [50, 10, 2, 10]]);
+    const rec = recommendSets(ex("bench_press"), ctx({ workouts: [w], target: t, sets: 4, role: "main", progression: "double" }));
+    expect(rec.massKg).toBe(52.5);
+    expect(rec.rationale).toMatch(/every target met/);
+    expect(rec.sets.every((s) => s.reps >= t.repMin && s.reps < 12)).toBe(true);
+  });
+
+  it("holds when a target was missed, even with the first set at the top", () => {
+    const w = prescribed(NOW - 7 * DAY, "bench_press", [[50, 12, 1, 12], [50, 11, 1, 11], [50, 9, 1, 11], [50, 9, 1, 10]]);
+    const rec = recommendSets(ex("bench_press"), ctx({ workouts: [w], target: t, sets: 4, role: "main", progression: "double" }));
+    expect(rec.massKg).toBe(50);
+  });
+
+  it("reads effort at the same load directly: 11 reps at 3 in reserve means 12 at the target", () => {
+    // The capped RIR-aware e1RM would claim only ~10 reps are possible at 50 kg.
+    const w = workout(NOW - 7 * DAY, [{ id: "bench_press", sets: [[50, 11, 3], [50, 10, 2], [50, 10, 2]], target: t }]);
+    const rec = recommendSets(ex("bench_press"), ctx({ workouts: [w], target: t, sets: 3, role: "secondary" }));
+    expect(rec.massKg).toBeGreaterThan(50);
+  });
+
+  it("after a deload at an unchanged load, the new block keeps the reps it earned", () => {
+    const pre = prescribed(NOW - 14 * DAY, "bench_press", [[50, 11, 2, 11], [50, 10, 2, 10], [50, 10, 2, 10], [50, 10, 2, 10]]);
+    const deload = prescribed(NOW - 7 * DAY, "bench_press", [[45, 10, 4, 10], [45, 10, 4, 10]], { isDeload: true });
+    const rec = recommendSets(ex("bench_press"), ctx({ workouts: [pre, deload], target: t, sets: 4, role: "main", progression: "double" }));
+    expect(rec.massKg).toBe(50);
+    expect(rec.sets.map((s) => s.reps)).toEqual([11, 10, 10, 10]);
+  });
+
+  it("a demo-style lifter who does exactly what is asked adds load within one block", () => {
+    // Weekly bench, targets climbing one rep a session, first set one rep over every other week.
+    let workouts: Workout[] = [];
+    const loads: number[] = [];
+    for (let wk = 0; wk < 6; wk++) {
+      const when = NOW - (6 - wk) * 7 * DAY;
+      const rec = recommendSets(ex("bench_press"), ctx({ workouts, asOf: when, target: t, sets: 4, role: "main", progression: "double" }));
+      loads.push(rec.massKg);
+      const rows = rec.sets.map((s, i) => [s.massKg, s.reps + (i === 0 && wk % 2 === 1 ? 1 : 0), 2, s.reps] as [number, number, number, number]);
+      workouts = [...workouts, prescribed(when + 3600_000, "bench_press", rows)];
+    }
+    expect(Math.max(...loads)).toBeGreaterThan(loads[0]!);
+  });
+});
+
+describe("power work stays crisp (review: swings crept to 12, 11 reps)", () => {
+  const t = { repMin: 10, repMax: 10 };
+  it("never widens the reps; adds a step after two clean sessions", () => {
+    const one = weekly("kettlebell_swing", [[[12, 10, 3], [12, 10, 3]]], t);
+    const hold = recommendSets(ex("kettlebell_swing"), ctx({ workouts: one, target: t, sets: 2, role: "power", progression: "double" }));
+    expect(hold.massKg).toBe(12);
+    expect(hold.sets.every((s) => s.reps === 10)).toBe(true);
+    expect(hold.repRange).toEqual({ repMin: 10, repMax: 10 });
+    const two = weekly("kettlebell_swing", [[[12, 10, 3], [12, 10, 3]], [[12, 10, 3], [12, 10, 3]]], t);
+    const up = recommendSets(ex("kettlebell_swing"), ctx({ workouts: two, target: t, sets: 2, role: "power", progression: "double" }));
+    expect(up.massKg).toBeGreaterThan(12);
+    expect(up.sets.every((s) => s.reps === 10)).toBe(true);
+  });
+
+  it("holds when the reps slowed (little in reserve)", () => {
+    const two = weekly("kettlebell_swing", [[[16, 10, 3], [16, 10, 3]], [[16, 10, 1], [16, 9, 0]]], t);
+    const rec = recommendSets(ex("kettlebell_swing"), ctx({ workouts: two, target: t, sets: 2, role: "power", progression: "double" }));
+    expect(rec.massKg).toBe(16);
+    expect(rec.sets.every((s) => s.reps === 10)).toBe(true);
+    expect(rec.brief).toMatch(/slowed/);
+  });
+});
+
 describe("linear progression", () => {
   const t = { repMin: 5, repMax: 5 };
   it("adds an increment after a full session, repeats after a miss, resets after three", () => {

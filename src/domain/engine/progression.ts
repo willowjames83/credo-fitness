@@ -134,6 +134,10 @@ export const BACKOFF_FACTOR = 0.9;
 export const LINEAR_RESET = 0.9;
 export const STALL_DROP = 0.925;
 export const STALL_SHIFT_REPS = 2;
+/** Power work goes up one load step after this many clean sessions in a row… */
+export const POWER_CLEAN_SESSIONS = 2;
+/** …each with every rep done at this many reps in reserve or more. */
+export const POWER_CLEAN_RIR = 3;
 /** Holds add this many seconds per session; carries this many metres. */
 export const HOLD_STEP_S = 5;
 export const CARRY_STEP_M = 5;
@@ -146,6 +150,20 @@ const E1RM_WINDOW_DAYS = 90;
 export const START_CAP = 0.8;
 
 // ───────────────────────────── helpers ─────────────────────────────
+
+/** Effort of a session: the mean of its logged per-set RIRs (two or more), else its exercise RIR. */
+function sessionRir(s: ExerciseSession): number | null {
+  const logged = s.setRirs.filter((r): r is number => r != null);
+  return logged.length >= 2 ? logged.reduce((a, b) => a + b, 0) / logged.length : s.rir;
+}
+
+/** Per-set rep targets the session prescribed for the completed working sets at `kg`, in order (null where unknown). */
+function targetsOf(w: Workout | undefined, exerciseId: Id, kg: number): Array<number | null> {
+  if (!w) return [];
+  return w.exercises
+    .filter((e) => e.exerciseId === exerciseId)
+    .flatMap((e) => e.sets.filter((s) => s.kind === "working" && s.completedAt != null && Math.abs(s.massKg - kg) < 1e-6).map((s) => s.targetReps ?? null));
+}
 
 function minimumLoad(def: ExerciseDefinition, unit: MassUnit): number {
   if (isBarbellLoaded(def) && def.compound) return def.equipment.includes("trap_bar") ? 25 : defaultBarKg(unit);
@@ -546,6 +564,25 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     return mode === "top_set" ? topSet(kg, repTarget, reason, "e1rm") : build(kg, repTarget, reason, "e1rm");
   }
 
+  // Power work stays crisp: fixed reps at the bottom of its range, never widened into
+  // conditioning; one load step after two clean sessions (every rep at 3+ in reserve).
+  if (role === "power" && mode === "double") {
+    const T = range.repMin;
+    range = { repMin: T, repMax: T };
+    const normal = loaded.filter((x) => !byId.get(x.workoutId)?.isDeload);
+    const ref = normal[normal.length - 1] ?? lastLoaded;
+    const P = ref.topMassKg;
+    const clean = (x: ExerciseSession) => Math.abs(x.topMassKg - P) < 1e-6 && x.topSetReps.length > 0 && Math.min(...x.topSetReps) >= T && (sessionRir(x) ?? 0) >= POWER_CLEAN_RIR;
+    const recent = normal.slice(-POWER_CLEAN_SESSIONS);
+    if (ctx.deload) return build(P, T, why(`Hold ${fmt(P)}: ${T} fast reps`, `Power work stays at ${T} fast reps.`), "history");
+    if (recent.length === POWER_CLEAN_SESSIONS && recent.every(clean)) {
+      const kg = P + step;
+      return build(kg, T, why(`Two crisp sessions → ${fmt(kg)}`, `Two sessions of ${fmt(P)} × ${T} with plenty in reserve → ${fmt(kg)}, still ${T} fast reps.`), "history");
+    }
+    const slow = Math.min(...ref.topSetReps) < T || (sessionRir(ref) ?? POWER_CLEAN_RIR) <= 1;
+    return build(P, T, why(slow ? `Reps slowed → hold ${fmt(P)}, ${T} fast reps` : `Hold ${fmt(P)}: ${T} fast reps`, slow ? `Last time ${fmt(P)} × ${ref.topSetReps.join(", ")} — power work stays fast and crisp, so the load holds until it moves easily.` : `Power work stays at ${T} fast reps; the load goes up after two crisp sessions at ${fmt(P)}.`), "history");
+  }
+
   // After a deload: the new block starts just above where the last one started, never more than
   // 10% under the peak (§3.5) — room to build past the peak instead of grinding from it.
   if (byId.get(lastLoaded.workoutId)?.isDeload && !ctx.deload) {
@@ -560,7 +597,17 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       const reason = why(`New block: ${fmt(kg)}, a step under your peak`, `New block after the deload: ${fmt(kg)} — a step back from your peak of ${fmt(peak.topMassKg)} (last block started at ${fmt(start.topMassKg)}), so you build past it rather than grind from it.`);
       if (mode === "top_set") return topSet(kg, repTarget, reason, "history");
       const ePeak = peak.e1rmKg;
-      const reps = Array.from({ length: n }, (_, i) => Math.max(range.repMin, Math.min(range.repMax, Math.floor(30 * (ePeak / kg - 1) - rir(i) - 0.5 * i))));
+      // At the peak's own load the reps it earned stand (the RIR-aware e1RM caps at 12 reps and
+      // would hand back fewer than were done); lighter loads take reps from the e1RM.
+      const samePeak = Math.abs(kg - peak.topMassKg) < 1e-6;
+      const reps = Array.from({ length: n }, (_, i) => {
+        const fromE1rm = Math.floor(30 * (ePeak / kg - 1) - rir(i) - 0.5 * i);
+        const k = Math.min(i, peak.topSetReps.length - 1);
+        const setRir = peak.setRirs[k] ?? peak.rir;
+        // Reps at the target reserve: what was done, give or take the reserve it was done at.
+        const earned = samePeak && k >= 0 ? (peak.topSetReps[k] ?? 0) + (setRir != null ? setRir - rir(i) : 0) : 0;
+        return Math.max(range.repMin, Math.min(range.repMax, Math.max(fromE1rm, earned)));
+      });
       return build(kg, mode === "linear" ? repTarget : reps, reason, "history");
     }
   }
@@ -668,6 +715,18 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   // last session, with half a rep less per later set (normal within-session fatigue).
   const e = lastLoaded.e1rmKg;
   const repsAt = (kg: number, i: number) => (kg > 0 && e > 0 ? Math.floor(30 * (e / kg - 1) - rir(i) - 0.5 * i) : 0);
+  /**
+   * Reps at `kg` from the last session's own set at the same position (reps + its reserve,
+   * uncapped Epley): accurate for the small step after a completed range, where the capped
+   * e1RM would drop a 12-rep lifter to 7 for a 2.5% jump. Never more than the reps last done.
+   */
+  const repsFromLast = (kg: number, i: number) => {
+    const k = Math.min(i, lastReps.length - 1);
+    const r = lastReps[k] ?? 0;
+    const setRir = lastLoaded.setRirs[k] ?? lastRir;
+    if (!(kg > 0) || r <= 0 || setRir == null) return 0;
+    return Math.min(r, Math.floor(30 * ((L * (1 + (r + setRir) / 30)) / kg - 1) - rir(i)));
+  };
   const targetsAt = (kg: number, lo: number, hi: number, floorReps?: readonly number[]) =>
     Array.from({ length: n }, (_, i) => Math.max(lo, Math.min(hi, Math.max(floorReps?.[i] ?? 0, repsAt(kg, i)))));
   const missedHard = minReps <= range.repMin - 2 && (lastRir == null || lastRir <= 1);
@@ -677,13 +736,27 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     return build(lighter, range.repMin, why(`Under ${range.repMin} reps → ${fmt(lighter)}, 10% lighter`, `${base}, 2+ reps under the floor of ${range.repMin} → −10%.`), "history");
   }
   if (minReps < range.repMin) return build(L, range.repMin, why(`Just under ${range.repMin} → hold ${fmt(L)}`, `${base}, just under ${formatTarget(range.repMin)} → hold and own it.`), "history");
-  const readyByEffort = lastRir != null && repsAt(L, 0) >= widenTop;
-  if (minReps >= widenTop || readyByEffort || (lastRir == null && minReps >= range.repMax && widenTop === range.repMax)) {
+  // A big jump (light dumbbells) waits for the whole widened range instead (§3.4 safety).
+  const bigJump = def.tracking === "weight_reps" && step / Math.max(1e-6, effectiveLoad(def, L, ctx.bodyMassKg)) > LARGE_JUMP;
+  // The engine's own per-set targets allow for fatigue (12, 11, 11, 10): every target met with
+  // the first set at the top means the range is done — waiting for 12 on every set never comes.
+  const lastTargets = targetsOf(byId.get(lastLoaded.workoutId), def.id, L);
+  const knownTargets = lastTargets.length === lastReps.length && lastTargets.every((t) => t != null);
+  const metTargets = knownTargets && lastTargets.every((t, i) => (lastReps[i] ?? 0) >= t!);
+  const readyByTargets = !bigJump && metTargets && (lastReps[0] ?? 0) >= widenTop;
+  // Same load, same lifter: the first set's reps plus what it had left over the target reserve
+  // (inverting the capped e1RM would say 12 reps at 2 in reserve are "10 reps possible") — as
+  // long as the later sets held up (their targets met, or within two reps of the top).
+  const firstRir = lastLoaded.setRirs[0] ?? lastLoaded.rir;
+  const firstCould = firstRir != null ? (lastReps[0] ?? 0) + Math.max(0, firstRir - rir(0)) : 0;
+  const heldUp = knownTargets ? metTargets : minReps >= widenTop - 2;
+  const readyByEffort = lastRir != null && (repsAt(L, 0) >= widenTop || (!bigJump && heldUp && firstCould >= widenTop));
+  if (minReps >= widenTop || readyByEffort || readyByTargets || (lastRir == null && minReps >= range.repMax && widenTop === range.repMax)) {
     if (lastRir === 0) return build(L, targetsAt(L, range.repMin, range.repMax), why(`Top of the range, nothing left → hold ${fmt(L)}`, `${base} — the top of the range, but with nothing left → hold and own it before adding load.`), "history");
     const kg = progressed(lastRir != null && lastRir >= 3 ? 1.05 : 1.025);
-    const reps = targetsAt(kg, range.repMin, range.repMax);
+    const reps = targetsAt(kg, range.repMin, range.repMax, lastReps.map((_, i) => repsFromLast(kg, i)));
     const widened = widenTop > range.repMax ? ` (the ${fmt(step)} jump is big, so you earned it at ${formatTarget(widenTop)})` : "";
-    const because = minReps >= widenTop ? `every set at the top${widened}` : `the top of the range is there with ${rirPhrase(rir(0))}`;
+    const because = minReps >= widenTop ? `every set at the top${widened}` : readyByTargets ? `every target met, the first set at the top${widened}` : `the top of the range is there with ${rirPhrase(rir(0))}`;
     return build(kg, reps, why(`Top of the range → ${fmt(kg)}`, `${base} — ${because} → ${fmt(kg)}, aim for ${reps.join(", ")} with ${rirPhrase(rir(0))}.`), "history");
   }
   if (minReps >= range.repMax && widenTop > range.repMax) {
