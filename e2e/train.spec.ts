@@ -425,6 +425,22 @@ test.describe("Train · the plan's intent", () => {
 });
 
 test.describe("Train · logging a session", () => {
+  test("each exercise's page in the workout opens its full history without leaving the workout", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /Back Squat, \d+ of \d+ sets$/ }).first().click();
+    await page.getByRole("button", { name: "History of Back Squat" }).click();
+    const sheet = page.getByRole("dialog", { name: "Back Squat" });
+    await expect(sheet.getByTestId("exercise-history-sheet")).toBeVisible();
+    await expect(sheet.getByText("Est. 1RM").first()).toBeVisible();
+    await expect(sheet.getByRole("img", { name: /best of the last 3 sessions/ })).toBeVisible();
+    await expect(sheet.getByText("Last sessions")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/\/app\/train\/session/);
+  });
+
   test("a full session: one tap per set, marks on sets that beat last time, and a summary that says what it did", async ({ page }) => {
     // Two dozen sets through a dev server: give a slow runner room (nothing here waits on time).
     test.setTimeout(150_000);

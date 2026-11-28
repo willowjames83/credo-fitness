@@ -57,6 +57,7 @@ import { BlockNote } from "./block-note";
 import { useAskReadiness, usePerSetRir } from "./logger-prefs";
 import { PairStrip } from "./pair-strip";
 import { useExercisePages } from "./use-exercise-pages";
+import { ExerciseHistorySheet } from "./exercise-history-sheet";
 import { ReadinessCard } from "./readiness-card";
 import { ExerciseInfoSheet } from "./exercise-info-sheet";
 import { primeAudio } from "./feedback";
@@ -70,7 +71,7 @@ import { discardWorkout, finishWorkout, saveActive } from "./session-store";
 import { useKeyboardOpen } from "./use-keyboard-open";
 import { useWakeLock } from "./use-wake-lock";
 
-type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
+type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "history" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
 
 /**
  * Persist every change: local state is the source of truth for the screen (instant), and the
@@ -619,6 +620,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             onUndoHint={() => undoHint(focused.id)}
             onDismissHint={() => setHints((h) => ({ ...h, [focused.id]: null }))}
             onOpenInfo={() => setSheet("info")}
+            onOpenHistory={() => setSheet("history")}
             onOpenActions={() => setSheet("actions")}
             onOpenPlates={(kg) => {
               setPlateKg(kg);
@@ -722,6 +724,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             onPick={(d) => swapTo(d.id)}
           />
           <ExerciseInfoSheet open={sheet === "info"} onOpenChange={(o) => setSheet(o ? "info" : null)} def={focusedDef} unit={unit} excludeWorkoutId={workout.id} />
+          <ExerciseHistorySheet open={sheet === "history"} onOpenChange={(o) => setSheet(o ? "history" : null)} def={focusedDef} unit={unit} excludeWorkoutId={workout.id} />
           <PlateSheet open={sheet === "plates"} onOpenChange={(o) => setSheet(o ? "plates" : null)} totalKg={plateKg} unit={unit} exerciseName={focusedDef.name} trapBar={focusedDef.equipment.includes("trap_bar")} />
           <NotesSheet
             open={sheet === "exerciseNotes"}

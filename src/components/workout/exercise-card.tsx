@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, Info, TrendingDown, TrendingUp, Trophy, Undo2 } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, History, Info, TrendingDown, TrendingUp, Trophy, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
@@ -54,6 +54,8 @@ export interface ExerciseCardProps {
   onAddSet: () => void;
   onDismissHint: () => void;
   onOpenInfo: () => void;
+  /** This exercise's full history (trend, best sets, last sessions, records). */
+  onOpenHistory: () => void;
   onOpenActions: () => void;
   onOpenPlates: (kg: number) => void;
   onUnskip: () => void;
@@ -131,6 +133,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
           </h2>
         </div>
         <div className="-mr-2 flex shrink-0 items-center">
+          {def ? <IconButton label={`History of ${name}`} icon={<History />} onClick={p.onOpenHistory} round /> : null}
           {def ? <FavoriteToggle exerciseId={def.id} name={name} /> : null}
           <IconButton label={`More for ${name}`} icon={<Ellipsis />} onClick={p.onOpenActions} round />
         </div>

@@ -125,7 +125,9 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
 - Logger as pages, one exercise each (the rail lists the rest; there is no "Up next" list under
   it): a page slides in from the side it comes from, so a superset flips between partners after
   each set, and a touch swipe turns to the next or previous exercise
-  (`workout/use-exercise-pages.ts`).
+  (`workout/use-exercise-pages.ts`). Each page has a History button: the exercise's full history
+  (trend, best sets, last sessions, records) in a sheet, the same view as its page, without
+  leaving the workout (`workout/exercise-history-sheet.tsx`).
 - Logger: the exercise header states the prescription in the hub's words (`prescriptionLine`,
   then effort and rest); position is on the exercise rail. Large weight/reps steppers,
   previous-session values inline, tap to complete a set (one tap per set that went to plan; rests
