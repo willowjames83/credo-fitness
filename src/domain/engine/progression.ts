@@ -223,7 +223,8 @@ function rungEligible(rung: ExerciseDefinition, ctx: ProgressionContext): boolea
   if (ctx.equipment && !isAvailable(rung, ctx.equipment)) return false;
   if (ctx.usedIds?.has(rung.id)) return false;
   if ((ctx.avoid ?? []).includes(rung.id)) return false;
-  return difficultyRank(rung.difficulty) <= difficultyRank(ctx.profile.experience) + 1;
+  // One level up for an ordinary rung; an advanced rung (Nordic curls, pistols, archer push-ups) only for advanced lifters.
+  return difficultyRank(rung.difficulty) <= difficultyRank(ctx.profile.experience) + (rung.difficulty === "advanced" ? 0 : 1);
 }
 
 interface RungChoice {
@@ -243,7 +244,10 @@ function resolveRung(planned: ExerciseDefinition, range: { repMin: number; repMa
   if (!ladder || ladder.length < 2 || planned.tracking === "weight_reps") return { def: planned, move: null, why: null };
   let current = planned;
   let last: ExerciseSession | undefined;
-  for (const id of ladder) {
+  // Rungs below the planned one belong to another slot (a stalled chin-up stepping down to
+  // eccentric pull-ups shares the pull-up ladder): they never set this slot's rung.
+  const from = Math.max(0, ladder.indexOf(planned.id));
+  for (const id of ladder.slice(from)) {
     const h = exerciseHistory(ctx.workouts, id, { asOf: ctx.asOf, custom: ctx.custom });
     const l = h[h.length - 1];
     if (l && (!last || l.at > last.at)) {
@@ -507,6 +511,8 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
 
   // ── reps → load (bodyweight) ──
   if (mode === "reps_to_load" && (!lastLoaded || def.tracking === "bodyweight_reps")) {
+    // Onto a weighted rung (pull-ups at the top of their range): start with the smallest plate, not "weighted" at zero.
+    if (rung.move && rung.move.direction === "up" && def.id.startsWith("weighted_") && canAddLoad(def, ctx.equipment)) return build(step, range.repMin, why(`Start with ${fmt(step)} added`, `Start with ${fmt(step)} added for ${formatTarget(range.repMin)}.`), "history");
     if (!last) {
       return build(0, range.repMin, why(`Bodyweight, ${formatTarget(range)}`, `Bodyweight — ${formatTarget(range)}, stopping with ${rirPhrase(rir(0))}.`), "bodyweight");
     }

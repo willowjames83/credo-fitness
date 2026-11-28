@@ -253,7 +253,7 @@ export const PULL_EXERCISES = [
     equipment: ["pull_up_bar"],
     pattern: "pull",
     compound: true,
-    difficulty: "advanced",
+    difficulty: "intermediate",
     tracking: "bodyweight_reps",
     sets: 4,
     reps: [6, 8],

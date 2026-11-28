@@ -184,8 +184,10 @@ describe("exercise catalogue integrity", () => {
       expect(get("back_extension").incrementKg).toBe(2.5);
     });
 
-    it("keeps the advanced variants advanced (weighted pull-ups, Nordic curls, pistols, archer push-ups)", () => {
-      for (const id of ["weighted_pullup", "nordic_curl", "pistol_squat", "archer_push_up", "hanging_leg_raise"]) expect(get(id).difficulty, id).toBe("advanced");
+    it("keeps the advanced variants advanced (Nordic curls, pistols, archer push-ups)", () => {
+      for (const id of ["nordic_curl", "pistol_squat", "archer_push_up", "hanging_leg_raise"]) expect(get(id).difficulty, id).toBe("advanced");
+      // A weighted pull-up is the next step for anyone at the top of the pull-up range, not an advanced skill.
+      expect(get("weighted_pullup").difficulty).toBe("intermediate");
     });
   });
 

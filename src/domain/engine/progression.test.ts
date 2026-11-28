@@ -196,6 +196,28 @@ describe("reps → load and ladders", () => {
     expect(loaded.sets[0]!.reps).toBe(12);
   });
 
+  it("keeps advanced rungs for advanced lifters (no Nordic curls for an intermediate at the top of slider curls)", () => {
+    const t = { repMin: 8, repMax: 12 };
+    const hist = weekly("slider_leg_curl", [[[0, 12, 2], [0, 12, 2], [0, 12, 2]]], t);
+    const mid = recommendSets(ex("slider_leg_curl"), ctx({ workouts: hist, target: t, sets: 3, role: "accessory", equipment: ["bodyweight"], profile: { ...ctx({}).profile, experience: "intermediate" } }));
+    expect(mid.exerciseId).toBe("slider_leg_curl");
+    const adv = recommendSets(ex("slider_leg_curl"), ctx({ workouts: hist, target: t, sets: 3, role: "accessory", equipment: ["bodyweight"], profile: { ...ctx({}).profile, experience: "advanced" } }));
+    expect(adv.exerciseId).toBe("nordic_curl");
+  });
+
+  it("moves onto weighted pull-ups with the smallest plate, and a lower rung trained in another slot never resets the climb", () => {
+    const t = { repMin: 6, repMax: 8 };
+    const top = weekly("pullup", [[[0, 8, 2], [0, 8, 2]]], t);
+    const up = recommendSets(ex("pullup"), ctx({ workouts: top, target: t, sets: 2, role: "main", equipment: ["pull_up_bar"] }));
+    expect(up.exerciseId).toBe("weighted_pullup");
+    expect(up.massKg).toBe(2.5);
+    // Weighted pull-ups at 2.5 kg, then eccentric pull-ups in a stalled chin-up slot later the same week.
+    const later = [...top, workout(at(2026, 1, 20), [{ id: "weighted_pullup", sets: [[2.5, 7, 2], [2.5, 6, 2]] }]), workout(at(2026, 1, 22), [{ id: "negative_pullup", sets: [[0, 6, 2], [0, 6, 2]] }])];
+    const next = recommendSets(ex("pullup"), ctx({ workouts: later, target: t, sets: 2, role: "main", equipment: ["pull_up_bar"] }));
+    expect(next.exerciseId).toBe("weighted_pullup");
+    expect(next.massKg).toBe(2.5);
+  });
+
   it("pull-ups climb from assistance and add load at the top", () => {
     const t = { repMin: 5, repMax: 8 };
     const neg = recommendSets(ex("pullup"), ctx({ workouts: weekly("negative_pullup", [[[0, 6, 1], [0, 6, 1]]], { repMin: 3, repMax: 6 }), target: t, sets: 2, role: "main", equipment: ["pull_up_bar", "bands"] }));
