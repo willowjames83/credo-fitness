@@ -83,6 +83,16 @@ export interface SimulationInput {
   lifter?: SimLifter;
   /** Use this program instead of generating one. */
   program?: Program;
+  /**
+   * Records the lifter starts with (favourites and notes, body weights, benchmarks, gym profiles):
+   * the engine reads them as it builds each session. The gym in `preferences.activeGymProfileId`
+   * is used when it is among `gymProfiles`.
+   */
+  base?: Partial<Pick<UserData, "exerciseSettings" | "bodyMetrics" | "benchmarkResults" | "gymProfiles">>;
+  /** No sessions after this time (a history that ends today, mid-week). */
+  until?: Timestamp;
+  /** Prefix for generated ids (default "sim"). */
+  idPrefix?: string;
 }
 
 export function runSimulation(input: SimulationInput): SimResult {
@@ -90,27 +100,29 @@ export function runSimulation(input: SimulationInput): SimResult {
   const rand = prng(lifter.seed ?? 7);
   const gain = lifter.gainPerWeek ?? 0.008;
   const program = input.program ?? generateProgram(input.profile, input.preferences, input.equipment, { now: input.start, id: "sim-plan" });
-  const gym = { id: "gym", createdAt: 0, updatedAt: 0, name: "Gym", location: "commercial_gym" as const, equipment: [...input.equipment] };
+  const ownGym = input.base?.gymProfiles?.find((g) => g.id === input.preferences.activeGymProfileId);
+  const gym = ownGym ?? { id: "gym", createdAt: 0, updatedAt: 0, name: "Gym", location: "commercial_gym" as const, equipment: [...input.equipment] };
   let data: UserData = {
     profile: input.profile,
-    preferences: { ...input.preferences, activeGymProfileId: "gym" },
-    gymProfiles: [gym],
+    preferences: { ...input.preferences, activeGymProfileId: gym.id },
+    gymProfiles: ownGym ? input.base!.gymProfiles! : [gym],
     programs: [program],
     programState: { id: "me", createdAt: input.start, updatedAt: input.start, activeProgramId: program.id, startedAt: input.start, week: 1, nextDayIndex: 0 },
     workouts: [],
     customExercises: [],
-    exerciseSettings: [],
+    exerciseSettings: input.base?.exerciseSettings ?? [],
     cardioSessions: [],
     mobilitySessions: [],
-    benchmarkResults: [],
+    benchmarkResults: input.base?.benchmarkResults ?? [],
     proteinEntries: [],
     proteinPresets: [],
-    bodyMetrics: [],
+    bodyMetrics: input.base?.bodyMetrics ?? [],
   };
   const capacity = new Map<Id, number>();
   const sessions: SimSession[] = [];
   let n = 0;
-  const newId = () => `sim-${++n}`;
+  const prefix = input.idPrefix ?? "sim";
+  const newId = () => `${prefix}-${++n}`;
   const days = WEEKDAYS[Math.min(6, Math.max(2, program.days.length))] ?? WEEKDAYS[3]!;
 
   for (let week = 1; week <= input.weeks; week++) {
@@ -120,11 +132,13 @@ export function runSimulation(input: SimulationInput): SimResult {
       if (away) return;
       if (rand() > (lifter.adherence ?? 1)) return;
       const at = addDays(input.start, (week - 1) * 7 + dow) + 10 * 3_600_000;
+      if (input.until != null && at > input.until) return;
       const next = nextSession(data, at);
       if (!next) return;
       const readiness = lifter.readiness?.(week, si) ?? "normal";
       const built = buildWorkout(data, { programDay: next.day, program: next.program, week: next.week, now: at, newId, readiness });
       const done = perform(built, at, capacity, hardSets, lifter.volumeFraction?.(week) ?? 1);
+      if (input.until != null && (done.endedAt ?? at) > input.until) return;
       data = { ...data, workouts: [...data.workouts, done], programState: advanceProgramState(data.programState!, program, at + 3_600_000) };
       sessions.push({ week, at, workout: done });
     });

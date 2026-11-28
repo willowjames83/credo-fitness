@@ -1,27 +1,26 @@
 /**
- * Development-only demo data: eight weeks of a consistent user ending today, built with the real
- * engine (generated plan, per-set targets, progression). Week 7 is the deload the engine schedules
- * after six training weeks. Used by `/app/dev/seed`, by screenshots
- * and by end-to-end tests. Never imported by product code.
+ * Development-only demo data: eight weeks of a consistent lb user ending today. The strength
+ * history is exactly what a real lifter following the plan would have logged: the engine's
+ * simulator (`src/domain/engine/simulate.ts`) builds every session with `buildWorkout` as Start
+ * does, in the lifter's units (whole lb plates), and a simulated lifter performs it honestly (the
+ * target reps when able, the reps in reserve they had left, a realistic strength gain per trained
+ * week). Week 7 is the deload the engine schedules after six training weeks. Deterministic. Used
+ * by `/app/dev/seed`, by screenshots and by end-to-end tests. Never imported by product code.
  */
 import {
   COLLECTION_NAMES,
   SINGLETON_ID,
   addDays,
-  advanceProgramState,
-  buildWorkout,
   dayKey,
   generateProgram,
-  getExercise,
-  nextSession,
   startOfIsoWeek,
   type Collections,
   type CollectionName,
   type Equipment,
   type SyncMeta,
   type UserData,
-  type Workout,
 } from "@/domain";
+import { runSimulation } from "@/domain/engine/simulate";
 import { EXPORT_FORMAT, EXPORT_VERSION, importAll, type ExportEnvelope } from "./transfer";
 
 const HOUR = 3_600_000;
@@ -29,40 +28,6 @@ const EQUIPMENT: Equipment[] = ["barbell", "dumbbell", "bench", "rack", "pull_up
 
 function meta(id: string, at: number): SyncMeta {
   return { id, createdAt: at, updatedAt: at, deletedAt: null };
-}
-
-/**
- * Log every prescribed set at its target load and reps with the reserve the engine asked for —
- * and, every other session, one rep more on the first set (a lifter who is getting stronger).
- * Deload sessions are logged as prescribed.
- */
-function complete(workout: Workout, end: number, beat: boolean): Workout {
-  let t = workout.startedAt;
-  return {
-    ...workout,
-    status: "completed",
-    endedAt: end,
-    updatedAt: end,
-    warmupDone: true,
-    exercises: workout.exercises.map((exercise) => {
-      const def = getExercise(exercise.exerciseId);
-      let first = true;
-      return {
-        ...exercise,
-        rir: 2,
-        sets: exercise.sets.map((set) => {
-          t += 2 * 60_000;
-          const target = set.targetReps ?? exercise.target.repMax;
-          if (def?.tracking === "duration") return { ...set, durationS: target, completedAt: t };
-          if (def?.tracking === "carry") return { ...set, distanceM: target, completedAt: t };
-          if (set.kind === "warmup") return { ...set, completedAt: t };
-          const extra = beat && first && !workout.isDeload ? 1 : 0;
-          first = false;
-          return { ...set, reps: target + extra, rir: set.targetRir ?? 2, completedAt: t };
-        }),
-      };
-    }),
-  };
 }
 
 export function buildDemoData(now: number = Date.now(), weeks: number = 8): UserData {
@@ -107,45 +72,58 @@ export function buildDemoData(now: number = Date.now(), weeks: number = 8): User
   };
   const program = generateProgram(profile, preferences, EQUIPMENT, { now: start, id: "demo-plan" });
 
-  let data: UserData = {
+  const exerciseSettings: Collections["exerciseSettings"][] = [
+    { ...meta("trap_bar_deadlift", start), favorite: true, avoid: false, note: null },
+    { ...meta("farmer_carry", start), favorite: true, avoid: false, note: null },
+    { ...meta("goblet_squat", start), favorite: true, avoid: false, note: "Heels elevated" },
+  ];
+  const bodyMetrics: Collections["bodyMetrics"][] = [];
+  const benchmarkResults: Collections["benchmarkResults"][] = [
+    { ...meta("demo-bm-vo2", start), benchmarkId: "vo2max", value: 44, detail: null, testedAt: start, bodyMassKg: 84.6 },
+    { ...meta("demo-bm-hang", start), benchmarkId: "dead_hang", value: 75, detail: null, testedAt: start, bodyMassKg: 84.6 },
+    { ...meta("demo-bm-push", start), benchmarkId: "push_ups", value: 28, detail: null, testedAt: start, bodyMassKg: 84.6 },
+    { ...meta("demo-bm-plank", start), benchmarkId: "plank", value: 120, detail: null, testedAt: start, bodyMassKg: 84.6 },
+  ];
+  for (let week = 0; week < weeks; week++) {
+    const t = addDays(start, week * 7) + 6 * HOUR;
+    if (t > now) continue;
+    const day = dayKey(t);
+    bodyMetrics.push({ ...meta(id("b"), t), day, kind: "weight", value: 84.6 - week * 0.15, source: "manual" });
+    bodyMetrics.push({ ...meta(id("b"), t), day, kind: "resting_hr", value: 58 - Math.floor(week / 3), source: "manual" });
+  }
+  // The strength history: the plan followed for `weeks` weeks up to now, three days a week.
+  const sim = runSimulation({
+    profile,
+    preferences,
+    equipment: EQUIPMENT,
+    start,
+    weeks,
+    program,
+    until: now,
+    idPrefix: "demo-w",
+    base: { exerciseSettings, bodyMetrics, benchmarkResults, gymProfiles: [gymProfile] },
+  });
+
+  const data: UserData = {
+    ...sim.data,
     profile,
     preferences,
     gymProfiles: [gymProfile],
-    programs: [program],
-    programState: { ...meta(SINGLETON_ID, start), activeProgramId: program.id, startedAt: start, week: 1, nextDayIndex: 0 },
-    workouts: [],
-    customExercises: [],
-    exerciseSettings: [
-      { ...meta("trap_bar_deadlift", start), favorite: true, avoid: false, note: null },
-      { ...meta("farmer_carry", start), favorite: true, avoid: false, note: null },
-      { ...meta("goblet_squat", start), favorite: true, avoid: false, note: "Heels elevated" },
-    ],
+    programState: { ...sim.data.programState!, ...meta(SINGLETON_ID, start), updatedAt: sim.data.workouts.at(-1)?.endedAt ?? start },
+    exerciseSettings,
+    bodyMetrics,
+    benchmarkResults,
     cardioSessions: [],
     mobilitySessions: [],
-    benchmarkResults: [],
     proteinEntries: [],
     proteinPresets: [
       { ...meta("demo-preset-1", start), name: "Morning shake", grams: 30 },
       { ...meta("demo-preset-2", start), name: "Greek yogurt bowl", grams: 25 },
     ],
-    bodyMetrics: [],
   };
 
   for (let week = 0; week < weeks; week++) {
     const monday = addDays(start, week * 7);
-    for (const dow of [0, 2, 4]) {
-      const t = addDays(monday, dow) + 11 * HOUR;
-      if (t > now) continue;
-      const next = nextSession(data, t);
-      if (!next) continue;
-      const built = buildWorkout(data, { programDay: next.day, now: t, newId: () => id("w") });
-      const done = complete(built, t + HOUR, data.workouts.length % 2 === 1);
-      data = {
-        ...data,
-        workouts: [...data.workouts, done],
-        programState: advanceProgramState(data.programState!, program, t + HOUR),
-      };
-    }
     for (const dow of [1, 3, 5]) {
       const t = addDays(monday, dow) + 10 * HOUR;
       if (t > now) continue;
@@ -185,19 +163,9 @@ export function buildDemoData(now: number = Date.now(), weeks: number = 8): User
       data.proteinEntries.push({ ...meta(id("p"), t), day, loggedAt: t - 5 * HOUR, grams: 30, label: "Morning shake", sourceId: "demo-preset-1" });
       data.proteinEntries.push({ ...meta(id("p"), t), day, loggedAt: t, grams: 45 + ((week + d) % 3) * 5, label: "Chicken and rice", sourceId: null });
       data.proteinEntries.push({ ...meta(id("p"), t), day, loggedAt: t + 6 * HOUR, grams: 50 + ((week * 2 + d) % 4) * 5, label: "Dinner", sourceId: null });
-      if (d === 0) {
-        data.bodyMetrics.push({ ...meta(id("b"), t), day, kind: "weight", value: 84.6 - week * 0.15, source: "manual" });
-        data.bodyMetrics.push({ ...meta(id("b"), t), day, kind: "resting_hr", value: 58 - Math.floor(week / 3), source: "manual" });
-      }
     }
   }
 
-  data.benchmarkResults.push(
-    { ...meta(id("bm"), start), benchmarkId: "vo2max", value: 44, detail: null, testedAt: start, bodyMassKg: 84.6 },
-    { ...meta(id("bm"), start), benchmarkId: "dead_hang", value: 75, detail: null, testedAt: start, bodyMassKg: 84.6 },
-    { ...meta(id("bm"), start), benchmarkId: "push_ups", value: 28, detail: null, testedAt: start, bodyMassKg: 84.6 },
-    { ...meta(id("bm"), start), benchmarkId: "plank", value: 120, detail: null, testedAt: start, bodyMassKg: 84.6 },
-  );
   return data;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditProgram, buildWorkout, getExercise, isPower, nextSession } from "@/domain";
+import { auditProgram, buildWorkout, displayMassValue, getExercise, isPower, nextSession, personalRecords } from "@/domain";
 import { buildDemoData } from "./dev-seed";
 
 // A Sunday evening, so the eighth week is complete.
@@ -36,5 +36,34 @@ describe("demo data", () => {
     const all = [...logged, ...built.flatMap((w) => w.exercises)];
     expect(all.some((e) => e.role === "power")).toBe(true);
     for (const e of all.filter((x) => x.role === "power")) expect(isPower(getExercise(e.exerciseId)!), e.exerciseId).toBe(true);
+  });
+
+  it("is what an lb lifter would log: whole-plate lb loads, never more reps than the target", () => {
+    for (const w of data.workouts)
+      for (const e of w.exercises)
+        for (const s of e.sets) {
+          if (s.massKg > 0) {
+            const lb = displayMassValue(s.massKg, "lb");
+            // Plates and dumbbells in lb: 2.5 lb steps at most (no "104.9 lb" from kg rounding).
+            expect(Math.abs(lb * 2 - Math.round(lb * 2)), `${e.exerciseId} ${lb} lb`).toBeLessThan(0.02);
+            expect(Math.round(lb * 10) % 25 === 0 || Math.round(lb * 10) % 10 === 0, `${e.exerciseId} ${lb} lb`).toBe(true);
+          }
+          if (s.kind === "working" && s.targetReps != null && s.reps != null) expect(s.reps).toBeLessThanOrEqual(s.targetReps);
+        }
+  });
+
+  it("sets records only when the lifter really got stronger, and is deterministic", () => {
+    const records = personalRecords(data.workouts, { asOf: NOW, benchmarks: data.benchmarkResults });
+    expect(records.length).toBeGreaterThan(0);
+    // The deload week is lighter on purpose: no records there.
+    const deload = new Set(data.workouts.filter((w) => w.isDeload).map((w) => w.id));
+    expect(records.filter((r) => deload.has(r.workoutId))).toEqual([]);
+    // Every record is a set as logged: the target reps or fewer, never an invented extra rep.
+    for (const r of records) {
+      const w = data.workouts.find((x) => x.id === r.workoutId)!;
+      const set = w.exercises.flatMap((e) => e.sets).find((s) => s.kind === "working" && s.massKg === r.set.massKg && s.reps === r.set.reps)!;
+      expect(set.reps!).toBeLessThanOrEqual(set.targetReps!);
+    }
+    expect(JSON.stringify(buildDemoData(NOW))).toBe(JSON.stringify(data));
   });
 });
