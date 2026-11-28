@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, difficultyRank, getExercise, isAvailable } from "../catalog/exercises";
 import { preferences, profile } from "../testing/fixtures";
 import type { Equipment, Preferences, Profile, Program } from "../types";
-import { isPower } from "./roles";
+import { countsAsPull, isPower } from "./roles";
 import { FAVORITE_RATIONALE, exerciseCountFor, generateProgram, generateProgramWithReport, splitFor } from "./generator";
 import { estimateSessionMinutes } from "./time";
 
@@ -165,6 +165,22 @@ describe("generator invariants", () => {
     expect(gen()).toEqual(gen());
     expect(gen().createdAt).toBe(1000);
     expect(generateProgram(profile(), preferences({ updatedAt: 77 }), ALL_EQUIPMENT).createdAt).toBe(77);
+  });
+});
+
+describe("side delts (review: hypertrophy plans in band on shoulders from pressing alone)", () => {
+  it("a hypertrophy plan past the compact length has a lateral raise every week", () => {
+    const sideDelt = (id: string) => {
+      const d = getExercise(id)!;
+      return d.pattern === "isolation" && d.primaryMuscles.includes("shoulders") && !countsAsPull(d);
+    };
+    for (const days of [2, 3, 4] as const)
+      for (const sessionMinutes of [45, 60, 90] as const)
+        for (const experience of ["intermediate", "advanced"] as const)
+          for (const equipment of [ALL_EQUIPMENT, EQUIPMENT_PRESETS.dumbbells_home]) {
+            const p = gen({ goal: "build_muscle", experience }, { daysPerWeek: days, sessionMinutes, emphasis: "hypertrophy" }, equipment);
+            expect(ids(p).some(sideDelt), `${days}x${sessionMinutes} ${experience} ${equipment.length}`).toBe(true);
+          }
   });
 });
 

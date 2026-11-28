@@ -3,14 +3,14 @@ A 5-day upper/lower + push/pull/legs plan for muscle, 75-minute sessions, built 
 progression: double · deload after 6 training weeks
 minimum dose: false · short days: true
 
-Upper A — about 62 min
+Upper A — about 61 min
     Barbell Row                     3 × 7–10    RIR 2    rest 180 s  main      double
     Bench Press                     3 × 7–10    RIR 2    rest 180 s  main      double
     Pull-up                         3 × 6–8     RIR 2    rest 150 s  secondary reps_to_load
-    Incline DB Press                2 × 7–12    RIR 2    rest 150 s  secondary double
+    Incline DB Press                3 × 7–12    RIR 2    rest 150 s  secondary double
     Dumbbell Overhead Press         2 × 7–12    RIR 2    rest 150 s  secondary double
-    Dumbbell Fly                    3 × 10–15   RIR 1    rest  90 s  accessory double
-    Tricep Pushdown                 4 × 10–15   RIR 1    rest  90 s  accessory double
+    Dumbbell Fly                    2 × 10–15   RIR 1    rest  90 s  accessory double
+    Tricep Pushdown                 3 × 10–15   RIR 1    rest  90 s  accessory double
     Hammer Curl                     2 × 10–15   RIR 1    rest  90 s  accessory double
 
 Lower A — about 58 min
@@ -22,20 +22,22 @@ Lower A — about 58 min
     Seated Calf Raise               4 × 10–15   RIR 1    rest  90 s  accessory double
     Dead Bug                        3 × 8–12    RIR 2    rest  60 s  core      reps_to_load
 
-Push — about 59 min
+Push — about 53 min
     Bench Press                     3 × 9–12    RIR 2    rest 180 s  main      double
     Incline Bench Press             3 × 7–12    RIR 2    rest 150 s  secondary double
-    Overhead Press                  3 × 7–12    RIR 2    rest 150 s  secondary double
-    Cable Fly                       4 × 10–15   RIR 1    rest  90 s  accessory double
-    Overhead Tricep Extension       3 × 10–15   RIR 1    rest  90 s  accessory double
+    Overhead Press                  2 × 7–12    RIR 2    rest 150 s  secondary double
+    Cable Fly                       2 × 10–15   RIR 1    rest  90 s  accessory double
+    Overhead Tricep Extension       2 × 10–15   RIR 1    rest  90 s  accessory double
+    Skull Crusher                   2 × 10–15   RIR 1    rest  90 s  accessory double
     Dumbbell Calf Raise             4 × 10–15   RIR 1    rest  90 s  accessory double
     Pallof Press                    2 × 12      RIR 2    rest  60 s  core      double
 
-Pull — about 52 min
+Pull — about 56 min
     Barbell Row                     3 × 9–12    RIR 2    rest 180 s  main      double
     Chin-up                         3 × 7–10    RIR 2    rest 150 s  secondary reps_to_load
     Cable Row                       2 × 7–12    RIR 2    rest 150 s  secondary double
     Face Pull                       2 × 10–15   RIR 1    rest  90 s  accessory double
+    Lateral Raise                   2 × 10–15   RIR 1    rest  90 s  accessory double
     Dumbbell Curl                   4 × 10–15   RIR 1    rest  90 s  accessory double
     Calf Raise                      4 × 10–15   RIR 1    rest  90 s  accessory double
     Band Pallof Press               2 × 10–15   RIR 2    rest  60 s  core      reps_to_load
@@ -50,25 +52,25 @@ Legs — about 63 min
     Hanging Knee Raise              3 × 12–15   RIR 2    rest  60 s  core      reps_to_load
 
 Weekly hard sets (band) status
-  chest          18  (12–18)  in  max/session 10
+  chest          16  (12–18)  in  max/session 8
   back           18  (12–18)  in  max/session 9
-  shoulders      18  (12–18)  in  max/session 9
+  shoulders      18  (12–18)  in  max/session 7
   biceps       14.5  (12–15)  in  max/session 9.5
-  triceps        15  (12–15)  in  max/session 7.5
+  triceps        15  (12–15)  in  max/session 8
   forearms       13  (4–18)  in  max/session 6
-  traps           5  (4–18)  in  max/session 3.5
-  core           23  (12–23)  in  max/session 9
+  traps           6  (4–18)  in  max/session 4.5
+  core         22.5  (12–23)  in  max/session 9
   quads          17  (12–18)  in  max/session 10
   hamstrings     17  (12–18)  in  max/session 9.5
   glutes         18  (12–18)  in  max/session 9
   calves         15  (12–15)  in  max/session 4
-Patterns: push 16, pull 16, hinge 11, squat 6, lunge 7, core 10, isolation 41
-Planes: push_horizontal 11, push_vertical 5, pull_horizontal 10, pull_vertical 6
+Patterns: push 16, pull 16, hinge 11, squat 6, lunge 7, core 10, isolation 40
+Planes: push_horizontal 12, push_vertical 4, pull_horizontal 10, pull_vertical 6
 Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
 Errors: none
 Notes: 
-  - Upper A takes about 62 min, shorter than your 75.
+  - Upper A takes about 61 min, shorter than your 75.
   - Lower A takes about 58 min, shorter than your 75.
-  - Push takes about 59 min, shorter than your 75.
-  - Pull takes about 52 min, shorter than your 75.
+  - Push takes about 53 min, shorter than your 75.
+  - Pull takes about 56 min, shorter than your 75.
   - Legs takes about 63 min, shorter than your 75.

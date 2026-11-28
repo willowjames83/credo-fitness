@@ -5,15 +5,15 @@ minimum dose: false · short days: false
 
 Full Body A — about 64 min
   A Back Squat                      4 × 7–12    RIR 2    rest  90 s  main      double
-  A Chin-up                         4 × 7–10    RIR 2    rest  90 s  secondary reps_to_load
+  A Hammer Curl                     4 × 10–15   RIR 1    rest  90 s  accessory double
   B Bench Press                     4 × 7–12    RIR 2    rest  90 s  main      double
   B Bulgarian Split Squat           4 × 7–12    RIR 2    rest  90 s  secondary double
-  C Barbell Row                     2 × 7–10    RIR 2    rest  75 s  secondary double
-  C Dumbbell Bench Press            2 × 7–12    RIR 2    rest  75 s  secondary double
-    Landmine Press                  2 × 7–12    RIR 2    rest  90 s  secondary double
-    Leg Curl                        2 × 10–15   RIR 1    rest  60 s  accessory double
-  D Hammer Curl                     4 × 10–15   RIR 1    rest  60 s  accessory double
-  D Dumbbell Calf Raise             4 × 10–15   RIR 1    rest  60 s  accessory double
+  C Barbell Row                     4 × 7–10    RIR 2    rest  75 s  secondary double
+  C Dumbbell Calf Raise             4 × 10–15   RIR 1    rest  75 s  accessory double
+  D Chin-up                         2 × 7–10    RIR 2    rest  75 s  secondary reps_to_load
+  D Landmine Press                  2 × 7–12    RIR 2    rest  75 s  secondary double
+  E Leg Curl                        2 × 10–15   RIR 1    rest  60 s  accessory double
+  E Lateral Raise                   2 × 10–15   RIR 1    rest  60 s  accessory double
 
 Full Body B — about 57 min
     Trap Bar Deadlift               4 × 7–12    RIR 2    rest 120 s  main      double
@@ -32,29 +32,29 @@ Full Body C — about 61 min
   A Leg Press                       3 × 7–12    RIR 2    rest  90 s  main      double
   A Single-Leg Glute Bridge         2 × 10–15   RIR 1    rest  90 s  accessory reps_to_load
   B Barbell Row                     4 × 9–12    RIR 2    rest  90 s  main      double
-  B Band Pallof Press               3 × 10–15   RIR 2    rest  90 s  core      reps_to_load
+  B Incline DB Press                4 × 7–12    RIR 2    rest  90 s  secondary double
   C Romanian Deadlift               2 × 7–12    RIR 2    rest  75 s  secondary double
-  C Incline DB Press                2 × 7–12    RIR 2    rest  75 s  secondary double
-  D Dumbbell Overhead Press         2 × 7–12    RIR 2    rest  75 s  secondary double
-  D Cable Fly                       2 × 10–15   RIR 1    rest  75 s  accessory double
-  E Overhead Tricep Extension       4 × 10–15   RIR 1    rest  60 s  accessory double
-  E Seated Calf Raise               4 × 10–15   RIR 1    rest  60 s  accessory double
+  C Dumbbell Overhead Press         2 × 7–12    RIR 2    rest  75 s  secondary double
+  D Cable Fly                       3 × 10–15   RIR 1    rest  60 s  accessory double
+  D Overhead Tricep Extension       3 × 10–15   RIR 1    rest  60 s  accessory double
+  D Dumbbell Curl                   3 × 10–15   RIR 1    rest  60 s  accessory double
+    Seated Calf Raise               4 × 10–15   RIR 1    rest  60 s  accessory double
 
 Weekly hard sets (band) status
-  chest          16  (12–18)  in  max/session 8
+  chest          17  (12–18)  in  max/session 7
   back           18  (12–18)  in  max/session 7
-  shoulders    16.5  (12–18)  in  max/session 6
-  biceps         13  (12–15)  in  max/session 9
-  triceps        14  (12–15)  in  max/session 6
-  forearms       11  (4–18)  in  max/session 5
-  traps           6  (4–18)  in  max/session 3
-  core           15  (12–23)  in  max/session 6
+  shoulders    17.5  (12–18)  in  max/session 6
+  biceps         15  (12–15)  in  max/session 8
+  triceps        13  (12–15)  in  max/session 6
+  forearms     12.5  (4–18)  in  max/session 5
+  traps           8  (4–18)  in  max/session 3
+  core           12  (12–23)  in  max/session 5
   quads          17  (12–18)  in  max/session 8
   hamstrings   16.5  (12–18)  in  max/session 6
   glutes       17.5  (12–18)  in  max/session 7
   calves         12  (12–15)  in  max/session 4
-Patterns: push 16, pull 16, hinge 10, squat 7, lunge 6, core 3, isolation 30
-Planes: push_horizontal 10, push_vertical 6, pull_horizontal 8, pull_vertical 8
+Patterns: push 16, pull 16, hinge 10, squat 7, lunge 6, isolation 35
+Planes: push_horizontal 10, push_vertical 6, pull_horizontal 10, pull_vertical 6
 Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
 Errors: none
 Notes: none
