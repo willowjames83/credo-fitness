@@ -16,7 +16,6 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUserData } from "@/data/hooks";
 import {
   keyLifts,
-  LIFT_WINDOW_WEEKS,
   scoreHistory,
   scoreMemo,
   startOfIsoWeek,
@@ -194,12 +193,8 @@ export function ProgressOverview() {
 
         {lifts.length > 0 ? (
           <section aria-labelledby="lifts-heading">
-            <SectionHeader
-              title={<span id="lifts-heading">Lifts</span>}
-              action={
-                <span className="pr-2 text-13 text-text-2">Last {LIFT_WINDOW_WEEKS} weeks</span>
-              }
-            />
+            {/* Each row says what its change compares against ("since 5 Oct"). */}
+            <SectionHeader title={<span id="lifts-heading">Lifts</span>} />
             <LiftList
               lifts={lifts}
               unit={units.mass}

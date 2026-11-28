@@ -73,10 +73,10 @@ test("History: all-time stats and the records list, with rep records labelled", 
   await page.getByRole("radio", { name: "Records" }).click();
   const records = page.getByRole("list", { name: "Records, newest first" });
   await expect(records.getByRole("listitem").first()).toBeVisible();
-  await expect(records).toContainText(/est\. 1RM|rep record/);
-  // Accessory records never claim an estimated 1RM.
-  for (const row of await records.getByRole("listitem").filter({ hasText: /\d+ reps/ }).all()) {
-    await expect(row).toContainText("rep record");
+  await expect(records).toContainText(/est\. 1RM|rep record|heaviest yet/);
+  // Power and accessory records (set records) never claim an estimated 1RM.
+  for (const row of await records.getByRole("listitem").filter({ hasText: /rep record|heaviest yet/ }).all()) {
+    await expect(row).not.toContainText("est. 1RM");
   }
 });
 

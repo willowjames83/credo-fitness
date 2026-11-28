@@ -1,6 +1,9 @@
 import { z } from "zod";
 import {
   bestE1rm,
+  liftMeasure,
+  liftTrend,
+  recordKind,
   completedWorkingSets,
   exerciseHistory,
   getExercise,
@@ -51,18 +54,19 @@ export function prJson(pr: PersonalRecord, data: UserData, unit: MassUnit) {
     exercise: exerciseName(pr.exerciseId, data.customExercises),
     workoutId: pr.workoutId,
     at: iso(pr.achievedAt),
-    /** "e1rm": a new best estimated 1RM. "reps": a rep record (accessory lifts), more reps than before at this load or heavier. */
-    kind: pr.kind ?? "e1rm",
-    e1rm: mass(pr.e1rmKg, unit),
+    /** "e1rm": a new best estimated 1RM (loaded compound lifts). "reps": more reps than before at this load or heavier. "load": a heaviest-yet load for the prescribed reps (power and accessory work). */
+    kind: recordKind(pr),
+    e1rm: recordKind(pr) === "e1rm" ? mass(pr.e1rmKg, unit) : null,
     previousE1rm: pr.previousE1rmKg == null ? null : mass(pr.previousE1rmKg, unit),
     ...(pr.kind === "reps" ? { previousReps: pr.previousReps ?? null } : {}),
     set: { weight: mass(pr.set.massKg, unit), reps: pr.set.reps },
   };
 }
 
-/** "Bench Press e1RM 102 kg" or "Hammer Curl 14 kg × 12 (rep record)". */
-function prText(pr: ReturnType<typeof prJson>, unit: MassUnit): string {
-  return pr.kind === "reps" ? `${pr.exercise} ${pr.set.weight} ${unit} × ${pr.set.reps} (rep record)` : `${pr.exercise} e1RM ${pr.e1rm} ${unit}`;
+/** "Bench Press e1RM 102 kg", "Hammer Curl 14 kg × 12 (rep record)" or "Kettlebell Swing 24 kg × 10 (heaviest yet)". */
+export function prText(pr: ReturnType<typeof prJson>, unit: MassUnit): string {
+  if (pr.kind === "e1rm") return `${pr.exercise} e1RM ${pr.e1rm} ${unit}`;
+  return `${pr.exercise} ${pr.set.weight} ${unit} × ${pr.set.reps} (${pr.kind === "load" ? "heaviest yet" : "rep record"})`;
 }
 
 export const listWorkouts = defineTool({
@@ -181,7 +185,7 @@ export const getExerciseHistory = defineTool({
   name: "get_exercise_history",
   title: "Exercise history",
   description:
-    "History of one exercise: per-session best set, estimated 1RM (Epley), top weight, volume and reps (newest first), the all-time best, " +
+    "History of one exercise: per-session best set, estimated 1RM (Epley; loaded compound lifts only), top weight, volume and reps (newest first), the all-time best, " +
     "and the recommended working weight for the next session.",
   kind: "read",
   input: {
@@ -201,6 +205,9 @@ export const getExerciseHistory = defineTool({
     const { mass: unit } = await ctx.units({ mass: args.unit });
     const def = requireExercise(args.exercise_id, data.customExercises);
     const history = exerciseHistory(data.workouts, def.id, { asOf: ctx.now, custom: data.customExercises });
+    // One measure per lift (as in the app): an e1RM only for loaded compound lifts.
+    const measure = liftMeasure(def);
+    const withE1rm = measure === "e1rm";
     const sessions = history
       .slice()
       .reverse()
@@ -209,7 +216,7 @@ export const getExerciseHistory = defineTool({
         workoutId: s.workoutId,
         at: iso(s.at),
         bestSet: s.bestSet ? { weight: mass(s.bestSet.massKg, unit), reps: s.bestSet.reps } : null,
-        e1rm: s.e1rmKg > 0 ? mass(s.e1rmKg, unit) : null,
+        e1rm: withE1rm && s.e1rmKg > 0 ? mass(s.e1rmKg, unit) : null,
         topWeight: mass(s.topMassKg, unit),
         volume: mass(s.volumeKg, unit),
         sets: s.sets,
@@ -218,7 +225,9 @@ export const getExerciseHistory = defineTool({
         maxDistanceM: s.maxDistanceM || null,
         rir: s.rir,
       }));
-    const best = bestE1rm(data.workouts, def.id, { asOf: ctx.now, benchmarks: data.benchmarkResults });
+    const best = withE1rm ? bestE1rm(data.workouts, def.id, { asOf: ctx.now, benchmarks: data.benchmarkResults }) : null;
+    // Power and accessory work: the best set (power: the heaviest load done for the prescribed reps).
+    const bestSet = withE1rm ? null : liftTrend(data.workouts, def.id, { asOf: ctx.now, custom: data.customExercises }).best;
     // The same next prescription as the app's exercise page and session summary.
     const nextWe = data.profile ? nextPrescriptionFor(data, def.id, ctx.now) : null;
     const firstSet = nextWe?.sets.find((s) => s.kind === "working");
@@ -235,6 +244,7 @@ export const getExerciseHistory = defineTool({
     const text = [
       `${def.name}: ${history.length} session${history.length === 1 ? "" : "s"} logged.`,
       best ? `Best e1RM ${fmtMass(best.e1rmKg, unit)} on ${iso(best.at)!.slice(0, 10)}${best.set ? ` (${fmtMass(best.set.massKg, unit)} × ${best.set.reps})` : ""}.` : null,
+      bestSet && bestSet.best.massKg > 0 ? `Best set ${fmtMass(bestSet.best.massKg, unit)} × ${bestSet.best.reps} on ${iso(bestSet.at)!.slice(0, 10)} (measured by ${measure === "load" ? "load for the prescribed reps" : "best set"}, no e1RM).` : null,
       ...sessions.map(
         (s) =>
           `${s.at!.slice(0, 10)}: ${s.bestSet ? `${s.bestSet.weight} ${unit} × ${s.bestSet.reps}` : `${s.reps.join("/")} reps`}` +
@@ -245,9 +255,13 @@ export const getExerciseHistory = defineTool({
     ].filter(Boolean);
     return {
       structured: {
-        exercise: { id: def.id, name: def.name, tracking: def.tracking },
+        exercise: { id: def.id, name: def.name, tracking: def.tracking, measure },
         sessions,
-        best: best ? { e1rm: mass(best.e1rmKg, unit), at: iso(best.at), source: best.source } : null,
+        best: best
+          ? { e1rm: mass(best.e1rmKg, unit), at: iso(best.at), source: best.source }
+          : bestSet && bestSet.best.massKg > 0
+            ? { set: { weight: mass(bestSet.best.massKg, unit), reps: bestSet.best.reps }, at: iso(bestSet.at) }
+            : null,
         nextRecommendation: next,
         unit,
       },
@@ -260,7 +274,7 @@ export const getPersonalRecords = defineTool({
   name: "get_personal_records",
   title: "Personal records",
   description:
-    "Personal records (a new all-time best estimated 1RM on an exercise that already had one), newest first. " +
+    "Personal records, newest first, each in its lift's measure: a new all-time best estimated 1RM for loaded compound lifts; for power and accessory work a set record (more reps at a load, or a heaviest-yet load for the prescribed reps). " +
     "Optionally for one exercise or since a date.",
   kind: "read",
   input: {
@@ -281,7 +295,7 @@ export const getPersonalRecords = defineTool({
     const records = all.slice(0, args.limit ?? 20).map((pr) => prJson(pr, data, unit));
     const text = records.length
       ? records
-          .map((r) => `${r.at!.slice(0, 10)} · ${r.exercise}: e1RM ${r.e1rm} ${unit}${r.previousE1rm != null ? ` (was ${r.previousE1rm})` : ""} from ${r.set.weight} ${unit} × ${r.set.reps}`)
+          .map((r) => `${r.at!.slice(0, 10)} · ${r.kind === "e1rm" ? `${r.exercise}: e1RM ${r.e1rm} ${unit}${r.previousE1rm != null ? ` (was ${r.previousE1rm})` : ""} from ${r.set.weight} ${unit} × ${r.set.reps}` : prText(r, unit)}`)
           .join("\n")
       : "No personal records yet. PRs appear once an exercise beats its earlier best.";
     return { structured: { records, total: all.length, unit }, text };

@@ -25,7 +25,7 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { newId, now } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { alternativesFor, applyReadiness, asksForEffort, isAccessoryForRecords, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
+import { alternativesFor, applyReadiness, asksForEffort, liftMeasure, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
 import {
   addSet,
   completeSet,
@@ -231,9 +231,9 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const flags = useMemo(
     () =>
       focused && baseline
-        ? liveSetFlags(focused, { tracking: focusedDef?.tracking, accessory: isAccessoryForRecords(focused, custom), baseline, previous: previous?.sets ?? null })
+        ? liveSetFlags(focused, { tracking: focusedDef?.tracking, measure: liftMeasure(focusedDef), baseline, previous: previous?.sets ?? null })
         : undefined,
-    [focused, focusedDef, baseline, previous, custom],
+    [focused, focusedDef, baseline, previous],
   );
 
   const focusExercise = (id: Id | null) => {

@@ -99,7 +99,7 @@ export function PublicWorkout({ snapshot }: { snapshot: WorkoutShareSnapshot }) 
                 <span className="text-text">{p.exercise}</span>
                 <span className="font-mono text-text-2">
                   {p.kind === "reps"
-                    ? `${n(Math.round(displayMassValue(p.massKg, mass)))} ${mass} × ${p.reps}, rep record`
+                    ? `${n(Math.round(displayMassValue(p.massKg, mass)))} ${mass} × ${p.reps}, best set`
                     : `e1RM ${n(Math.round(displayMassValue(p.e1rmKg, mass)))} ${mass}`}
                 </span>
               </li>

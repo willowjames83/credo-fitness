@@ -4,6 +4,7 @@ import {
   PILLAR_WEIGHTS,
   ageFrom,
   bestE1rm,
+  liftMeasure,
   cmToFtIn,
   computeScores,
   currentBodyMassKg,
@@ -225,6 +226,8 @@ export const getStrengthBreakdown = defineTool({
     }));
     const since = ctx.now - 90 * 86_400_000;
     const lifts = loggedExerciseIds(data.workouts, ctx.now)
+      // Loaded compound lifts only: an e1RM means nothing for a curl or a swing.
+      .filter((id) => liftMeasure(getExercise(id, data.customExercises)) === "e1rm")
       .map((id) => ({ id, best: bestE1rm(data.workouts, id, { since, asOf: ctx.now, benchmarks: data.benchmarkResults }) }))
       .filter((l) => l.best && l.best.e1rmKg > 0)
       .sort((a, b2) => b2.best!.e1rmKg - a.best!.e1rmKg)

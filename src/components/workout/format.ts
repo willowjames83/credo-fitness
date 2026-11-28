@@ -1,4 +1,4 @@
-import { displayMassValue, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { describeStep, displayMassValue, recordKind, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -93,23 +93,9 @@ export function setAside(
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** "60 → 62.5 kg", "8 → 9 reps", "40 → 45 s", "30 → 35 m" for a next-time step. */
+/** A next-time step in the one wording every screen uses (`describeStep`): "+5 lb", "+1 rep a set", "+4 reps". */
 export function nextStepText(step: NextStep, unit: MassUnit, perSide?: boolean): string {
-  if (step.total && step.metric !== "load") {
-    const d = step.to - step.from;
-    const what = step.metric === "time" ? "s" : step.metric === "distance" ? "m" : d === 1 ? "rep" : "reps";
-    return `+${d} ${what} total`;
-  }
-  switch (step.metric) {
-    case "load":
-      return `${massNumber(step.from, unit)} → ${massNumber(step.to, unit)} ${loadUnitLabel(unit, perSide)}`;
-    case "time":
-      return `${step.from} → ${step.to} s`;
-    case "distance":
-      return `${step.from} → ${step.to} m`;
-    default:
-      return `${step.from} → ${step.to} reps`;
-  }
+  return describeStep(step, unit, perSide);
 }
 
 /**
@@ -147,16 +133,20 @@ export function e1rmNumber(kg: number, unit: MassUnit): string {
 }
 
 /**
- * How a record reads in a list. An e1RM record: "95 kg", "est. 1RM", "+3 kg". A rep record
- * (accessory lifts): "12 reps", "rep record", "+2 reps" over the best before at that load.
+ * How a record reads, in the lift's measure (`recordKind`). An e1RM record (loaded compound
+ * lifts): value "95 kg", label "est. 1RM", gain "+3 kg". A set record has no number of its own
+ * (the set is the record, shown next to it): a rep record is "rep record" "+2 reps" (over the best
+ * before at that load or heavier), a heavier load for the prescribed reps is "heaviest yet".
  */
 export function recordText(
   pr: Pick<PersonalRecord, "kind" | "e1rmKg" | "previousE1rmKg" | "set" | "previousReps">,
   unit: MassUnit,
-): { value: string; label: string; gain: string | null } {
-  if (pr.kind === "reps") {
+): { value: string | null; label: string; gain: string | null } {
+  const kind = recordKind(pr);
+  if (kind === "load") return { value: null, label: "heaviest yet", gain: null };
+  if (kind === "reps") {
     const gain = pr.previousReps != null ? pr.set.reps - pr.previousReps : 0;
-    return { value: `${pr.set.reps} reps`, label: "rep record", gain: gain > 0 ? `+${gain} ${gain === 1 ? "rep" : "reps"}` : null };
+    return { value: null, label: "rep record", gain: gain > 0 ? `+${gain} ${gain === 1 ? "rep" : "reps"}` : null };
   }
   const gain = pr.previousE1rmKg != null ? displayMassValue(pr.e1rmKg - pr.previousE1rmKg, unit) : 0;
   return {

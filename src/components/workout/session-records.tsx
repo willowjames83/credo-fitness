@@ -43,11 +43,14 @@ export function SessionRecords({
               <Trophy aria-hidden className="size-[18px] shrink-0 text-ember-ink" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-15 font-semibold text-text">{name}</p>
-                <p className="text-13 text-text-2">
+                <p className="flex flex-wrap items-baseline gap-x-2 text-13 text-text-2" data-testid="record-line">
                   <span className="font-mono">{setText(pr.set, def?.tracking, unit, { withUnit: true, perSide: def?.perSide })}</span>
-                  {" · "}
-                  <span className="font-mono">{rec.value}</span> {rec.label}
-                  {rec.gain ? <span className="font-mono text-ember-ink"> {rec.gain}</span> : null}
+                  <span aria-hidden className="text-text-3">·</span>
+                  <span>
+                    {rec.label}
+                    {rec.value ? <span className="font-mono text-text"> {rec.value}</span> : null}
+                    {rec.gain ? <span className="font-mono text-ember-ink"> {rec.gain}</span> : null}
+                  </span>
                 </p>
               </div>
               <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />

@@ -164,12 +164,12 @@ describe("live set marks", () => {
     const b = set({ massKg: 100, reps: 5, completedAt: NOW + 1 });
     const c = set({ massKg: 100, reps: 6, completedAt: NOW + 2 });
     const e = we({ sets: [a, b, c] });
-    const flags = liveSetFlags(e, { tracking: "weight_reps", accessory: false, baseline: { e1rmKg: 110, reps: [] }, previous: null });
+    const flags = liveSetFlags(e, { tracking: "weight_reps", measure: "e1rm", baseline: { e1rmKg: 110, reps: [] }, previous: null });
     expect(flags.get(a.id)).toBe("record");
     expect(flags.get(b.id)).toBeUndefined();
     expect(flags.get(c.id)).toBe("record");
     // The first time ever is a baseline, not a record.
-    expect(liveSetFlags(e, { tracking: "weight_reps", accessory: false, baseline: none, previous: null }).size).toBe(0);
+    expect(liveSetFlags(e, { tracking: "weight_reps", measure: "e1rm", baseline: none, previous: null }).size).toBe(0);
   });
 
   it("marks rep records for accessories and 'better' against the same set last time", () => {
@@ -177,11 +177,11 @@ describe("live set marks", () => {
     const b = set({ massKg: 12, reps: 11, completedAt: NOW + 1 });
     const e = we({ exerciseId: "dumbbell_curl", sets: [a, b] });
     const prev = [set({ massKg: 12, reps: 12 }), set({ massKg: 12, reps: 10 })];
-    const flags = liveSetFlags(e, { tracking: "weight_reps", accessory: true, baseline: { e1rmKg: 17, reps: [{ massKg: 12, reps: 12 }] }, previous: prev });
+    const flags = liveSetFlags(e, { tracking: "weight_reps", measure: "best_set", baseline: { e1rmKg: 17, reps: [{ massKg: 12, reps: 12 }] }, previous: prev });
     expect(flags.get(a.id)).toBe("record");
     expect(flags.get(b.id)).toBe("better");
     const bw = we({ exerciseId: "pull_up", sets: [set({ reps: 9 })] });
-    expect([...liveSetFlags(bw, { tracking: "bodyweight_reps", accessory: false, baseline: none, previous: [set({ reps: 8 })] }).values()]).toEqual(["better"]);
+    expect([...liveSetFlags(bw, { tracking: "bodyweight_reps", measure: "e1rm", baseline: none, previous: [set({ reps: 8 })] }).values()]).toEqual(["better"]);
   });
 
   it("reads the baseline from completed sessions before this one and lift benchmarks", () => {

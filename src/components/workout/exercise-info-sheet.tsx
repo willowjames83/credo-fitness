@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useUserData } from "@/data/hooks";
-import { exerciseHistory, formatMass, type ExerciseDefinition, type MassUnit } from "@/domain";
+import { exerciseHistory, formatMass, liftMeasure, type ExerciseDefinition, type MassUnit } from "@/domain";
 import { ExerciseNote } from "@/components/exercises/exercise-note";
 import { exerciseMeta } from "@/components/exercises/labels";
 import { sessionBestText } from "./format";
@@ -84,7 +84,7 @@ export function ExerciseInfoSheet({
                   <span className="text-15 text-text">{dateFmt.format(h.at)}</span>
                   <span className="flex items-baseline gap-3 font-mono text-15 text-text">
                     {sessionBestText(h, def.tracking, unit)}
-                    {h.e1rmKg > 0 ? <span className="text-13 text-text-2">e1RM {formatMass(h.e1rmKg, unit)}</span> : null}
+                    {h.e1rmKg > 0 && liftMeasure(def) === "e1rm" ? <span className="text-13 text-text-2">e1RM {formatMass(h.e1rmKg, unit)}</span> : null}
                   </span>
                 </li>
               ))}

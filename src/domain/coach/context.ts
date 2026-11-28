@@ -14,6 +14,7 @@ import { maxHeartRate, weeklyZone2Minutes } from "../cardio/zones";
 import { bestE1rm, loggedExerciseIds, setE1rm } from "../engine/e1rm";
 import { progressionInsights } from "../engine/insights";
 import { personalRecords } from "../engine/prs";
+import { liftMeasure } from "../engine/measure";
 import { regionRecovery } from "../engine/recovery";
 import { blockStatus, type DeloadReason } from "../engine/block";
 import { describePlanPreferences } from "../engine/describe";
@@ -134,7 +135,7 @@ export interface CoachContext {
     /** Best e1RM in the last 90 days of the heaviest logged loaded lifts. */
     keyLifts: Array<{ name: string; e1rmKg: number; at: Timestamp }>;
   };
-  /** `kind: "reps"` = a rep record (accessory lifts): more reps than before at that load or heavier. */
+  /** `kind: "reps"` = a set record (power and accessory work): more reps than before at that load or heavier (`previousReps`), or a heaviest-yet load for the prescribed reps (`previousReps` null). */
   prs: Array<{ exercise: string; e1rmKg: number; previousE1rmKg: number | null; massKg: number; reps: number; at: Timestamp; kind?: "reps"; previousReps?: number | null }>;
   program: {
     name: string;
@@ -368,7 +369,7 @@ export function buildCoachContext(data: UserData, asOf: Timestamp, opts: { train
   const since90 = asOf - 90 * MS_PER_DAY;
   const keyLifts = loggedExerciseIds(data.workouts, asOf)
     .map((id) => ({ id, def: getExercise(id, data.customExercises) }))
-    .filter((x) => x.def && x.def.tracking === "weight_reps" && x.def.compound)
+    .filter((x) => x.def && liftMeasure(x.def) === "e1rm")
     .map((x) => ({ id: x.id, best: bestE1rm(data.workouts, x.id, { since: since90, asOf, benchmarks: data.benchmarkResults }) }))
     .filter((x): x is { id: string; best: NonNullable<typeof x.best> } => !!x.best)
     .sort((a, b) => b.best.e1rmKg - a.best.e1rmKg)
@@ -680,7 +681,7 @@ export function renderCoachContext(ctx: CoachContext): string {
     for (const p of ctx.prs) {
       lines.push(
         p.kind === "reps"
-          ? `- ${dayKey(p.at)} ${p.exercise}: ${m(p.massKg)} × ${p.reps}, rep record` + (p.previousReps ? ` (was ${p.previousReps} reps)` : "")
+          ? `- ${dayKey(p.at)} ${p.exercise}: ${m(p.massKg)} × ${p.reps}, ` + (p.previousReps ? `rep record (was ${p.previousReps} reps)` : "heaviest yet for the prescribed reps")
           : `- ${dayKey(p.at)} ${p.exercise}: ${m(p.massKg)} × ${p.reps}, e1RM ${m(p.e1rmKg)}` +
               (p.previousE1rmKg ? ` (was ${m(p.previousE1rmKg)})` : ""),
       );

@@ -43,8 +43,8 @@ describe("progressionInsights", () => {
     expect(ins).toHaveLength(1);
     expect(ins[0]!.title).toBe("Rep record: 14 kg × 12");
     expect(ins[0]!.detail).toMatch(/^2 more reps/);
-    // Heavier for fewer reps raises the e1RM but is no record for an accessory.
-    const heavier = [...ws, workout(T0 + 6 * DAY, [{ id: "hammer_curl", sets: [[18, 8]], rir: 2 }])];
+    // Heavier for fewer reps than prescribed (10–12) raises the e1RM but is no record for an accessory.
+    const heavier = [...ws, workout(T0 + 6 * DAY, [{ id: "hammer_curl", sets: [[18, 8]], rir: 2, target: { repMin: 10, repMax: 12 } }])];
     expect(progressionInsights(emptyData({ workouts: heavier }), T0 + 7 * DAY).filter((i) => i.kind === "pr")).toEqual([]);
   });
 
@@ -100,7 +100,7 @@ describe("progressionInsights", () => {
     const ws = series("back_squat", 3, () => [102.0582, 8, 3]);
     const lb = profile({ units: { mass: "lb", distance: "mi" } });
     const ins = progressionInsights(emptyData({ workouts: ws, profile: lb }), ws[2]!.startedAt + DAY, { unit: "lb" });
-    expect(ins.find((i) => i.kind === "increase")!.title).toBe("Up to 235 lb");
+    expect(ins.find((i) => i.kind === "increase")!.title).toBe("+10 → 235 lb");
   });
 
   it("says nothing about a lift not trained for four weeks", () => {

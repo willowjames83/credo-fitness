@@ -6,6 +6,7 @@ import {
   alternativesFor,
   avoidedIds,
   bestE1rm,
+  liftMeasure,
   exerciseNote,
   exerciseUsage,
   favoriteIds,
@@ -121,7 +122,8 @@ export const getExerciseTool = defineTool({
       limit: 6,
     }).map((e) => brief(e, favs, avoid));
     const similar = similarExercises(def, 6, data.customExercises).map((e) => brief(e, favs, avoid));
-    const best = bestE1rm(data.workouts, def.id, { asOf: ctx.now, benchmarks: data.benchmarkResults });
+    // An e1RM only for loaded compound lifts (`liftMeasure`), as in the app.
+    const best = liftMeasure(def) === "e1rm" ? bestE1rm(data.workouts, def.id, { asOf: ctx.now, benchmarks: data.benchmarkResults }) : null;
     const usage = exerciseUsage(data.workouts, ctx.now).get(def.id);
     const exercise = {
       ...brief(def, favs, avoid),

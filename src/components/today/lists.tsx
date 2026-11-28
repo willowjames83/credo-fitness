@@ -17,7 +17,7 @@ import {
   type Timestamp,
 } from "@/domain";
 import { fmtRelativeDay } from "@/components/progress/format";
-import { nextStepText, recordText } from "@/components/workout/format";
+import { nextStepText, recordText, setText } from "@/components/workout/format";
 
 const INSIGHT_ICON: Record<Exclude<InsightKind, "increase">, React.ReactNode> = {
   pr: <Trophy />,
@@ -38,7 +38,10 @@ export function lastSessionLine(last: LastSession, unit: MassUnit, custom?: Cust
     const top = last.records[0]!;
     const name = getExercise(top.exerciseId, custom)?.name ?? top.exerciseId;
     const r = recordText(top, unit);
-    return `${n} ${n === 1 ? "record" : "records"} · ${name} ${r.value}`;
+    const def = getExercise(top.exerciseId, custom);
+    // An e1RM record by its estimate; a set record by its set ("Hammer Curl 20 lb × 12").
+    const what = r.value ?? setText(top.set, def?.tracking, unit, { withUnit: true, perSide: def?.perSide });
+    return `${n} ${n === 1 ? "record" : "records"} · ${name} ${what}`;
   }
   return `${last.sets} sets${last.isDeload ? " · deload" : ""}`;
 }
@@ -63,6 +66,53 @@ export function nextTimeLine(
   const stall = nextUp(insights).stalls[0];
   if (stall) return `${def(stall.exerciseId)?.name ?? stall.exerciseId}: ${stall.title.charAt(0).toLowerCase()}${stall.title.slice(1)}`;
   return null;
+}
+
+export interface LiftNoteRow {
+  exerciseId: string;
+  /** The one line: what goes up next time ("+5 lb", "+1 rep a set"), else the note's title. */
+  line: string;
+  /** The lift set a record last session. */
+  record: boolean;
+  /** What the row is about, for its icon. */
+  kind: "up" | Exclude<InsightKind, "increase">;
+}
+
+/**
+ * The "Your lifts" sheet as one row per lift, in one wording: each lift the last session moves
+ * up (its step), then lifts whose next session goes up without having been trained last time
+ * (their increase, same wording), then the other notes. A record is a mark on the lift's row,
+ * not a row of its own; a stalled or reset lift keeps its note.
+ */
+export function liftNoteRows(
+  steps: readonly ExerciseOutcome[],
+  insights: readonly ProgressionInsight[],
+  unit: MassUnit,
+  custom?: Custom,
+): LiftNoteRow[] {
+  const rows = new Map<string, LiftNoteRow>();
+  const perSide = (id: string) => getExercise(id, custom)?.perSide;
+  for (const s of steps) {
+    if (!s.next) continue;
+    rows.set(s.exerciseId, { exerciseId: s.exerciseId, line: nextStepText(s.next, unit, perSide(s.exerciseId)), record: false, kind: "up" });
+  }
+  // Increases first (they read like steps), then stalls and resets, then milestones.
+  const order: Record<InsightKind, number> = { increase: 0, deload: 1, plateau: 2, pr: 3, milestone: 4 };
+  for (const i of [...insights].sort((a, b) => order[a.kind] - order[b.kind])) {
+    const row = rows.get(i.exerciseId);
+    if (i.kind === "pr") {
+      if (row) row.record = true;
+      else rows.set(i.exerciseId, { exerciseId: i.exerciseId, line: i.title, record: true, kind: "pr" });
+      continue;
+    }
+    if (row) {
+      // A stall or reset says more than a step; an increase is the same comparison as the step.
+      if (i.kind === "deload" || i.kind === "plateau") Object.assign(row, { line: i.title, kind: i.kind });
+      continue;
+    }
+    rows.set(i.exerciseId, { exerciseId: i.exerciseId, line: i.title, record: false, kind: i.kind === "increase" ? "up" : i.kind });
+  }
+  return [...rows.values()];
 }
 
 /**
@@ -90,9 +140,8 @@ export function TodayLinks({
   const next = nextTimeLine(steps, insights, unit, custom);
   // The sheet: the last session's rises (as its summary lists them), then the other notes. An
   // increase note is the same comparison, so only lifts the last session did not train add one.
-  const stepIds = new Set(steps.map((s) => s.exerciseId));
-  const notes = insights.filter((i) => i.kind !== "increase" || !stepIds.has(i.exerciseId));
-  const count = steps.length + notes.length;
+  const rows = liftNoteRows(steps, insights, unit, custom);
+  const count = rows.length;
   if (!last && count === 0) return null;
   // A stalled lift is the question people bring to a coach: offer it, already asked.
   const stuck = insights.find((i) => i.kind === "plateau" || i.kind === "deload");
@@ -126,32 +175,29 @@ export function TodayLinks({
         ) : null}
       </ListGroup>
       <Sheet open={open} onOpenChange={setOpen} title="Your lifts">
-        <ul className="-mx-1 overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
-          {steps.map((s) => (
-            <li key={`step-${s.exerciseId}`}>
+        <ul
+          className="-mx-1 overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border"
+          data-testid="lift-notes"
+        >
+          {rows.map((r) => (
+            <li key={r.exerciseId}>
               <ListRow
-                href={`/app/train/exercises/${s.exerciseId}`}
-                leading={<ArrowUp className="text-success-ink" />}
-                title={nameOf(s.exerciseId)}
-                description={
-                  <span className="font-mono text-text">
-                    {nextStepText(s.next!, unit, getExercise(s.exerciseId, custom)?.perSide)}
-                  </span>
+                href={`/app/train/exercises/${r.exerciseId}`}
+                leading={
+                  r.record ? (
+                    <Trophy className="text-ember-ink" />
+                  ) : r.kind === "up" ? (
+                    <ArrowUp className="text-success-ink" />
+                  ) : (
+                    INSIGHT_ICON[r.kind]
+                  )
                 }
-              />
-            </li>
-          ))}
-          {notes.map((i) => (
-            <li key={`${i.kind}-${i.exerciseId}`}>
-              <ListRow
-                href={`/app/train/exercises/${i.exerciseId}`}
-                leading={i.kind === "increase" ? <ArrowUp className="text-success-ink" /> : INSIGHT_ICON[i.kind]}
-                title={nameOf(i.exerciseId)}
+                title={nameOf(r.exerciseId)}
                 description={
-                  <>
-                    <span className="block text-text">{i.title}</span>
-                    <span className="block">{i.detail}</span>
-                  </>
+                  <span data-testid="lift-note">
+                    <span className={r.kind === "up" ? "font-mono text-text" : "text-text"}>{r.line}</span>
+                    {r.record && r.kind !== "pr" ? <span className="text-ember-ink"> · new record</span> : null}
+                  </span>
                 }
               />
             </li>

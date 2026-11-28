@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { at, DAY, emptyData, setting, workout } from "../testing/fixtures";
 import type { Program } from "../types";
+import { getExercise } from "../catalog/exercises";
 import { keyLifts, liftMetric, liftsByImportance, liftTrend, planMainLifts, repBests } from "./lifts";
 
 const WEEK = 7 * DAY;
@@ -18,11 +19,109 @@ function weekly(n: number, opts: { deloadWeek?: number; start?: number } = {}) {
 }
 
 describe("liftMetric", () => {
-  it("measures each tracking mode by its own number", () => {
-    expect(liftMetric({ tracking: "weight_reps" })).toBe("e1rm");
-    expect(liftMetric({ tracking: "bodyweight_reps" })).toBe("reps");
-    expect(liftMetric({ tracking: "duration" })).toBe("duration");
-    expect(liftMetric({ tracking: "carry" })).toBe("distance");
+  it("measures each lift by its one measure", () => {
+    expect(liftMetric(getExercise("bench_press"))).toBe("e1rm");
+    expect(liftMetric(getExercise("hammer_curl"))).toBe("best_set");
+    expect(liftMetric(getExercise("kettlebell_swing"))).toBe("load");
+    expect(liftMetric(getExercise("pullup"))).toBe("reps");
+    expect(liftMetric(getExercise("plank"))).toBe("duration");
+    expect(liftMetric(getExercise("farmer_carry"))).toBe("distance");
+  });
+});
+
+/** One bench session a week at these e1RM-ish loads (5 reps each); null = a deload at 60 kg. */
+function series(loads: Array<number | null>, gapWeeks: Record<number, number> = {}) {
+  let t = t0;
+  return loads.map((kg, i) => {
+    t += (i === 0 ? 0 : 1 + (gapWeeks[i] ?? 0)) * WEEK;
+    return workout(t, [{ id: "bench_press", sets: [[kg ?? 60, 5, 2]] }], { isDeload: kg == null });
+  });
+}
+const e5 = (kg: number) => kg * (1 + 5 / 30);
+
+describe("liftTrend: level and change", () => {
+  it("reads a steady climb over eight weeks as a rise, not ±0", () => {
+    // The demo's shape: up, a plateau at the peak, a deload, back a step under the peak.
+    const t = liftTrend(series([100, 105, 107.5, 110, 110, 110, null, 107.5]), "bench_press");
+    expect(t.current).toBeCloseTo(e5(110));
+    expect(t.change!.value).toBeCloseTo(e5(110) - e5(100));
+    expect(t.change!.since).toBe(t.sessions[0]!.at);
+    expect(t.change!.weeks).toBe(7);
+    expect(t.change!.from.massKg).toBe(100);
+    expect(t.change!.to.massKg).toBe(110);
+  });
+
+  it("is the same number as the chart's last point", () => {
+    const t = liftTrend(series([100, 105, 110, 102]), "bench_press");
+    const lastLive = t.sessions.filter((s) => !s.deload).at(-1)!;
+    expect(t.current).toBe(lastLive.level);
+  });
+
+  it("is not pulled down by one bad session", () => {
+    const t = liftTrend(series([100, 105, 110, 90]), "bench_press");
+    expect(t.current).toBeCloseTo(e5(110));
+    expect(t.change!.value).toBeGreaterThan(0);
+  });
+
+  it("does go down when the last three sessions are all lower", () => {
+    const t = liftTrend(series([110, 110, 110, 100, 100, 100]), "bench_press");
+    expect(t.current).toBeCloseTo(e5(100));
+    expect(t.change!.value).toBeLessThan(0);
+  });
+
+  it("ignores a deload at either end", () => {
+    const start = liftTrend(series([null, 100, 105, 110]), "bench_press");
+    expect(start.change!.from.massKg).toBe(100);
+    expect(start.change!.value).toBeCloseTo(e5(110) - e5(100));
+    const end = liftTrend(series([100, 105, 110, null]), "bench_press");
+    expect(end.sessions.at(-1)!.deload).toBe(true);
+    expect(end.sessions.at(-1)!.level).toBeNull();
+    expect(end.current).toBeCloseTo(e5(110));
+  });
+
+  it("after a layoff, the level is only what was done since", () => {
+    // 10 weeks off between sessions 3 and 4: the old peak is outside the level's six weeks.
+    const t = liftTrend(series([100, 105, 110, 95, 97.5], { 3: 10 }), "bench_press", { windowWeeks: 52 });
+    expect(t.current).toBeCloseTo(e5(97.5));
+    expect(t.change!.value).toBeLessThan(0);
+  });
+
+  it("over a long history compares with the level at the window's start", () => {
+    const loads = Array.from({ length: 104 }, (_, i) => 80 + i * 0.5);
+    const t = liftTrend(series(loads), "bench_press", { windowWeeks: 12 });
+    expect(t.change!.weeks).toBe(12);
+    expect(t.change!.value).toBeCloseTo(e5(80 + 103 * 0.5) - e5(80 + 91 * 0.5));
+  });
+
+  it("needs two weeks of history before it reports a change", () => {
+    expect(liftTrend(series([100, 105]), "bench_press").change).toBeNull();
+    expect(liftTrend(series([100, 102.5, 105]), "bench_press").change!.weeks).toBe(2);
+  });
+
+  it("measures power work by the heaviest load done for the prescribed reps", () => {
+    const ws = [
+      workout(t0, [{ id: "kettlebell_swing", sets: [[16, 10], [16, 10]], target: { repMin: 10, repMax: 10 } }]),
+      workout(t0 + WEEK, [{ id: "kettlebell_swing", sets: [[20, 10], [24, 6]], target: { repMin: 10, repMax: 10 } }]),
+      workout(t0 + 2 * WEEK, [{ id: "kettlebell_swing", sets: [[20, 10], [20, 10]], target: { repMin: 10, repMax: 10 } }]),
+    ];
+    const t = liftTrend(ws, "kettlebell_swing");
+    expect(t.metric).toBe("load");
+    // 24 kg × 6 was short of 10: it does not count.
+    expect(t.sessions.map((s) => s.value)).toEqual([16, 20, 20]);
+    expect(t.current).toBe(20);
+    expect(t.change!.value).toBe(4);
+  });
+
+  it("measures isolation work by its best set", () => {
+    const ws = [
+      workout(t0, [{ id: "hammer_curl", sets: [[9, 10], [9, 10]] }]),
+      workout(t0 + WEEK, [{ id: "hammer_curl", sets: [[9, 12], [9, 11]] }]),
+      workout(t0 + 2 * WEEK, [{ id: "hammer_curl", sets: [[9, 13], [9, 12]] }]),
+    ];
+    const t = liftTrend(ws, "hammer_curl");
+    expect(t.metric).toBe("best_set");
+    expect(t.currentSet).toMatchObject({ massKg: 9, reps: 13 });
+    expect(t.change!.from).toMatchObject({ massKg: 9, reps: 10 });
   });
 });
 
@@ -37,11 +136,11 @@ describe("liftTrend", () => {
     expect(t.change).toBeNull();
   });
 
-  it("reports the change between the first and last four weeks of the window", () => {
+  it("reports the change from the window's first level", () => {
     const t = liftTrend(weekly(12), "bench_press", { windowWeeks: 12 });
     const e = (kg: number) => kg * (1 + 5 / 30);
     expect(t.current).toBeCloseTo(e(80 + 11 * 2.5));
-    expect(t.change!.value).toBeCloseTo(e(80 + 11 * 2.5) - e(80 + 3 * 2.5));
+    expect(t.change!.value).toBeCloseTo(e(80 + 11 * 2.5) - e(80));
     expect(t.change!.weeks).toBe(11);
     expect(t.change!.ratio).toBeGreaterThan(0);
   });
@@ -54,10 +153,10 @@ describe("liftTrend", () => {
     expect(t.change!.value).toBeGreaterThan(0);
   });
 
-  it("needs two weeks of history before it reports a change, and halves the spans for a short one", () => {
+  it("needs two weeks of history before it reports a change", () => {
     expect(liftTrend(weekly(2), "bench_press").change).toBeNull();
     const t = liftTrend(weekly(3), "bench_press");
-    // Week 0 against week 2: the spans never overlap.
+    // Week 0 against week 2.
     expect(t.change!.value).toBeCloseTo(5 * (1 + 5 / 30));
     expect(t.change!.weeks).toBe(2);
   });
@@ -152,6 +251,35 @@ describe("key lifts", () => {
       ["db_curl", "frequent"],
     ]);
     expect(keyLifts(data, asOf, { limit: 3 }).map((l) => l.exerciseId)).toEqual(["back_squat", "rdl", "bench_press"]);
+  });
+
+  it("shows a squat, a hinge and a press first, heavy lifts over dumbbells, a small slip last", () => {
+    const many: Program = {
+      ...program,
+      days: [
+        {
+          id: "d",
+          label: "A",
+          focus: [],
+          exercises: ["goblet_squat", "barbell_row", "bench_press", "trap_bar_deadlift", "back_squat", "ohp"].map((exerciseId) => ({ exerciseId, sets: 3, repMin: 6, repMax: 10, restS: 120, role: "main" as const })),
+        },
+      ],
+    };
+    // Every lift climbs except bench, which slips about 1% over its last three sessions.
+    const ws = [0, 1, 2, 3, 4, 5].map((i) =>
+      workout(t0 + i * WEEK, [
+        { id: "goblet_squat", sets: [[20 + i, 10]] },
+        { id: "barbell_row", sets: [[70 + i, 8]] },
+        { id: "bench_press", sets: [[i < 3 ? 80 : 79, 8]] },
+        { id: "trap_bar_deadlift", sets: [[120 + i, 8]] },
+        { id: "back_squat", sets: [[100 + i, 8]] },
+        { id: "ohp", sets: [[45 + i, 8]] },
+      ]),
+    );
+    const data = emptyData({ workouts: ws, programs: [many], programState: state });
+    const lifts = keyLifts(data, t0 + 6 * WEEK);
+    expect(lifts.map((l) => l.exerciseId)).toEqual(["back_squat", "trap_bar_deadlift", "bench_press"]);
+    expect(lifts.at(-1)!.trend.change!.ratio).toBeLessThan(0);
   });
 
   it("leaves out lifts not trained in the window and rarely trained extras", () => {

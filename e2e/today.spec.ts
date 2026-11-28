@@ -35,7 +35,8 @@ test("the first viewport holds the ring, the pillar scores and the next action",
 test("the last session and what goes up next time are one row each", async ({ page }) => {
   const rows = page.getByRole("navigation", { name: "Last session and next" });
   // The demo's last session was yesterday or earlier and every lift has history: it says what it did.
-  await expect(rows.getByTestId("last-session")).toHaveText(/^(\d+ records? · .+ \d+ (lb|reps)|\d+ sets( · deload)?)$/);
+  // A record reads in its lift's measure: an est. 1RM ("245 lb") or a set ("20 lb / hand × 12").
+  await expect(rows.getByTestId("last-session")).toHaveText(/^(\d+ records? · .+ (\d+ lb|× \d+)|\d+ sets( · deload)?)$/);
   await expect(rows.getByTestId("next-time")).not.toBeEmpty();
 
   await rows.getByRole("button", { name: /^Next time/ }).click();

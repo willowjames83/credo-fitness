@@ -7,7 +7,7 @@ import { LineChart } from "@/components/charts/line-chart";
 import { Disclosure } from "@/components/ui/disclosure";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
-  displayMassValue,
+  recordKind,
   repBests,
   type ExerciseDefinition,
   type LiftSet,
@@ -18,7 +18,16 @@ import {
 } from "@/domain";
 import { cn } from "@/lib/cn";
 import { fmtDate } from "@/components/progress/format";
-import { liftChangeText, liftMetricLabel, liftValueText } from "@/components/progress/lifts";
+import {
+  liftChangeSign,
+  liftChangeText,
+  liftChartLabel,
+  liftChartValue,
+  liftLevelPoints,
+  liftMetricLabel,
+  liftSinceText,
+  liftValueText,
+} from "@/components/progress/lifts";
 import { massNumber, recordText, setText } from "@/components/workout/format";
 
 type Range = "3m" | "1y" | "all";
@@ -70,19 +79,24 @@ export function ExerciseHistory({
     const since = trend.lastAt - rangeWeeks * WEEK;
     return sessions.filter((s) => s.at >= since);
   }, [sessions, rangeWeeks, trend.lastAt]);
-  const y = (v: number) => (trend.metric === "e1rm" ? displayMassValue(v, unit) : v);
-  const line = shown.filter((s) => !s.deload).map((s) => ({ x: s.at, y: y(s.value) }));
-  const marks = shown.filter((s) => s.deload).map((s) => ({ x: s.at, y: y(s.value) }));
+  // The line is the lift's level (best of its last three sessions), the same number as the
+  // headline; deloads are open dots at what was done.
+  const firstShown = shown[0]?.at;
+  const line = liftLevelPoints(trend, unit, firstShown);
+  const marks = shown
+    .filter((s) => s.deload)
+    .map((s) => ({ x: s.at, y: liftChartValue(trend.metric, s, unit) }));
+  // Best sets by rep count: for lifts measured by load × reps (not power work, which has one rep count).
   const bests = useMemo(
     () =>
-      def.tracking === "weight_reps" && sessions.length > 1 ? repBests(sessions).slice(-6) : [],
-    [sessions, def.tracking],
+      (trend.metric === "e1rm" || trend.metric === "best_set") && sessions.length > 1 ? repBests(sessions).slice(-6) : [],
+    [sessions, trend.metric],
   );
   const change = liftChangeText(trend, unit);
+  const sign = liftChangeSign(trend, unit);
   const current = trend.current ?? trend.best?.value ?? 0;
   const best = trend.best;
-  const metricName =
-    trend.metric === "e1rm" ? `Estimated 1RM, ${unit}` : liftMetricLabel(trend.metric);
+  const metricName = liftChartLabel(trend.metric, unit);
   const recent = [...sessions].reverse().slice(0, RECENT);
 
   return (
@@ -97,22 +111,22 @@ export function ExerciseHistory({
               {trend.metric === "e1rm" ? "Est. 1RM" : liftMetricLabel(trend.metric)}
             </dt>
             <dd className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono text-30 leading-none text-text" data-testid="lift-current">
-                {liftValueText(trend.metric, current, unit)}
+              <span
+                className={cn("font-mono leading-none text-text", trend.metric === "best_set" ? "text-22" : "text-30")}
+                data-testid="lift-current"
+              >
+                {liftValueText(trend.metric, current, unit, trend.currentSet)}
               </span>
             </dd>
             {change && trend.change ? (
               <dd
+                data-testid="lift-change"
                 className={cn(
                   "mt-1 font-mono text-13",
-                  change.startsWith("+")
-                    ? "text-success-ink"
-                    : change.startsWith("−")
-                      ? "text-danger-ink"
-                      : "text-text-2",
+                  sign > 0 ? "text-success-ink" : sign < 0 ? "text-danger-ink" : "text-text-2",
                 )}
               >
-                {change} <span className="font-sans text-text-2">in {trend.change.weeks} wk</span>
+                {change} <span className="font-sans text-text-2">{liftSinceText(trend, now)}</span>
               </dd>
             ) : (
               <dd className="mt-1 text-13 text-text-2">
@@ -127,11 +141,12 @@ export function ExerciseHistory({
             <div className="text-right">
               <dt className="label-caps text-text-2">Best</dt>
               <dd className="mt-1 font-mono text-17 text-text" data-testid="lift-best">
-                {best ? liftValueText(trend.metric, best.value, unit) : "—"}
+                {best ? liftValueText(trend.metric, best.value, unit, best.best) : "—"}
               </dd>
               {best ? (
                 <dd className="mt-1 text-13 text-text-2">
-                  {setText(best.best, def.tracking, unit)} · {fmtDate(best.at, now)}
+                  {trend.metric === "best_set" ? "" : `${setText(best.best, def.tracking, unit)} · `}
+                  {fmtDate(best.at, now)}
                 </dd>
               ) : null}
             </div>
@@ -155,7 +170,7 @@ export function ExerciseHistory({
             ) : null}
             <LineChart
               className="mt-3"
-              label={`${metricName} per session${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
+              label={`${metricName}, best of the last 3 sessions${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
               series={{ label: metricName, points: line }}
               marks={marks}
               // A few pounds of noise should look like a few pounds: at least 10% of the lift.
@@ -166,7 +181,7 @@ export function ExerciseHistory({
               formatY={(v) => String(Math.round(v))}
             />
             <p className="flex items-center gap-3 pb-2 text-11 text-text-2">
-              <span>{metricName}</span>
+              <span>{metricName} · best of last 3 sessions</span>
               {marks.length > 0 ? (
                 <span className="flex items-center gap-1.5">
                   <span aria-hidden className="size-2 rounded-full border-[1.5px] border-text-3" />
@@ -253,7 +268,7 @@ export function ExerciseHistory({
                   <span className="text-right font-mono text-15 text-text">
                     {massNumber(p.set.massKg, unit)} × {p.set.reps}
                     <span className="ml-2 text-13 text-ember-ink" data-testid="record-value">
-                      {p.kind === "reps" ? "rep record" : r.value}
+                      {recordKind(p) === "e1rm" ? r.value : r.label}
                     </span>
                   </span>
                 </li>

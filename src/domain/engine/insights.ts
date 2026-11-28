@@ -11,15 +11,15 @@
  * session's targets, a stall (three sessions flat at 0–1 reps in reserve) has already reset the
  * load, and a long plateau tells the lifter what happens next. PRs are judged on reps actually
  * performed, never on reported reps in reserve. Lifts not trained in the last four weeks get no
- * notes at all. An accessory lift (by its role in its latest
- * session, as in `personalRecords`) reports a rep record, never a new estimated 1RM.
+ * notes at all. A lift measured by its set (power and accessory work, `liftMeasure`) reports a
+ * set record (more reps, or a heaviest-yet load), never a new estimated 1RM.
  */
 import { getExercise } from "../catalog/exercises";
 import type { Id, MassUnit, ProgressionInsight, Timestamp, UserData } from "../types";
 import { MS_PER_DAY, formatMass, roundLoadKg } from "../units";
 import { bestE1rm, exerciseHistory, loggedExerciseIds, type ExerciseSession } from "./e1rm";
-import { isAccessoryForRecords, personalRecords } from "./prs";
-import { nextChangeFor, upcomingPrescriptions, type NextData, type NextStep, type Upcoming } from "./next-time";
+import { isAccessoryForRecords, personalRecords, recordKind } from "./prs";
+import { describeStep, nextChangeFor, upcomingPrescriptions, type NextData, type NextStep, type Upcoming } from "./next-time";
 import { workoutsAsOf } from "../records";
 
 const PRIORITY: Record<ProgressionInsight["kind"], number> = { pr: 0, increase: 1, deload: 2, plateau: 3, milestone: 4 };
@@ -62,15 +62,9 @@ export function detectPlateau(sessions: readonly ExerciseSession[], asOf: Timest
   return max > 0 && (max - Math.min(...e)) / max < FLAT;
 }
 
-/** "Up to 110 lb", "Up to 9 reps", "Up to 45 s", "+2 reps in total" for an increase. */
-export function increaseTitle(step: NextStep, fmt: (kg: number) => string): string {
-  if (step.metric === "load") return `Up to ${fmt(step.to)}`;
-  const u = step.metric === "time" ? "s" : step.metric === "distance" ? "m" : null;
-  if (step.total) {
-    const d = step.to - step.from;
-    return `+${d} ${u ?? (d === 1 ? "rep" : "reps")} in total`;
-  }
-  return `Up to ${step.to} ${u ?? (step.to === 1 ? "rep" : "reps")}`;
+/** An increase in the one next-time wording (`describeStep`): "+5 lb", "+1 rep a set", "+4 reps", "+5 s". */
+export function increaseTitle(step: NextStep, unit: MassUnit, perSide?: boolean): string {
+  return describeStep(step, unit, perSide);
 }
 
 type InsightData = Pick<UserData, "workouts" | "benchmarkResults" | "customExercises" | "profile"> & Partial<NextData>;
@@ -107,17 +101,20 @@ export function progressionInsights(data: InsightData, asOf: Timestamp, opts: { 
       const bench = bestE1rm([], exerciseId, { asOf: latest.at - 1, benchmarks: data.benchmarkResults })?.e1rmKg ?? 0;
       const prevBest = Math.max(0, bench, ...earlier);
       const recent = asOf - latest.at <= RECENT_DAYS * MS_PER_DAY;
-      const role = data.workouts.find((w) => w.id === latest.workoutId)?.exercises.find((e) => e.exerciseId === exerciseId)?.role;
-      if (isAccessoryForRecords({ exerciseId, role }, data.customExercises)) {
+      if (isAccessoryForRecords({ exerciseId }, data.customExercises)) {
         const rec = records.findLast((r) => r.exerciseId === exerciseId && r.workoutId === latest.workoutId && r.kind === "reps");
         if (rec && recent) {
           const more = rec.previousReps != null ? rec.set.reps - rec.previousReps : 0;
-          push({
-            kind: "pr",
-            title: `Rep record: ${fmt(rec.set.massKg)} × ${rec.set.reps}`,
-            detail: more > 0 ? `${more} more ${more === 1 ? "rep" : "reps"} than your best at this load or heavier.` : "More reps than ever at this load or heavier.",
-            currentKg: rec.set.massKg,
-          });
+          push(
+            recordKind(rec) === "load"
+              ? { kind: "pr", title: `Heaviest yet: ${fmt(rec.set.massKg)} × ${rec.set.reps}`, detail: "A heavier load than ever for the reps it asked for.", currentKg: rec.set.massKg }
+              : {
+                  kind: "pr",
+                  title: `Rep record: ${fmt(rec.set.massKg)} × ${rec.set.reps}`,
+                  detail: more > 0 ? `${more} more ${more === 1 ? "rep" : "reps"} than your best at this load or heavier.` : "More reps than ever at this load or heavier.",
+                  currentKg: rec.set.massKg,
+                },
+          );
         }
       } else if (prevBest > 0 && latest.performedE1rmKg > prevBest + 0.05 && recent && latest.bestSet) {
         push({
@@ -162,7 +159,7 @@ export function progressionInsights(data: InsightData, asOf: Timestamp, opts: { 
         const why = change.next.rationaleShort ?? change.next.rationale;
         push({
           kind: "increase",
-          title: increaseTitle(step, fmt),
+          title: increaseTitle(step, unit, def.perSide),
           detail: (why ? why.trim().replace(/[.]?$/, ". ") : "") + "It's already in your next session.",
           currentKg: step.metric === "load" ? step.from : last.topMassKg,
           suggestedKg: step.metric === "load" ? step.to : undefined,

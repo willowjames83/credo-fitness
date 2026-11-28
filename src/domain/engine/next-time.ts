@@ -10,7 +10,8 @@
  */
 import { getExercise } from "../catalog/exercises";
 import { isLive } from "../records";
-import type { Id, Timestamp, TrackingMode, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
+import type { Id, MassUnit, Timestamp, TrackingMode, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
+import { displayMassValue } from "../units";
 import { makeWorkoutExercise } from "./logging";
 import { buildWorkout, nextSession } from "./session";
 
@@ -125,6 +126,22 @@ function amount(set: Pick<WorkoutSet, "reps" | "durationS" | "distanceM" | "targ
  * increase wins; at the same load, more reps (seconds, metres) per the working sets' targets.
  * Only increases are returned.
  */
+/**
+ * A next-time step in one wording everywhere (summary, Today, notes): what goes up, as a signed
+ * amount in the lifter's units. "+5 → 135 lb" (a load step and the new load; "/ hand" for per-side loads), "+1 rep a
+ * set" (straight sets), "+4 reps" (sets with different targets: the total), "+5 s", "+5 m".
+ */
+export function describeStep(step: NextStep, unit: MassUnit, perSide?: boolean): string {
+  if (step.metric === "load") {
+    const d = Math.round((displayMassValue(step.to, unit) - displayMassValue(step.from, unit)) * 10) / 10;
+    const to = displayMassValue(step.to, unit);
+    return `+${d} → ${Number.isInteger(to) ? to : to.toFixed(1)} ${unit}${perSide ? " / hand" : ""}`;
+  }
+  const d = step.to - step.from;
+  const what = step.metric === "time" ? "s" : step.metric === "distance" ? "m" : d === 1 ? "rep" : "reps";
+  return `+${d} ${what}${step.total || step.metric !== "reps" ? "" : " a set"}`;
+}
+
 export function nextStep(today: Pick<WorkoutExercise, "sets">, next: Pick<WorkoutExercise, "sets"> | null | undefined, tracking: TrackingMode | undefined): NextStep | null {
   if (!next) return null;
   const sets = doneSets(today);

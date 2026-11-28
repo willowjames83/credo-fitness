@@ -72,20 +72,22 @@ test("Progress leads with the key lifts; each opens its history, All lifts lists
   await page.goto("/app/progress");
   const lifts = page.getByRole("list", { name: "Key lifts" });
   await expect(lifts.getByRole("link").first()).toBeVisible();
-  // The plan's main lifts and favourites, at most four, each with its value in the lifter's unit.
-  const count = await lifts.getByRole("link").count();
-  expect(count).toBeGreaterThan(0);
-  expect(count).toBeLessThanOrEqual(4);
-  await expect(lifts.getByRole("link").first()).toHaveAccessibleName(/: \d+ (lb|reps|s|m) /);
+  // Three lifts, each with its value in the lifter's unit and what the change compares against.
+  await expect(lifts.getByRole("link")).toHaveCount(3);
+  await expect(lifts.getByRole("link").first()).toHaveAccessibleName(/: \d+ (lb|reps|s|m) .*since \d+ \w+$/);
   // The raw this-week-vs-last-week table is gone (it misled across deload weeks).
   await expect(page.getByRole("heading", { name: "This week vs last week" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "All lifts" }).click();
   await page.waitForURL(/\/app\/progress\/lifts$/);
-  const all = page.getByRole("list", { name: "Lifts trained recently" });
-  await expect(all.getByRole("link").first()).toBeVisible();
-  expect(await all.getByRole("link").count()).toBeGreaterThanOrEqual(count);
-  await all.getByRole("link").first().click();
+  // The plan's main lifts lead; every other lift is one tap down.
+  const main = page.getByRole("list", { name: "Main lifts" });
+  await expect(main.getByRole("link").first()).toBeVisible();
+  expect(await main.getByRole("link").count()).toBeLessThanOrEqual(8);
+  await expect(page.getByRole("list", { name: "Other lifts" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Other lifts/ }).click();
+  await expect(page.getByRole("list", { name: "Other lifts" }).getByRole("link").first()).toBeVisible();
+  await main.getByRole("link").first().click();
   await page.waitForURL(/\/app\/train\/exercises\/.+/);
   await expect(page.getByTestId("lift-current")).toBeVisible();
 });

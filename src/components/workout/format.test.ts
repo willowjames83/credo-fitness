@@ -3,14 +3,14 @@ import { nextStepText, recordText, setAside, summaryHeadline } from "./format";
 
 describe("nextStepText", () => {
   it("names the step in the lifter's units", () => {
-    expect(nextStepText({ metric: "load", from: 60, to: 62.5 }, "kg")).toBe("60 → 62.5 kg");
-    expect(nextStepText({ metric: "load", from: 20, to: 22.5 }, "kg", true)).toBe("20 → 22.5 kg / hand");
-    expect(nextStepText({ metric: "load", from: 45.359237, to: 47.627199 }, "lb")).toBe("100 → 105 lb");
-    expect(nextStepText({ metric: "reps", from: 8, to: 9 }, "kg")).toBe("8 → 9 reps");
-    expect(nextStepText({ metric: "time", from: 40, to: 45 }, "kg")).toBe("40 → 45 s");
-    expect(nextStepText({ metric: "distance", from: 30, to: 35 }, "lb")).toBe("30 → 35 m");
-    expect(nextStepText({ metric: "reps", from: 44, to: 46, total: true }, "kg")).toBe("+2 reps total");
-    expect(nextStepText({ metric: "reps", from: 44, to: 45, total: true }, "kg")).toBe("+1 rep total");
+    expect(nextStepText({ metric: "load", from: 60, to: 62.5 }, "kg")).toBe("+2.5 → 62.5 kg");
+    expect(nextStepText({ metric: "load", from: 20, to: 22.5 }, "kg", true)).toBe("+2.5 → 22.5 kg / hand");
+    expect(nextStepText({ metric: "load", from: 45.359237, to: 47.627199 }, "lb")).toBe("+5 → 105 lb");
+    expect(nextStepText({ metric: "reps", from: 8, to: 9 }, "kg")).toBe("+1 rep a set");
+    expect(nextStepText({ metric: "time", from: 40, to: 45 }, "kg")).toBe("+5 s");
+    expect(nextStepText({ metric: "distance", from: 30, to: 35 }, "lb")).toBe("+5 m");
+    expect(nextStepText({ metric: "reps", from: 44, to: 46, total: true }, "kg")).toBe("+2 reps");
+    expect(nextStepText({ metric: "reps", from: 44, to: 45, total: true }, "kg")).toBe("+1 rep");
   });
 });
 
@@ -57,7 +57,11 @@ describe("recordText", () => {
 
   it("reads a rep record as reps, never as an estimated 1RM", () => {
     const r = recordText({ kind: "reps", e1rmKg: 20, previousE1rmKg: null, set: { massKg: 14, reps: 12 }, previousReps: 10 }, "kg");
-    expect(r).toEqual({ value: "12 reps", label: "rep record", gain: "+2 reps" });
+    expect(r).toEqual({ value: null, label: "rep record", gain: "+2 reps" });
+  });
+
+  it("reads a heavier load at the prescribed reps as heaviest yet", () => {
+    expect(recordText({ kind: "reps", e1rmKg: 20, previousE1rmKg: null, set: { massKg: 16, reps: 10 }, previousReps: null }, "kg")).toEqual({ value: null, label: "heaviest yet", gain: null });
     expect(recordText({ kind: "reps", e1rmKg: 20, previousE1rmKg: null, set: { massKg: 14, reps: 11 }, previousReps: 10 }, "lb").gain).toBe("+1 rep");
   });
 });

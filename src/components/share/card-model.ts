@@ -5,6 +5,7 @@
 import {
   PILLAR_WEIGHTS,
   displayMassValue,
+  recordKind,
   formatDuration,
   tierLabel,
   type CredoScores,
@@ -73,6 +74,19 @@ export function massText(kg: number, unit: MassUnit): string {
 
 export function prCardModel(pr: PersonalRecord, opts: { exerciseName: string; unit: MassUnit }): PrCardModel {
   const { unit } = opts;
+  if (recordKind(pr) === "load") {
+    return {
+      kind: "pr",
+      exercise: opts.exerciseName,
+      load: massText(pr.set.massKg, unit),
+      unit,
+      reps: pr.set.reps,
+      e1rm: `${massText(pr.set.massKg, unit)} ${unit}`,
+      metric: "Heaviest yet",
+      delta: null,
+      date: formatCardDate(pr.achievedAt),
+    };
+  }
   if (pr.kind === "reps") {
     const more = pr.previousReps != null ? pr.set.reps - pr.previousReps : 0;
     return {

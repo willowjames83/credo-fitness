@@ -3,7 +3,7 @@ import { ALL_EQUIPMENT } from "../catalog/exercises";
 import { at, DAY, emptyData, preferences, profile, uid, workout } from "../testing/fixtures";
 import type { WorkoutExercise, WorkoutSet } from "../types";
 import { progressionInsights } from "./insights";
-import { inActivePlan, nextChangeFor, nextPrescriptionFor, nextStep, upcomingPrescriptions } from "./next-time";
+import { describeStep, inActivePlan, nextChangeFor, nextPrescriptionFor, nextStep, upcomingPrescriptions } from "./next-time";
 import { nextTimeSteps, sessionOutcome } from "./outcome";
 import { buildWorkout, nextSession } from "./session";
 import { runSimulation } from "./simulate";
@@ -27,6 +27,18 @@ function set(over: Partial<WorkoutSet>): WorkoutSet {
 function we(over: Partial<WorkoutExercise> & { sets: WorkoutSet[] }): WorkoutExercise {
   return { id: uid("we"), exerciseId: "bench_press", target: { sets: over.sets.length, repMin: 6, repMax: 8, restS: 120 }, ...over };
 }
+
+describe("describeStep", () => {
+  it("says every step as a signed amount in the lifter's units", () => {
+    expect(describeStep({ metric: "load", from: 60, to: 62.5 }, "kg")).toBe("+2.5 → 62.5 kg");
+    expect(describeStep({ metric: "load", from: 20, to: 22 }, "kg", true)).toBe("+2 → 22 kg / hand");
+    expect(describeStep({ metric: "load", from: 45.359237, to: 47.627199 }, "lb")).toBe("+5 → 105 lb");
+    expect(describeStep({ metric: "reps", from: 8, to: 9 }, "kg")).toBe("+1 rep a set");
+    expect(describeStep({ metric: "reps", from: 44, to: 48, total: true }, "kg")).toBe("+4 reps");
+    expect(describeStep({ metric: "time", from: 40, to: 45 }, "kg")).toBe("+5 s");
+    expect(describeStep({ metric: "distance", from: 30, to: 35 }, "kg")).toBe("+5 m");
+  });
+});
 
 describe("nextStep", () => {
   const today = we({ sets: [set({ massKg: 60, reps: 8, targetReps: 8 }), set({ massKg: 60, reps: 8, targetReps: 8 })] });

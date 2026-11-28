@@ -54,7 +54,7 @@ import {
   whenInput,
 } from "../format";
 import { benchmarkDisplay, benchmarkPercentileFor } from "./pillars";
-import { prJson } from "./training";
+import { prJson, prText } from "./training";
 import { DELETE_WINDOW_MS } from "../context";
 
 const WRITE = { destructiveHint: false, idempotentHint: false } as const;
@@ -209,7 +209,7 @@ export const logWorkout = defineTool({
     const workingSets = exercises.reduce((n, e) => n + e.sets.filter((s) => s.kind === "working").length, 0);
     const text = [
       `Logged "${workout.name}" on ${iso(startedAt)!.slice(0, 10)}: ${exercises.length} exercise${exercises.length === 1 ? "" : "s"}, ${workingSets} working sets (id ${workout.id}).`,
-      prs.length ? `New PRs: ${prs.map((pr) => `${pr.exercise} e1RM ${pr.e1rm} ${unit}${pr.previousE1rm != null ? ` (was ${pr.previousE1rm})` : ""}`).join(", ")}.` : "No new PRs.",
+      prs.length ? `New PRs: ${prs.map((pr) => prText(pr, unit)).join(", ")}.` : "No new PRs.",
       advanced ? "Advanced the program to its next day." : null,
       "It reaches the user's devices on their next sync. Undo with delete_record within 24 hours if this was a mistake.",
     ].filter(Boolean);

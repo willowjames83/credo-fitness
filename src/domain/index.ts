@@ -16,6 +16,7 @@ export * from "./catalog/protein-sources";
 // Training engine
 export * from "./engine/e1rm";
 export * from "./engine/prs";
+export * from "./engine/measure";
 export * from "./engine/weights";
 export * from "./engine/recovery";
 export * from "./engine/rotation";

@@ -270,9 +270,14 @@ function Records() {
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className="block font-mono text-15 text-text">{rec.value}</span>
+                  {/* An e1RM record leads with the estimate; a set record (the set is on the left) with its gain. */}
+                  {rec.value ? (
+                    <span className="block font-mono text-15 text-text">{rec.value}</span>
+                  ) : rec.gain ? (
+                    <span className="block font-mono text-15 text-success-ink">{rec.gain}</span>
+                  ) : null}
                   <span className="block text-13 text-text-2">
-                    {rec.gain ? (
+                    {rec.value && rec.gain ? (
                       <span className="font-mono text-success-ink">{rec.gain} </span>
                     ) : null}
                     {rec.label}

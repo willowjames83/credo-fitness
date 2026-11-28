@@ -14,7 +14,8 @@ import { startOfIsoWeek } from "../units";
 import { performedE1rm } from "./e1rm";
 import { previousPerformance } from "./logging";
 import { isActivePlanSession, nextPrescriptionFor, nextStep, upcomingPrescriptions, type NextStep, type OutcomeMetric, type Upcoming } from "./next-time";
-import { prsForWorkout } from "./prs";
+import { prsForWorkout, setRecord } from "./prs";
+import { measuredBySet, type LiftMeasure } from "./measure";
 import { weeklyVolume } from "./volume";
 
 export interface ExerciseOutcome {
@@ -165,28 +166,27 @@ export function recordBaseline(
 
 /**
  * Marks for the completed working sets of an exercise in the live logger, in completion order:
- * "record" when a set beats every earlier result (an e1RM record for main and secondary lifts, a
- * rep record at that load or heavier for accessories — as `personalRecords` counts them, so the
+ * "record" when a set beats every earlier result in the lift's measure (an e1RM record for loaded
+ * compound lifts, a set record for power and accessory work — as `personalRecords` counts them, so the
  * summary agrees); else "better" when it beats the same set last time. The first time an
  * exercise is logged sets a baseline, never a record.
  */
 export function liveSetFlags(
   exercise: WorkoutExercise,
-  ctx: { tracking: TrackingMode | undefined; accessory: boolean; baseline: RecordBaseline; previous: readonly WorkoutSet[] | null },
+  ctx: { tracking: TrackingMode | undefined; measure: LiftMeasure; baseline: RecordBaseline; previous: readonly WorkoutSet[] | null },
 ): Map<Id, SetFlag> {
   const out = new Map<Id, SetFlag>();
   const working = exercise.sets.filter((s) => s.kind === "working");
   const order = working.filter((s) => !!s.completedAt).sort((a, b) => (a.completedAt ?? 0) - (b.completedAt ?? 0));
   let best = ctx.baseline.e1rmKg;
-  const reps = [...ctx.baseline.reps];
   const loaded = ctx.tracking === "weight_reps" || ctx.tracking == null || ctx.tracking === "bodyweight_reps";
   for (const s of order) {
     let flag: SetFlag | null = null;
     if (loaded && s.massKg > 0 && (s.reps ?? 0) > 0) {
-      if (ctx.accessory) {
-        const atLoad = reps.filter((x) => x.massKg >= s.massKg - 1e-6).map((x) => x.reps);
-        if (ctx.baseline.reps.length > 0 && atLoad.length > 0 && (s.reps ?? 0) > Math.max(...atLoad)) flag = "record";
-        reps.push({ massKg: s.massKg, reps: s.reps ?? 0 });
+      if (measuredBySet(ctx.measure)) {
+        // Judged against what was done before this session, as `personalRecords` does.
+        const set = { massKg: s.massKg, reps: s.reps ?? 0 };
+        if (setRecord(ctx.measure, set, ctx.baseline.reps, s.targetReps ?? exercise.target.repMin)) flag = "record";
       } else {
         // Without an earlier best the session sets the baseline: no records at all.
         const v = performedE1rm(s);

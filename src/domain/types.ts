@@ -596,11 +596,13 @@ export interface PersonalRecord {
   previousE1rmKg: number | null;
   set: { massKg: number; reps: number };
   /**
-   * Optional (absent = "e1rm"). "e1rm": a new best estimated 1RM (main and secondary lifts).
-   * "reps": more reps than ever at this load or heavier (accessory lifts, where a 1RM is noise).
+   * Optional (absent = "e1rm"). "e1rm": a new best estimated 1RM (loaded compound lifts).
+   * "reps": a set record for power and accessory work, where a 1RM is noise (`liftMeasure`):
+   * more reps than ever at this load or heavier, or (with `previousReps` null) a heaviest-yet load
+   * for the prescribed reps. `recordKind` names the two.
    */
   kind?: "e1rm" | "reps";
-  /** Rep records: the best reps at this load or heavier before this one. */
+  /** Set records: the best reps at this load or heavier before this one; null for a heaviest-yet load. */
   previousReps?: number | null;
 }
 
