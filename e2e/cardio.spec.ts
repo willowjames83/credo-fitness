@@ -65,10 +65,13 @@ test("reload mid-session and resume where the timer is", async ({ page }) => {
   await page.getByRole("button", { name: /^Zone 2 Zone 2/ }).click();
   await page.getByRole("button", { name: /^Start Zone 2/ }).click();
   await expect(page.getByTestId("cardio-player")).toBeVisible();
-  await page.waitForTimeout(3_000);
+  // Wait on the clock itself, not a fixed delay: three seconds in.
+  const atLeast3s = /^00:(0[3-9]|[1-5]\d)$/;
+  await expect(page.getByTestId("big-clock")).toHaveText(atLeast3s);
   await page.reload();
   await expect(page.getByTestId("cardio-player")).toBeVisible();
-  await expect(page.getByTestId("big-clock")).toHaveText(/^00:0[3-9]$/);
+  // It resumes from where it was (not from zero).
+  await expect(page.getByTestId("big-clock")).toHaveText(atLeast3s);
   // Minimise: the hub shows the running session.
   await page.getByRole("link", { name: /Minimise/ }).click();
   await expect(page.getByTestId("cardio-resume")).toContainText("Session in progress");

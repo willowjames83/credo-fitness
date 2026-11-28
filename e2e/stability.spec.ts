@@ -1,4 +1,4 @@
-import { expect, seed as seedDemo, test, type Page } from "./fixtures";
+import { expect, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
 
 // Plan: trial (generated warm-ups are Pro).
 async function seed(page: Page) {
@@ -68,11 +68,15 @@ test("delete a stability session and undo", async ({ page }) => {
   // Deleting lives on the session's own page, one tap from the hub.
   const rows = page.getByTestId("recent-stability").locator("li");
   const first = await rows.first().textContent();
+  const live = async () => (await readLocal(page, "mobilitySessions")).filter((m) => m.deletedAt == null).length;
+  const before = await live();
   await rows.first().getByRole("link").click();
   await page.getByRole("button", { name: "Delete session" }).click();
   await expect(page).toHaveURL(/\/app\/progress\/history$/);
   await expect(page.getByText(/^Deleted /)).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
+  // The undo is a write: wait until it is stored before leaving the page.
+  await expect.poll(live).toBe(before);
   await page.goto("/app/train/stability");
   await expect(rows.first()).toHaveText(first!);
 });

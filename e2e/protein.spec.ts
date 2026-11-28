@@ -58,6 +58,8 @@ test.describe("Protein", () => {
   test("create a preset and use it", async ({ page }) => {
     await page.getByRole("button", { name: /Edit presets|Save a preset/ }).click();
     const newPreset = page.getByRole("button", { name: "New preset" });
+    // The sheet opens on the list (with presets) or straight on the form (without): wait for either.
+    await expect(newPreset.or(page.getByLabel("Name"))).toBeVisible();
     if (await newPreset.isVisible()) await newPreset.click();
     await page.getByLabel("Name").fill("Cottage cheese bowl");
     await page.getByRole("button", { name: "Increase protein" }).click(); // 30 → 35

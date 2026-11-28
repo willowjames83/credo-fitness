@@ -1,4 +1,4 @@
-import { expect, seed, test } from "./fixtures";
+import { expect, readLocal, seed, test } from "./fixtures";
 
 // Plan: trial (percentiles are Pro; Free is covered in billing.spec.ts).
 test.beforeEach(async ({ page }) => {
@@ -45,9 +45,13 @@ test("open a past workout, edit a set, delete it and undo", async ({ page }) => 
     page.getByRole("button", { name: new RegExp(`^Edit set 1 of ${exercise.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: .* × 12$`) }),
   ).toBeVisible();
 
+  const live = async () => (await readLocal(page, "workouts")).filter((w) => w.deletedAt == null).length;
+  const before = await live();
   await page.getByRole("button", { name: "Delete session" }).click();
   await page.waitForURL(/\/progress\/history$/);
   await page.getByRole("button", { name: "Undo" }).click();
+  // The undo is a write: wait until it is stored before leaving the page.
+  await expect.poll(live).toBe(before);
   await page.goto(url);
   await expect(page.getByRole("heading", { name: title.trim(), level: 1 })).toBeVisible();
 });
