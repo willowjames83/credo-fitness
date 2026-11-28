@@ -79,3 +79,77 @@ test("History: all-time stats and the records list, with rep records labelled", 
     await expect(row).toContainText("rep record");
   }
 });
+
+/*
+ * Moved by the strength-loop pass. Each is at most two taps from where it was, and works.
+ */
+
+test("Train: another plan day and an empty workout live in Change session", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/train" });
+  const next = (await page.locator("#next-session-title").textContent())!.trim();
+  // Tap 1: Change session. Tap 2: another day of the plan.
+  await page.getByRole("button", { name: "Change session" }).click();
+  const sheet = page.getByRole("dialog", { name: "Change session" });
+  const other = sheet.getByRole("button", { name: /^Full Body/ }).filter({ hasNotText: next }).first();
+  const otherName = (await other.textContent())!.replace(/·\s*next/, "").trim();
+  await other.click();
+  await expect(sheet.getByTestId("change-session-name")).toHaveText(new RegExp(`^${otherName}`));
+  await expect(sheet.getByText(`Your plan carries on after ${otherName}.`)).toBeVisible();
+  // Tap 2 the other way: an empty workout.
+  await sheet.getByRole("button", { name: "Empty workout" }).click();
+  await expect(page).toHaveURL(/\/app\/train\/session$/);
+  await expect(page.getByRole("heading", { name: "An empty bar" })).toBeVisible();
+});
+
+test("This week against last week: each fact has a home one or two taps from Progress", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/progress" });
+  // Sessions per week: History groups them, this week and last, with a count each.
+  await page.getByRole("link", { name: "History and records" }).click();
+  await page.waitForURL(/\/app\/progress\/history$/);
+  for (const week of ["This week", "Last week"]) {
+    const group = page.getByRole("region", { name: week });
+    await expect(group).toBeVisible();
+    await expect(group.getByRole("link").first()).toBeVisible();
+  }
+  // Hard sets and sessions per week, with the previous week one tap back.
+  await page.goto("/app/progress/volume");
+  await expect(page.getByTestId("volume-week-label")).toHaveText("This week");
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(page.getByTestId("volume-week-label")).toHaveText(/^Week of /);
+});
+
+test("Today: the lift notes are one tap down, History two taps", async ({ page }) => {
+  await seed(page, { plan: "trial" });
+  const rows = page.getByRole("navigation", { name: "Last session and next" });
+  await rows.getByRole("button", { name: /^Next time/ }).click();
+  await expect(page.getByRole("dialog", { name: "Your lifts" }).getByRole("link").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Your lifts" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Progress", exact: true }).first().click();
+  await page.waitForURL(/\/app\/progress$/);
+  await page.getByRole("link", { name: "History and records" }).click();
+  await page.waitForURL(/\/app\/progress\/history$/);
+});
+
+test("Logger: the readiness check can be switched off from the workout menu", async ({ page }) => {
+  await seed(page, { plan: "trial" });
+  await page.goto("/app/train/session?start=next");
+  await expect(page.getByRole("button", { name: "Skip readiness check" })).toBeVisible();
+  // Tap 1: the menu. Tap 2: its settings; then the switch.
+  await page.getByRole("button", { name: "Workout options" }).click();
+  await page.getByRole("button", { name: /^Rest timer and logging/ }).click();
+  const settings = page.getByRole("dialog", { name: "Rest timer and logging" });
+  const ask = settings.getByRole("switch", { name: /Ask how I feel before a session/ });
+  await ask.click();
+  await expect(ask).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Skip readiness check" })).toHaveCount(0);
+});
+
+test("An exercise page keeps its start button and its cues", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/train/exercises" });
+  await page.getByRole("link", { name: /^Back Squat/ }).first().click();
+  await page.waitForURL(/\/app\/train\/exercises\/.+/);
+  await expect(page.getByRole("button", { name: /^(Add to today’s session|Start a workout with it)$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How to" })).toBeVisible();
+});

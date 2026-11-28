@@ -82,3 +82,50 @@ test("the browser back button closes nothing it shouldn't: back from a detail pa
  * (`npm run build && PORT=3211 npm start`). Documented manual check (e2e/README.md): open /app
  * once online, go offline in DevTools, reload: Today renders from the cache and local data.
  */
+
+/**
+ * The previous screen stays mounted (hidden) after a route change, so a sheet that only closes
+ * before navigating is left in the DOM and hosts the next screen's dialogs (Finish then opened
+ * nothing). Every way out through a sheet must leave no drawer behind.
+ */
+test("leaving through a sheet leaves no drawer behind, and the next screen's dialogs open", async ({ page }) => {
+  // Plan: trial.
+  await seed(page, { plan: "trial" });
+  const noDrawer = () => expect(page.locator("[data-sheet-layer]")).toHaveCount(0);
+
+  // A link inside a sheet: Today's lift notes → the lift's page → a workout with it → Finish.
+  const rows = page.getByRole("navigation", { name: "Last session and next" });
+  await rows.getByRole("button", { name: /^Next time/ }).click();
+  await page.getByRole("dialog", { name: "Your lifts" }).getByRole("link").first().click();
+  await page.waitForURL(/\/app\/train\/exercises\/.+/);
+  await noDrawer();
+  await page.getByRole("button", { name: /^(Add to today’s session|Start a workout with it)$/ }).click();
+  await page.waitForURL(/\/app\/train\/session$/);
+  await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+  await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+  await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+
+  // A sheet's primary action: a cardio session from the start sheet.
+  await page.goto("/app/train/cardio");
+  await page.getByRole("button", { name: /^Norwegian 4×4 Zone/ }).click();
+  await page.getByRole("button", { name: /^Start Norwegian 4×4/ }).click();
+  await expect(page.getByTestId("cardio-player")).toBeVisible();
+  await noDrawer();
+
+  // A routine from its detail sheet.
+  await page.goto("/app/train/stability");
+  await page.getByRole("button", { name: /Desk reset/ }).click();
+  await page.getByRole("dialog", { name: "Desk reset" }).getByRole("button", { name: /^Start/ }).click();
+  await expect(page.getByTestId("drill-name")).toBeVisible();
+  await noDrawer();
+
+  // An action sheet's choice that navigates: duplicating a program.
+  await page.goto("/app/train/programs/demo-plan");
+  await page.getByRole("button", { name: /^(Program options|More)/ }).first().click();
+  await page.getByRole("button", { name: "Duplicate" }).click();
+  await page.waitForURL((u) => /\/app\/train\/programs\/.+/.test(u.pathname) && !u.pathname.endsWith("/demo-plan"));
+  await noDrawer();
+});
