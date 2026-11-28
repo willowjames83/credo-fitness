@@ -105,15 +105,16 @@ test.describe("Train · Strength", () => {
   test("loads follow the user's unit", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train");
-    await expect(page.getByText(/^\d+ lb$/).first()).toBeVisible();
+    // Loads sit at the end of each prescription line: "4 × 8–10 · 115 lb".
+    await expect(page.getByTestId("prescription").filter({ hasText: / · \d+ lb( \/ hand)?$/ }).first()).toBeVisible();
     // Switch units in You → Units and appearance, then come back.
     await page.goto("/app/you/units");
     await page.getByRole("radio", { name: "Kilograms (kg)" }).click();
     await expect(page.getByRole("radio", { name: "Kilograms (kg)" })).toHaveAttribute("aria-checked", "true");
     await page.goto("/app/train");
     await expect(page.locator("#next-session-title")).toBeVisible();
-    await expect(page.getByText(/^\d+(\.\d)? kg$/).first()).toBeVisible();
-    await expect(page.getByText(/^\d+ lb$/)).toHaveCount(0);
+    await expect(page.getByTestId("prescription").filter({ hasText: / · \d+(\.\d)? kg( \/ hand)?$/ }).first()).toBeVisible();
+    await expect(page.getByTestId("prescription").filter({ hasText: / lb/ })).toHaveCount(0);
   });
 });
 
@@ -285,6 +286,74 @@ test.describe("Train · the plan's intent", () => {
     await page.goto("/app/train");
     await expect(logged).toBeVisible();
     await expect.poll(async () => Number((await logged.textContent())!.split("/")[0])).toBeGreaterThan(before);
+  });
+
+  test("the hub reads each exercise as one prescription line and Programs shows the same block week", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    const lines = page.getByTestId("prescription");
+    await expect(lines.first()).toBeVisible();
+    // "4 × 10–12 · 110 lb", "2 × 20 s", "3 × 8": sets × today's targets, then the load.
+    for (const t of await lines.allTextContents()) expect(t).toMatch(/^\d+ × \d+(–\d+)?( s| m)?( \+ \d+ × \d+(–\d+)?)?( · [\d.]+ (lb|kg)( \/ hand)?)?$/);
+    const week = (await page.getByTestId("block-position").textContent())?.trim();
+    await page.goto("/app/train/programs");
+    await expect(page.getByTestId("active-program-position")).toHaveText(new RegExp(`^${week} · next: `));
+  });
+
+  test("change session: the planned day fitted to 30 minutes keeps the plan's day", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    const day = (await page.locator("#next-session-title").textContent())!.trim();
+    await page.getByRole("button", { name: "Change session" }).click();
+    const sheet = page.getByRole("dialog", { name: "Change session" });
+    await expect(sheet.getByRole("button", { name: new RegExp(`^${day}`) })).toHaveAttribute("aria-pressed", "true");
+    const full = Number((await sheet.getByTestId("change-session-minutes").textContent())!.match(/~(\d+)/)![1]);
+    await sheet.getByRole("button", { name: "30 minutes" }).click();
+    await expect(sheet.getByTestId("change-session-minutes")).not.toHaveText(new RegExp(`~${full} min`));
+    const fitted = Number((await sheet.getByTestId("change-session-minutes").textContent())!.match(/~(\d+)/)![1]);
+    expect(fitted).toBeLessThanOrEqual(33);
+    await sheet.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/train\/session$/);
+    await expect(page.getByText(/Exercise 1 of \d+/)).toBeVisible();
+    const active = (await readLocal(page, "workouts")).find((w) => w.status === "active" && !w.deletedAt);
+    expect(active?.name).toBe(day);
+    expect(active?.programId).toBeTruthy();
+  });
+
+  test("change session: a one-off upper-body session with dumbbells only does not move the plan", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    const title = page.locator("#next-session-title");
+    const day = (await title.textContent())!.trim();
+    await page.getByRole("button", { name: "Change session" }).click();
+    const sheet = page.getByRole("dialog", { name: "Change session" });
+    await sheet.getByRole("button", { name: "Upper", exact: true }).click();
+    await sheet.getByRole("button", { name: "Dumbbells only" }).click();
+    await expect(sheet.getByTestId("change-session-name")).toHaveText("Upper body");
+    await expect(sheet.getByText(`${day} stays next`)).toBeVisible();
+    await sheet.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/train\/session$/);
+    await expect(page.getByText(/Exercise 1 of \d+/)).toBeVisible();
+    const active = (await readLocal(page, "workouts")).find((w) => w.status === "active" && !w.deletedAt);
+    expect(active?.name).toBe("Upper body");
+    expect(active?.programId ?? null).toBeNull();
+
+    await page.getByRole("button", { name: /^Complete (set 1 of \d+|warm-up)$/ }).click();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    await page.goto("/app/train");
+    await expect(title).toHaveText(day);
+  });
+
+  test("change session: Auto says why it chose the focus", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    await page.getByRole("button", { name: "Change session" }).click();
+    const sheet = page.getByRole("dialog", { name: "Change session" });
+    await sheet.getByRole("button", { name: "Auto", exact: true }).click();
+    await expect(sheet.getByTestId("change-session-reason")).not.toBeEmpty();
+    await expect(sheet.getByTestId("change-session-name")).toHaveText(/^(Full body|Upper body|Lower body)( · Deload)?$/);
   });
 
   test("changing split and rep range in Build my plan changes the preview", async ({ page }) => {
