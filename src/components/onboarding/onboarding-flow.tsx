@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/safe-next";
@@ -59,9 +60,8 @@ import {
 } from "./draft";
 
 const STORAGE_KEY = "credo.onboarding.v1";
-const FORM_ID = "onboarding-step";
 /** How long a tapped choice shows as selected before the next step comes in. */
-const CHOICE_BEAT_MS = 240;
+const CHOICE_BEAT_MS = 200;
 
 function readStored(): unknown {
   try {
@@ -108,7 +108,16 @@ export function OnboardingFlow() {
   const router = useRouter();
   const profile = useProfile();
   const requested = params.get("step");
-  const step: StepId = isStep(requested) ? requested : "welcome";
+  const fromUrl: StepId = isStep(requested) ? requested : "welcome";
+  // The step being moved to is rendered at once, inside the tap's own event, until the URL
+  // catches up: focusing its first field there is what lets a phone keep its keyboard up.
+  const [pending, setPending] = useState<StepId | null>(null);
+  const [seenUrl, setSeenUrl] = useState(fromUrl);
+  if (seenUrl !== fromUrl) {
+    setSeenUrl(fromUrl);
+    setPending(null);
+  }
+  const step: StepId = pending ?? fromUrl;
   const [draft, setDraft] = useState<OnboardingDraft>(() =>
     restoreDraft(readStored(), navigator.language),
   );
@@ -148,7 +157,10 @@ export function OnboardingFlow() {
       window.history.pushState(null, "", url);
       depth(1);
     } else window.history.replaceState(null, "", url);
-    setErrors({});
+    flushSync(() => {
+      setPending(next);
+      setErrors({});
+    });
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -199,8 +211,10 @@ export function OnboardingFlow() {
         { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" },
       );
     }
+    // Moving forward into a form, its first field takes focus (the keyboard stays up from name to
+    // age); everywhere else the heading does.
     const target =
-      step === "name" && dir > 0
+      (step === "name" || step === "about") && dir > 0
         ? el.querySelector<HTMLElement>("input")
         : el.querySelector<HTMLElement>("h1");
     target?.focus({ preventScroll: true });
@@ -347,17 +361,17 @@ export function OnboardingFlow() {
     );
   else if (step === "lifts")
     action = hasAnyLift(draft) ? (
-      <Button type="submit" form={FORM_ID} variant="primary" size="lg" block>
+      <Button variant="primary" size="lg" block onClick={next}>
         Continue
       </Button>
     ) : (
-      <Button type="submit" form={FORM_ID} variant="secondary" size="lg" block>
+      <Button variant="secondary" size="lg" block onClick={next}>
         Skip
       </Button>
     );
   else if (!CHOICE_STEPS.has(step) || entry.answered || (step === "equipment" && exactEquipment))
     action = (
-      <Button type="submit" form={FORM_ID} variant="primary" size="lg" block>
+      <Button variant="primary" size="lg" block onClick={next}>
         Continue
       </Button>
     );
@@ -380,11 +394,24 @@ export function OnboardingFlow() {
           {step === "welcome" ? (
             <Welcome onStart={() => go("name")} />
           ) : (
+            // Enter in a field moves on: to the next field when the key reads "next" and there is
+            // one, else it continues. Handled here rather than by submitting the form, so the
+            // step can change inside the key press (keeping the phone's keyboard up).
             <form
-              id={FORM_ID}
               noValidate
-              onSubmit={(e) => {
+              onSubmit={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                const field = e.target as HTMLElement;
+                if (e.key !== "Enter" || e.defaultPrevented || !(field instanceof HTMLInputElement)) return;
                 e.preventDefault();
+                if (field.enterKeyHint === "next") {
+                  const fields = [...e.currentTarget.querySelectorAll<HTMLInputElement>("input:not([disabled])")];
+                  const after = fields[fields.indexOf(field) + 1];
+                  if (after) {
+                    after.focus();
+                    return;
+                  }
+                }
                 next();
               }}
               className="flex flex-1 flex-col pt-4 pb-8"
@@ -491,6 +518,7 @@ function NameStep({ d, patch, errors = {} }: StepProps) {
         spellCheck={false}
         enterKeyHint="next"
         placeholder="First name"
+        inputClassName="text-22"
         maxLength={60}
         error={errors.name}
       />
@@ -499,16 +527,15 @@ function NameStep({ d, patch, errors = {} }: StepProps) {
 }
 
 function AboutStep({ d, patch, errors = {} }: StepProps) {
-  const weightId = useId();
   const standardsId = useId();
   const name = d.name.trim();
-  /** Enter moves to the next empty answer, then submits. */
-  function onEnter(e: KeyboardEvent<HTMLInputElement>, then: () => HTMLElement | null) {
-    if (e.key !== "Enter") return;
-    const target = then();
-    if (!target) return;
+  /** Enter from the weight goes to the standards until they are chosen (the form does the rest). */
+  function onWeightEnter(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter" || d.sex) return;
+    const first = document.getElementById(standardsId)?.querySelector<HTMLElement>('[role="radio"]');
+    if (!first) return;
     e.preventDefault();
-    target.focus();
+    first.focus();
   }
   return (
     <>
@@ -523,12 +550,10 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
           max={120}
           unit="years"
           enterKeyHint="next"
-          onKeyDown={(e) => onEnter(e, () => document.getElementById(weightId))}
           error={errors.age}
         />
         <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-end gap-3">
           <NumberField
-            id={weightId}
             label="Weight"
             value={d.weight}
             onValueChange={(v) => patch({ weight: v })}
@@ -537,11 +562,7 @@ function AboutStep({ d, patch, errors = {} }: StepProps) {
             maxDecimals={1}
             unit={d.massUnit}
             enterKeyHint={d.sex ? "done" : "next"}
-            onKeyDown={(e) =>
-              onEnter(e, () =>
-                d.sex ? null : document.getElementById(standardsId)?.querySelector<HTMLElement>('[role="radio"]') ?? null,
-              )
-            }
+            onKeyDown={onWeightEnter}
             error={errors.weight}
           />
           <div className="min-w-0 pb-0.5">

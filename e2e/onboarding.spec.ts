@@ -4,6 +4,17 @@ import { expect, onboard, readLocal, test, type Page } from "./fixtures";
 // Locale en-US, so weights default to pounds.
 test.use({ locale: "en-US" });
 
+// No step may throw, however fast the taps come.
+const pageErrors = new WeakMap<Page, string[]>();
+test.beforeEach(({ page }) => {
+  const errors: string[] = [];
+  pageErrors.set(page, errors);
+  page.on("pageerror", (e) => errors.push(e.message));
+});
+test.afterEach(({ page }) => {
+  expect(pageErrors.get(page) ?? []).toEqual([]);
+});
+
 async function start(page: Page) {
   await page.goto("/app");
   await page.waitForURL(/\/app\/onboarding/);
@@ -261,11 +272,12 @@ test("a reload resumes at the same step with every answer kept", async ({ page }
   await page.goForward();
   await page.goForward();
   await expect(page.getByRole("radio", { name: /Advanced/ })).toHaveAttribute("aria-checked", "true");
+});
 
-  // A deep link past an unanswered step goes back to the first gap.
-  await page.evaluate(() => window.localStorage.clear());
+test("a link past unanswered steps starts at the first gap", async ({ page }) => {
   await page.goto("/app/onboarding?step=plan");
   await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
+  await expect(page).toHaveURL(/step=name/);
 });
 
 /** Count the step transitions the flow starts (Web Animations with a horizontal slide). */

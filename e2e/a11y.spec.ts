@@ -69,6 +69,8 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/app");
       await page.waitForURL(/\/app\/onboarding/);
       await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+      // The dev server streams metadata after the first paint.
+      await expect(page).toHaveTitle(/Welcome/);
       await audit(page, "onboarding: welcome");
       await page.getByRole("button", { name: "Get started" }).click();
       await expect(page.getByRole("heading", { name: "What should we call you?" })).toBeVisible();
@@ -81,7 +83,7 @@ for (const scheme of ["light", "dark"] as const) {
       await audit(page, "onboarding: about you");
       await page.getByLabel("Age").fill("40");
       await page.getByLabel("Weight", { exact: true }).fill("150");
-      await page.getByRole("radio", { name: "Men's standards" }).click();
+      await page.getByRole("radio", { name: "Men's standards", exact: true }).click();
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page.getByRole("heading", { name: "How much have you trained?" })).toBeVisible();
       await audit(page, "onboarding: experience");
