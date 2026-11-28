@@ -8,6 +8,8 @@ import { buildWorkout, nextSession } from "./session";
 import { runSimulation } from "./simulate";
 import { estimateSessionMinutes } from "./time";
 import { autoFocus, fitWorkoutToTime, focusDay, oneOffSession, TODAY_MINUTES, type ConcreteFocus } from "./today";
+import { exerciseCapFor } from "./generator";
+import { bodyHalf, redundantGroups } from "./roles";
 
 const START = new Date(2026, 0, 5, 7).getTime(); // Monday
 const sim = runSimulation({
@@ -164,6 +166,44 @@ describe("oneOffSession", () => {
       expect(known.length).toBeGreaterThan(0);
       for (const e of known) expect(e.rationaleShort ?? "", e.exerciseId).not.toMatch(/careful first guess/);
     }
+  });
+
+  it("is the work asked for: a 30-minute dumbbell upper session opens with upper work, not three primer moves and a skater jump", () => {
+    const r = oneOffSession(base, { focus: "upper", minutes: 30, gym: dumbbells, now: SAT, newId });
+    const ex = r.workout.exercises.map((e) => ({ e, d: getExercise(e.exerciseId)! }));
+    expect(ex.filter(({ e }) => e.role === "primer").length).toBeLessThanOrEqual(1);
+    for (const { e, d } of ex) if (e.role === "power") expect(bodyHalf(d), d.id).toBe("upper");
+    const work = ex.filter(({ e }) => e.role === "main" || e.role === "secondary" || e.role === "accessory");
+    for (const { d } of work) expect(d.primaryMuscles.some((m) => ["quads", "hamstrings", "glutes", "calves"].includes(m)), d.id).toBe(false);
+    expect(work.length / ex.length).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it("is sized from the minutes, not from a 2-day week's day", () => {
+    for (const focus of ["lower", "upper", "full_body"] as const) {
+      const d = focusDay(base, focus, { minutes: 45, equipment: ALL_EQUIPMENT, asOf: SAT });
+      const work = d.exercises.filter((e) => e.role !== "primer" && e.role !== "power");
+      expect(work.length, focus).toBeLessThanOrEqual(exerciseCapFor(45, "mostly", 3, "hypertrophy"));
+    }
+  });
+
+  it("every focus × minutes × place is a coherent session (main lift, on focus, no triple, at most one primer move up to 35 minutes)", () => {
+    const off: Record<string, string[]> = { upper: ["quads", "hamstrings", "glutes", "calves"], push: ["back", "biceps", "quads", "hamstrings", "glutes", "calves"], pull: ["chest", "triceps", "quads", "hamstrings", "glutes", "calves"], lower: ["chest", "back", "shoulders", "biceps", "triceps"], full_body: [] };
+    const bodyweight: GymProfile = { ...dumbbells, id: "bw", name: "Bodyweight", equipment: [...EQUIPMENT_PRESETS.bodyweight_only] };
+    for (const focus of ["full_body", "upper", "lower", "push", "pull"] as const)
+      for (const minutes of TODAY_MINUTES)
+        for (const gym of [null, dumbbells, bodyweight]) {
+          const r = oneOffSession(base, { focus, minutes, gym, now: SAT, newId });
+          const label = `${focus} ${minutes} ${gym?.name ?? "gym"}`;
+          const ex = r.workout.exercises.map((e) => ({ e, d: getExercise(e.exerciseId)! }));
+          expect(ex.some(({ e }) => e.role === "main"), label).toBe(true);
+          expect(r.minutes, label).toBeLessThanOrEqual(minutes * 1.1);
+          if (minutes <= 35) expect(ex.filter(({ e }) => e.role === "primer").length, label).toBeLessThanOrEqual(1);
+          for (const { e, d } of ex) {
+            if (e.role === "main" || e.role === "secondary" || e.role === "accessory") expect(off[focus]!.includes(d.primaryMuscles[0]!), `${label}: ${d.id}`).toBe(false);
+            if (e.role === "power") expect(focus === "full_body" || (focus === "lower") === (bodyHalf(d) === "lower"), `${label}: ${d.id}`).toBe(true);
+          }
+          for (const g of redundantGroups(ex.filter(({ e }) => e.role !== "primer" && e.role !== "power").map(({ d }) => d))) expect(g.length, label).toBeLessThan(3);
+        }
   });
 
   it("Auto says why", () => {

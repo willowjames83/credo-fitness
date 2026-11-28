@@ -28,7 +28,8 @@ export interface PlanShape {
  * Every session reads like a coach wrote it (PROGRAMMING.md §3.3): no more strength exercises than
  * the cap for its length (a "some" day may have become a superset day), never three near-identical
  * exercises (`redundantGroups`), and — up to three days a week, past
- * the compact length — no more than one two-set fragment of a big mover over the allowance.
+ * the compact length and outside a minimum-dose plan — no more than one two-set fragment of a big
+ * mover over the allowance.
  */
 export function checkShape(label: string, r: GenerationReport, minutes: number, shape: PlanShape): void {
   const style = shape.style === "some" ? "mostly" : shape.style;
@@ -43,7 +44,8 @@ export function checkShape(label: string, r: GenerationReport, minutes: number, 
     const cap = exerciseCapFor(minutes, style, shape.days, shape.emphasis);
     expect(work.length, `${label} ${d.label}: ${work.length} exercises, cap ${cap}`).toBeLessThanOrEqual(cap);
     for (const g of redundantGroups(work.map((e) => getExercise(e.exerciseId)!))) expect(g.length, `${label} ${d.label}: ${g.map((x) => x.id).join(" + ")}`).toBeLessThan(3);
-    if (minutes > COMPACT_SESSION_MINUTES && shape.days <= 3) {
+    // A minimum-dose plan (the time holds a major muscle under its band) is two hard sets of the essentials by definition.
+    if (minutes > COMPACT_SESSION_MINUTES && shape.days <= 3 && !r.minimumDose) {
       const strength = work.filter((e) => e.role === "main" || e.role === "secondary" || e.role === "accessory");
       const lead = (e: { exerciseId: string }) => getExercise(e.exerciseId)!.primaryMuscles[0]!;
       const frags = strength.filter((e) => BIG_MOVERS.has(lead(e)) && isFragment(e.sets, freq.get(lead(e)) ?? 1));

@@ -44,7 +44,7 @@ import type {
 } from "../types";
 import { ageFrom } from "../units";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, nearDuplicate, progressionModeFor, redundantGroups, roleRank, stationOf, suitsRole } from "./roles";
+import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, nearDuplicate, progressionModeFor, planeOf, redundantGroups, roleRank, stationOf, suitsRole } from "./roles";
 import { applySupersetStyle, supersetStyleOf } from "./supersets";
 import { estimateSessionMinutes, setSeconds, transitionSeconds } from "./time";
 import {
@@ -310,7 +310,11 @@ function buildCandidates(slot: Slot): ExerciseDefinition[] {
   // Outside the preference list: compounds first, loaded before unloaded (a slot with no pull-up bar
   // falls back to a dumbbell row before a door-frame row), then by name.
   const loaded = (d: ExerciseDefinition) => Number(d.tracking === "weight_reps");
-  const fallback = EXERCISES.filter(fits).sort((a, b) => Number(b.compound) - Number(a.compound) || loaded(b) - loaded(a) || a.name.localeCompare(b.name));
+  // A slot whose preferred options share a plane (pull-ups and pulldowns) falls back only within it:
+  // with no bar, cable or band the vertical-pull slot stays empty rather than becoming a third row.
+  const planes = new Set(slot.prefer.map((pid) => getExercise(pid)).filter((d): d is ExerciseDefinition => !!d).map(planeOf));
+  const plane = planes.size === 1 ? [...planes][0]! : null;
+  const fallback = EXERCISES.filter((d) => fits(d) && (!plane || planeOf(d) === plane)).sort((a, b) => Number(b.compound) - Number(a.compound) || loaded(b) - loaded(a) || a.name.localeCompare(b.name));
   const ordered = [...slot.prefer.map((pid) => getExercise(pid)).filter((d): d is ExerciseDefinition => !!d && suitsRole(d, slot.role)), ...fallback];
   const seen = new Set<Id>();
   return ordered.filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)));
@@ -1719,9 +1723,10 @@ export function generateProgramWithReport(
   /**
    * The exercise cap is hard: a session still over it (repairs add two-set exercises) folds its
    * least useful exercise into a related one, or drops it, whichever leaves the week closest to
-   * its bands — never a main lift, a day anchor or a favourite, and never at the cost of a new
+   * its bands — never a main lift or a favourite, a day anchor only when nothing else can go, and never at the cost of a new
    * audit error.
    */
+  const ANCHOR_DROP_COST = 1000;
   const enforceCap = () => {
     const setCap = (p: PickItem) => (p.role === "main" ? mainSets : roleMax[p.role]);
     for (const day of days) {
@@ -1730,7 +1735,8 @@ export function generateProgramWithReport(
         const before = errorCount();
         let best: { cost: number; a: PickItem; b: PickItem | null; k: number } | null = null;
         for (const a of work) {
-          if (a.anchor || a.favorite || a.role === "main") continue;
+          // A day's secondary anchor (the overhead press of a full-body B day) may go when nothing else can.
+          if (a.favorite || a.role === "main") continue;
           const intos = work.filter(
             (b) => b !== a && b.role !== "carry" && (b.role === "core") === (a.role === "core") && b.sets < setCap(b) && b.def.primaryMuscles.includes(a.def.primaryMuscles[0]!),
           );
@@ -1739,7 +1745,7 @@ export function generateProgramWithReport(
             remove(day, a);
             if (b) b.sets += k;
             const ok = errorCount() <= before;
-            const cost = structCost();
+            const cost = structCost() + (a.anchor ? ANCHOR_DROP_COST : 0);
             if (b) b.sets -= k;
             restore(day, a);
             if (ok && (!best || cost < best.cost)) best = { cost, a, b, k };
