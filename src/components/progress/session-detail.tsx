@@ -28,6 +28,7 @@ import {
   getExercise,
   maxHeartRate,
   prsForWorkout,
+  sessionOutcome,
   toDisplayMass,
   zoneSecondsFor,
   type CollectionName,
@@ -39,7 +40,7 @@ import { useNow, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { fmtDayShort, fmtMinutes, fmtNumber, fmtTime } from "./format";
-import { recordText, setText as setLine } from "@/components/workout/format";
+import { recordText, setText as setLine, summaryHeadline } from "@/components/workout/format";
 import { findSession, type SessionItem } from "./sessions";
 
 export function SessionDetail() {
@@ -142,6 +143,7 @@ function StrengthDetail({
   );
   const [editing, setEditing] = useState<{ exerciseIndex: number; setId: string } | null>(null);
   const vol = toDisplayMass(item.volumeKg, units.mass);
+  const outcome = useMemo(() => sessionOutcome(data, workout.id), [data, workout.id]);
 
   return (
     <>
@@ -160,6 +162,11 @@ function StrengthDetail({
         />
         <Stat size="sm" label="Sets" value={item.sets} />
       </StatRow>
+      {outcome ? (
+        <p className="-mt-6 mb-10 text-15 text-text-2" data-testid="session-verdict">
+          {summaryHeadline(outcome)}
+        </p>
+      ) : null}
 
       {prs.length > 0 ? (
         <section aria-labelledby="prs" className="mb-10">

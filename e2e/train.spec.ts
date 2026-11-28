@@ -307,6 +307,8 @@ test.describe("Train · the plan's intent", () => {
 
 test.describe("Train · logging a session", () => {
   test("a full session: one tap per set, marks on sets that beat last time, and a summary that says what it did", async ({ page }) => {
+    // Two dozen sets through a dev server: give a slow runner room (nothing here waits on time).
+    test.setTimeout(150_000);
     await seed(page);
     await page.goto("/app/train/session?start=next");
     await page.getByRole("button", { name: "Skip readiness check" }).click();
@@ -363,6 +365,28 @@ test.describe("Train · logging a session", () => {
     await page.getByRole("button", { name: "Stop & log" }).click();
     await expect(page.getByRole("button", { name: /^Set 1: [1-9]\d* s, done/ })).toBeVisible();
     await expect(page.getByRole("timer")).toBeVisible();
+  });
+
+  test("correcting a set of a finished session changes its verdict", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
+    await page.getByRole("button", { name: /^Set 1: / }).click();
+    await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
+    await expect(page.getByRole("button", { name: /^Uncheck set 1$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByTestId("summary-headline")).toContainText("Every target hit");
+    const id = new URL(page.url()).searchParams.get("summary")!;
+
+    await page.goto(`/app/progress/history/${encodeURIComponent(id)}`);
+    const verdict = page.getByTestId("session-verdict");
+    await expect(verdict).toContainText("Every target hit");
+    await page.getByRole("button", { name: /^Edit set 1 of Bench Press/ }).click();
+    await page.getByLabel("Reps").fill("1");
+    await page.getByRole("button", { name: "Save set" }).click();
+    await expect(verdict).toContainText("0 of 1 targets hit");
   });
 
   test("a second tab never overwrites the first, and finishing in one closes the other", async ({ page, context }) => {
