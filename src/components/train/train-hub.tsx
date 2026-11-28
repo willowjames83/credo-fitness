@@ -32,7 +32,6 @@ import {
 import { elapsedSeconds, supersetLabels } from "@/domain/engine/logging";
 import { formatClock } from "@/domain/engine/rest-timer";
 import { activeWorkoutOf, SESSION_PATH } from "@/components/workout/session-store";
-import { loadText } from "@/components/workout/format";
 import { muscleLabel } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
 import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
@@ -41,7 +40,7 @@ import { RecoverySummary } from "./recovery-summary";
 import { ThisWeekVolume } from "@/components/volume/week-volume";
 import { BlockNote } from "@/components/workout/block-note";
 import { BlockSheet } from "@/components/workout/block-strip";
-import { blockLine, setPlanSummary, setsNumber, supersetStructure } from "@/lib/programming";
+import { blockLine, prescriptionLine, setPlanSummary, setsNumber, supersetStructure } from "@/lib/programming";
 
 /** `/app/train` (Strength): "What is my session today? Start it." Then the week, recovery, links. */
 export function TrainHub() {
@@ -270,7 +269,6 @@ function NextSessionCard({
       <ol className="mt-3 overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
         {planned.exercises.map((e, i) => {
           const def = getExercise(e.exerciseId, data.customExercises);
-          const load = loadText(e.recommendedKg, unit, def?.perSide);
           const plan = setPlanSummary(e, def?.tracking);
           const tag = labels.get(e.id);
           const joined = !!tag && i > 0 && planned.exercises[i - 1]!.supersetGroup === e.supersetGroup;
@@ -289,16 +287,15 @@ function NextSessionCard({
                   {tag ?? i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
-                      <span className="truncate">{name}</span>
-                      {favs.has(e.exerciseId) ? (
-                        <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} />
-                      ) : null}
-                    </span>
-                    <span className="shrink-0 font-mono text-13 text-text">{load ?? plan.text}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
+                    <span className="truncate">{name}</span>
+                    {favs.has(e.exerciseId) ? (
+                      <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} />
+                    ) : null}
                   </span>
-                  {load ? <span className="mt-0.5 block font-mono text-13 text-text-2">{plan.text}</span> : null}
+                  <span className="mt-0.5 block font-mono text-13 text-text-2" data-testid="prescription">
+                    {prescriptionLine(e, unit, def)}
+                  </span>
                 </span>
               </button>
               {open ? (

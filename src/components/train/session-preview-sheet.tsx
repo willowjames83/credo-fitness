@@ -13,7 +13,7 @@ import { alternativesFor, estimateDurationMin, exercisePreferences, getExercise,
 import { insertExercises, makeWorkoutExercise, moveExercise, removeExercise, supersetLabels } from "@/domain/engine/logging";
 import { PickExerciseSheet } from "@/components/workout/logger-sheets";
 import { beginWorkout, SESSION_PATH } from "@/components/workout/session-store";
-import { loadText, targetText } from "@/components/workout/format";
+import { prescriptionLine } from "@/lib/programming";
 
 /**
  * Preview the planned session and adjust it before starting: swap, remove, reorder, add. The
@@ -62,10 +62,7 @@ function PreviewEditor({ initial, onClose }: { initial: Workout; onClose: () => 
               <span className="w-7 shrink-0 font-mono text-13 text-text-3">{labels.get(e.id) ?? i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-15 font-medium text-text">{name}</p>
-                <p className="font-mono text-13 text-text-2">
-                  {targetText(e.target, def?.tracking)}
-                  {loadText(e.recommendedKg, unit) ? ` · ${loadText(e.recommendedKg, unit)}` : ""}
-                </p>
+                <p className="font-mono text-13 text-text-2">{prescriptionLine(e, unit, def)}</p>
               </div>
               <IconButton label={`Swap ${name}`} icon={<ArrowLeftRight />} size="md" onClick={() => setPicking({ mode: "swap", id: e.id })} />
               <div className="flex flex-col">
