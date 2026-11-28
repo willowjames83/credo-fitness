@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import { PageHeader } from "@/components/ui/page-header";
+import { Disclosure } from "@/components/ui/disclosure";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useUserData } from "@/data/hooks";
 import {
@@ -255,33 +256,43 @@ function StrengthSubscores({
         title={<span id="subscores-heading">Eight movements</span>}
         action={<span className="pr-2 text-13 text-text-2">Percentile, last 90 days</span>}
       />
-      <ul className="divide-y divide-border rounded-card border border-border bg-surface">
+      <ul className="divide-y divide-border rounded-card border border-border bg-surface" data-testid="strength-subscores">
         {breakdown.subscores.map((s) => (
-          <li key={s.key} className="px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-15 font-medium text-text">
-                {s.label}
-                <span className="ml-2 font-mono text-13 font-normal text-text-3">
-                  {Math.round(s.weight * 100)}%
+          <li key={s.key}>
+            <Disclosure
+              title={
+                <>
+                  <span className="block truncate">
+                    {s.label}
+                    <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * 100)}%</span>
+                  </span>
+                  <span className="block truncate text-13 font-normal text-text-2">{s.keyLift?.name ?? "No result yet"}</span>
+                </>
+              }
+              value={
+                <span className="block text-right">
+                  <span className={cn("block text-15", s.score == null ? "text-text-3" : "text-text")}>{subscoreValue(s, unit)}</span>
+                  {s.percentile != null ? <span className="block text-13 text-text-2">{ordinal(s.percentile)}</span> : null}
                 </span>
-              </span>
-              {s.score == null ? (
-                <span className="shrink-0 font-mono text-17 text-text-3">—</span>
-              ) : null}
-            </div>
-            <p className="mt-0.5 text-13 text-text-2">{subscoreLine(s, unit, now)}</p>
-            <PercentileBar
-              value={s.percentile}
-              tone="strength"
-              label={`${s.label} percentile`}
-              showScale={false}
-              className="mt-2"
-            />
+              }
+              contentClassName="flex flex-col gap-2"
+            >
+              <p className="text-13 text-text-2">{subscoreLine(s, unit, now)}</p>
+              <PercentileBar value={s.percentile} tone="strength" label={`${s.label} percentile`} showScale={false} />
+            </Disclosure>
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+/** The subscore's result at the right of its row: an e1RM, a load per hand, reps or seconds. */
+function subscoreValue(s: StrengthSubscore, unit: "lb" | "kg"): string {
+  if (!s.keyLift || s.value == null) return "—";
+  if (s.unit === "kg" && s.e1rmKg != null) return formatMass(s.e1rmKg, unit);
+  if (s.unit === "kg") return formatMass(s.value, unit);
+  return `${Math.round(s.value)} ${s.unit === "reps" ? "reps" : "s"}`;
 }
 
 function subscoreLine(s: StrengthSubscore, unit: "lb" | "kg", now: number): string {

@@ -1,13 +1,6 @@
-import { Activity, Dumbbell, Flower2 } from "lucide-react";
 import { formatDistance, type DistanceUnit, type MassUnit } from "@/domain";
 import { fmtMinutes, fmtVolume } from "./format";
 import type { SessionItem } from "./sessions";
-
-export const SESSION_ICON = {
-  strength: <Dumbbell />,
-  cardio: <Activity />,
-  mobility: <Flower2 />,
-} as const;
 
 /** One line under a session's name: sets, volume and time, or time and distance. */
 export function sessionSummary(

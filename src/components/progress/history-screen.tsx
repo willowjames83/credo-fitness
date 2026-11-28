@@ -15,14 +15,15 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUserData } from "@/data/hooks";
 import { formatMass, getExercise, personalRecords, toDisplayMass, totalStats } from "@/domain";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { SESSION_ICON, sessionSummary } from "./session-row";
+import { sessionSummary } from "./session-row";
 import { fmtDate, fmtDayShort, fmtNumber } from "./format";
 import { recordText } from "@/components/workout/format";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 import { filterSessions, groupByWeek, sessionItems, type SessionFilter } from "./sessions";
 
-const PAGE_WEEKS = 4;
+const PAGE_WEEKS = 2;
+const PAGE_RECORDS = 20;
 
 export function HistoryScreen() {
   const [view, setView] = useState<"sessions" | "records">("sessions");
@@ -137,7 +138,6 @@ function Sessions() {
               <ListRow
                 key={s.id}
                 href={`/app/progress/history/${s.id}`}
-                leading={SESSION_ICON[s.kind]}
                 title={s.title}
                 description={sessionSummary(s, units.mass, units.distance)}
                 trailing={<span className="text-13">{fmtDayShort(s.at).replace(/ \w+$/, "")}</span>}
@@ -164,6 +164,7 @@ function Records() {
       personalRecords(data.workouts, { asOf: now, benchmarks: data.benchmarkResults }).reverse(),
     [data.workouts, data.benchmarkResults, now],
   );
+  const [shown, setShown] = useState(PAGE_RECORDS);
   if (prs.length === 0) {
     return (
       <EmptyState
@@ -174,42 +175,41 @@ function Records() {
     );
   }
   return (
-    <ol className="relative flex flex-col">
-      {prs.slice(0, 100).map((pr, i) => {
-        const name = getExercise(pr.exerciseId, data.customExercises)?.name ?? pr.exerciseId;
-        const rec = recordText(pr, units.mass);
-        return (
-          <li key={`${pr.workoutId}-${pr.exerciseId}-${i}`} className="relative pl-7">
-            <span aria-hidden className="absolute top-0 bottom-0 left-[5px] w-px bg-border" />
-            <span
-              aria-hidden
-              className="absolute top-5 left-0 size-[11px] rounded-full border-2 border-bg bg-ember"
-            />
-            <div className="flex items-center gap-1">
+    <div className="flex flex-col gap-4">
+      <ol className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border" aria-label="Records, newest first">
+        {prs.slice(0, shown).map((pr, i) => {
+          const name = getExercise(pr.exerciseId, data.customExercises)?.name ?? pr.exerciseId;
+          const rec = recordText(pr, units.mass);
+          return (
+            <li key={`${pr.workoutId}-${pr.exerciseId}-${i}`} className="flex items-center">
               <Link
                 href={`/app/train/exercises/${pr.exerciseId}`}
-                className="block min-w-0 flex-1 rounded-control py-3 pr-2 hover:bg-surface-2/60"
+                className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 transition-colors duration-100 hover:bg-surface-2/60 active:bg-surface-2"
               >
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="truncate text-15 font-medium text-text">{name}</span>
-                  <span className="shrink-0 font-mono text-15 text-text">{rec.value}</span>
-                </span>
-                <span className="flex items-baseline justify-between gap-3 text-13 text-text-2">
-                  <span>
-                    {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} ×{" "}
-                    {pr.set.reps}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-15 font-medium text-text">{name}</span>
+                  <span className="block truncate text-13 text-text-2">
+                    {fmtDate(pr.achievedAt, now)} · {formatMass(pr.set.massKg, units.mass)} × {pr.set.reps}
                   </span>
-                  <span className="shrink-0">
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-15 text-text">{rec.value}</span>
+                  <span className="block text-13 text-text-2">
+                    {rec.gain ? <span className="font-mono text-success-ink">{rec.gain} </span> : null}
                     {rec.label}
-                    {rec.gain ? <span className="font-mono text-success-ink"> {rec.gain}</span> : null}
                   </span>
                 </span>
               </Link>
               <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+      {prs.length > shown ? (
+        <Button variant="secondary" onClick={() => setShown((n) => n + PAGE_RECORDS)}>
+          Show earlier records
+        </Button>
+      ) : null}
+    </div>
   );
 }
