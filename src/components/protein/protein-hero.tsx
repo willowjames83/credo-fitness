@@ -3,7 +3,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check } from "lucide-react";
 import { Ring } from "@/components/charts";
-import { proteinPacing } from "@/domain/nutrition/pacing";
 
 export interface ProteinHeroProps {
   eaten: number;
@@ -14,13 +13,12 @@ export interface ProteinHeroProps {
   pulse: { key: number; grams: number } | null;
 }
 
-/** The day's ring: grams against target, what is left in plain words, and a pacing hint. */
-export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroProps) {
+/** The day's ring: grams against target and what is left in plain words. */
+export function ProteinHero({ eaten, target, isToday, pulse }: ProteinHeroProps) {
   const reduced = useReducedMotion();
   const grams = Math.round(eaten);
   const remaining = Math.max(0, Math.round(target - eaten));
   const hit = target > 0 && eaten >= target;
-  const pacing = isToday ? proteinPacing(eaten, target, now) : null;
 
   let headline: string;
   if (!(target > 0)) headline = "Set a target to track against";
@@ -38,15 +36,8 @@ export function ProteinHero({ eaten, target, isToday, now, pulse }: ProteinHeroP
             ? `${grams - Math.round(target)} g over the ${Math.round(target)} g target.`
             : "Right on target."
           : `Ended the day at ${grams} of ${Math.round(target)} g.`;
-  else if (hit)
-    hint =
-      grams > target ? `${grams - Math.round(target)} g over. Done for today.` : "Done for today.";
-  else if (grams === 0)
-    hint =
-      pacing?.state === "early"
-        ? pacing.message
-        : "Nothing logged yet today. Tap an amount below to start.";
-  else hint = pacing?.message ?? "";
+  // Today: the ring and "N g to go" say it; no pacing advice under them.
+  else hint = hit && grams > target ? `${grams - Math.round(target)} g over.` : "";
 
   return (
     <section aria-label="Today's protein" className="flex flex-col items-center pt-2 text-center">
