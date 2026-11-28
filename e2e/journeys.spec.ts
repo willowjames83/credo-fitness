@@ -110,7 +110,8 @@ test("leaving through a sheet leaves no drawer behind, and the next screen's dia
 
   // A sheet's primary action: a cardio session from the start sheet.
   await page.goto("/app/train/cardio");
-  await page.getByRole("button", { name: /^Norwegian 4×4 Zone/ }).click();
+  await page.getByTestId("guided-row").click();
+  await page.getByRole("dialog", { name: "Guided timers" }).getByRole("button", { name: /^Norwegian 4×4 Zone/ }).click();
   await page.getByRole("button", { name: /^Start Norwegian 4×4/ }).click();
   await expect(page.getByTestId("cardio-player")).toBeVisible();
   await noDrawer();

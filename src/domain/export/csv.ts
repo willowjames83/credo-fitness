@@ -127,7 +127,7 @@ const CARDIO_TYPE_LABEL: Record<CardioSession["type"], string> = {
 const PROTOCOL_LABEL: Record<CardioSession["protocol"], string> = {
   zone2: "Zone 2",
   norwegian_4x4: "Norwegian 4x4",
-  intervals: "Intervals",
+  intervals: "HIIT",
   tempo: "Tempo",
   free: "Free",
 };
