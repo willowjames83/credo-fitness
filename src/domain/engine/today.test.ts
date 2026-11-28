@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, getExercise, isAvailable } from "../catalog/exercises";
-import { preferences, profile, setting } from "../testing/fixtures";
+import { preferences, profile, setting, workout as workoutFixture } from "../testing/fixtures";
 import type { GymProfile, UserData, Workout } from "../types";
 import { addDays, startOfIsoWeek } from "../units";
 import { weekVolume } from "../selectors/volume";
@@ -82,6 +82,22 @@ describe("autoFocus", () => {
   it("is full body at the start of a week with both halves short", () => {
     const monday = startOfIsoWeek(SAT) + 7 * 86_400_000 + 8 * 3_600_000;
     expect(autoFocus(base, monday).focus).toBe("full_body");
+  });
+
+  it("after a lower day with swings and carries, picks the upper body (the swings and carries do not tire it)", () => {
+    const monday = startOfIsoWeek(SAT) + 7 * 86_400_000 + 7 * 3_600_000;
+    const n = (k: number, kg: number, reps: number) => Array.from({ length: k }, () => [kg, reps] as [number, number]);
+    const lower = workoutFixture(monday, [
+      { id: "back_squat", sets: n(4, 100, 6) },
+      { id: "rdl", sets: n(3, 90, 8) },
+      { id: "kettlebell_swing", sets: n(2, 24, 10) },
+      { id: "farmer_carry", sets: n(2, 32, 40) },
+      { id: "calf_raise", sets: n(3, 80, 12) },
+    ]);
+    const evening = monday + 10 * 3_600_000;
+    const r = autoFocus({ ...base, workouts: [...base.workouts, lower] }, evening);
+    expect(r.focus).toBe("upper");
+    expect(r.reason).toMatch(/Legs are still recovering/);
   });
 
   it("works around a region that is still fatigued", () => {
