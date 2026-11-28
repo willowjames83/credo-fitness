@@ -430,7 +430,7 @@ function Progress({ value }: { value: number }) {
 function StepTitle({ title, id, lead }: { title: ReactNode; id?: string; lead?: ReactNode }) {
   return (
     <div className="mb-8">
-      <h1 id={id} tabIndex={-1} className="font-display display-tight text-balance text-44 text-text outline-none">
+      <h1 id={id} tabIndex={-1} className="font-display display-tight text-balance text-30 min-[360px]:text-44 text-text outline-none">
         {title}
       </h1>
       {lead ? <p className="mt-3 text-15 text-text-2">{lead}</p> : null}
@@ -448,17 +448,18 @@ type StepProps = {
 
 function Welcome({ onStart }: { onStart: () => void }) {
   return (
-    <div className="flex flex-1 flex-col pt-safe">
-      <div className="flex flex-1 flex-col items-center justify-center pt-10 text-center">
+    <div className="flex flex-1 flex-col pt-safe lg:justify-center">
+      {/* On a phone the action sits at the thumb; on a desktop it follows the headline. */}
+      <div className="flex flex-1 flex-col items-center justify-center pt-6 lg:flex-none [@media(min-height:700px)]:pt-10 text-center">
         <PillarRing />
         <h1
           tabIndex={-1}
-          className="mt-10 max-w-sm font-display display-tight text-balance text-44 text-text outline-none"
+          className="mt-8 max-w-sm [@media(min-height:700px)]:mt-10 font-display display-tight text-balance text-30 min-[360px]:text-44 text-text outline-none"
         >
           Train for the body you want today, and need at 80.
         </h1>
       </div>
-      <div className="flex w-full flex-col items-center gap-2 pt-10 pb-[max(20px,var(--safe-bottom))]">
+      <div className="flex w-full flex-col items-center gap-2 pt-8 [@media(min-height:700px)]:pt-10 pb-[max(20px,var(--safe-bottom))]">
         <Button variant="ember" size="lg" block onClick={onStart}>
           Get started
         </Button>

@@ -47,8 +47,12 @@ export function PillarRing({ size = 184, className }: { size?: number; className
 
   return (
     <figure className={cn("flex flex-col items-center gap-5", className)}>
-      <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 overflow-visible">
+      {/* Drawn at `size`, shown smaller on short screens (a phone in landscape, a 568 px SE). */}
+      <div
+        className="relative flex aspect-square items-center justify-center"
+        style={{ width: `min(${size}px, 30dvh)` }}
+      >
+        <svg viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 size-full overflow-visible">
           {SCORE_RING_ORDER.map((p, i) => (
             <motion.path
               key={p}
@@ -65,7 +69,7 @@ export function PillarRing({ size = 184, className }: { size?: number; className
         </svg>
         <motion.span
           aria-hidden
-          className="font-display display-tight text-center text-30 text-text"
+          className="font-display display-tight text-center text-22 text-text min-[360px]:text-30"
           initial={animated ? { opacity: 0 } : false}
           animate={{ opacity: 1 }}
           transition={animated ? { duration: 0.3, delay: 0.1 + 4 * STAGGER + 0.15 } : { duration: 0 }}
@@ -75,7 +79,7 @@ export function PillarRing({ size = 184, className }: { size?: number; className
           score
         </motion.span>
       </div>
-      <figcaption className="flex flex-wrap justify-center gap-x-3 gap-y-1 label-caps">
+      <figcaption className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-1 label-caps min-[360px]:flex min-[360px]:gap-x-3">
         <span className="sr-only">Four pillars make one Credo Score: </span>
         {SCORE_RING_ORDER.map((p, i) => (
           <motion.span
