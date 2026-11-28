@@ -18,6 +18,7 @@ import {
   currentProteinTargetG,
   dayKey,
   dayProtein,
+  lastStrengthSession,
   maxHeartRate,
   nextSession,
   progressionInsights,
@@ -33,7 +34,6 @@ import { useNow, useScores, useUnits } from "@/lib/app-hooks";
 import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { fmtLongDate, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
-import { sessionItems } from "@/components/progress/sessions";
 import { PillarCards, type PillarCardData } from "./pillar-cards";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
@@ -137,8 +137,9 @@ export function TodayScreen() {
       proteinTarget,
       todayKey,
       trainingStreak: trainingStreakWeeks(data, now),
-      insights: progressionInsights(data, now, { unit: units.mass }).slice(0, 5),
-      recent: sessionItems(data)[0] ?? null,
+      // Every note counts toward "3 lifts go up"; the sheet lists them all.
+      insights: progressionInsights(data, now, { unit: units.mass }),
+      last: lastStrengthSession(data, now),
     };
   }, [data, loading, scores, now, units.mass]);
 
@@ -213,7 +214,9 @@ export function TodayScreen() {
             ) : null}
             {model.fresh ? (
               // A brand-new user: no empty pillar boxes and no how-to, one line, then the session.
-              <p className="mt-1 text-15 text-text-2 lg:mt-0 lg:flex-1">Your first session starts your score.</p>
+              <p className="mt-1 text-15 text-text-2 lg:mt-0 lg:flex-1">
+                Your first session starts your score.
+              </p>
             ) : (
               <div className="mt-4 w-full lg:mt-0 lg:flex-1">
                 <PillarCards
@@ -241,6 +244,14 @@ export function TodayScreen() {
             warmupPrompt={model.warmupPrompt && warmups}
           />
 
+          <TodayLinks
+            insights={model.insights}
+            last={model.last}
+            now={now}
+            unit={units.mass}
+            custom={data.customExercises}
+          />
+
           <WeekCard
             sessions={model.week}
             planned={model.planned}
@@ -250,13 +261,6 @@ export function TodayScreen() {
             proteinTarget={model.proteinTarget}
             todayKey={model.todayKey}
             trainingStreak={model.trainingStreak}
-          />
-
-          <TodayLinks
-            insights={model.insights}
-            recent={model.recent}
-            now={now}
-            custom={data.customExercises}
           />
         </div>
       )}

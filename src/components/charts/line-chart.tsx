@@ -22,6 +22,11 @@ export interface LineChartProps {
   series: LineSeries;
   /** Optional muted comparison (e.g. previous period, population median). */
   comparison?: LineSeries;
+  /**
+   * Points drawn apart from the line as small hollow markers (e.g. deload sessions: lighter on
+   * purpose, so they are shown but do not bend the trend). They count toward the axes.
+   */
+  marks?: LinePoint[];
   /** Optional horizontal reference line. */
   target?: { value: number; label?: string };
   height?: number;
@@ -30,6 +35,11 @@ export interface LineChartProps {
   formatX?: (x: number) => string;
   /** Force the y range (otherwise rounded from the data). */
   yDomain?: [number, number];
+  /**
+   * Smallest y range drawn (ignored with `yDomain`): a score that moves 61 → 62 should not look
+   * like a cliff. The range is centred on the data and never goes below 0 for positive data.
+   */
+  minSpan?: number;
   /** Accessible summary, e.g. "Credo Score over 12 weeks, from 58 to 71". */
   label: string;
   className?: string;
@@ -46,27 +56,38 @@ const defaultFormat = (n: number) => String(Math.round(n * 10) / 10);
 export function LineChart({
   series,
   comparison,
+  marks,
   target,
   height = 200,
   tone = "neutral",
   formatY = defaultFormat,
   formatX = defaultFormat,
   yDomain,
+  minSpan,
   label,
   className,
 }: LineChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const points = series.points;
-  const all = [...points, ...(comparison?.points ?? [])];
+  const all = [...points, ...(comparison?.points ?? []), ...(marks ?? [])];
 
   const innerW = Math.max(0, width - M.left - M.right);
   const innerH = height - M.top - M.bottom;
 
   const ys = all.map((p) => p.y).concat(target ? [target.value] : []);
-  const scale = yDomain
-    ? niceScale(yDomain[0], yDomain[1], 3)
-    : niceScale(Math.min(...ys), Math.max(...ys), 3);
+  let lo = Math.min(...ys);
+  let hi = Math.max(...ys);
+  if (minSpan && hi - lo < minSpan) {
+    const mid = (lo + hi) / 2;
+    lo = mid - minSpan / 2;
+    hi = mid + minSpan / 2;
+    if (lo < 0 && Math.min(...ys) >= 0) {
+      hi -= lo;
+      lo = 0;
+    }
+  }
+  const scale = yDomain ? niceScale(yDomain[0], yDomain[1], 3) : niceScale(lo, hi, 3);
   const yMin = yDomain?.[0] ?? scale.min;
   const yMax = yDomain?.[1] ?? scale.max;
   const ticks = scale.ticks.filter((t) => t >= yMin && t <= yMax);
@@ -169,6 +190,18 @@ export function LineChart({
           {comparison && comparison.points.length > 1 ? (
             <path d={path(comparison.points)} fill="none" stroke="var(--text-3)" strokeOpacity={0.55} strokeWidth={1.5} strokeLinejoin="round" />
           ) : null}
+
+          {marks?.map((m, i) => (
+            <circle
+              key={`m-${i}`}
+              cx={sx(m.x)}
+              cy={sy(m.y)}
+              r={3}
+              fill="var(--surface)"
+              stroke="var(--text-3)"
+              strokeWidth={1.5}
+            />
+          ))}
 
           <path d={path(points)} fill="none" stroke={toneVar[tone]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
 

@@ -29,6 +29,7 @@ const ROUTES = [
   "/app/progress/strength",
   "/app/progress/credo-ten",
   "/app/progress/history",
+  "/app/progress/lifts",
   "/app/progress/history/x",
   "/app/progress/body",
   "/app/coach",

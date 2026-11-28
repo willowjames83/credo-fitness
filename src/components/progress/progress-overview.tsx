@@ -14,9 +14,10 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUserData } from "@/data/hooks";
 import {
+  keyLifts,
+  LIFT_WINDOW_WEEKS,
   scoreHistory,
   startOfIsoWeek,
-  toDisplayMass,
   trainingStreakWeeks,
   weekOverWeekDelta,
   weeksBetween,
@@ -24,8 +25,9 @@ import {
 } from "@/domain";
 import { useNow, useScores, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
-import { activityCells, weekVsLastWeek, type WeekNumbers } from "./compare";
-import { fmtDate, fmtNumber, fmtSigned } from "./format";
+import { activityCells } from "./compare";
+import { LiftList } from "./lifts";
+import { fmtDate, fmtSigned } from "./format";
 import { PILLAR_META, PILLAR_ORDER } from "./pillar-meta";
 import { LockedValue, ProBadge, UpgradePrompt } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
@@ -72,7 +74,7 @@ export function ProgressOverview() {
 
   const history = useMemo(() => scoreHistory(data, { weeks, asOf: now }), [data, weeks, now]);
   const delta = useMemo(() => weekOverWeekDelta(data, now), [data, now]);
-  const compare = useMemo(() => weekVsLastWeek(data, now), [data, now]);
+  const lifts = useMemo(() => keyLifts(data, now), [data, now]);
   const cells = useMemo(() => activityCells(data, now, 16), [data, now]);
   const streak = useMemo(() => trainingStreakWeeks(data, now), [data, now]);
 
@@ -160,6 +162,7 @@ export function ProgressOverview() {
               className="mt-4"
               tone="ember"
               height={168}
+              minSpan={10}
               series={{ label: headlineName, points: credoPoints }}
               formatX={(x) => fmtDate(x, now)}
               formatY={(y) => String(Math.round(y))}
@@ -181,6 +184,31 @@ export function ProgressOverview() {
             />
           ) : null}
         </section>
+
+        {lifts.length > 0 ? (
+          <section aria-labelledby="lifts-heading">
+            <SectionHeader
+              title={<span id="lifts-heading">Lifts</span>}
+              action={
+                <span className="pr-2 text-13 text-text-2">Last {LIFT_WINDOW_WEEKS} weeks</span>
+              }
+            />
+            <LiftList
+              lifts={lifts}
+              unit={units.mass}
+              now={now}
+              custom={data.customExercises}
+              label="Key lifts"
+            />
+            <Link
+              href="/app/progress/lifts"
+              className="mt-1 flex min-h-11 items-center justify-end gap-1 text-13 font-medium text-text-2 transition-colors hover:text-text"
+            >
+              All lifts
+              <ChevronRight aria-hidden className="size-4" />
+            </Link>
+          </section>
+        ) : null}
 
         <section aria-labelledby="pillars-heading">
           <SectionHeader title={<span id="pillars-heading">Pillars</span>} />
@@ -251,15 +279,6 @@ export function ProgressOverview() {
 
         {hasAny ? (
           <>
-            <section aria-labelledby="week-compare">
-              <SectionHeader title={<span id="week-compare">This week vs last week</span>} />
-              <WeekTable
-                thisWeek={compare.thisWeek}
-                lastWeek={compare.lastWeek}
-                unit={units.mass}
-              />
-            </section>
-
             <section aria-labelledby="consistency">
               <SectionHeader
                 title={<span id="consistency">Consistency</span>}
@@ -295,72 +314,12 @@ export function ProgressOverview() {
               title="The Credo Ten"
               trailing={<ProBadge feature="credo_ten" />}
             />
-            <ListRow
-              href="/app/progress/volume"
-              title="Volume"
-            />
-            <ListRow
-              href="/app/progress/history"
-              title="History and records"
-            />
-            <ListRow
-              href="/app/progress/body"
-              title="Body"
-            />
+            <ListRow href="/app/progress/volume" title="Volume" />
+            <ListRow href="/app/progress/history" title="History and records" />
+            <ListRow href="/app/progress/body" title="Body" />
           </ListGroup>
         </nav>
       </div>
     </Screen>
-  );
-}
-
-function WeekTable({
-  thisWeek,
-  lastWeek,
-  unit,
-}: {
-  thisWeek: WeekNumbers;
-  lastWeek: WeekNumbers;
-  unit: "lb" | "kg";
-}) {
-  const vol = (kg: number) => (kg > 0 ? fmtNumber(Math.round(toDisplayMass(kg, unit))) : "—");
-  const rows: Array<{ label: string; a: string; b: string }> = [
-    { label: "Strength sessions", a: String(thisWeek.strength), b: String(lastWeek.strength) },
-    { label: `Volume, ${unit}`, a: vol(thisWeek.volumeKg), b: vol(lastWeek.volumeKg) },
-    { label: "Cardio, min", a: String(thisWeek.cardioMin), b: String(lastWeek.cardioMin) },
-    { label: "Mobility sessions", a: String(thisWeek.mobility), b: String(lastWeek.mobility) },
-    {
-      label: "Protein per day, g",
-      a: thisWeek.proteinAvgG != null ? String(thisWeek.proteinAvgG) : "—",
-      b: lastWeek.proteinAvgG != null ? String(lastWeek.proteinAvgG) : "—",
-    },
-  ];
-  return (
-    <table className="w-full overflow-hidden rounded-card border border-border bg-surface text-15">
-      <thead>
-        <tr className="border-b border-border">
-          <th scope="col" className="px-4 py-2 text-left">
-            <span className="sr-only">Measure</span>
-          </th>
-          <th scope="col" className="py-2 pl-2 text-right label-caps text-text">
-            This week
-          </th>
-          <th scope="col" className="py-2 pr-4 pl-4 text-right label-caps text-text-3">
-            Last week
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.label} className="border-b border-border last:border-b-0">
-            <th scope="row" className="py-2 pl-4 text-left font-normal text-text-2">
-              {r.label}
-            </th>
-            <td className="py-2 pl-2 text-right font-mono text-text">{r.a}</td>
-            <td className="py-2 pr-4 pl-4 text-right font-mono text-text-3">{r.b}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
