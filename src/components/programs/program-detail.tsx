@@ -161,12 +161,12 @@ function Detail({
   }
 
   const stale = isActive && isPlanStale(program, data);
+  const about = program.description ?? program.summary;
   return (
     <Screen>
       <PageHeader
         title={program.name}
         eyebrow={`${template ? "Library" : SOURCE_LABEL[program.source]} · ${LEVEL_LABEL[program.difficulty]} · ${program.days.length} days a week`}
-        description={program.description ?? program.summary}
         back="/app/train/programs"
         size="md"
         actions={
@@ -271,11 +271,18 @@ Next: {next.day.label}
         <VolumeDisclosure hardSets={weeklyVolume(program, data.customExercises).hardSets}>
           <PlanVolume program={program} ctx={ctx} custom={data.customExercises} />
         </VolumeDisclosure>
-        {program.blockWeeks > 0 ? (
-          <Disclosure variant="quiet" title="How blocks and deloads work" contentClassName="text-13 text-text-2">
-            <p>{BLOCKS_EXPLAINER}</p>
-          </Disclosure>
-        ) : null}
+        <div className="flex flex-col">
+          {about ? (
+            <Disclosure variant="quiet" title="About this program" contentClassName="text-13 text-text-2">
+              <p>{about}</p>
+            </Disclosure>
+          ) : null}
+          {program.blockWeeks > 0 ? (
+            <Disclosure variant="quiet" title="How blocks and deloads work" contentClassName="text-13 text-text-2">
+              <p>{BLOCKS_EXPLAINER}</p>
+            </Disclosure>
+          ) : null}
+        </div>
       </div>
 
       <ActionSheet
