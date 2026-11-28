@@ -75,6 +75,10 @@ export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; lo
           </li>
         );
       })}
+      {/* Blank cells finish a part-filled last row, so the dividers' colour never shows as a block. */}
+      {Array.from({ length: (cols - (pillars.length % cols)) % cols }, (_, i) => (
+        <li key={`blank-${i}`} aria-hidden className="bg-surface" />
+      ))}
     </ul>
   );
 }
