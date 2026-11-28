@@ -34,7 +34,7 @@ export const ACTIVITY_BY_ID = Object.fromEntries(ACTIVITIES.map((a) => [a.value,
 export const PROTOCOL_SHORT: Record<CardioProtocol, string> = {
   zone2: "Zone 2",
   norwegian_4x4: "4×4",
-  intervals: "Intervals",
+  intervals: "HIIT",
   tempo: "Tempo",
   free: "Free",
 };
@@ -53,3 +53,13 @@ export const ZONE_VAR = [
 
 /** Activities where pace per distance unit reads naturally; rowing uses /500 m splits. */
 export const PACED: ReadonlySet<CardioType> = new Set(["run", "walk", "hike", "ruck"]);
+
+/**
+ * A session's title: "Zone 2 · Cycle", or just "Zone 2" / "HIIT" when no activity was given (a
+ * quick log), and the activity alone for an open session ("Run"; "Other cardio" with neither).
+ */
+export function cardioTitle(s: { protocol: CardioProtocol; type: CardioType }, protocolName: string): string {
+  const activity = ACTIVITY_BY_ID[s.type] ?? ACTIVITY_BY_ID.other;
+  if (s.protocol === "free") return s.type === "other" ? "Other cardio" : activity.label;
+  return s.type === "other" ? protocolName : `${protocolName} · ${activity.label}`;
+}

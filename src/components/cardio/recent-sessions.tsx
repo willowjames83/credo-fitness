@@ -7,7 +7,7 @@ import { CARDIO_PROTOCOLS } from "@/domain/cardio/protocols";
 import type { CardioSession } from "@/domain/types";
 import { useUnits } from "@/lib/app-hooks";
 import { sessionDetail, shortDate } from "./format";
-import { ACTIVITY_BY_ID } from "./meta";
+import { ACTIVITY_BY_ID, cardioTitle } from "./meta";
 import { CardioSessionSheet } from "./session-sheet";
 
 /** The hub shows the latest few; History has them all. */
@@ -65,7 +65,7 @@ export function RecentCardio({
                       setOpen(true);
                     }}
                     className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-surface-2/60 active:bg-surface-2"
-                    aria-label={`${CARDIO_PROTOCOLS[s.protocol].name}, ${a.label}, ${shortDate(s.startedAt, now)}. Edit`}
+                    aria-label={`${cardioTitle(s, CARDIO_PROTOCOLS[s.protocol].name)}, ${shortDate(s.startedAt, now)}. Edit`}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-cardio-tint text-cardio-ink">
                       <Icon aria-hidden className="size-[18px]" />
@@ -73,7 +73,7 @@ export function RecentCardio({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="truncate text-15 font-medium">
-                          {CARDIO_PROTOCOLS[s.protocol].name} · {a.label}
+                          {cardioTitle(s, CARDIO_PROTOCOLS[s.protocol].name)}
                         </span>
                         <span className="shrink-0 text-13 text-text-2">
                           {shortDate(s.startedAt, now)}

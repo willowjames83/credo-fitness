@@ -184,9 +184,13 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   - Custom exercises, created in one sheet and treated like any other.
 - Programs: library, custom builder, gym profiles.
 
-**Train · Cardio** — log sessions manually or with a live timer; Zone 2 weekly minutes against
-target; guided Norwegian 4×4 and interval timers; heart-rate zones from age or measured max;
-VO₂ max entry and estimate with age/sex norms; weekly plan suggestion; history.
+**Train · Cardio** — as simple as logging gets: Zone 2 minutes this week against the target,
+then three buttons, Zone 2, HIIT (the `intervals` protocol) and Other (`free`); each asks only how
+long (15–60 min picks or a number) and today or yesterday, and saves with no activity (titled
+"Zone 2", "HIIT", "Other cardio"). "More details" opens the full form prefilled (activity,
+distance, heart rate, power, date). One row opens the guided timers (Zone 2, Norwegian 4×4, HIIT,
+tempo, free); heart-rate zones (with the week's time in zones) from age or measured max; VO₂ max
+entry and estimate with age/sex norms; history. The Cardio score lives on Progress.
 
 **Train · Stability** — warm-up generated from today's session; McGill Big 3; mobility, stretch
 and balance routines with a guided player; balance and grip tests; session history.

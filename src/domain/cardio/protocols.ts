@@ -127,7 +127,7 @@ export const CARDIO_PROTOCOLS: Record<CardioProtocol, CardioProtocolDefinition> 
   },
   intervals: {
     id: "intervals",
-    name: "Intervals",
+    name: "HIIT",
     summary: "Your own work and rest intervals. 10 × 1 minute hard, 1 minute easy by default.",
     purpose:
       "Short, hard repeats that build top-end fitness and speed. Choose the work, rest and number of rounds to suit your training.",

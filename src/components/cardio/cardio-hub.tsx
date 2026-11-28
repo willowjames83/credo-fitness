@@ -3,12 +3,11 @@
 import { useNow } from "@/lib/app-hooks";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Pencil, Play } from "lucide-react";
+import { ChevronRight, Play, Plus } from "lucide-react";
 import { Screen } from "@/components/app/screen";
-import { Badge, Button, Card, SectionHeader, Sheet, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, Sheet, Skeleton } from "@/components/ui";
 import { Ring, ZoneBar } from "@/components/charts";
 import { useUserData } from "@/data/hooks";
-import { computeScores } from "@/domain/scoring/credo";
 import { CARDIO_PROTOCOL_LIST, CARDIO_PROTOCOLS } from "@/domain/cardio/protocols";
 import { activeElapsedS } from "@/domain/cardio/run-clock";
 import { weeklyCardioPlan } from "@/domain/cardio/weekly-plan";
@@ -17,13 +16,13 @@ import type { CardioProtocol, CardioType } from "@/domain/types";
 
 import { cn } from "@/lib/cn";
 import { isGuidedProtocol } from "@/lib/entitlements";
-import { LockedValue, ProBadge } from "@/components/billing/pro-gate";
-import { useCan } from "@/components/billing/use-entitlement";
+import { ProBadge } from "@/components/billing/pro-gate";
 import { LIVE_CARDIO_PATH, liveCardio } from "./live-state";
 import { ACTIVITY_BY_ID, ZONE_BG, ZONE_NAMES } from "./meta";
 import { formatClock, useTicker } from "./player-hooks";
 import { RecentCardio } from "./recent-sessions";
-import { CardioSessionSheet } from "./session-sheet";
+import { CardioSessionSheet, type SessionDraft } from "./session-sheet";
+import { QUICK_CARDIO, QuickLogSheet } from "./quick-log-sheet";
 import { StartSessionSheet } from "./start-sheet";
 import { useCardioContext } from "./use-cardio-context";
 import { useHydrated } from "./use-open-key";
@@ -51,11 +50,12 @@ function CardioHubContent() {
   const { data } = useUserData();
   const now = useNow();
   const ctx = useCardioContext();
-  const scores = useMemo(() => computeScores(data, now), [data, now]);
   const [startOpen, setStartOpen] = useState(false);
   const [startProtocol, setStartProtocol] = useState<CardioProtocol>("zone2");
   const [logOpen, setLogOpen] = useState(false);
-  const [sheet, setSheet] = useState<"zones" | "vo2" | null>(null);
+  const [sheet, setSheet] = useState<"guided" | "zones" | "vo2" | null>(null);
+  const [quick, setQuick] = useState<CardioProtocol | null>(null);
+  const [logDraft, setLogDraft] = useState<SessionDraft | null>(null);
 
   const sessions = data.cardioSessions;
   const plan = useMemo(
@@ -67,10 +67,7 @@ function CardioHubContent() {
     [sessions, now, ctx.maxHr],
   );
   const lastType: CardioType = useMemo(() => [...sessions].sort((a, b) => b.startedAt - a.startedAt)[0]?.type ?? "run", [sessions]);
-  const cardio = scores?.pillars.cardio;
-  // Free: logging, the plain timer and steady Zone 2; guided protocols and the score are Pro.
-  const guided = useCan("guided_cardio");
-  const pillarScores = useCan("pillar_scores");
+  // Free: logging, the plain timer and steady Zone 2; guided protocols are Pro (badged in the sheet).
   const vo2 = vo2Summary(data, now, ctx.age);
 
   const openStart = (p: CardioProtocol) => {
@@ -115,80 +112,49 @@ function CardioHubContent() {
               </Ring>
             </div>
 
-            <ZoneBar seconds={zoneSeconds} label="Time in heart-rate zones this week" />
-
-            <p className="flex flex-wrap items-baseline gap-x-2 border-t border-border pt-3 text-13 text-text-2">
-              <span>
-                <span className="font-mono text-15 text-text">{plan.sessions}</span> {plan.sessions === 1 ? "session" : "sessions"}
-                {plan.hardSessions > 0 ? ` (${plan.hardSessions} hard)` : ""}
-              </span>
-              <span aria-hidden className="text-text-3">
-                ·
-              </span>
-              {pillarScores ? (
-                <Link href="/app/progress/cardio" className="underline-offset-4 hover:underline">
-                  Cardio score <span className="font-mono text-15 text-text">{cardio?.score ?? "—"}</span> {cardio?.label}
-                </Link>
-              ) : (
-                <Link href="/app/progress/cardio" aria-label="Cardio score: with Pro" className="inline-flex items-baseline gap-1.5">
-                  Cardio score <LockedValue className="text-15" />
-                </Link>
-              )}
-            </p>
-            <p className="text-15 text-pretty text-text" data-testid="cardio-suggestion">
-              {plan.headline}
-            </p>
           </Card>
 
-          <div className="grid grid-cols-[1.4fr_1fr] gap-2">
-            <Button
-              variant="ember"
-              size="lg"
-              leadingIcon={<Play />}
-              onClick={() => {
-                const suggested = plan.suggestions[0]?.protocol ?? "zone2";
-                openStart(guided || !isGuidedProtocol(suggested) ? suggested : "zone2");
-              }}
-            >
-              Start session
-            </Button>
-            <Button variant="secondary" size="lg" leadingIcon={<Pencil />} onClick={() => setLogOpen(true)}>
-              Log
-            </Button>
+          {/* Logging is the job here: what it was, then how long. */}
+          <div role="group" aria-label="Log cardio" className="grid grid-cols-3 gap-2" data-testid="quick-cardio">
+            {QUICK_CARDIO.map((q) => (
+              <button
+                key={q.protocol}
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setQuick(q.protocol)}
+                className={cn(
+                  "flex min-h-24 flex-col items-start justify-between gap-2 rounded-card border p-3 text-left transition-colors",
+                  q.protocol === "zone2"
+                    ? "border-transparent bg-ember text-on-ember active:opacity-90"
+                    : "border-border bg-surface active:bg-surface-2",
+                )}
+              >
+                <Plus aria-hidden className="size-5" />
+                <span>
+                  <span className="block text-17 font-semibold">{q.label}</span>
+                  <span className={cn("block text-13", q.protocol === "zone2" ? "opacity-85" : "text-text-2")}>{q.line}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </section>
 
-        <section aria-labelledby="guided">
-          <SectionHeader title={<span id="guided">Guided sessions</span>} />
-          <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-            {CARDIO_PROTOCOL_LIST.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => openStart(p.id)}
-                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-2"
-                >
-                  <span aria-hidden className={cn("h-8 w-1 shrink-0 rounded-full", p.targetZone ? ZONE_BG[p.targetZone - 1] : "bg-text-3")} />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="text-15 font-semibold">{p.name}</span>
-                      {p.zoneRange ? (
-                        <span className="text-13 text-text-2">
-                          Zone {p.zoneRange[0] === p.zoneRange[1] ? p.zoneRange[0] : `${p.zoneRange[0]}–${p.zoneRange[1]}`}
-                        </span>
-                      ) : null}
-                      {isGuidedProtocol(p.id) ? <ProBadge feature="guided_cardio" /> : null}
-                    </span>
-                    <span className="block truncate text-13 text-text-2">{p.summary}</span>
-                  </span>
-                  <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
 
         <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
+          <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setSheet("guided")}
+              className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2"
+              data-testid="guided-row"
+            >
+              <Play aria-hidden className="size-[18px] shrink-0 text-text-2" />
+              <span className="flex-1 text-15 font-medium">Guided timers</span>
+              <span className="text-13 text-text-2">Zone 2, 4×4, HIIT…</span>
+              <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
+            </button>
+          </li>
           <li>
             <button
               type="button"
@@ -228,10 +194,45 @@ function CardioHubContent() {
           </li>
         </ul>
 
-        <RecentCardio sessions={sessions} now={now} onLog={() => setLogOpen(true)} />
+        <RecentCardio sessions={sessions} now={now} onLog={() => setQuick("zone2")} />
       </div>
 
+      <Sheet open={sheet === "guided"} onOpenChange={(o) => setSheet(o ? "guided" : null)} title="Guided timers" description="A timer that walks you through the session, then saves it.">
+          <ul className="overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
+            {CARDIO_PROTOCOL_LIST.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSheet(null);
+                    openStart(p.id);
+                  }}
+                  className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-2"
+                >
+                  <span aria-hidden className={cn("h-8 w-1 shrink-0 rounded-full", p.targetZone ? ZONE_BG[p.targetZone - 1] : "bg-text-3")} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="text-15 font-semibold">{p.name}</span>
+                      {p.zoneRange ? (
+                        <span className="text-13 text-text-2">
+                          Zone {p.zoneRange[0] === p.zoneRange[1] ? p.zoneRange[0] : `${p.zoneRange[0]}–${p.zoneRange[1]}`}
+                        </span>
+                      ) : null}
+                      {isGuidedProtocol(p.id) ? <ProBadge feature="guided_cardio" /> : null}
+                    </span>
+                    <span className="block truncate text-13 text-text-2">{p.summary}</span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-[18px] shrink-0 text-text-3" />
+                </button>
+              </li>
+            ))}
+          </ul>
+      </Sheet>
       <Sheet open={sheet === "zones"} onOpenChange={(o) => setSheet(o ? "zones" : null)} title="Heart-rate zones">
+        <div className="mb-5 flex flex-col gap-2">
+          <p className="label-caps text-text-2">This week</p>
+          <ZoneBar seconds={zoneSeconds} label="Time in heart-rate zones this week" />
+        </div>
         <ZonesTable />
       </Sheet>
       <Sheet open={sheet === "vo2"} onOpenChange={(o) => setSheet(o ? "vo2" : null)} title="VO₂ max">
@@ -242,7 +243,16 @@ function CardioHubContent() {
         open={logOpen}
         onOpenChange={setLogOpen}
         mode="manual"
-        initial={{ type: lastType, protocol: "zone2", startedAt: now - 45 * 60_000, durationS: 0 }}
+        initial={logDraft ?? { type: lastType, protocol: "zone2", startedAt: now - 45 * 60_000, durationS: 0 }}
+      />
+      <QuickLogSheet
+        open={quick !== null}
+        onOpenChange={(o) => !o && setQuick(null)}
+        protocol={quick ?? "zone2"}
+        onMoreDetails={(d) => {
+          setLogDraft(d);
+          setLogOpen(true);
+        }}
       />
     </Screen>
   );
