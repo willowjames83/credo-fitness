@@ -32,14 +32,20 @@ test("the first viewport holds the ring, the pillar scores and the next action",
   }
 });
 
-test("progression notes open in a sheet; history is one row", async ({ page }) => {
-  await page.getByRole("button", { name: /^Progression/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Progression" });
+test("the last session and what goes up next time are one row each", async ({ page }) => {
+  const rows = page.getByRole("navigation", { name: "Last session and next" });
+  // The demo's last session was yesterday or earlier and every lift has history: it says what it did.
+  await expect(rows.getByTestId("last-session")).toHaveText(/^(\d+ records? · .+ \d+ (lb|reps)|\d+ sets( · deload)?)$/);
+  await expect(rows.getByTestId("next-time")).not.toBeEmpty();
+
+  await rows.getByRole("button", { name: /^Next time/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Your lifts" });
   await expect(sheet.getByRole("link").first()).toHaveAttribute("href", /\/app\/train\/exercises\//);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
-  await page.getByRole("link", { name: /^History/ }).click();
-  await page.waitForURL(/\/app\/progress\/history$/);
+
+  await rows.getByRole("link").first().click();
+  await page.waitForURL(/\/app\/progress\/history\/.+/);
 });
 
 test("the nudge can be dismissed and stays dismissed", async ({ page }) => {

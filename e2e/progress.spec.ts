@@ -63,3 +63,64 @@ test("an unknown pillar is not found", async ({ page }) => {
   await page.goto("/app/progress/fitness");
   await expect(page.getByText("There's no pillar by that name")).toBeVisible();
 });
+
+test("Progress leads with the key lifts; each opens its history, All lifts lists every lift", async ({ page }) => {
+  await page.goto("/app/progress");
+  const lifts = page.getByRole("list", { name: "Key lifts" });
+  await expect(lifts.getByRole("link").first()).toBeVisible();
+  // The plan's main lifts and favourites, at most four, each with its value in the lifter's unit.
+  const count = await lifts.getByRole("link").count();
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThanOrEqual(4);
+  await expect(lifts.getByRole("link").first()).toHaveAccessibleName(/: \d+ (lb|reps|s|m) /);
+  // The raw this-week-vs-last-week table is gone (it misled across deload weeks).
+  await expect(page.getByRole("heading", { name: "This week vs last week" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "All lifts" }).click();
+  await page.waitForURL(/\/app\/progress\/lifts$/);
+  const all = page.getByRole("list", { name: "Lifts trained recently" });
+  await expect(all.getByRole("link").first()).toBeVisible();
+  expect(await all.getByRole("link").count()).toBeGreaterThanOrEqual(count);
+  await all.getByRole("link").first().click();
+  await page.waitForURL(/\/app\/train\/exercises\/.+/);
+  await expect(page.getByTestId("lift-current")).toBeVisible();
+});
+
+test("an exercise with history leads with the lifter's numbers; its best is its best record", async ({ page }) => {
+  await page.goto("/app/train/exercises/trap_bar_deadlift");
+  const current = page.getByTestId("lift-current");
+  await expect(current).toHaveText(/^\d+ lb$/);
+  await expect(page.getByTestId("next-target")).toBeVisible();
+  // History comes before the next-time card and the start button.
+  const historyTop = (await current.boundingBox())!.y;
+  const nextTop = (await page.getByTestId("next-target").boundingBox())!.y;
+  expect(historyTop).toBeLessThan(nextTop);
+
+  // Records are judged on what was lifted, like the best: the best equals the highest record.
+  await page.getByRole("button", { name: /^Records · \d+/ }).click();
+  const records = page.getByTestId("lift-records").getByTestId("record-value");
+  await expect(records.first()).toBeVisible();
+  const values = (await records.allTextContents()).map((t) => Number.parseInt(t, 10));
+  const best = Number.parseInt((await page.getByTestId("lift-best").textContent())!, 10);
+  expect(best).toBe(Math.max(...values));
+});
+
+test("history narrows to one lift and back", async ({ page }) => {
+  await page.goto("/app/train/exercises/trap_bar_deadlift");
+  await page.getByRole("link", { name: /^All \d+ sessions/ }).click();
+  await page.waitForURL(/\/app\/progress\/history\?exercise=trap_bar_deadlift$/);
+  await expect(page.getByTestId("lift-filter")).toHaveText("Trap Bar Deadlift");
+  // Each row shows that lift's sets.
+  await expect(page.getByRole("link", { name: /Full Body/ }).first()).toContainText(/\d+ × \d+/);
+  await expect(page.getByRole("group", { name: "Filter sessions" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^Show every session/ }).click();
+  await page.waitForURL(/\/app\/progress\/history$/);
+  await expect(page.getByRole("group", { name: "Filter sessions" })).toBeVisible();
+
+  await page.getByRole("button", { name: "By lift" }).click();
+  const sheet = page.getByRole("dialog", { name: "Show one lift" });
+  await sheet.getByRole("button", { name: /Trap Bar Deadlift/ }).click();
+  await page.waitForURL(/exercise=trap_bar_deadlift/);
+  await expect(page.getByTestId("lift-filter")).toHaveText("Trap Bar Deadlift");
+});

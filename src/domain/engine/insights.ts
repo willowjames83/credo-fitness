@@ -26,7 +26,7 @@ const PRIORITY: Record<ProgressionInsight["kind"], number> = { pr: 0, increase: 
 export const MILESTONES = [10, 25, 50, 100] as const;
 const RECENT_DAYS = 7;
 /** A lift not trained for this long gets no notes: a "load reset" on a lift dropped months ago is stale. */
-export const STALE_DAYS = 28;
+export const INSIGHT_STALE_DAYS = 28;
 const PLATEAU_WEEKS = 4;
 const FLAT = 0.02;
 
@@ -75,7 +75,7 @@ export function progressionInsights(
   const lastDone = new Map<Id, Timestamp>();
   for (const w of workoutsAsOf(data.workouts, asOf)) for (const e of w.exercises) lastDone.set(e.exerciseId, w.startedAt);
   for (const exerciseId of loggedExerciseIds(data.workouts, asOf)) {
-    if (asOf - (lastDone.get(exerciseId) ?? 0) > STALE_DAYS * MS_PER_DAY) continue;
+    if (asOf - (lastDone.get(exerciseId) ?? 0) > INSIGHT_STALE_DAYS * MS_PER_DAY) continue;
     const def = getExercise(exerciseId, data.customExercises);
     if (!def) continue;
     const all = exerciseHistory(data.workouts, exerciseId, { asOf, custom: data.customExercises });

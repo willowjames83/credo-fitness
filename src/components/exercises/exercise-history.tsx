@@ -74,7 +74,8 @@ export function ExerciseHistory({
   const line = shown.filter((s) => !s.deload).map((s) => ({ x: s.at, y: y(s.value) }));
   const marks = shown.filter((s) => s.deload).map((s) => ({ x: s.at, y: y(s.value) }));
   const bests = useMemo(
-    () => (def.tracking === "weight_reps" ? repBests(sessions).slice(-6) : []),
+    () =>
+      def.tracking === "weight_reps" && sessions.length > 1 ? repBests(sessions).slice(-6) : [],
     [sessions, def.tracking],
   );
   const change = liftChangeText(trend, unit);
@@ -116,22 +117,25 @@ export function ExerciseHistory({
             ) : (
               <dd className="mt-1 text-13 text-text-2">
                 {sessions.length === 1
-                  ? "First session sets the baseline"
+                  ? `Baseline · ${setText(sessions[0]!.best, def.tracking, unit)}`
                   : "Change shows after two weeks"}
               </dd>
             )}
           </div>
-          <div className="text-right">
-            <dt className="label-caps text-text-2">Best</dt>
-            <dd className="mt-1 font-mono text-17 text-text" data-testid="lift-best">
-              {best ? liftValueText(trend.metric, best.value, unit) : "—"}
-            </dd>
-            {best ? (
-              <dd className="mt-1 text-13 text-text-2">
-                {setText(best.best, def.tracking, unit)} · {fmtDate(best.at, now)}
+          {/* One session: its value is the best; saying it twice is noise. */}
+          {sessions.length > 1 ? (
+            <div className="text-right">
+              <dt className="label-caps text-text-2">Best</dt>
+              <dd className="mt-1 font-mono text-17 text-text" data-testid="lift-best">
+                {best ? liftValueText(trend.metric, best.value, unit) : "—"}
               </dd>
-            ) : null}
-          </div>
+              {best ? (
+                <dd className="mt-1 text-13 text-text-2">
+                  {setText(best.best, def.tracking, unit)} · {fmtDate(best.at, now)}
+                </dd>
+              ) : null}
+            </div>
+          ) : null}
         </dl>
         {sessions.length >= 2 ? (
           <>
@@ -237,7 +241,7 @@ export function ExerciseHistory({
           value={<span className="font-mono text-13">{fmtDate(records[0]!.achievedAt, now)}</span>}
           contentClassName="p-0"
         >
-          <ul className="[&>*+*]:border-t [&>*+*]:border-border">
+          <ul data-testid="lift-records" className="[&>*+*]:border-t [&>*+*]:border-border">
             {records.map((p) => {
               const r = recordText(p, unit);
               return (
@@ -248,7 +252,7 @@ export function ExerciseHistory({
                   <span className="text-15 text-text">{fmtDate(p.achievedAt, now)}</span>
                   <span className="text-right font-mono text-15 text-text">
                     {massNumber(p.set.massKg, unit)} × {p.set.reps}
-                    <span className="ml-2 text-13 text-ember-ink">
+                    <span className="ml-2 text-13 text-ember-ink" data-testid="record-value">
                       {p.kind === "reps" ? "rep record" : r.value}
                     </span>
                   </span>

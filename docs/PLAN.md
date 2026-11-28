@@ -65,9 +65,10 @@ sync across devices. No feature runs on mock data.
   the browser's Back goes one step back, and a link past unanswered steps starts at the first gap.
 
 **Today** — Credo Score ring; four pillar cards (each with its week-over-week delta) with the
-weakest flagged and one nudge; today's session with a single Start action; this week's strength
-sessions, Zone 2 minutes and protein with one-tap adds; one row each for progression notes (a
-sheet; rep records read as rep records) and history. A brand-new user sees only the greeting,
+weakest flagged and one nudge; today's session with a single Start action; under it, one row for
+the last strength session (the records it set, or its size; opens the session) and one for what
+goes up next time ("3 lifts go up · Bench Press up to 160 lb", or a stalled lift; a sheet with
+every lift's note); this week's strength sessions, Zone 2 minutes and protein with one-tap adds. A brand-new user sees only the greeting,
 the unscored ring, one line and the first session. Muscle recovery lives on Train.
 
 **Train · Strength**
@@ -124,8 +125,11 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   - Finding things: instant search across names and aliases, filter chips for muscle, equipment
     and movement pattern, an "At my gym" toggle, browse by muscle group, and sorting by
     most used and recently used.
-  - Detail page: muscles worked on a front/back body map, cues, common mistakes, a personal
-    note, your history chart, best sets and PRs, similar exercises, and "Add to today's session".
+  - Detail page: with history, it leads with the lifter's own numbers — current estimated 1RM
+    (or reps, hold, carry) and its 12-week change, best, a chart with a 3 mo / 1 yr / All switch
+    (deload sessions as open dots), best sets by rep count, the last sessions with every set
+    (each opens it; "All N sessions" opens History for that lift) and records; then next time and
+    "Add to today's session", the facts, body map, cues, mistakes, note and similar exercises.
   - Custom exercises, created in one sheet and treated like any other.
 - Programs: library, custom builder, gym profiles.
 
@@ -141,11 +145,15 @@ One-tap quick adds (10–50 g), a custom amount, saved presets ("Morning shake �
 how much protein common foods contain, a daily target from bodyweight and goal (or set manually),
 today's ring, a 7-day view and streak.
 
-**Progress** — score trends (4/8/12 weeks/all) recomputed from history; pillar breakdowns that
-explain each score; Strength Score with 8 subscores and demographic percentile; the Credo Ten
-with all ten benchmarks loggable and scored; History with all-time totals, sessions by week and
-the records list (e1RM records for main lifts, rep records for accessories); a 16-week
-consistency grid that opens History; body weight and health metrics.
+**Progress** — score trends (4/8/12 weeks/all) recomputed from history; Lifts: the plan's main
+lifts and favourites (up to four), each with a sparkline, its current estimated 1RM and 12-week
+change, opening the exercise's history, and "All lifts" (`/app/progress/lifts`); pillar
+breakdowns that explain each score; Strength Score with 8 subscores and demographic percentile;
+the Credo Ten with all ten benchmarks loggable and scored; History with all-time totals,
+sessions by week, the records list (e1RM records for main lifts, rep records for accessories)
+and a "By lift" filter (`?exercise=`); a 16-week consistency grid that opens History; body
+weight and health metrics. (The this-week-vs-last-week table was removed: its raw numbers
+misled across deload weeks, and each of its facts has a home elsewhere.)
 
 **Coach** — streaming chat with Claude, grounded in the user's real data (profile, scores, 1RMs,
 recent sessions, cardio, protein, insights, this week's volume and block position). Server-side

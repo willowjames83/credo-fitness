@@ -109,7 +109,7 @@ export function LiftRow({
   const value = liftValueText(trend.metric, current, unit);
   const sub =
     trend.sessions.length === 1
-      ? "First session · baseline"
+      ? `Baseline · ${trend.lastAt != null ? fmtDate(trend.lastAt, now) : ""}`
       : trend.change && trend.change.weeks < windowWeeks - 1
         ? // A history shorter than the window: say what the change is over.
           `${liftMetricLabel(trend.metric)} · change over ${trend.change.weeks} wk`
