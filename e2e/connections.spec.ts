@@ -1,5 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { expect, seed, signUp, test } from "./fixtures";
+import { OAUTH_REDIRECT, expect, oauthConsentUrl, seed, signUp, test } from "./fixtures";
 
 /**
  * Connect Claude, end to end against the dev server and dev database: sign up → create a token
@@ -65,4 +65,54 @@ test("create a token, use it from an MCP client, revoke it", async ({ page, requ
   const after = await mcp(request, token, "tools/list");
   expect(after.status()).toBe(401);
   expect(after.headers()["www-authenticate"]).toContain("resource_metadata=");
+});
+
+test("the OAuth consent screen: details on tap, cancel, then allow read-only", async ({ page }) => {
+  await seed(page, { plan: "trial" });
+  const email = await signUp(page, "oauth");
+  // The redirect target is the client's own loopback server: answer it here and read the result.
+  const returned: URL[] = [];
+  await page.route(`${OAUTH_REDIRECT}**`, async (route) => {
+    returned.push(new URL(route.request().url()));
+    await route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Client</title><main>Back in the client</main>" });
+  });
+
+  const url = await oauthConsentUrl(page);
+  await page.goto(url);
+  const signIn = page.getByRole("heading", { name: "Sign in to connect" });
+  const allow = page.getByRole("heading", { name: "Allow E2E Desk Client?" });
+  await expect(signIn.or(allow)).toBeVisible();
+  if (await signIn.isVisible()) {
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill("e2e-password-123");
+    await page.getByRole("button", { name: "Sign in" }).click();
+  }
+  await expect(allow).toBeVisible();
+  await expect(page.getByText("Unverified app")).toBeVisible();
+  await expect(page.getByText("Log sessions and change your programs.")).toBeVisible();
+
+  // Details: one disclosure, closed until tapped.
+  const details = page.getByRole("button", { name: "Details" });
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByText(/^Never: your password/)).toHaveCount(0);
+  await details.click();
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText(/^Write: log workouts/)).toBeVisible();
+  await expect(page.getByText(/^Never: your password/)).toBeVisible();
+
+  // Cancel tells the app "no".
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Back in the client")).toBeVisible();
+  expect(returned.at(-1)?.searchParams.get("error")).toBe("access_denied");
+  expect(returned.at(-1)?.searchParams.get("state")).toBe("e2e-state");
+
+  // Again, read-only this time, and allow: the app gets a code.
+  await page.goto(url);
+  await expect(allow).toBeVisible();
+  await page.getByRole("radio", { name: "Read only" }).click();
+  await expect(page.getByText("Log sessions and change your programs.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Allow" }).click();
+  await expect(page.getByText("Back in the client")).toBeVisible();
+  expect(returned.at(-1)?.searchParams.get("code")).toBeTruthy();
+  expect(returned.at(-1)?.searchParams.get("state")).toBe("e2e-state");
 });

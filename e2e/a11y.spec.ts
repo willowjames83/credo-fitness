@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, seed, test, type Page } from "./fixtures";
+import { expect, oauthConsentUrl, seed, signUp, test, type Page } from "./fixtures";
 
 /**
  * Automated accessibility checks (axe-core, WCAG 2.1 A/AA rules) across the main routes in both
@@ -62,6 +62,20 @@ for (const scheme of ["light", "dark"] as const) {
         await page.waitForLoadState("networkidle");
         await audit(page, path);
       }
+    });
+
+    test("OAuth consent screen", async ({ page }) => {
+      // Signed out: the sign-in step; signed in: the decision, with Details open.
+      const url = await oauthConsentUrl(page);
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: "Sign in to connect" })).toBeVisible();
+      await audit(page, "/oauth/authorize (sign in)");
+      await seed(page, { plan: "trial" });
+      await signUp(page, "a11y-oauth");
+      await page.goto(url);
+      await expect(page.getByRole("heading", { name: /^Allow / })).toBeVisible();
+      await page.getByRole("button", { name: "Details" }).click();
+      await audit(page, "/oauth/authorize");
     });
   });
 }

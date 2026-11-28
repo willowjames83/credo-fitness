@@ -117,6 +117,31 @@ export async function onboard(
   await page.getByRole("button", { name: "Start training" }).click();
 }
 
+/** Where `oauthConsentUrl`'s test client is sent back to (never reached: specs route it). */
+export const OAUTH_REDIRECT = "http://127.0.0.1:9/callback";
+
+/**
+ * Register a public OAuth client (RFC 7591, as an MCP client would) and return the consent
+ * screen's URL for a PKCE authorization request asking for read and write.
+ */
+export async function oauthConsentUrl(page: Page, clientName = "E2E Desk Client"): Promise<string> {
+  const res = await page.request.post("/api/mcp/oauth/register", {
+    data: { client_name: clientName, redirect_uris: [OAUTH_REDIRECT], token_endpoint_auth_method: "none" },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const { client_id } = (await res.json()) as { client_id: string };
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id,
+    redirect_uri: OAUTH_REDIRECT,
+    code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+    code_challenge_method: "S256",
+    state: "e2e-state",
+    scope: "read write",
+  });
+  return `/oauth/authorize?${params}`;
+}
+
 /** The server's billing mode, as the client sees it. */
 export async function billingMode(page: Page): Promise<"stripe" | "fake" | "off"> {
   const res = await page.request.get("/api/billing/status");
