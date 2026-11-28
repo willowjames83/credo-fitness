@@ -30,6 +30,9 @@ describe("nearDuplicate", () => {
     expect(nearDuplicate(ex("bench_press"), ex("db_bench_press"))).toBe(true);
     expect(nearDuplicate(ex("ohp"), ex("db_ohp"))).toBe(true);
     expect(nearDuplicate(ex("incline_bench"), ex("incline_db_press"))).toBe(true);
+    // A bodyweight split squat is a dumbbell lunge without the dumbbells.
+    expect(nearDuplicate(ex("split_squat"), ex("walking_lunge"))).toBe(true);
+    expect(nearDuplicate(ex("bodyweight_squat"), ex("goblet_squat"))).toBe(true);
     // Isolation work is one job whatever the implement.
     expect(nearDuplicate(ex("calf_raise"), ex("db_calf_raise"))).toBe(true);
     expect(nearDuplicate(ex("db_curl"), ex("cable_curl"))).toBe(true);

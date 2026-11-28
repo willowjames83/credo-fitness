@@ -8,41 +8,44 @@ Full Body A — about 33 min
     McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
     Side Plank                      1 × 20 s    RIR 4    rest  20 s  primer    time_distance
     Goblet Squat                    2 × 7–12    RIR 2    rest 120 s  main      linear
-    Dumbbell Reverse Lunge          3 × 7–12    RIR 2    rest  75 s  secondary double
-    B-Stance Romanian Deadlift      2 × 7–12    RIR 2    rest  75 s  secondary double
-    Dumbbell Floor Press            2 × 7–12    RIR 2    rest  75 s  secondary double
+    Dumbbell Reverse Lunge          2 × 7–12    RIR 2    rest  60 s  secondary double
+    B-Stance Romanian Deadlift      2 × 7–12    RIR 2    rest  60 s  secondary double
+    Dumbbell Floor Press            2 × 7–12    RIR 2    rest  60 s  secondary double
+    Rear Delt Fly                   2 × 10–15   RIR 1    rest  30 s  accessory double
     Farmer Carry                    2 × 40 m    RIR 2    rest  60 s  carry     time_distance
 
 Full Body B — about 32 min
     McGill Curl-Up                  1 × 6       RIR 4    rest  20 s  primer    reps_to_load
     Dumbbell Push Press             2 × 5–8     RIR 3    rest  60 s  power     double
     Dumbbell Romanian Deadlift      2 × 7–12    RIR 2    rest 120 s  main      linear
-    Dumbbell Bent-Over Row          4 × 7–12    RIR 2    rest  60 s  secondary double
-    Dumbbell Floor Press            2 × 7–12    RIR 2    rest  60 s  secondary double
-    Bear Plank Hold                 3 × 20–45 s RIR 2    rest  30 s  core      time_distance
+    Dumbbell Bent-Over Row          3 × 7–12    RIR 2    rest  60 s  secondary double
+    Dumbbell Floor Press            3 × 7–12    RIR 2    rest  60 s  secondary double
+    Heel-Elevated Goblet Squat      2 × 10–15   RIR 1    rest  45 s  accessory double
 
 Weekly hard sets (band) status
-  chest           4  (6–10)  below  max/session 2
-  back            6  (6–10)  in  max/session 5
-  shoulders     4.5  (6–10)  below  max/session 2.5
-  biceps          2  (6–8)  below_floor  max/session 2
-  triceps         4  (6–8)  below  max/session 2
-  forearms        5  (4–10)  in  max/session 3
-  traps           4  (4–10)  in  max/session 2
-  core          6.5  (6–13)  in  max/session 3.5
-  quads         6.5  (6–10)  in  max/session 5
-  hamstrings    6.5  (6–10)  in  max/session 4.5
-  glutes          6  (6–10)  in  max/session 5
+  chest           5  (6–10)  below  max/session 3
+  back            6  (6–10)  in  max/session 4
+  shoulders     5.5  (6–10)  below  max/session 4
+  biceps        1.5  (6–8)  below_floor  max/session 1.5
+  triceps         5  (6–8)  below  max/session 3
+  forearms      4.5  (4–10)  in  max/session 2.5
+  traps         4.5  (4–10)  in  max/session 3
+  core            4  (6–13)  below  max/session 3
+  quads           6  (6–10)  in  max/session 4
+  hamstrings      6  (6–10)  in  max/session 4
+  glutes          6  (6–10)  in  max/session 4
   calves          0  (6–8)  below_floor
-Patterns: push 4, pull 4, hinge 4, squat 2, lunge 3, carry 2, core 3, power 2
-Planes: push_horizontal 4, push_vertical 0, pull_horizontal 4, pull_vertical 0
-Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: note; Horizontal and vertical pull: note; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
+Patterns: push 5, pull 3, hinge 4, squat 4, lunge 2, carry 2, power 2, isolation 2
+Planes: push_horizontal 5, push_vertical 0, pull_horizontal 3, pull_vertical 0
+Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: note; Single-leg work: pass; Horizontal and vertical push: note; Horizontal and vertical pull: note; Loaded carry: pass; Anti-rotation / anti-extension core: pass; Power: pass
 Errors: none
 Notes: 
-  - Chest: 4 sets a week, under the 6–10 band.
-  - Shoulders: 4.5 sets a week, under the 6–10 band.
-  - Biceps gets 2 hard sets a week (below 4); fine if it is not a priority.
-  - Triceps: 4 sets a week, under the 6–8 band.
+  - Chest: 5 sets a week, under the 6–10 band.
+  - Shoulders: 5.5 sets a week, under the 6–10 band.
+  - Biceps gets 1.5 hard sets a week (below 4); fine if it is not a priority.
+  - Triceps: 5 sets a week, under the 6–8 band.
+  - Core: 4 sets a week, under the 6–13 band.
   - Calves gets 0 hard sets a week (below 4); fine if it is not a priority.
+  - 4 hinge sets against 6 squat and lunge sets — keep them within 30% of each other.
   - No overhead pressing this week.
   - No vertical (pull-up or pulldown) work this week — a door-frame pull-up bar or bands would add it.

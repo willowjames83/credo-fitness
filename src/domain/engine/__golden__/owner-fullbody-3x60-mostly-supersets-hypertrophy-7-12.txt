@@ -23,30 +23,30 @@ Full Body B — about 60 min
   C Calf Raise                      4 × 10–15   RIR 1    rest  60 s  accessory double
     Pallof Press                    3 × 12      RIR 2    rest  45 s  core      double
 
-Full Body C — about 62 min
-    Leg Press                       4 × 7–12    RIR 2    rest 120 s  main      double
-  A Barbell Row                     4 × 7–12    RIR 2    rest  90 s  main      double
-  A Incline DB Press                4 × 7–12    RIR 2    rest  90 s  secondary double
-    Dumbbell Romanian Deadlift      3 × 7–12    RIR 2    rest  90 s  secondary double
-  B Hip Thrust                      4 × 10–15   RIR 1    rest  60 s  accessory double
-  B Dumbbell Fly                    4 × 10–15   RIR 1    rest  60 s  accessory double
-  C Dumbbell Curl                   4 × 10–15   RIR 1    rest  60 s  accessory double
-  C Seated Calf Raise               4 × 10–15   RIR 1    rest  60 s  accessory double
+Full Body C — about 63 min
+  A Leg Press                       4 × 7–12    RIR 2    rest  90 s  main      double
+  A Single-Leg RDL                  4 × 10–15   RIR 1    rest  90 s  accessory double
+  B Barbell Row                     4 × 7–12    RIR 2    rest  90 s  main      double
+  B Incline DB Press                4 × 7–12    RIR 2    rest  90 s  secondary double
+  C Hip Thrust                      4 × 10–15   RIR 1    rest  60 s  accessory double
+  C Dumbbell Fly                    4 × 10–15   RIR 1    rest  60 s  accessory double
+  D Dumbbell Curl                   4 × 10–15   RIR 1    rest  60 s  accessory double
+  D Seated Calf Raise               4 × 10–15   RIR 1    rest  60 s  accessory double
 
 Weekly hard sets (band) status
   chest          16  (12–18)  in  max/session 8
-  back         17.5  (12–18)  in  max/session 6
+  back           18  (12–18)  in  max/session 6
   shoulders      18  (12–18)  in  max/session 7.5
   biceps       12.5  (12–15)  in  max/session 6
   triceps        14  (12–15)  in  max/session 6
-  forearms       11  (4–18)  in  max/session 5.5
+  forearms      9.5  (4–18)  in  max/session 4
   traps           7  (4–18)  in  max/session 3
-  core           13  (12–23)  in  max/session 7
+  core           15  (12–23)  in  max/session 7
   quads          16  (12–18)  in  max/session 8
-  hamstrings     17  (12–18)  in  max/session 7
-  glutes       17.5  (12–18)  in  max/session 7.5
+  hamstrings     18  (12–18)  in  max/session 8
+  glutes         18  (12–18)  in  max/session 8
   calves         12  (12–15)  in  max/session 4
-Patterns: push 12, pull 14, hinge 11, squat 8, lunge 4, core 3, isolation 39
+Patterns: push 12, pull 14, hinge 12, squat 8, lunge 4, core 3, isolation 39
 Planes: push_horizontal 8, push_vertical 4, pull_horizontal 7, pull_vertical 7
 Balance: Pull ≥ push: pass; Hinge ≈ squat + lunge: pass; Single-leg work: pass; Horizontal and vertical push: pass; Horizontal and vertical pull: pass
 Errors: none

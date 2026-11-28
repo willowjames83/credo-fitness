@@ -146,7 +146,8 @@ export function loadingStyle(def: Pick<ExerciseDefinition, "equipment" | "tracki
 /**
  * Two exercises that do the same job in one session (PROGRAMMING.md §3.3): same movement (pattern,
  * with scapular isolation counted as pulling), same plane, same loading style (barbell and
- * dumbbells count as one: free weights), same bench angle, and the same lead muscle — push-up and
+ * dumbbells count as one: free weights, and so do a bodyweight and a dumbbell split squat), same
+ * bench angle, and the same lead muscle — push-up and
  * decline push-up, dumbbell row and renegade row, bench press and dumbbell bench press, curl and
  * hammer curl. Without external load every variation of a movement is the same movement (push-up,
  * decline and diamond push-ups), so bodyweight work only needs the movement and plane to match. A
@@ -166,9 +167,9 @@ export function nearDuplicate(a: ExerciseDefinition, b: ExerciseDefinition): boo
   if (a.pattern === "isolation" && b.pattern === "isolation") return a.primaryMuscles[0] === b.primaryMuscles[0];
   // A barbell and a pair of dumbbells load a free compound lift the same way (bench press and
   // dumbbell bench press are one job); the angle tells them apart (bench press and incline press).
-  const free = (s: LoadingStyle) => (s === "barbell" ? "free_weight" : s);
-  const la = free(loadingStyle(a));
-  if (la !== free(loadingStyle(b))) return false;
+  const free = (s: LoadingStyle, d: ExerciseDefinition) => (s === "barbell" || (s === "bodyweight" && (d.pattern === "squat" || d.pattern === "lunge")) ? "free_weight" : s);
+  const la = free(loadingStyle(a), a);
+  if (la !== free(loadingStyle(b), b)) return false;
   if (la === "bodyweight" && a.pattern !== "isolation") return true;
   if (angleOf(a) !== angleOf(b)) return false;
   // With load, single-leg / single-arm work is a real variation of the bilateral lift (RDL and single-leg RDL).

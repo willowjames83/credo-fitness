@@ -378,6 +378,35 @@ describe("requirements the search keeps", () => {
   });
 });
 
+describe("coach's details (from reading 32 plans)", () => {
+  it("no goblet squat for 4–6: a dumbbell squat or hinge starts its strength range at 6", () => {
+    const p = gen({ goal: "general_fitness", experience: "intermediate" }, { daysPerWeek: 2, sessionMinutes: 60, emphasis: "strength", repRange: "4-6" }, EQUIPMENT_PRESETS.dumbbells_home);
+    for (const e of p.days.flatMap((d) => d.exercises)) {
+      const d = getExercise(e.exerciseId)!;
+      if (d.tracking === "weight_reps" && (d.pattern === "squat" || d.pattern === "hinge") && d.equipment.includes("dumbbell")) expect(e.repMin, d.id).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it("a compact session runs nothing but a main lift at four sets", () => {
+    for (const goal of ["general_fitness", "increase_strength", "build_muscle"] as const) {
+      const p = gen({ goal, experience: "advanced" }, { daysPerWeek: 3, sessionMinutes: 30, supersetStyle: "mostly" });
+      for (const e of p.days.flatMap((d) => d.exercises)) if (e.role !== "main") expect(e.sets, `${goal} ${e.exerciseId}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("with dumbbells but no bar, the vertical-pull day still rows", () => {
+    const p = gen({ goal: "get_lean", experience: "beginner" }, { daysPerWeek: 3, sessionMinutes: 60 }, EQUIPMENT_PRESETS.dumbbells_home);
+    for (const d of p.days) expect(d.exercises.some((e) => getExercise(e.exerciseId)!.pattern === "pull"), d.label).toBe(true);
+  });
+
+  it("a main lift trained once a week keeps its sets at four days (no trap-bar deadlift 2 × 4–6 for an advanced lifter)", () => {
+    const p = gen({ goal: "increase_strength", experience: "advanced" }, { daysPerWeek: 4, sessionMinutes: 75, split: "upper_lower" });
+    const once = p.days.flatMap((d) => d.exercises).filter((e) => e.role === "main" && p.days.filter((d) => d.exercises.some((x) => x.exerciseId === e.exerciseId && x.role === "main")).length === 1);
+    expect(once.length).toBeGreaterThan(0);
+    for (const e of once) expect(e.sets, e.exerciseId).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("rep ranges a lifter recognises", () => {
   it("gives a bodyweight leg or calf movement the lifter's own range when a dumbbell can load it", () => {
     const calves = (eq: readonly Equipment[]) =>

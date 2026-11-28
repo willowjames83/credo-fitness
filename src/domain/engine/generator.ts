@@ -44,7 +44,7 @@ import type {
 } from "../types";
 import { ageFrom } from "../units";
 import type { ExercisePreferences } from "../selectors/exercises";
-import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, nearDuplicate, progressionModeFor, planeOf, redundantGroups, roleRank, stationOf, suitsRole } from "./roles";
+import { countsAsPull, emphasisForGoal, isBracingCore, isPower, isUnilateralLower, loadsHeavy, nearDuplicate, progressionModeFor, loadingStyle, planeOf, redundantGroups, roleRank, stationOf, suitsRole } from "./roles";
 import { applySupersetStyle, supersetStyleOf } from "./supersets";
 import { estimateSessionMinutes, setSeconds, transitionSeconds } from "./time";
 import {
@@ -485,13 +485,14 @@ export function generateProgramWithReport(
       // (an empty slot beats push-up, decline push-up and diamond push-up in one session).
       // A superset day needs partners it can run side by side: once half its exercises sit at a
       // barbell or machine station, accessory and secondary picks prefer portable or cable work
-      // (a dumbbell calf raise pairs with the barbell row; the calf machine does not).
+      // (a dumbbell calf raise pairs with the barbell row; the calf machine does not) — not bands,
+      // a lighter tool than the machine they would replace.
       const day = usedOwner.get(used);
       const crowded = !!day && day.style === "mostly" && slot.role !== "main" && 2 * day.picks.filter((p) => bound(p.def)).length >= day.picks.length;
       for (const tier of crowded ? [0, 0.5, 1, 1.5] : [0.5, 1.5]) {
         let first: ExerciseDefinition | null = null;
         for (const d of usableFor(slot, maxRank)) {
-          if (used.has(d.id) || dupLevel(used, d) > Math.floor(tier) || (tier % 1 === 0 && bound(d))) continue;
+          if (used.has(d.id) || dupLevel(used, d) > Math.floor(tier) || (tier % 1 === 0 && (bound(d) || (d.equipment.includes("bands") && !equipment.every((q) => q === "bands" || q === "bodyweight"))))) continue;
           if (slot.role === "main") return d;
           // Variety across the week, but only among the slot's own preferred options and never a
           // step down from a loaded lift to an unloaded one: the incline press again beats a
@@ -515,7 +516,8 @@ export function generateProgramWithReport(
   // ── sets and rest by role ──
   const highFrequency = preferences.daysPerWeek >= 5 ? 1 : 0;
   const mainSets = Math.min(compact ? 3 : 5, Math.max(3, { beginner: 3, intermediate: 4, advanced: 5 }[exp] + (emphasis === "strength" ? 1 : 0) - highFrequency));
-  const roleMax: Record<Role, number> = { primer: 2, power: 3, main: mainSets, secondary: 4, accessory: emphasis === "strength" ? 3 : 4, core: 3, carry: 3 };
+  // A compact session is two or three hard sets of the essentials: nothing but a main lift runs four.
+  const roleMax: Record<Role, number> = { primer: 2, power: 3, main: mainSets, secondary: compact ? 3 : 4, accessory: emphasis === "strength" || compact ? 3 : 4, core: 3, carry: 3 };
   /** Minimum effective dose per exercise: two hard sets (main lifts three, two in a compact session or at four or more days a week). */
   const minSets = (p: PickItem) => (p.role === "main" ? (compact || preferences.daysPerWeek >= 4 ? 2 : 3) : p.role === "primer" ? 1 : 2);
   function baseRest(role: Role, def: ExerciseDefinition): number {
@@ -621,7 +623,14 @@ export function generateProgramWithReport(
     if (compact && di > 0) day.slots = day.slots.filter((sl) => sl.key !== LUNGE.key);
     for (const slot of anchors) {
       if (slot.muscles.every((m) => exclude.has(m))) continue;
-      const c = pickFor(slot, day.used);
+      let c = pickFor(slot, day.used);
+      // No bar, cable or band: the day's vertical pull becomes another row (a dumbbell row again
+      // beats a session with no pull at all).
+      if (!c && slot.prefer[0] === P.pullVert[0]) {
+        const row = pickFor({ ...PULL_H2, key: slot.key, role: slot.role }, day.used);
+        // Only a loaded row: with bodyweight alone the week's other rows already cover it.
+        if (row && row.def.tracking === "weight_reps") c = row;
+      }
       if (!c) continue;
       if (slot.role === "main") add(day, c.def, "main", slot, mainSets, c.favorite, true);
       else add(day, c.def, slot.role, slot, compact ? 2 : 3, c.favorite, true);
@@ -704,6 +713,12 @@ export function generateProgramWithReport(
     // any loaded lift: at the top of it, hold a dumbbell (not twenty single-leg calf raises).
     const holdsLoad = def.tracking === "bodyweight_reps" && def.incrementKg > 0 && canHoldWeight && (["squat", "lunge", "hinge"].includes(def.pattern) || (def.pattern === "isolation" && (def.primaryMuscles[0] === "calves" || def.primaryMuscles[0] === "glutes")));
     let { repMin, repMax } = repRangeFor(holdsLoad ? { ...def, tracking: "weight_reps" } : def, { repRange, role: p.role, age });
+    // A dumbbell or kettlebell squat or hinge is limited by holding the weight, not by the legs: no
+    // goblet squat for 4–6. Strength ranges start at 6 for it (6–8).
+    if (def.tracking === "weight_reps" && (def.pattern === "squat" || def.pattern === "hinge") && loadingStyle(def) === "free_weight" && repMin < 6) {
+      repMin = 6;
+      repMax = Math.max(repMax, 8);
+    }
     if (p.role === "primer") {
       repMin = def.id === "mcgill_curlup" ? 6 : def.id === "bird_dog" ? 8 : 20;
       repMax = repMin;
@@ -1152,8 +1167,9 @@ export function generateProgramWithReport(
     const work = items.filter((i) => i.role !== "primer" && i.role !== "power");
     let c = work.length > cap ? OVER_CAP_COST * (work.length - cap) : 0;
     // The main lifts keep their prescribed sets unless something matters more: an accessory set is
-    // cheaper to give up than a squat set. (At four or more days main lifts recur and flex by design.)
-    if (preferences.daysPerWeek <= 3) for (const i of work) if (i.role === "main" && i.sets < mainSets) c += MAIN_SET_COST * (mainSets - i.sets);
+    // cheaper to give up than a squat set.
+    // At four or more days a lift trained twice a week flexes by design; one trained once (the trap-bar deadlift of a 4-day upper/lower week) keeps its sets.
+    for (const i of work) if (i.role === "main" && i.sets < mainSets && (preferences.daysPerWeek <= 3 || mainDays(i.def.id) <= 1)) c += MAIN_SET_COST * (mainSets - i.sets);
     if (!compact) {
       const strength = work.filter((i) => i.role === "main" || i.role === "secondary" || i.role === "accessory");
       const freq = muscleFrequency();
@@ -1191,6 +1207,8 @@ export function generateProgramWithReport(
     return c;
   };
   const itemsOf = (day: DayState): ShapeItem[] => day.picks.map((p) => ({ def: p.def, sets: p.sets, role: p.role }));
+  /** Days an exercise is a main lift this week. */
+  const mainDays = (id: Id) => days.filter((d) => d.picks.some((p) => p.role === "main" && p.def.id === id)).length;
   /** Sessions a week that train each muscle as a primary muscle (strength work only). */
   const muscleFrequency = () => {
     if (freqCache) return freqCache;
