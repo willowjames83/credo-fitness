@@ -105,6 +105,14 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   the lifter's style; accessory rotation (never main lifts) on the chosen variety; stall
   responses and bodyweight ladders; deloads, layoffs and readiness applied. Every plan — engine,
   library, custom or AI — is checked by one audit (`auditProgram`) against the lifter's goal.
+- The hub lists today's session with one prescription line per exercise ("4 × 10–12 · 110 lb":
+  sets × today's targets · load — the same line in the preview and the Change session sheet).
+  Two quiet actions under Start: Preview & edit, and **Change session** — one sheet for the
+  session you actually have: a plan day or a one-off focus (Auto from this week's volume and
+  recovery, full body, upper, lower, push, pull), the minutes (plan days trimmed by role
+  priority, main lifts kept) and where (gym profiles, dumbbells only, bodyweight). One-offs use
+  every engine rule, count toward weekly volume and leave the next planned day in place.
+  Empty workout lives in that sheet (`docs/PROGRAMMING.md` §3.7b).
 - Logger: large weight/reps steppers, previous-session values inline, tap to complete a set,
   auto rest timer with haptics and sound, add/remove/reorder sets and exercises, swap for a
   same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry

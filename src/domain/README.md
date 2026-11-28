@@ -93,7 +93,9 @@ deload after six training weeks; everything below is pure and takes `asOf`/`now`
 `ROLES`, `roleRank(role)`, `inferRole(exercises, index, custom?)` (role for plans that do not
 say), `progressionModeFor(def, role, experience, emphasis?)`, `emphasisForGoal(goal)`,
 `planeOf(def)` (push/pull × horizontal/vertical), `isBracingCore`, `isPower`, `suitsRole(def, role)`,
-`isUnilateralLower`, `isAxiallyLoaded`, `isGripLimited`, `stationOf`, `bodyHalf`.
+`isUnilateralLower`, `isAxiallyLoaded`, `isGripLimited`, `stationOf`, `bodyHalf`, `loadsHeavy(def)`
+(barbell, trap bar or machine), `favoriteSuitsSlot(fav, original, role)` (`suitsRole`, and a main
+lift that loads heavily is replaced only by a favourite that does too).
 
 ### `volume.ts` — volume model and plan audit
 | Export | Description |
@@ -215,6 +217,15 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 | `swapExercise(workout, workoutExerciseId, newExerciseId, {data, now, newId})` | Replace one exercise (fresh sets and targets). |
 | `estimateDurationMin(exercises, custom?)` | Delegates to `estimateSessionMinutes`. |
 | `isDeloadWeek(week, blockWeeks)`, `DELOAD_VOLUME` (0.5) | Positional helper (the engine's deload decision is `deloadStatus`). |
+
+### `today.ts` — changing today's session (PROGRAMMING.md §3.7b)
+| Export | Description |
+|---|---|
+| `fitWorkoutToTime(workout, minutes, {custom?, age?, favorites?}) → {workout, minutes, setsCut, exercisesCut}` | Trim a built workout to the minutes by role priority; main lifts stay (2+ sets), favourites last, supersets valid. |
+| `autoFocus(data, asOf) → {focus, reason}` | Full body / upper / lower from this week's logged volume and recovery. |
+| `focusDay(data, focus, {minutes, equipment, asOf}) → ProgramDay` | A one-off day built by the generator from the lifter's preferences, favourites and avoided exercises. |
+| `oneOffSession(data, {focus, minutes, gym?, now, newId}) → {workout, focus, reason, minutes}` | Ready-to-log one-off (no `programId`: never moves the plan; counts toward weekly volume). |
+| `SessionFocus`, `ConcreteFocus`, `SESSION_FOCI`, `FOCUS_LABEL`, `TODAY_MINUTES`, `SessionLength` | Choices. |
 
 ### `insights.ts`
 `progressionInsights(data, asOf, {unit?}) → ProgressionInsight[]` sorted pr → increase → deload →
