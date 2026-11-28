@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { securityHeaderRules } from "./src/server/security-headers";
+import { vercelOrigin } from "./src/server/site-origin";
 
 /**
  * `headers()` is evaluated at build time (`next build`) and baked into the route manifest, so
@@ -9,7 +10,14 @@ import { securityHeaderRules } from "./src/server/security-headers";
 const dev = process.env.NODE_ENV === "development";
 const https = (process.env.NEXT_PUBLIC_APP_URL ?? "").startsWith("https:") || process.env.VERCEL === "1";
 
+/**
+ * With no `NEXT_PUBLIC_APP_URL`, a Vercel build inlines the deployment's own address so client and
+ * prerendered code (canonical URLs, the blog, share images) match what the server derives.
+ */
+const derivedAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim() ? undefined : vercelOrigin(process.env);
+
 const nextConfig: NextConfig = {
+  ...(derivedAppUrl ? { env: { NEXT_PUBLIC_APP_URL: derivedAppUrl } } : {}),
   cacheComponents: true,
   poweredByHeader: false,
   async headers() {

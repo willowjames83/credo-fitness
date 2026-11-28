@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Features } from "@/lib/features";
+import { siteOrigin } from "./site-origin";
 
 /**
  * Server environment, parsed once with Zod. Every variable is optional: with none set, Credo runs
@@ -44,6 +45,8 @@ export function getEnv(source: EnvSource = process.env): ServerEnv {
   if (cached && cached.source === source) return cached.env;
   const raw: Record<string, unknown> = {};
   for (const key of Object.keys(envSchema.shape)) raw[key] = source[key];
+  // With no address configured, a host that knows its own (Vercel) supplies it.
+  raw.NEXT_PUBLIC_APP_URL = siteOrigin(source);
   const result = envSchema.safeParse(raw);
   let env: ServerEnv;
   if (result.success) {
