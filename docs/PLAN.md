@@ -67,8 +67,8 @@ sync across devices. No feature runs on mock data.
 **Today** — Credo Score ring; four pillar cards (each with its week-over-week delta) with the
 weakest flagged and one nudge; today's session with a single Start action; under it, one row for
 the last strength session (the records it set, or its size; opens the session) and one for what
-goes up next time ("3 lifts go up · Bench Press up to 160 lb", or a stalled lift; a sheet with
-every lift's note); this week's strength sessions, Zone 2 minutes and protein with one-tap adds. A brand-new user sees only the greeting,
+goes up next time — the last session's steps in its summary's own words ("3 lifts go up · Bench
+Press 155 → 160 lb", or a stalled lift; a sheet with each lift and the other notes); this week's strength sessions, Zone 2 minutes and protein with one-tap adds. A brand-new user sees only the greeting,
 the unscored ring, one line and the first session. Muscle recovery lives on Train.
 
 **Train · Strength**
@@ -113,10 +113,15 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   recovery, full body, upper, lower, push, pull), the minutes (plan days trimmed by role
   priority, main lifts kept) and where (gym profiles, dumbbells only, bodyweight). One-offs use
   every engine rule, count toward weekly volume and leave the next planned day in place.
-  Empty workout lives in that sheet (`docs/PROGRAMMING.md` §3.7b).
-- Logger: large weight/reps steppers, previous-session values inline, tap to complete a set
-  (one tap per set that went to plan; rests run on their own and the next Complete restarts
-  them), auto rest timer with haptics and sound, add/remove/reorder sets and exercises, swap for
+  Empty workout lives in that sheet, and so does **Log a past workout**: the same choices, built
+  and dated as of an earlier date and start (`docs/PROGRAMMING.md` §3.7b–c).
+- Logger: the exercise header states the prescription in the hub's words (`prescriptionLine`,
+  then effort and rest); position is on the exercise rail. Large weight/reps steppers,
+  previous-session values inline, tap to complete a set (one tap per set that went to plan; rests
+  run on their own and the next Complete restarts them), auto rest timer with haptics and sound —
+  a compact countdown in the top bar with a thin line that empties (tap: −15 / +15 / Skip and its
+  settings; "Go" at the end), so the bottom holds only the primary action and the set being
+  edited and the next set stay in view, add/remove/reorder sets and exercises, swap for
   a same-pattern alternative, skip, notes, per-exercise RIR, plate calculator, timed and carry
   sets (stopping the hold timer logs the time and checks the set off), live autoregulation hints,
   screen wake lock, resume after reload. A set row says only what the row does not: last time's
@@ -126,9 +131,14 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   later set's own target. The readiness check-in is one compact row; "how did it feel?" follows
   only hard rep-based work. Saves never turn a finished or discarded workout back into an active
   one: a second tab adopts the other's edits and closes when the workout is finished there.
+- Finish confirms; its quiet "Change date" (date, start, length — the estimate by default) files
+  the session and every set in that window. A session started after the fact shows its date in
+  the top bar, times no rests and asks "When was it?" at Finish.
 - Summary (one screen, detail on tap): a one-line verdict (targets hit, records, volume against
-  the last time this day was done), records with share, "Goes up next time" from the engine's own
-  next prescription (main lifts and load increases first), then rows for exercises (best set,
+  the last time this day was done; a session cut short leads with "1 of 9 exercises" and is not
+  compared on volume), records with share (the session's own page shows the same list), "Goes up
+  next time" from the engine's next prescription (`nextChangeFor`, the same as Today and the
+  exercise page; main lifts and load increases first), then rows for exercises (best set,
   targets, beat last time), this week's hard sets against the plan (what the session added per
   muscle on tap), scores, and the next session with its block week (`deloadStatus`, the same as
   the hub). Done is the one primary action; share and Back to Train are quiet.

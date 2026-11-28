@@ -124,6 +124,16 @@ The dirty queue is its own table (`dirty`, key `[collection+id]`), so records st
 `types.ts` shape. `meta` holds `syncCursor` and `deviceId` (`getMeta`, `setMeta`, `getDeviceId`
 from `@/data/db`).
 
+## Demo data (development only)
+
+`buildDemoData(now, weeks = 8)` / `seedDemoData(now)` in `dev-seed.ts` (used by `/app/dev/seed`,
+screenshots and the e2e `seed()` fixture): an lb lifter, eight weeks ending now. The strength
+history is the engine's simulator (`runSimulation` in `src/domain/engine/simulate.ts`) following
+the plan: every session built with `buildWorkout` in lb (whole plates), performed honestly (the
+target reps when able, the reserve left, ~0.8% strength per trained week), and the week-7 deload
+the engine schedules. Records are only the real ones. Deterministic for a given `now`. Cardio,
+mobility, protein, body weight and benchmarks are scripted around it. Never imported by product code.
+
 ## Tests
 
 `src/data/data.test.ts` (`// @vitest-environment happy-dom`; `fake-indexeddb` is loaded by

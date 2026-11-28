@@ -39,8 +39,8 @@ See them all with sample values at `/app/dev/ui` (dev only).
 - **IconButton** `{ label (required); icon; variant?: "ghost"|"secondary"|"primary"|"ember"; size?: "sm"|"md"|"lg"; round?; loading?; href? }`
 - **FavoriteButton** `{ pressed; onPressedChange; itemName; size?: "sm"|"md"; disabled? }` — heart toggle, ember when on, spring pop, `aria-pressed`.
 - **Card** `{ padding?: "none"|"sm"|"md"|"lg"; muted?; href? }` + div/Link props.
-- **Sheet** `{ open; onOpenChange; title; description?; headerAction?; children (body); footer?; trigger?; hideClose?; dismissible? }` — bottom sheet < 768 px, centred dialog ≥ 768 px.
-- **ConfirmDialog** `{ open; onOpenChange; title; description?; confirmLabel?; cancelLabel?; destructive?; onConfirm: () => void|Promise<void> }`
+- **Sheet** `{ open; onOpenChange; title; description?; headerAction?; children (body); footer?; trigger?; hideClose?; dismissible?; leaveRef? }` — bottom sheet < 768 px, centred dialog ≥ 768 px. **A sheet action that navigates unmounts the sheet first**: `useSheetLeave()` inside the sheet (or `leaveSheet(leaveRef, go)` for a footer handler defined outside) closes and unmounts it synchronously, then runs `go` (`router.push`). The previous screen stays mounted but hidden after a route change, so a sheet merely closed is left mid-close and hosts the next screen's dialogs. In-app links clicked inside a sheet do this on their own; every `ActionSheet` choice does too.
+- **ConfirmDialog** `{ open; onOpenChange; title; description?; confirmLabel?; cancelLabel?; destructive?; onConfirm: () => void|Promise<void>; secondary?: {label, onSelect} }` (`secondary`: one quiet choice under the buttons, e.g. "Change date" at Finish)
 - **SegmentedControl** `{ options: {value,label,href?,disabled?}[]; value; onValueChange?; label; size?: "sm"|"md" }` — radio group, or nav links when options have `href`.
 - **Tabs / TabList / Tab / TabPanel** — Base UI tabs (`defaultValue` or `value` + `onValueChange` on `Tabs`; `value` on `Tab` and `TabPanel`).
 - **TextField** `{ label; hint?; error?; hideLabel?; leading?; trailing? }` + input props.

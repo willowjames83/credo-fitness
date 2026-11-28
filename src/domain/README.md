@@ -240,17 +240,39 @@ Live-logger helpers; `SUPERSET_TRANSITION_S` is 30 s (owner: 30–45 s between p
 sets that had the same load (back-offs after a top set keep theirs); reps, seconds and metres
 carry only to later sets without a target of their own that had the same value.
 
-### `outcome.ts` — what a finished session did
-- `sessionOutcome(data, workoutId) → SessionOutcome | null`: duration, working and hard sets,
-  volume, `targets {hit,total}` (working sets with a target that reached it, in the exercise's
-  own terms), per exercise (`ExerciseOutcome`: best set, performed e1RM, targets, `vsLast`
-  better/same/worse against `previousPerformance`, `next` — the engine's next prescription where
-  it rises, `record`), `records` (`prsForWorkout`), `previous` (last time the same program day,
-  or a session of the same name, was done) and `week {hardSets, plannedHardSets, sessions}`.
-- `nextPrescription(data, workout, asOf)`: the next build of the same program day
-  (`buildWorkout`), else each exercise as if added by hand (`makeWorkoutExercise`).
+### `next-time.ts` — the one "next time"
+- `upcomingPrescriptions(data, asOf) → Map<exerciseId, WorkoutExercise>`: every day of the active
+  program built once with `buildWorkout` (exactly as Start builds the next day), in the order they
+  come next; each exercise maps to its first upcoming appearance. Empty without an active program.
+- `nextPrescriptionFor(data, exerciseId, asOf, {upcoming?, target?, bodyMassKg?, fromPlan?})`: that
+  build for a plan lift (a ladder rung through its family), else what adding it by hand gives
+  (`makeWorkoutExercise`); null for a plan lift no upcoming day includes (`fromPlan`).
 - `nextStep(today, next, tracking) → {metric: "load"|"reps"|"time"|"distance", from, to, total?}`:
   only increases; straight sets compare per set ("8 → 9"), ramps compare totals.
+- `nextChangeFor(data, exerciseId, asOf, {upcoming?}) → {next, step, from} | null`: the lift's last
+  session against its next prescription. The session summary (`sessionOutcome`), Today's "Next
+  time" row and sheet, the increase notes (`progressionInsights`), the exercise page and the MCP
+  history tool all come from this, so they agree with what the next session prescribes.
+- `inActivePlan`, `isActivePlanSession`.
+
+### `past.ts` — a session logged after the fact
+- `moveSessionTo(workout, {startedAt, durationMin}, updatedAt)`: start, end and every set's
+  completion time into the window (the sets' own span maps onto it; sets typed in at once are
+  spread through it). Records, streaks, weekly volume, block weeks and history follow, all being
+  derived from those times.
+- `windowProblem(window, now) → "future"|"too_short"|"too_long"|"too_old"|null` (5–300 min, up
+  to a year back); `isLoggedAfter(workout)`: it starts more than 10 minutes before its record was
+  created (how the logger knows a "Log a past workout" session; no stored flag).
+
+### `outcome.ts` — what a finished session did
+- `sessionOutcome(data, workoutId, {asOf?, upcoming?}) → SessionOutcome | null`: duration, working
+  and hard sets, volume, `targets {hit,total}` (working sets with a target that reached it, in the
+  exercise's own terms), `skippedExercises`, per exercise (`ExerciseOutcome`: best set, performed
+  e1RM, targets, `vsLast` better/same/worse against `previousPerformance`, `next` — what its next
+  prescription raises, null when a later session has done the exercise since, `record`),
+  `records` (`prsForWorkout`), `previous` (last time the same program day, or a session of the
+  same name, was done, with its own `skippedExercises`) and `week {hardSets, plannedHardSets, sessions}`.
+- `nextPrescription(data, workout, asOf, upcoming?)`: `nextPrescriptionFor` for each exercise.
 - `nextTimeSteps(exercises)`: the rising ones, main lifts and load increases first.
 - `setHitTarget`, `setScore`, `compareScore`, `bestSet`, `previousSameSession`.
 - Live marks: `recordBaseline(data, exerciseId, {before, excludeWorkoutId?})` and

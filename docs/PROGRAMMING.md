@@ -367,6 +367,21 @@ Notable rebuilds: the novice program gained chin-ups, rows, face pulls and Roman
 get-ups as power practice and adds goblet squats, push-ups, rows, presses and single-leg
 deadlifts so every major muscle gets the minimum dose.
 
+### 3.7c Next time, and sessions logged after the fact
+
+- **One "next time"** (`engine/next-time.ts`). What goes up next time is not a guess from the last
+  session: it is the engine's next prescription — the next build (`buildWorkout`, as Start builds
+  it) of the first upcoming plan day that has the lift, as of now, or for a lift outside the plan
+  what adding it by hand gives — compared with the lift's last session (`nextChangeFor`). The
+  session summary, Today's "Next time" row and sheet, the increase notes, the exercise page and the
+  MCP history tool all use it, so they name the same lifts and numbers as the next session. A
+  simulated eight weeks checks it after every session (`next-time.test.ts`).
+- **After the fact** (`engine/past.ts`). A session can be logged for an earlier time ("Log a past
+  workout" in Change session: built as of that start) or re-dated at Finish ("Change date").
+  `moveSessionTo` moves the start, the end and every set into the window, so records, streaks,
+  weekly volume, block weeks and history — all derived from those times — follow. Not in the
+  future; 5–300 minutes; up to a year back. No rests are timed for a session typed in afterwards.
+
 ## 4. Proof
 
 - **Audit matrix** (`generator.audit*.test.ts`, `testing/plan-checks.ts`): 2–6 days × 30–90
@@ -383,7 +398,7 @@ deadlifts so every major muscle gets the minimum dose.
   errors under rotating splits/styles: 20 → 0; muscle rows in band 49.8% (68.0% when the old plans
   are scored with the new accounting) → 93.9%; rows more than 15% over the band top 1,251 (568) →
   0; rows under the 4-set floor 1,227 (351) → 0.
-- **Simulation harness** (`engine/simulate.ts`, test-only): a lifter with a simple
+- **Simulation harness** (`engine/simulate.ts`, test-only and the dev demo seed): a lifter with a simple
   strength-response model (true capacity set so the first prescription leaves ~4 in reserve; target
   reps done when able, half a rep of fatigue per later set; honest RIR reported as 0–3; +0.8%
   capacity per trained week, −1% per week away; optional ceilings; seeded adherence). 24-week
