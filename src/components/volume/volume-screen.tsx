@@ -127,20 +127,27 @@ export function VolumeScreen() {
 }
 
 const LIFTED_RANGES: Array<{ value: LiftedRange; label: string; span: string }> = [
+  { value: "week", label: "Week", span: "this week" },
   { value: "month", label: "Month", span: "the last 30 days" },
-  { value: "3m", label: "3 months", span: "the last 3 months" },
+  { value: "3m", label: "3 mo", span: "the last 3 months" },
   { value: "year", label: "Year", span: "the last 12 months" },
 ];
 const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short" });
+const weekdayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
 /**
- * Pounds (or kilograms) lifted, load × reps, over the last month (each workout as a line, deload
- * sessions as hollow marks), 3 months (by week) or a year (by month): the total, then the chart.
+ * Pounds (or kilograms) lifted, load × reps, over this week (by day), the last month (each workout
+ * as a line, deload sessions as hollow marks), 3 months (by week) or a year (by month): the total,
+ * then the chart.
  */
 function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; asOf: number; unit: MassUnit }) {
-  const [range, setRange] = useState<LiftedRange>("month");
+  const [range, setRange] = useState<LiftedRange>("week");
   const period = useMemo(() => liftedOver(data, { asOf, range }), [data, asOf, range]);
   const span = LIFTED_RANGES.find((r) => r.value === range)!.span;
+  const within = range === "week" ? span : `in ${span}`;
+  // The week's bar in full strength (with its value) is the latest day lifted on, up to today.
+  const today = period.buckets.findIndex((b) => asOf >= b.start && asOf < b.end);
+  const lastLifted = period.buckets.findLastIndex((b, i) => i <= today && b.kg > 0);
   const point = (s: LiftedPeriod["sessions"][number]) => ({ x: s.at, y: displayMassValue(s.kg, unit) });
   const line = period.sessions.filter((s) => !s.deload).map(point);
   const marks = period.sessions.filter((s) => s.deload).map(point);
@@ -153,7 +160,7 @@ function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; 
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2" data-testid="volume-lifted">
         <span className="font-mono text-30 text-text">{volumeText(period.totalKg, unit)}</span>
         <span className="text-13 text-text-2">
-          {period.workouts} {period.workouts === 1 ? "workout" : "workouts"} in {span}
+          {period.workouts} {period.workouts === 1 ? "workout" : "workouts"} {within}
         </span>
       </p>
       <SegmentedControl
@@ -166,7 +173,7 @@ function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; 
       />
       <div className="mt-3">
         {period.workouts === 0 ? (
-          <p className="py-6 text-center text-13 text-text-2">Nothing lifted in {span}. Log a loaded set and it shows here.</p>
+          <p className="py-6 text-center text-13 text-text-2">Nothing lifted {within}. Log a loaded set and it shows here.</p>
         ) : period.bucket === "session" ? (
           <LineChart
             label={`${unit} lifted per workout over the last 30 days${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
@@ -181,9 +188,15 @@ function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; 
           <BarChart
             label={`${unit} lifted per ${period.bucket} over ${span}`}
             tone="strength"
+            highlightIndex={period.bucket === "day" ? (lastLifted >= 0 ? lastLifted : today) : undefined}
             formatValue={k}
             data={period.buckets.map((b) => ({
-              label: period.bucket === "month" ? monthFmt.format(b.start).slice(0, 1) : String(new Date(b.start).getDate()),
+              label:
+                period.bucket === "month"
+                  ? monthFmt.format(b.start).slice(0, 1)
+                  : period.bucket === "day"
+                    ? weekdayFmt.format(b.start).slice(0, 1)
+                    : String(new Date(b.start).getDate()),
               value: b.kg ? displayMassValue(b.kg, unit) : null,
             }))}
             height={180}

@@ -290,7 +290,7 @@ export function plannedVsLogged(data: Pick<UserData, "workouts" | "customExercis
 // ───────────────────────────── lifted over a range ─────────────────────────────
 
 /** The ranges the Volume screen reads pounds lifted over. */
-export type LiftedRange = "month" | "3m" | "year";
+export type LiftedRange = "week" | "month" | "3m" | "year";
 
 export interface LiftedPeriod {
   range: LiftedRange;
@@ -305,17 +305,17 @@ export interface LiftedPeriod {
   /** Each such session, oldest first. */
   sessions: Array<{ workoutId: string; at: Timestamp; kg: number; deload: boolean }>;
   /**
-   * How the range is grouped for a chart: by session for a month, by ISO week for 3 months, by
-   * calendar month for a year. Buckets are oldest first, contiguous, the last one holding `asOf`
+   * How the range is grouped for a chart: by day for the week, by session for a month, by ISO
+   * week for 3 months, by calendar month for a year. Buckets are oldest first, contiguous, the last one holding `asOf`
    * (in progress); `kg` is 0 for a bucket with nothing lifted.
    */
-  bucket: "session" | "week" | "month";
+  bucket: "day" | "session" | "week" | "month";
   buckets: Array<{ start: Timestamp; end: Timestamp; kg: number }>;
 }
 
 /**
- * Pounds (kilograms) lifted — load × reps, as `sessionVolume` counts it — over the last 30 days
- * ("month"), the last 13 ISO weeks ("3m", this week included) or the last 12 calendar months
+ * Pounds (kilograms) lifted — load × reps, as `sessionVolume` counts it — over this ISO week
+ * ("week", Monday to Sunday), the last 30 days ("month"), the last 13 ISO weeks ("3m", this week included) or the last 12 calendar months
  * ("year", this month included).
  */
 export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: LiftedRange }): LiftedPeriod {
@@ -325,7 +325,11 @@ export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: Lif
   let from: Timestamp;
   let bucket: LiftedPeriod["bucket"];
   const starts: Timestamp[] = [];
-  if (range === "month") {
+  if (range === "week") {
+    from = startOfIsoWeek(asOf);
+    bucket = "day";
+    for (let i = 0; i < 7; i++) starts.push(addDays(from, i));
+  } else if (range === "month") {
     from = addDays(today, -29);
     bucket = "session";
   } else if (range === "3m") {
@@ -346,7 +350,7 @@ export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: Lif
     .filter((s) => s.kg > 0);
   const round = (n: number) => Math.round(n * 10) / 10;
   const buckets = starts.map((start, i) => {
-    const end = starts[i + 1] ?? (bucket === "week" ? addDays(start, 7) : addMonths(start, 1));
+    const end = starts[i + 1] ?? (bucket === "day" ? addDays(start, 1) : bucket === "week" ? addDays(start, 7) : addMonths(start, 1));
     return { start, end, kg: round(sessions.filter((s) => s.at >= start && s.at < end).reduce((a, s) => a + s.kg, 0)) };
   });
   return {

@@ -181,6 +181,16 @@ describe("liftedOver", () => {
     ],
   });
 
+  it("the week is this ISO week, Monday to Sunday, day by day", () => {
+    const r = liftedOver(data, { asOf, range: "week" });
+    expect(r.bucket).toBe("day");
+    expect(r.from).toBe(at(2026, 11, 23, 0));
+    expect(r.buckets).toHaveLength(7);
+    expect(r.buckets.map((b) => b.kg)).toEqual([0, 0, 0, 0, 1000, 0, 0]); // Friday 27th
+    expect(r.workouts).toBe(1);
+    expect(r.totalKg).toBe(1000);
+  });
+
   it("the month is the last 30 days, session by session", () => {
     const r = liftedOver(data, { asOf, range: "month" });
     expect(r.bucket).toBe("session");
