@@ -142,6 +142,8 @@ function Sessions() {
     return groupByWeek(items, now);
   }, [all, filter, lift, now]);
   const liftDef = lift ? getExercise(lift, data.customExercises) : undefined;
+  // One lift is about one session a week: show more weeks per page so a page is still a list.
+  const shownWeeks = lift ? weeks * 4 : weeks;
   /** With a lift chosen, each row shows that lift's sets. */
   const describe = (s: (typeof all)[number]) => {
     if (!lift || !liftDef || s.kind !== "strength")
@@ -191,7 +193,7 @@ function Sessions() {
       {groups.length === 0 ? (
         <p className="text-15 text-text-2">Nothing of this kind logged yet.</p>
       ) : null}
-      {groups.slice(0, weeks).map((g) => (
+      {groups.slice(0, shownWeeks).map((g) => (
         <section key={g.weekStart} aria-label={g.label}>
           <SectionHeader
             title={g.label}
@@ -210,7 +212,7 @@ function Sessions() {
           </ListGroup>
         </section>
       ))}
-      {groups.length > weeks ? (
+      {groups.length > shownWeeks ? (
         <Button variant="secondary" onClick={() => setWeeks((w) => w + PAGE_WEEKS)}>
           Show earlier weeks
         </Button>
