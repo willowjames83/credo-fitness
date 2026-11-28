@@ -4,7 +4,8 @@ import { getProgramTemplate, instantiateProgram } from "../catalog/programs";
 import { DAY, at, emptyData, gym, preferences, profile, uid, workout } from "../testing/fixtures";
 import type { ProgramState, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
 import { finalizeWorkout } from "./logging";
-import { asksForEffort, bestSet, nextTimeSteps, compareScore, liveSetFlags, nextPrescription, nextStep, previousSameSession, recordBaseline, sessionOutcome, setHitTarget, setScore } from "./outcome";
+import { asksForEffort, bestSet, nextTimeSteps, compareScore, liveSetFlags, nextPrescription, previousSameSession, recordBaseline, sessionOutcome, setHitTarget, setScore } from "./outcome";
+import { nextStep } from "./next-time";
 import { buildWorkout } from "./session";
 
 const NOW = at(2026, 3, 4, 18);

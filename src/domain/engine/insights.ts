@@ -19,7 +19,7 @@ import type { Id, MassUnit, ProgressionInsight, Timestamp, UserData } from "../t
 import { MS_PER_DAY, formatMass, roundLoadKg } from "../units";
 import { bestE1rm, exerciseHistory, loggedExerciseIds, type ExerciseSession } from "./e1rm";
 import { isAccessoryForRecords, personalRecords } from "./prs";
-import { recommendSets } from "./progression";
+import { nextChangeFor, upcomingPrescriptions, type NextData, type NextStep, type Upcoming } from "./next-time";
 import { workoutsAsOf } from "../records";
 
 const PRIORITY: Record<ProgressionInsight["kind"], number> = { pr: 0, increase: 1, deload: 2, plateau: 3, milestone: 4 };
@@ -62,12 +62,27 @@ export function detectPlateau(sessions: readonly ExerciseSession[], asOf: Timest
   return max > 0 && (max - Math.min(...e)) / max < FLAT;
 }
 
-export function progressionInsights(
-  data: Pick<UserData, "workouts" | "benchmarkResults" | "customExercises" | "profile">,
-  asOf: Timestamp,
-  opts: { unit?: MassUnit } = {},
-): ProgressionInsight[] {
+/** "Up to 110 lb", "Up to 9 reps", "Up to 45 s", "+2 reps in total" for an increase. */
+export function increaseTitle(step: NextStep, fmt: (kg: number) => string): string {
+  if (step.metric === "load") return `Up to ${fmt(step.to)}`;
+  const u = step.metric === "time" ? "s" : step.metric === "distance" ? "m" : null;
+  if (step.total) {
+    const d = step.to - step.from;
+    return `+${d} ${u ?? (d === 1 ? "rep" : "reps")} in total`;
+  }
+  return `Up to ${step.to} ${u ?? (step.to === 1 ? "rep" : "reps")}`;
+}
+
+type InsightData = Pick<UserData, "workouts" | "benchmarkResults" | "customExercises" | "profile"> & Partial<NextData>;
+
+/**
+ * Notes on recently trained lifts. Pass `upcoming` (`upcomingPrescriptions`) when the caller has
+ * already built it, so the increase notes and the session summary share one build.
+ */
+export function progressionInsights(data: InsightData, asOf: Timestamp, opts: { unit?: MassUnit; upcoming?: Upcoming } = {}): ProgressionInsight[] {
   const unit = opts.unit ?? data.profile?.units.mass ?? "kg";
+  const nextData: NextData = { programs: [], programState: null, preferences: null, gymProfiles: [], exerciseSettings: [], bodyMetrics: [], ...data };
+  let upcoming = opts.upcoming;
   const fmt = (kg: number) => formatMass(kg, unit);
   const out: Array<ProgressionInsight & { at: Timestamp }> = [];
   const records = personalRecords(data.workouts, { asOf, benchmarks: data.benchmarkResults, custom: data.customExercises });
@@ -135,32 +150,23 @@ export function progressionInsights(
         });
         continue;
       }
+    }
 
-      // Increase: the engine's own next-session target is above the last load.
-      if (loaded.length >= 1 && latest.topMassKg > 0 && recentEnough) {
-        const lastWorkout = data.workouts.find((w) => w.id === latest.workoutId);
-        const we = lastWorkout?.exercises.find((e) => e.exerciseId === exerciseId);
-        const rec = recommendSets(def, {
-          workouts: data.workouts,
-          benchmarks: data.benchmarkResults,
-          profile: data.profile ?? { sex: "male", experience: "intermediate", goal: "general_fitness", birthYear: 1985 },
-          bodyMassKg: lastWorkout?.bodyMassKg ?? data.profile?.massKg ?? 80,
-          asOf,
-          unit,
-          target: latest.target ?? undefined,
-          custom: data.customExercises,
-          progression: we?.progression ?? null,
-          role: we?.role ?? null,
+    // Increase: the engine's own next prescription (`nextChangeFor`, the same comparison as the
+    // session summary) raises the load, the reps, the hold or the distance.
+    if (recentEnough) {
+      upcoming ??= upcomingPrescriptions(nextData, asOf);
+      const change = nextChangeFor(nextData, exerciseId, asOf, { upcoming });
+      if (change?.step) {
+        const step = change.step;
+        const why = change.next.rationaleShort ?? change.next.rationale;
+        push({
+          kind: "increase",
+          title: increaseTitle(step, fmt),
+          detail: (why ? why.trim().replace(/[.]?$/, ". ") : "") + "It's already in your next session.",
+          currentKg: step.metric === "load" ? step.from : last.topMassKg,
+          suggestedKg: step.metric === "load" ? step.to : undefined,
         });
-        if (rec.exerciseId === exerciseId && rec.massKg > latest.topMassKg + 1e-6 && !rec.stall) {
-          push({
-            kind: "increase",
-            title: `Up to ${fmt(rec.massKg)}`,
-            detail: `${rec.rationale} It's already in your next session.`,
-            currentKg: latest.topMassKg,
-            suggestedKg: rec.massKg,
-          });
-        }
       }
     }
 

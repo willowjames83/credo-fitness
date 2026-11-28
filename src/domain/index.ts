@@ -34,6 +34,7 @@ export * from "./engine/describe";
 export * from "./engine/plan-preferences";
 export * from "./engine/plan-analysis";
 export * from "./engine/outcome";
+export * from "./engine/next-time";
 
 // Cardio
 export * from "./cardio/zones";

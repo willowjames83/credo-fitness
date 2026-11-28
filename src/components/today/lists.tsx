@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Award, Minus, TrendingDown, Trophy } from "lucide-react";
+import { ArrowUp, Award, Minus, TrendingDown, Trophy } from "lucide-react";
 import { CoachEntry } from "@/components/coach";
-import { ListGroup, ListRow } from "@/components/ui/list-row";
+import { ListRow } from "@/components/ui/list-row";
+import { ListGroup } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
 import {
   getExercise,
   nextUp,
+  type ExerciseOutcome,
   type InsightKind,
   type LastSession,
   type MassUnit,
@@ -15,11 +17,10 @@ import {
   type Timestamp,
 } from "@/domain";
 import { fmtRelativeDay } from "@/components/progress/format";
-import { recordText } from "@/components/workout/format";
+import { nextStepText, recordText } from "@/components/workout/format";
 
-const INSIGHT_ICON: Record<InsightKind, React.ReactNode> = {
+const INSIGHT_ICON: Record<Exclude<InsightKind, "increase">, React.ReactNode> = {
   pr: <Trophy />,
-  increase: <ArrowUpRight />,
   deload: <TrendingDown />,
   plateau: <Minus />,
   milestone: <Award />,
@@ -42,46 +43,61 @@ export function lastSessionLine(last: LastSession, unit: MassUnit, custom?: Cust
   return `${last.sets} sets${last.isDeload ? " · deload" : ""}`;
 }
 
-/** What the next session changes, in one line; null when nothing moved. */
+/**
+ * What the next session raises, in one line, from the last session's steps (the same rows as its
+ * summary's "Goes up next time"): "3 lifts go up · Back Squat 135 → 145 lb". Without a rise, a
+ * stalled lift; null when nothing moved.
+ */
 export function nextTimeLine(
+  steps: readonly ExerciseOutcome[],
   insights: readonly ProgressionInsight[],
+  unit: MassUnit,
   custom?: Custom,
 ): string | null {
-  const { increases, stalls } = nextUp(insights);
-  const name = (i: ProgressionInsight) => getExercise(i.exerciseId, custom)?.name ?? i.exerciseId;
-  if (increases.length > 0) {
-    const first = increases[0]!;
-    const lead = `${name(first)} ${first.title.replace(/^Up to/, "up to")}`;
-    return increases.length === 1 ? lead : `${increases.length} lifts go up · ${lead}`;
+  const def = (id: string) => getExercise(id, custom);
+  const first = steps[0];
+  if (first?.next) {
+    const lead = `${def(first.exerciseId)?.name ?? first.exerciseId} ${nextStepText(first.next, unit, def(first.exerciseId)?.perSide)}`;
+    return steps.length === 1 ? lead : `${steps.length} lifts go up · ${lead}`;
   }
-  const stall = stalls[0];
-  if (stall) return `${name(stall)}: ${stall.title.charAt(0).toLowerCase()}${stall.title.slice(1)}`;
+  const stall = nextUp(insights).stalls[0];
+  if (stall) return `${def(stall.exerciseId)?.name ?? stall.exerciseId}: ${stall.title.charAt(0).toLowerCase()}${stall.title.slice(1)}`;
   return null;
 }
 
 /**
  * Today's two rows between sessions: what the last session did (opens it) and what goes up next
- * time (a sheet with each lift, and the coach for a stalled one). Each is one line.
+ * time (a sheet with each lift the last session moved up, the other notes, and the coach for a
+ * stalled one). Each is one line.
  */
 export function TodayLinks({
   insights,
+  steps,
   last,
   now,
   unit,
   custom,
 }: {
   insights: ProgressionInsight[];
+  /** The last session's "goes up next time" steps (`nextTimeSteps`). */
+  steps: ExerciseOutcome[];
   last: LastSession | null;
   now: Timestamp;
   unit: MassUnit;
   custom?: Custom;
 }) {
   const [open, setOpen] = useState(false);
-  const next = nextTimeLine(insights, custom);
-  if (!last && insights.length === 0) return null;
+  const next = nextTimeLine(steps, insights, unit, custom);
+  // The sheet: the last session's rises (as its summary lists them), then the other notes. An
+  // increase note is the same comparison, so only lifts the last session did not train add one.
+  const stepIds = new Set(steps.map((s) => s.exerciseId));
+  const notes = insights.filter((i) => i.kind !== "increase" || !stepIds.has(i.exerciseId));
+  const count = steps.length + notes.length;
+  if (!last && count === 0) return null;
   // A stalled lift is the question people bring to a coach: offer it, already asked.
   const stuck = insights.find((i) => i.kind === "plateau" || i.kind === "deload");
   const stuckName = stuck ? (getExercise(stuck.exerciseId, custom)?.name ?? stuck.title) : null;
+  const nameOf = (id: string) => getExercise(id, custom)?.name ?? id;
   return (
     <nav aria-label="Last session and next" className="lg:col-span-2">
       <ListGroup>
@@ -95,13 +111,13 @@ export function TodayLinks({
             }
           />
         ) : null}
-        {insights.length > 0 ? (
+        {count > 0 ? (
           <ListRow
             onClick={() => setOpen(true)}
             title="Next time"
             description={
               <span data-testid="next-time">
-                {next ?? `Notes on ${insights.length} ${insights.length === 1 ? "lift" : "lifts"}`}
+                {next ?? `Notes on ${count} ${count === 1 ? "lift" : "lifts"}`}
               </span>
             }
             chevron
@@ -111,12 +127,26 @@ export function TodayLinks({
       </ListGroup>
       <Sheet open={open} onOpenChange={setOpen} title="Your lifts">
         <ul className="-mx-1 overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
-          {insights.map((i) => (
+          {steps.map((s) => (
+            <li key={`step-${s.exerciseId}`}>
+              <ListRow
+                href={`/app/train/exercises/${s.exerciseId}`}
+                leading={<ArrowUp className="text-success-ink" />}
+                title={nameOf(s.exerciseId)}
+                description={
+                  <span className="font-mono text-text">
+                    {nextStepText(s.next!, unit, getExercise(s.exerciseId, custom)?.perSide)}
+                  </span>
+                }
+              />
+            </li>
+          ))}
+          {notes.map((i) => (
             <li key={`${i.kind}-${i.exerciseId}`}>
               <ListRow
                 href={`/app/train/exercises/${i.exerciseId}`}
-                leading={INSIGHT_ICON[i.kind]}
-                title={getExercise(i.exerciseId, custom)?.name ?? i.title}
+                leading={i.kind === "increase" ? <ArrowUp className="text-success-ink" /> : INSIGHT_ICON[i.kind]}
+                title={nameOf(i.exerciseId)}
                 description={
                   <>
                     <span className="block text-text">{i.title}</span>

@@ -21,10 +21,13 @@ import {
   lastStrengthSession,
   maxHeartRate,
   nextSession,
+  nextTimeSteps,
   progressionInsights,
+  sessionOutcome,
   sessionsThisWeek,
   strengthBreakdown,
   trainingStreakWeeks,
+  upcomingPrescriptions,
   weakestPillar,
   weekOverWeekDelta,
   weeklyZone2Minutes,
@@ -103,6 +106,11 @@ export function TodayScreen() {
     );
 
     const firstUnscored = pillars.find((x) => x.score == null) ?? null;
+    // One build of the upcoming plan days behind every "next time": the last session's steps
+    // (the same as its summary) and the increase notes in the sheet.
+    const upcoming = upcomingPrescriptions(data, now);
+    const last = lastStrengthSession(data, now);
+    const lastOutcome = last ? sessionOutcome(data, last.workoutId, { asOf: now, upcoming }) : null;
     return {
       // Nothing scored and nothing logged yet: the first Today after onboarding.
       fresh:
@@ -137,9 +145,9 @@ export function TodayScreen() {
       proteinTarget,
       todayKey,
       trainingStreak: trainingStreakWeeks(data, now),
-      // Every note counts toward "3 lifts go up"; the sheet lists them all.
-      insights: progressionInsights(data, now, { unit: units.mass }),
-      last: lastStrengthSession(data, now),
+      insights: progressionInsights(data, now, { unit: units.mass, upcoming }),
+      steps: lastOutcome ? nextTimeSteps(lastOutcome.exercises) : [],
+      last,
     };
   }, [data, loading, scores, now, units.mass]);
 
@@ -246,6 +254,7 @@ export function TodayScreen() {
 
           <TodayLinks
             insights={model.insights}
+            steps={model.steps}
             last={model.last}
             now={now}
             unit={units.mass}

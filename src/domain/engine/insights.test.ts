@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DAY, at, benchmark, emptyData, workout } from "../testing/fixtures";
+import { DAY, at, benchmark, emptyData, profile, workout } from "../testing/fixtures";
 import type { Workout } from "../types";
 import { detectDeload, detectPlateau, insightsFor, progressionInsights } from "./insights";
 import { exerciseHistory } from "./e1rm";
@@ -96,9 +96,10 @@ describe("progressionInsights", () => {
     expect(insightsFor(emptyData({ workouts: ws }), "rdl", asOf).every((i) => i.exerciseId === "rdl")).toBe(true);
   });
 
-  it("formats in the user's unit", () => {
+  it("formats in the user's unit, with loads rounded to that unit's plates", () => {
     const ws = series("back_squat", 3, () => [102.0582, 8, 3]);
-    const ins = progressionInsights(emptyData({ workouts: ws }), ws[2]!.startedAt + DAY, { unit: "lb" });
+    const lb = profile({ units: { mass: "lb", distance: "mi" } });
+    const ins = progressionInsights(emptyData({ workouts: ws, profile: lb }), ws[2]!.startedAt + DAY, { unit: "lb" });
     expect(ins.find((i) => i.kind === "increase")!.title).toBe("Up to 235 lb");
   });
 

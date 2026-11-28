@@ -12,23 +12,10 @@ import { workoutVolumeKg } from "../selectors/activity";
 import type { ExerciseRole, Id, PersonalRecord, Timestamp, TrackingMode, UserData, Workout, WorkoutExercise, WorkoutSet } from "../types";
 import { startOfIsoWeek } from "../units";
 import { performedE1rm } from "./e1rm";
-import { makeWorkoutExercise, previousPerformance } from "./logging";
+import { previousPerformance } from "./logging";
+import { isActivePlanSession, nextPrescriptionFor, nextStep, upcomingPrescriptions, type NextStep, type OutcomeMetric, type Upcoming } from "./next-time";
 import { prsForWorkout } from "./prs";
-import { buildWorkout } from "./session";
 import { weeklyVolume } from "./volume";
-
-/** What a "next time" step raises: the load (kg), the reps, the hold (s) or the distance (m). */
-export type OutcomeMetric = "load" | "reps" | "time" | "distance";
-
-export interface NextStep {
-  metric: OutcomeMetric;
-  /** Today's value (kg for load, reps, seconds or metres). */
-  from: number;
-  /** The engine's next prescription. */
-  to: number;
-  /** `from` and `to` are totals over all working sets (sets with different targets). */
-  total?: boolean;
-}
 
 export interface ExerciseOutcome {
   workoutExerciseId: Id;
@@ -45,7 +32,10 @@ export interface ExerciseOutcome {
   targets: { hit: number; total: number };
   /** The best set against the last session of this exercise; null the first time. */
   vsLast: "better" | "same" | "worse" | null;
-  /** The engine's next prescription for this exercise is higher; null when it holds or drops. */
+  /**
+   * What the engine's next prescription for this exercise raises (`nextChangeFor`); null when it
+   * holds or drops, or when a later session has done the exercise since.
+   */
   next: NextStep | null;
   /** A record set in this session (e1RM or rep record), if any. */
   record: PersonalRecord | null;
@@ -115,59 +105,18 @@ export function bestSet(sets: readonly WorkoutSet[], tracking: TrackingMode | un
 
 const done = (e: WorkoutExercise) => e.sets.filter((s) => s.kind === "working" && !!s.completedAt);
 
-/** The value a "next" step compares for a set: reps, seconds or metres. */
-function amount(set: Pick<WorkoutSet, "reps" | "durationS" | "distanceM" | "targetReps">, tracking: TrackingMode | undefined, useTarget: boolean): number {
-  if (useTarget && set.targetReps != null) return set.targetReps;
-  return (tracking === "duration" ? set.durationS : tracking === "carry" ? set.distanceM : set.reps) ?? 0;
-}
-
 /**
- * Today's top working set against the engine's next prescription for the same exercise: a load
- * increase wins; at the same load, more reps (seconds, metres) per the first working set's
- * target. Only increases are returned.
+ * The engine's next prescription for the exercises of a finished workout, as of `asOf` (default:
+ * just after it): see `nextPrescriptionFor`. Deterministic (local ids).
  */
-export function nextStep(today: WorkoutExercise, next: WorkoutExercise | undefined, tracking: TrackingMode | undefined): NextStep | null {
-  if (!next) return null;
-  const sets = done(today);
-  const nextFirst = next.sets.find((s) => s.kind === "working");
-  if (sets.length === 0 || !nextFirst) return null;
-  const topKg = Math.max(...sets.map((s) => s.massKg));
-  if (nextFirst.massKg > topKg + 1e-6 && topKg > 0) return { metric: "load", from: topKg, to: nextFirst.massKg };
-  if (nextFirst.massKg < topKg - 1e-6) return null;
-  const metric: OutcomeMetric = tracking === "duration" ? "time" : tracking === "carry" ? "distance" : "reps";
-  const a = today.sets.filter((s) => s.kind === "working").map((s) => amount(s, tracking, true));
-  const b = next.sets.filter((s) => s.kind === "working").map((s) => amount(s, tracking, true));
-  const same = (xs: number[]) => xs.every((x) => x === xs[0]);
-  // Straight sets on both sides: "8 → 9 reps". Otherwise (a ramp like 12, 11, 11, 10) the total.
-  if (same(a) && same(b) && b[0]! > a[0]!) return { metric, from: a[0]!, to: b[0]! };
-  if (a.length === b.length) {
-    const from = a.reduce((x, y) => x + y, 0);
-    const to = b.reduce((x, y) => x + y, 0);
-    if (to > from) return { metric, from, to, total: true };
-  }
-  return null;
-}
-
-/**
- * The engine's next prescription for the exercises of a finished workout, as of `asOf` (just
- * after it): the next build of the same program day when it came from a live program, else each
- * exercise as if added by hand. Deterministic (local ids).
- */
-export function nextPrescription(data: OutcomeData, workout: Workout, asOf: Timestamp): Map<Id, WorkoutExercise> {
-  let n = 0;
-  const newId = () => `next-${++n}`;
-  const full: UserData = { cardioSessions: [], mobilitySessions: [], proteinEntries: [], proteinPresets: [], ...data } as UserData;
+export function nextPrescription(data: OutcomeData, workout: Workout, asOf: Timestamp, upcoming?: Upcoming): Map<Id, WorkoutExercise> {
+  const plan = upcoming ?? upcomingPrescriptions(data, asOf);
   const out = new Map<Id, WorkoutExercise>();
-  const program = workout.programId ? data.programs.find((p) => p.id === workout.programId && isLive(p)) : undefined;
-  const day = program?.days.find((d) => d.id === workout.programDayId);
-  if (program && day) {
-    const built = buildWorkout(full, { programDay: day, program, week: workout.programWeek ?? undefined, now: asOf, newId });
-    for (const e of built.exercises) if (!out.has(e.exerciseId)) out.set(e.exerciseId, e);
-  }
+  const fromPlan = isActivePlanSession(data, workout);
   for (const e of workout.exercises) {
     if (out.has(e.exerciseId) || done(e).length === 0) continue;
-    if (!getExercise(e.exerciseId, data.customExercises)) continue;
-    out.set(e.exerciseId, makeWorkoutExercise(full, e.exerciseId, { now: asOf, newId, target: e.target, bodyMassKg: workout.bodyMassKg }));
+    const next = nextPrescriptionFor(data, e.exerciseId, asOf, { upcoming: plan, target: e.target, bodyMassKg: workout.bodyMassKg, fromPlan });
+    if (next) out.set(e.exerciseId, next);
   }
   return out;
 }
@@ -300,13 +249,19 @@ export function previousSameSession(workouts: readonly Workout[], workout: Worko
  * The outcome of one completed workout (`data.workouts` must contain it). Null when it is not
  * there or nothing was checked off.
  */
-export function sessionOutcome(data: OutcomeData, workoutId: Id): SessionOutcome | null {
+export function sessionOutcome(data: OutcomeData, workoutId: Id, opts: { asOf?: Timestamp; upcoming?: Upcoming } = {}): SessionOutcome | null {
   const workout = data.workouts.find((w) => w.id === workoutId && isLive(w));
   if (!workout) return null;
   const custom = data.customExercises;
   const end = workout.endedAt ?? workout.startedAt;
   const records = prsForWorkout(data.workouts, workout.id, data.benchmarkResults, custom);
-  const next = nextPrescription(data, workout, end + 1);
+  const asOf = Math.max(opts.asOf ?? end + 1, end + 1);
+  const next = nextPrescription(data, workout, asOf, opts.upcoming);
+  // "Next time" belongs to an exercise's latest session: a later one has already moved on.
+  const latest = (exerciseId: Id) =>
+    !data.workouts.some(
+      (w) => w.id !== workout.id && isLive(w) && w.status === "completed" && w.startedAt > workout.startedAt && w.startedAt <= asOf && w.exercises.some((x) => x.exerciseId === exerciseId && done(x).length > 0),
+    );
   const exercises: ExerciseOutcome[] = [];
   const seen = new Set<Id>();
   for (const e of workout.exercises) {
@@ -330,7 +285,7 @@ export function sessionOutcome(data: OutcomeData, workoutId: Id): SessionOutcome
       targets: { hit: hits.filter(Boolean).length, total: hits.length },
       vsLast: cmp == null ? null : cmp > 0 ? "better" : cmp < 0 ? "worse" : "same",
       // One step per exercise, on its first appearance in the session.
-      next: seen.has(e.exerciseId) ? null : nextStep(e, next.get(e.exerciseId), tracking),
+      next: seen.has(e.exerciseId) || !latest(e.exerciseId) ? null : nextStep(e, next.get(e.exerciseId), tracking),
       record: seen.has(e.exerciseId) ? null : (records.find((r) => r.exerciseId === e.exerciseId) ?? null),
     });
     seen.add(e.exerciseId);

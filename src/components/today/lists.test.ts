@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LastSession, PersonalRecord, ProgressionInsight } from "@/domain";
+import type { ExerciseOutcome, LastSession, PersonalRecord, ProgressionInsight } from "@/domain";
 import { lastSessionLine, nextTimeLine } from "./lists";
 
 const last = (over: Partial<LastSession> = {}): LastSession => ({
@@ -64,23 +64,33 @@ describe("lastSessionLine", () => {
 });
 
 describe("nextTimeLine", () => {
-  it("names the first increase and counts the rest", () => {
-    expect(nextTimeLine([insight("increase", "bench_press", "Up to 85 kg")])).toBe(
-      "Bench Press up to 85 kg",
-    );
+  const step = (exerciseId: string, next: ExerciseOutcome["next"]): ExerciseOutcome => ({
+    workoutExerciseId: exerciseId,
+    exerciseId,
+    tracking: "weight_reps",
+    role: "main",
+    sets: 3,
+    best: { id: "s", kind: "working", massKg: 60, reps: 8, completedAt: 0 },
+    e1rmKg: 76,
+    targets: { hit: 3, total: 3 },
+    vsLast: null,
+    next,
+    record: null,
+  });
+
+  it("names the first step as the summary does and counts the rest", () => {
+    expect(nextTimeLine([step("bench_press", { metric: "load", from: 80, to: 85 })], [], "kg")).toBe("Bench Press 80 → 85 kg");
     expect(
-      nextTimeLine([
-        insight("pr", "rdl", "New"),
-        insight("increase", "bench_press", "Up to 85 kg"),
-        insight("increase", "back_squat", "Up to 110 kg"),
-      ]),
-    ).toBe("2 lifts go up · Bench Press up to 85 kg");
+      nextTimeLine(
+        [step("bench_press", { metric: "load", from: 80, to: 85 }), step("back_squat", { metric: "reps", from: 8, to: 9 })],
+        [insight("increase", "rdl", "Up to 100 kg")],
+        "kg",
+      ),
+    ).toBe("2 lifts go up · Bench Press 80 → 85 kg");
   });
 
   it("falls back to a stalled lift, then to nothing", () => {
-    expect(nextTimeLine([insight("deload", "back_squat", "Load reset to 90 kg")])).toBe(
-      "Back Squat: load reset to 90 kg",
-    );
-    expect(nextTimeLine([insight("pr", "rdl", "New")])).toBeNull();
+    expect(nextTimeLine([], [insight("deload", "back_squat", "Load reset to 90 kg")], "kg")).toBe("Back Squat: load reset to 90 kg");
+    expect(nextTimeLine([], [insight("pr", "rdl", "New")], "kg")).toBeNull();
   });
 });
