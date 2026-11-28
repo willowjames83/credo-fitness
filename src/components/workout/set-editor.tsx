@@ -46,9 +46,12 @@ export function SetEditor({
   onChange,
   onRemove,
   onPlates,
+  onHoldDone,
 }: {
   onRemove: () => void;
   onPlates?: () => void;
+  /** Stopping the hold timer: log the time held and check the set off. */
+  onHoldDone?: (seconds: number) => void;
   set: WorkoutSet;
   exercise: WorkoutExercise;
   def: ExerciseDefinition | undefined;
@@ -117,7 +120,7 @@ export function SetEditor({
         <HoldTimer
           key={set.id}
           targetS={set.durationS ?? exercise.target.repMin}
-          onStop={(s) => onChange({ durationS: s }, false)}
+          onStop={(s) => (onHoldDone ? onHoldDone(s) : onChange({ durationS: s }, false))}
         />
         {set.massKg > 0 || showAdded ? load("Added load") : null}
         {footer}
@@ -224,7 +227,7 @@ function HoldTimer({ targetS, onStop }: { targetS: number; onStop: (seconds: num
             cued.current = false;
           }}
         >
-          Stop
+          Stop &amp; log
         </Button>
       ) : (
         <Button

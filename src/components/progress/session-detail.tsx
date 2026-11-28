@@ -28,6 +28,7 @@ import {
   getExercise,
   maxHeartRate,
   prsForWorkout,
+  sessionOutcome,
   toDisplayMass,
   zoneSecondsFor,
   type CollectionName,
@@ -39,7 +40,7 @@ import { useNow, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { fmtDayShort, fmtMinutes, fmtNumber, fmtTime } from "./format";
-import { recordText } from "@/components/workout/format";
+import { recordText, setText as setLine, summaryHeadline } from "@/components/workout/format";
 import { findSession, type SessionItem } from "./sessions";
 
 export function SessionDetail() {
@@ -137,11 +138,12 @@ function StrengthDetail({
   const { data } = useUserData();
   const units = useUnits();
   const prs = useMemo(
-    () => prsForWorkout(data.workouts, workout.id, data.benchmarkResults),
-    [data.workouts, data.benchmarkResults, workout.id],
+    () => prsForWorkout(data.workouts, workout.id, data.benchmarkResults, data.customExercises),
+    [data.workouts, data.benchmarkResults, data.customExercises, workout.id],
   );
   const [editing, setEditing] = useState<{ exerciseIndex: number; setId: string } | null>(null);
   const vol = toDisplayMass(item.volumeKg, units.mass);
+  const outcome = useMemo(() => sessionOutcome(data, workout.id), [data, workout.id]);
 
   return (
     <>
@@ -160,6 +162,11 @@ function StrengthDetail({
         />
         <Stat size="sm" label="Sets" value={item.sets} />
       </StatRow>
+      {outcome ? (
+        <p className="-mt-6 mb-10 text-15 text-text-2" data-testid="session-verdict">
+          {summaryHeadline(outcome)}
+        </p>
+      ) : null}
 
       {prs.length > 0 ? (
         <section aria-labelledby="prs" className="mb-10">
@@ -174,7 +181,7 @@ function StrengthDetail({
                 <span className="min-w-0 flex-1 text-15 text-text">
                   {getExercise(pr.exerciseId, data.customExercises)?.name}
                   <span className="block text-13 text-text-2">
-                    {formatMass(pr.set.massKg, units.mass)} × {pr.set.reps}
+                    {setLine(pr.set, getExercise(pr.exerciseId, data.customExercises)?.tracking, units.mass, { withUnit: true })}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">

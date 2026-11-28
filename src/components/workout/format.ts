@@ -1,4 +1,4 @@
-import { displayMassValue, formatMass, type ExerciseDefinition, type MassUnit, type PersonalRecord, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { displayMassValue, formatMass, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -74,6 +74,78 @@ export function sessionBestText(
   if (tracking === "carry") return setText({ massKg: h.topMassKg, distanceM: h.maxDistanceM }, tracking, unit);
   if (h.bestSet) return setText(h.bestSet, tracking, unit);
   return `${h.sets} sets`;
+}
+
+/**
+ * The exercise's prescription for someone mid-set: a ramp of different rep targets gets its unit
+ * ("12, 11, 11, 10 reps"); "3 × 8", "1 × 5 + 3 × 7" and timed or distance targets already read.
+ */
+export function planLine(text: string, tracking: Tracking | undefined): string {
+  if (tracking === "duration" || tracking === "carry") return text;
+  return /(^|\+ )\d+(, \d+)+$/.test(text) ? `${text} reps` : text;
+}
+
+/**
+ * The quiet line under a set: only what the row itself does not already say. The target shows
+ * once the entered value is off it ("Aim 11"), the effort only when it differs from the
+ * exercise's ("2–3 in reserve"); last time's set is what to beat ("Last 110 × 10").
+ */
+export function setAside(
+  set: Pick<WorkoutSet, "kind" | "targetReps" | "targetRir" | "reps" | "durationS" | "distanceM">,
+  tracking: Tracking | undefined,
+  exerciseEffort: string | null,
+): string | null {
+  if (set.kind !== "working") return null;
+  const parts: string[] = [];
+  const amount = tracking === "duration" ? set.durationS : tracking === "carry" ? set.distanceM : set.reps;
+  const u = tracking === "duration" ? " s" : tracking === "carry" ? " m" : "";
+  if (set.targetReps != null && amount !== set.targetReps) parts.push(`Aim ${set.targetReps}${u}`);
+  if (set.targetRir != null) {
+    const effort = rirPhrase(set.targetRir);
+    if (effort !== exerciseEffort) parts.push(effort);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+/** "60 → 62.5 kg", "8 → 9 reps", "40 → 45 s", "30 → 35 m" for a next-time step. */
+export function nextStepText(step: NextStep, unit: MassUnit, perSide?: boolean): string {
+  if (step.total && step.metric !== "load") {
+    const d = step.to - step.from;
+    const what = step.metric === "time" ? "s" : step.metric === "distance" ? "m" : d === 1 ? "rep" : "reps";
+    return `+${d} ${what} total`;
+  }
+  switch (step.metric) {
+    case "load":
+      return `${massNumber(step.from, unit)} → ${massNumber(step.to, unit)} ${loadUnitLabel(unit, perSide)}`;
+    case "time":
+      return `${step.from} → ${step.to} s`;
+    case "distance":
+      return `${step.from} → ${step.to} m`;
+    default:
+      return `${step.from} → ${step.to} reps`;
+  }
+}
+
+/**
+ * The summary's one-line verdict from the session's own numbers: targets, records and the
+ * comparison with the last time this session was done. E.g. "Every target hit · 2 records ·
+ * 6% more volume than last time".
+ */
+export function summaryHeadline(o: Pick<SessionOutcome, "targets" | "records" | "previous" | "volumeKg" | "workingSets"> & { skippedExercises?: number }): string {
+  const parts: string[] = [];
+  const { hit, total } = o.targets;
+  if (total > 0) parts.push(hit === total ? "Every target hit" : `${hit} of ${total} targets hit`);
+  else parts.push(`${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`);
+  if (o.records.length > 0) parts.push(o.records.length === 1 ? "a new record" : `${o.records.length} new records`);
+  const skipped = o.skippedExercises ?? 0;
+  if (skipped > 0) parts.push(`${skipped} ${skipped === 1 ? "exercise" : "exercises"} skipped`);
+  if (o.previous && o.previous.volumeKg > 0 && o.volumeKg > 0) {
+    const change = Math.round((o.volumeKg / o.previous.volumeKg - 1) * 100);
+    if (change >= 1) parts.push(`${change}% more volume than last time`);
+    else if (change <= -1) parts.push(`${-change}% less volume than last time`);
+    else parts.push("same volume as last time");
+  }
+  return parts.join(" · ");
 }
 
 /** Whole-number e1RM in the display unit. */

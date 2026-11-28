@@ -1,5 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { recordText } from "./format";
+import { nextStepText, planLine, recordText, setAside, summaryHeadline } from "./format";
+
+describe("nextStepText", () => {
+  it("names the step in the lifter's units", () => {
+    expect(nextStepText({ metric: "load", from: 60, to: 62.5 }, "kg")).toBe("60 → 62.5 kg");
+    expect(nextStepText({ metric: "load", from: 20, to: 22.5 }, "kg", true)).toBe("20 → 22.5 kg / hand");
+    expect(nextStepText({ metric: "load", from: 45.359237, to: 47.627199 }, "lb")).toBe("100 → 105 lb");
+    expect(nextStepText({ metric: "reps", from: 8, to: 9 }, "kg")).toBe("8 → 9 reps");
+    expect(nextStepText({ metric: "time", from: 40, to: 45 }, "kg")).toBe("40 → 45 s");
+    expect(nextStepText({ metric: "distance", from: 30, to: 35 }, "lb")).toBe("30 → 35 m");
+    expect(nextStepText({ metric: "reps", from: 44, to: 46, total: true }, "kg")).toBe("+2 reps total");
+    expect(nextStepText({ metric: "reps", from: 44, to: 45, total: true }, "kg")).toBe("+1 rep total");
+  });
+});
+
+describe("planLine", () => {
+  it("gives a ramp of rep targets its unit and leaves the rest alone", () => {
+    expect(planLine("12, 11, 11, 10", "weight_reps")).toBe("12, 11, 11, 10 reps");
+    expect(planLine("1 × 5 + 8, 8, 7", "weight_reps")).toBe("1 × 5 + 8, 8, 7 reps");
+    expect(planLine("3 × 8", "weight_reps")).toBe("3 × 8");
+    expect(planLine("1 × 5 + 3 × 7", "weight_reps")).toBe("1 × 5 + 3 × 7");
+    expect(planLine("45, 40 s", "duration")).toBe("45, 40 s");
+  });
+});
+
+describe("setAside", () => {
+  const set = { kind: "working" as const, targetReps: 10, targetRir: 2, reps: 10 };
+  it("says nothing the row already says", () => {
+    expect(setAside(set, "weight_reps", "1–2 in reserve")).toBeNull();
+    expect(setAside({ ...set, kind: "warmup" }, "weight_reps", null)).toBeNull();
+  });
+  it("shows the target once the value is off it, and an effort that differs from the exercise's", () => {
+    expect(setAside({ ...set, reps: 8 }, "weight_reps", "1–2 in reserve")).toBe("Aim 10");
+    expect(setAside({ ...set, targetRir: 3 }, "weight_reps", "1–2 in reserve")).toBe("3 in reserve");
+    expect(setAside({ kind: "working", targetReps: 40, durationS: 35 }, "duration", null)).toBe("Aim 40 s");
+  });
+});
+
+describe("summaryHeadline", () => {
+  const base = { targets: { hit: 12, total: 12 }, records: [], previous: null, volumeKg: 5000, workingSets: 12 };
+  it("leads with the targets, then records and the comparison with last time", () => {
+    expect(summaryHeadline(base)).toBe("Every target hit");
+    const rec = { exerciseId: "x", workoutId: "w", achievedAt: 0, e1rmKg: 1, previousE1rmKg: 0, set: { massKg: 1, reps: 1 } };
+    expect(summaryHeadline({ ...base, targets: { hit: 10, total: 12 }, records: [rec, rec], previous: { workoutId: "p", at: 0, volumeKg: 4700, workingSets: 12 } })).toBe(
+      "10 of 12 targets hit · 2 new records · 6% more volume than last time",
+    );
+    expect(summaryHeadline({ ...base, records: [rec], previous: { workoutId: "p", at: 0, volumeKg: 5010, workingSets: 12 } })).toBe("Every target hit · a new record · same volume as last time");
+    expect(summaryHeadline({ ...base, targets: { hit: 0, total: 0 }, workingSets: 1 })).toBe("1 working set");
+    expect(summaryHeadline({ ...base, skippedExercises: 2 })).toBe("Every target hit · 2 exercises skipped");
+  });
+});
 
 describe("recordText", () => {
   it("reads an e1RM record as the estimate and its gain", () => {

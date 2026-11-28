@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, Info, TrendingDown, TrendingUp, Undo2, Weight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, Info, TrendingDown, TrendingUp, Trophy, Undo2, Weight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
-import { briefRationale, isBarbellLoaded, type ExerciseDefinition, type MassUnit, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
+import { briefRationale, isBarbellLoaded, type ExerciseDefinition, type MassUnit, type SetFlag, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
-import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary, setTargetText } from "@/lib/programming";
-import { loadText, restText, setText } from "./format";
+import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary } from "@/lib/programming";
+import { loadText, planLine, restText, setAside, setText } from "./format";
 import { SetEditor } from "./set-editor";
 
 /** A live note after a set: the engine raised or lowered the next set (undoable), or a heads-up. */
@@ -43,6 +43,8 @@ export interface ExerciseCardProps {
   perSetRir?: boolean;
   onSetRir?: (setId: string, rir: number | null) => void;
   previous: PreviousPerformance | null;
+  /** Marks on completed sets: a record, or better than the same set last time. */
+  flags?: ReadonlyMap<string, SetFlag>;
   note: string | null;
   selectedSetId: string | null;
   hint: LiveHint | null;
@@ -57,6 +59,8 @@ export interface ExerciseCardProps {
   onOpenActions: () => void;
   onOpenPlates: (kg: number) => void;
   onUnskip: () => void;
+  /** A timed hold was stopped: log the time and check the set off. */
+  onHoldDone?: (setId: string, seconds: number) => void;
 }
 
 /** The one exercise in focus: what to do, why this load, last time, and the sets. */
@@ -136,7 +140,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-15 text-text-2">
-        <span className="font-mono text-text" data-testid="set-plan">{plan.text}</span>
+        <span className="font-mono text-text" data-testid="set-plan">{planLine(plan.text, def?.tracking)}</span>
         {plan.effort ? (
           <>
             <span aria-hidden className="text-text-3">·</span>
@@ -227,7 +231,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
             const prev = s.kind === "working" ? (p.previous?.sets[workingIndex] ?? null) : null;
             const isSel = s.id === p.selectedSetId;
             const kindLabel = setKindLabel(ex, s);
-            const target = s.kind === "working" ? setTargetText(s, def?.tracking) : null;
+            const target = setAside(s, def?.tracking, plan.effort);
             return (
               <li key={s.id}>
                 {s.id === hintBeforeId ? hintEl : null}
@@ -239,6 +243,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
                   target={target}
                   text={setText(s, def?.tracking, unit, { withUnit: true })}
                   previous={prev ? setText(prev, def?.tracking, unit) : null}
+                  flag={p.flags?.get(s.id) ?? null}
                   selected={isSel}
                   onSelect={() => p.onSelectSet(s.id)}
                   onUncheck={() => p.onUncheck(s.id)}
@@ -253,6 +258,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
                       onChange={(patch, cascade) => p.onChangeSet(s.id, patch, cascade)}
                       onRemove={() => p.onRemoveSet(s.id)}
                       onPlates={barbell && s.massKg > 0 ? () => p.onOpenPlates(s.massKg) : undefined}
+                      onHoldDone={p.onHoldDone ? (sec) => p.onHoldDone!(s.id, sec) : undefined}
                     />
                     {p.perSetRir && s.kind === "working" && p.onSetRir ? (
                       <RirTaps value={s.rir ?? null} target={s.targetRir ?? null} onChange={(r) => p.onSetRir!(s.id, r)} />
@@ -311,6 +317,7 @@ function SetRow({
   target,
   text,
   previous,
+  flag,
   selected,
   onSelect,
   onUncheck,
@@ -324,12 +331,14 @@ function SetRow({
   target?: string | null;
   text: string;
   previous: string | null;
+  flag: SetFlag | null;
   selected: boolean;
   onSelect: () => void;
   onUncheck: () => void;
 }) {
   const done = !!set.completedAt;
   const warm = set.kind === "warmup";
+  const flagText = done && flag ? (flag === "record" ? "Record" : "Beat last time") : null;
   // The logger keeps the selected set clear of the header and the bottom dock (`useRevealActiveSet`).
   return (
     <div
@@ -344,7 +353,7 @@ function SetRow({
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`${label}: ${text}${done ? ", done" : ""}. ${selected ? "Editing" : "Tap to edit"}`}
+        aria-label={`${label}: ${text}${done ? ", done" : ""}${flagText ? `, ${flagText.toLowerCase()}` : ""}. ${selected ? "Editing" : "Tap to edit"}`}
         className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-card py-2 pl-3 text-left"
       >
         <span
@@ -359,14 +368,20 @@ function SetRow({
           <span className={cn("font-mono text-17 tracking-tight", warm ? "text-text-2" : "text-text", done && !selected && "text-text")}>
             {text}
           </span>
-          {kindLabel || target || previous ? (
-            <span className="flex flex-wrap gap-x-2 text-11 text-text-3">
-              {kindLabel ? <span className="font-semibold text-text-2 uppercase tracking-[0.06em]">{kindLabel}</span> : null}
+          {kindLabel || target || previous || flagText ? (
+            <span className="flex flex-wrap gap-x-2 text-13 text-text-2">
+              {kindLabel ? <span className="text-11 font-semibold uppercase tracking-[0.06em] leading-[18px]">{kindLabel}</span> : null}
+              {flagText ? (
+                <span data-testid="set-flag" className={cn("inline-flex items-center gap-1 font-semibold", flag === "record" ? "text-ember-ink" : "text-success-ink")}>
+                  {flag === "record" ? <Trophy aria-hidden className="size-3.5" /> : <ArrowUpRight aria-hidden className="size-3.5" />}
+                  {flagText}
+                </span>
+              ) : null}
               {target ? <span data-testid="set-target">{target}</span> : null}
-              {previous ? <span className="font-mono">Last {previous}</span> : null}
+              {previous ? <span>Last <span className="font-mono">{previous}</span></span> : null}
             </span>
           ) : warm ? (
-            <span className="text-11 text-text-3">Warm-up</span>
+            <span className="text-13 text-text-3">Warm-up</span>
           ) : null}
         </span>
       </button>

@@ -32,6 +32,7 @@ export * from "./engine/format";
 export * from "./engine/describe";
 export * from "./engine/plan-preferences";
 export * from "./engine/plan-analysis";
+export * from "./engine/outcome";
 
 // Cardio
 export * from "./cardio/zones";

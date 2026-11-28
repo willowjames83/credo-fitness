@@ -114,15 +114,12 @@ export function SessionScreen() {
               <Button variant="ember" size="lg" block onClick={() => router.push("/app")}>
                 Done
               </Button>
-              <ShareButton
-                target={{ kind: "workout", workout: w }}
-                label="Share workout"
-                text
-                size="lg"
-              />
-              <Button variant="ghost" block href="/app/train">
-                Back to Train
-              </Button>
+              <div className="grid grid-cols-2 gap-2">
+                <ShareButton target={{ kind: "workout", workout: w }} label="Share workout" text variant="ghost" />
+                <Button variant="ghost" href="/app/train">
+                  Back to Train
+                </Button>
+              </div>
             </>
           }
         />

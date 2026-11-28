@@ -43,7 +43,7 @@ test.describe("Train · Strength", () => {
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
     await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
-    await expect(page.getByText("Volume")).toBeVisible();
+    await expect(page.getByTestId("summary-headline")).toBeVisible();
     await expect(page.getByText("Next up")).toBeVisible();
 
     // The program advanced to the next day.
@@ -125,7 +125,6 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: "Skip readiness check" }).click();
     await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
     await expect(page.getByTestId("effort-target")).toContainText("in reserve");
-    await expect(page.getByTestId("set-target").first()).toContainText(/Aim \d+/);
     // The reason is one short line; the full reasoning and the progression mode are one tap down.
     await expect(page.getByTestId("reason-line")).toBeVisible();
     await page.getByTestId("reason-line").click();
@@ -135,6 +134,8 @@ test.describe("Train · the plan's intent", () => {
     const target = Number((await reps.textContent())?.match(/\d+/)?.[0]);
     for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Increase reps" }).click();
     await expect(page.getByRole("button", { name: new RegExp(`^Reps: ${target + 3}`) })).toBeVisible();
+    // The set's own target shows once the entered value is off it.
+    await expect(page.getByTestId("set-target").first()).toContainText(`Aim ${target}`);
     await page.getByRole("button", { name: /^Complete set 1 of \d+$/ }).click();
     const notice = page.getByRole("status").filter({ hasText: /Felt easy — next set/ });
     await expect(notice).toBeVisible();
@@ -279,7 +280,7 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
-    await page.getByRole("button", { name: /^Hard sets by muscle/ }).click();
+    await page.getByRole("button", { name: /^This week/ }).click();
     await expect(page.getByTestId("session-volume")).toContainText("hard set");
 
     await page.goto("/app/train");
@@ -301,6 +302,118 @@ test.describe("Train · the plan's intent", () => {
     await page.getByRole("radio", { name: "4–6", exact: true }).click();
     await expect(page.getByTestId("plan-summary")).toContainText("4–6 reps");
     await expect(preview.getByText(/× 4–6$/).first()).toBeVisible();
+  });
+});
+
+test.describe("Train · logging a session", () => {
+  test("a full session: one tap per set, marks on sets that beat last time, and a summary that says what it did", async ({ page }) => {
+    // Two dozen sets through a dev server: give a slow runner room (nothing here waits on time).
+    test.setTimeout(150_000);
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    const header = page.locator("[data-logger-header]");
+    const total = Number((await header.textContent())!.match(/\d+\/(\d+) sets/)![1]);
+    const logged = (n: number) => expect(header).toContainText(new RegExp(`\\b${n}/${total} sets`));
+    // A primer at 4 in reserve does not ask how it felt.
+    for (let i = 0; i < 2; i++) await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await logged(2);
+    await expect(page.getByRole("region", { name: /^How did .* feel\?$/ })).toHaveCount(0);
+    // Every other set as prescribed: the primary button is the only tap (rests run, never skipped).
+    for (let done = 2; done < total; done++) {
+      await page.getByRole("button", { name: /^Complete (set \d+ of \d+|warm-up)$/ }).click();
+      await logged(done + 1);
+    }
+    await page.getByRole("button", { name: "Finish workout" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    await expect(page.getByTestId("summary-headline")).toContainText("Every target hit");
+    await expect(page.getByRole("region", { name: "Goes up next time" })).toBeVisible();
+    // The block week is the hub's, never the raw week counter.
+    const week = (await page.getByTestId("summary-next-week").textContent())!.replace(/^ · /, "");
+    expect(week).toMatch(/^(Week \d of \d|Deload week)$/);
+    await page.getByRole("button", { name: /^Exercises/ }).click();
+    await expect(page.getByText(/on target$/).first()).toBeVisible();
+    await page.goto("/app/train");
+    await expect(page.getByTestId("block-position").first()).toContainText(week);
+  });
+
+  test("changing reps keeps later sets on their own targets, and a set that beats last time is marked", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
+    await page.getByRole("button", { name: /^Set 1: / }).click();
+    const set2 = page.getByRole("button", { name: /^Set 2: / });
+    const before = await set2.getAttribute("aria-label");
+    await page.getByRole("button", { name: "Increase reps" }).click();
+    await page.getByRole("button", { name: "Increase reps" }).click();
+    await expect(page.getByTestId("set-target").first()).toContainText("Aim");
+    expect(await set2.getAttribute("aria-label")).toBe(before);
+    await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
+    await expect(page.getByRole("button", { name: /^Set 1: .*, done, (beat last time|record)\./ })).toBeVisible();
+    await expect(page.getByTestId("set-flag").first()).toHaveText(/Beat last time|Record/);
+  });
+
+  test("stopping the hold timer logs the time and checks the set off", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^\d+\. Side Plank,/ }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page.getByText("0:01", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Stop & log" }).click();
+    await expect(page.getByRole("button", { name: /^Set 1: [1-9]\d* s, done/ })).toBeVisible();
+    await expect(page.getByRole("timer")).toBeVisible();
+  });
+
+  test("correcting a set of a finished session changes its verdict", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /^\d+\. Bench Press,/ }).click();
+    await page.getByRole("button", { name: /^Set 1: / }).click();
+    await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
+    await expect(page.getByRole("button", { name: /^Uncheck set 1$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByTestId("summary-headline")).toContainText("Every target hit");
+    const id = new URL(page.url()).searchParams.get("summary")!;
+
+    await page.goto(`/app/progress/history/${encodeURIComponent(id)}`);
+    const verdict = page.getByTestId("session-verdict");
+    await expect(verdict).toContainText("Every target hit");
+    await page.getByRole("button", { name: /^Edit set 1 of Bench Press/ }).click();
+    await page.getByLabel("Reps").fill("1");
+    await page.getByRole("button", { name: "Save set" }).click();
+    await expect(verdict).toContainText("0 of 1 targets hit");
+  });
+
+  test("a second tab never overwrites the first, and finishing in one closes the other", async ({ page, context }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    const other = await context.newPage();
+    await other.goto("/app/train/session");
+    await expect(other.locator("article").first()).toBeVisible();
+
+    await page.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await expect(other.locator("[data-logger-header]")).toContainText(/ 1\/\d+ sets/);
+    await other.getByRole("button", { name: /^Complete (set|warm-up)/ }).click();
+    await expect(page.locator("[data-logger-header]")).toContainText(/ 2\/\d+ sets/);
+    await expect
+      .poll(async () => {
+        const [w] = (await readLocal(page, "workouts")).filter((x) => x.status === "active" && !x.deletedAt) as Array<{ exercises: Array<{ sets: Array<{ completedAt: number | null }> }> }>;
+        return w?.exercises.flatMap((e) => e.sets).filter((s) => s.completedAt).length;
+      })
+      .toBe(2);
+
+    await page.getByRole("button", { name: "Finish", exact: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    await expect(other.getByRole("heading", { name: "Session done" })).toBeVisible();
+    const live = (await readLocal(page, "workouts")).filter((x) => !x.deletedAt);
+    expect(live.filter((x) => x.status === "active")).toHaveLength(0);
   });
 });
 

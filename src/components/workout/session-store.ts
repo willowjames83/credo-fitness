@@ -155,7 +155,15 @@ export async function addExerciseToToday(
  */
 export async function finishWorkout(workout: Workout, data: UserData): Promise<Workout> {
   const t = now();
-  const done = await put("workouts", finalizeWorkout(workout, t));
+  const db = getDb();
+  // Finished already (another tab got there first): show that one; never advance the plan twice.
+  const result = await db.transaction("rw", db.workouts, db.dirty, async (): Promise<{ already: Workout } | { done: Workout }> => {
+    const current = await db.workouts.get(workout.id);
+    if (current && current.deletedAt == null && current.status === "completed") return { already: current };
+    return { done: await put("workouts", finalizeWorkout(workout, t)) };
+  });
+  if ("already" in result) return result.already;
+  const done = result.done;
   const state = data.programState;
   const program = data.programs.find((p) => p.id === state?.activeProgramId && isLive(p));
   // Only a session with something logged moves the plan on to the next day.
@@ -166,6 +174,21 @@ export async function finishWorkout(workout: Workout, data: UserData): Promise<W
     await updateProgramState({ nextDayIndex: next.nextDayIndex, week: next.week });
   }
   return done;
+}
+
+/**
+ * Save an edit to the active workout, unless it was finished or discarded in the meantime (in
+ * another tab, on another device through sync, or by a Finish already under way). Never turns a
+ * finished workout back into an active one or brings a discarded one back.
+ */
+export async function saveActive(workout: Workout): Promise<{ saved: Workout } | { closed: "finished" | "discarded" }> {
+  const db = getDb();
+  return db.transaction("rw", db.workouts, db.dirty, async () => {
+    const current = await db.workouts.get(workout.id);
+    if (current && current.deletedAt != null) return { closed: "discarded" as const };
+    if (current && current.status !== "active") return { closed: "finished" as const };
+    return { saved: await put("workouts", workout) };
+  });
 }
 
 /** Discard the active workout (soft delete, so it syncs as a delete). */
