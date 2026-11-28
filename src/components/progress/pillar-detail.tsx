@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Info } from "lucide-react";
+import { Check, ChevronRight, Info } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { CoachEntry } from "@/components/coach";
 import { LineChart } from "@/components/charts/line-chart";
@@ -15,6 +15,7 @@ import { Disclosure } from "@/components/ui/disclosure";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useUserData } from "@/data/hooks";
 import {
+  categoryGoal,
   isExtraCategory,
   sharePercents,
   addDaysToKey,
@@ -25,6 +26,7 @@ import {
   scoreMemo,
   strengthBreakdown,
   weekOverWeekDelta,
+  type CategoryGoal,
   type CategoryScore,
   type Pillar,
   type ScoreCategory,
@@ -70,6 +72,7 @@ export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
   // Its share of the total as this person set it up; 0 when it is switched off.
   const share = scores ? sharePercents(scores.shares)[pillar] : 0;
   const shareLine = share > 0 ? `${share}% of your Credo Score` : "Not counted in your Credo Score";
+  const goal = useMemo(() => categoryGoal(data, now, pillar), [data, now, pillar]);
   const points = history
     .filter((h) => h.categories[pillar] != null)
     .map((h) => ({ x: h.weekStart, y: h.categories[pillar]! }));
@@ -158,6 +161,8 @@ export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
             </section>
           </ProGate>
 
+          <GoalCard goal={goal} tone={meta.tone} />
+
           {lever ? <LeverCard lever={lever} scored={score.score != null} /> : null}
 
           {isExtraCategory(pillar) ? <CategoryLog category={pillar} metrics={data.bodyMetrics} today={dayKey(now)} /> : null}
@@ -190,6 +195,33 @@ export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
         </div>
       )}
     </Screen>
+  );
+}
+
+/** What success looks like here, and where the person stands against it this week or today. */
+function GoalCard({ goal, tone }: { goal: CategoryGoal; tone: (typeof PILLAR_META)[Pillar]["tone"] }) {
+  // Protein and Zone 2 are set (with their suggestions) on Targets; the rest on What counts.
+  const href = goal.category === "cardio" || goal.category === "nutrition" ? "/app/you/targets" : "/app/you/score";
+  const over = goal.limit && goal.value != null && !goal.met;
+  return (
+    <section aria-label="Goal" className="rounded-card border border-border bg-surface px-4 py-3.5" data-testid="category-goal">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="min-w-0 text-15 text-text-2">
+          Goal: <span className="font-semibold text-text">{goal.label}</span>
+        </p>
+        <Link href={href} className="shrink-0 text-13 font-medium text-text-2 hover:text-text">
+          Change
+        </Link>
+      </div>
+      <Meter value={Math.round(goal.fraction * 100)} tone={over ? "warning" : tone} />
+      <p className="mt-2 flex items-center gap-1.5 text-13 text-text-2" data-testid="category-goal-progress">
+        {goal.met ? <Check aria-hidden className="size-4 text-success-ink" strokeWidth={3} /> : null}
+        <span className={cn(goal.met && "font-medium text-text")}>
+          {goal.progress}
+          {goal.met ? (goal.limit ? ": within your limit" : ": goal met") : over ? ": over your limit" : ""}
+        </span>
+      </p>
+    </section>
   );
 }
 

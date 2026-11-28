@@ -230,8 +230,9 @@ as "Build my plan" (days, weekly volume table, balance checks).
 
 **You** — profile, units (lb/kg, mi/km), theme, gym profiles, targets, account and sync status,
 export (JSON and CSV), import, delete all data. *What counts* (`/app/you/score`): a switch and
-Low / Medium / High per category with each one's share of the total, and the targets for steps,
-alcohol and mind; the last category on cannot be switched off.
+Low / Medium / High per category with each one's share of the total, and each category's goal
+(protein and Zone 2 link to Targets, where their suggestions live); the last category on cannot be
+switched off.
 
 **Sharing** — share cards (PR, workout summary, Credo Score) rendered to PNG and sent through the
 Web Share API; public links `/s/[code]` for a workout summary or a program, with "Use this
@@ -346,6 +347,15 @@ These settle the places where the old copies disagreed or were unfinished.
   drinks against a limit of 7: 100 for none, 70 at the limit, 0 at twice it; a dry day is logged
   as 0; 70% + logging 30%). The targets are preferences. Journaling is a mark, not text: nothing
   written is stored.
+- **A goal per category** (`scoring/goals.ts`, 2026-11-28): what success looks like, set by the
+  person. Strength: sessions a week (default the plan's days; `strengthDaysTarget`). Cardio: Zone 2
+  minutes a week. Stability: mobility sessions a week (`stabilitySessionsTarget`, default 3; the
+  score's mobility component uses it). Nutrition: protein a day. Sleep: hours a night
+  (`sleepTargetH`, default 7; a night scores 100 from the goal up to 9 h). Mind: days a week
+  (7 reads "Every day"). Steps: a day. Alcohol: a weekly limit. `categoryGoal` gives each one's
+  wording and standing this week or today; every category page shows it with a bar. The Strength
+  score itself still measures how strong the lifter is against their age group: the sessions goal
+  is shown, not scored.
 - **Tier labels**: as in the previous web app's `SCORE_TIERS` (now `src/domain/scoring/tiers.ts`).
 - **Strength Score**: 8 subscores at 15/15/15/15/10/10/10/10. Standards tables ported verbatim
   from `ios/Credo/Credo/Scoring/StrengthStandards.swift` (ratios of 1RM to bodyweight by sex and

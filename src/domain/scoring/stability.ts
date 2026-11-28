@@ -9,7 +9,7 @@
  *  - Unilateral work: completed sets of unilateral- or balance-tagged exercises in the last
  *    7 days vs 4.
  *  - Mobility & balance: mobility, stretch, yoga, foam-roll and balance sessions in the last
- *    7 days vs 3.
+ *    7 days vs the person's goal (default 3).
  *
  * Null when the user has never logged a workout or a mobility session.
  */
@@ -23,10 +23,16 @@ export const CORE_SETS_TARGET = 6;
 export const UNILATERAL_SETS_TARGET = 4;
 export const MOBILITY_SESSIONS_TARGET = 3;
 
+/** Mobility, stretching and balance sessions a week this person aims for (default 3). */
+export function stabilitySessionsTarget(prefs: { stabilitySessionsTarget?: number | null } | null | undefined): number {
+  const t = prefs?.stabilitySessionsTarget;
+  return t != null && t >= 1 && t <= 14 ? Math.round(t) : MOBILITY_SESSIONS_TARGET;
+}
+
 const pct = (x: number, target: number) => Math.round(Math.min(1, Math.max(0, x) / target) * 100);
 
 export function stabilityScore(
-  data: Pick<UserData, "workouts" | "mobilitySessions" | "customExercises">,
+  data: Pick<UserData, "workouts" | "mobilitySessions" | "customExercises"> & Partial<Pick<UserData, "preferences">>,
   asOf: Timestamp,
 ): PillarScore {
   const workouts = workoutsAsOf(data.workouts, asOf);
@@ -64,7 +70,8 @@ export function stabilityScore(
   components.push({ key: "unilateral", label: "Single-leg & balance", score: pct(unilateralSets, UNILATERAL_SETS_TARGET), weight: 0.2, detail: `${unilateralSets} unilateral sets in the last 7 days (target ${UNILATERAL_SETS_TARGET})` });
 
   const practice = mobility.filter((m) => m.kind !== "warmup" && m.startedAt >= weekAgo).length;
-  components.push({ key: "mobility", label: "Mobility & balance", score: pct(practice, MOBILITY_SESSIONS_TARGET), weight: 0.2, detail: `${practice} sessions in the last 7 days (target ${MOBILITY_SESSIONS_TARGET})` });
+  const practiceGoal = stabilitySessionsTarget(data.preferences);
+  components.push({ key: "mobility", label: "Mobility & balance", score: pct(practice, practiceGoal), weight: 0.2, detail: `${practice} sessions in the last 7 days (goal ${practiceGoal})` });
 
   const score = weightedScore(components);
   return { pillar: "stability", score, label: tierLabel(score, "stability"), components };

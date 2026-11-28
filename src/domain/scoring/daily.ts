@@ -14,8 +14,15 @@ import { clampScore, scoreFromTarget, tierLabel, weightedScore } from "./tiers";
 export const DEFAULT_STEPS_TARGET = 8000;
 export const DEFAULT_ALCOHOL_WEEKLY_LIMIT = 7;
 export const DEFAULT_MIND_DAYS = 5;
-/** Recommended sleep for adults, hours a night. */
+/** Recommended sleep for adults, hours a night; the low end is the default goal. */
 export const SLEEP_RANGE_H: readonly [number, number] = [7, 9];
+export const DEFAULT_SLEEP_GOAL_H = SLEEP_RANGE_H[0];
+
+/** The person's sleep goal in hours a night (default 7). */
+export function sleepGoalH(prefs: Pick<Preferences, "sleepTargetH"> | null | undefined): number {
+  const t = prefs?.sleepTargetH;
+  return t != null && t >= 4 && t <= 12 ? Math.round(t * 2) / 2 : DEFAULT_SLEEP_GOAL_H;
+}
 
 type DailyData = Pick<UserData, "bodyMetrics" | "preferences">;
 
@@ -41,23 +48,28 @@ const unscored = (pillar: CategoryScore["pillar"]): CategoryScore => ({ pillar, 
 const mean = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
 const oneDecimal = (n: number) => (Math.round(n * 10) / 10).toString();
 
-/** One night: 100 for 7–9 hours, falling to 0 at 4 hours, and gently (never below 60) past 9. */
-export function sleepNightScore(hours: number): number {
-  const [lo, hi] = SLEEP_RANGE_H;
+/**
+ * One night against the goal: 100 from the goal up to 9 hours (or an hour past a higher goal),
+ * falling to 0 three hours short of it, and gently (never below 60) for very long nights.
+ */
+export function sleepNightScore(hours: number, goal: number = DEFAULT_SLEEP_GOAL_H): number {
+  const lo = goal;
+  const hi = Math.max(SLEEP_RANGE_H[1], goal + 1);
   if (hours >= lo && hours <= hi) return 100;
   if (hours > hi) return Math.max(60, Math.round(100 - (hours - hi) * 20));
   return Math.max(0, Math.round(100 - ((lo - hours) / 3) * 100));
 }
 
-/** Sleep: duration 70% (each logged night against 7–9 hours), logging 30%. */
+/** Sleep: duration 70% (each logged night against the goal), logging 30%. */
 export function sleepScore(data: DailyData, asOf: Timestamp): CategoryScore {
   const byDay = dailyValues(data.bodyMetrics, "sleep", dayKey(asOf));
   const nights = windowDays(asOf, (byDay.get(dayKey(asOf)) ?? 0) > 0)
     .map((d) => byDay.get(d) ?? 0)
     .filter((h) => h > 0);
   if (nights.length === 0) return unscored("sleep");
+  const goal = sleepGoalH(data.preferences);
   const components: CategoryScore["components"] = [
-    { key: "duration", label: "Duration", score: Math.round(mean(nights.map(sleepNightScore))), weight: 0.7, detail: `${oneDecimal(mean(nights))} h a night on logged nights (aim for ${SLEEP_RANGE_H[0]}–${SLEEP_RANGE_H[1]})` },
+    { key: "duration", label: "Duration", score: Math.round(mean(nights.map((h) => sleepNightScore(h, goal)))), weight: 0.7, detail: `${oneDecimal(mean(nights))} h a night on logged nights (goal ${oneDecimal(goal)} h)` },
     { key: "logging", label: "Logging", score: loggingScore(nights.length), weight: 0.3, detail: `${nights.length} of the last 7 nights logged` },
   ];
   const score = weightedScore(components);

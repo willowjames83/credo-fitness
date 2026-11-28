@@ -180,6 +180,9 @@ export const preferencesSchema = z.strictObject({
   stepsTarget: z.number().min(1_000).max(100_000).nullish(),
   alcoholWeeklyLimit: z.number().min(0).max(50).nullish(),
   mindDaysTarget: z.number().min(1).max(7).nullish(),
+  strengthDaysTarget: z.number().min(1).max(7).nullish(),
+  stabilitySessionsTarget: z.number().min(1).max(14).nullish(),
+  sleepTargetH: z.number().min(4).max(12).nullish(),
 });
 
 export const gymProfileSchema = z.strictObject({

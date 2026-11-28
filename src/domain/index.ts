@@ -60,6 +60,7 @@ export * from "./scoring/stability";
 export * from "./scoring/nutrition";
 export * from "./scoring/personal";
 export * from "./scoring/daily";
+export * from "./scoring/goals";
 export * from "./scoring/credo";
 
 // Selectors

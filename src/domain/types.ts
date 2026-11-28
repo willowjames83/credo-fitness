@@ -275,6 +275,12 @@ export interface Preferences extends SyncMeta {
   alcoholWeeklyLimit?: number | null;
   /** Days a week to meditate or journal (default 5). */
   mindDaysTarget?: number | null;
+  /** Strength sessions a week to aim for (default: the active plan's days per week). */
+  strengthDaysTarget?: number | null;
+  /** Mobility, stretching or balance sessions a week to aim for (default 3). */
+  stabilitySessionsTarget?: number | null;
+  /** Hours of sleep a night to aim for (default 7). */
+  sleepTargetH?: number | null;
 }
 
 export interface GymProfile extends SyncMeta {

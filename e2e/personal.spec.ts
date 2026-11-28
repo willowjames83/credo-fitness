@@ -111,3 +111,35 @@ test("onboarding asks what to track; ticked extras are on from the first day", a
   const prefs = (await readLocal(page, "preferences"))[0]!;
   expect(prefs.scoring).toMatchObject({ steps: "medium", alcohol: "medium", stability: "off", strength: "high" });
 });
+
+test("every category has a goal: set it, and its page shows where you stand", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/you/score" });
+  // Lifting: the goal starts at the plan's days a week and is the person's to change.
+  const strength = page.getByTestId("score-category-strength");
+  await expect(strength.getByRole("button", { name: /^Goal: sessions a week: 3 a week/ })).toBeVisible();
+  await strength.getByRole("button", { name: /^Increase/ }).click();
+  await strength.getByRole("button", { name: /^Increase/ }).click();
+  await expect(strength.getByRole("button", { name: /^Goal: sessions a week: 5 a week/ })).toBeVisible();
+  // Protein and Zone 2 keep their home on Targets.
+  await expect(page.getByTestId("score-goal-cardio")).toContainText("150 min of Zone 2 a week");
+  await expect(page.getByTestId("score-goal-nutrition")).toContainText(/\d+ g of protein a day/);
+  // Mind: every day.
+  await page.getByRole("switch", { name: /^Mind/ }).click();
+  const mind = page.getByTestId("score-category-mind");
+  await mind.getByRole("button", { name: /^Increase/ }).click();
+  await mind.getByRole("button", { name: /^Increase/ }).click();
+  await expect(mind.getByRole("button", { name: /^Goal: days a week: 7 days \(every day\)/ })).toBeVisible();
+
+  await page.goto("/app/progress/strength");
+  const goal = page.getByTestId("category-goal");
+  await expect(goal).toContainText("Goal: 5 sessions a week");
+  await expect(page.getByTestId("category-goal-progress")).toHaveText(/^\d of 5 this week/);
+  await page.goto("/app/progress/mind");
+  await expect(page.getByTestId("category-goal")).toContainText("Goal: Every day");
+  await expect(page.getByTestId("category-goal-progress")).toHaveText("0 of 7 days this week");
+  // The goal links back to where it is set.
+  await page.getByTestId("category-goal").getByRole("link", { name: "Change" }).click();
+  await expect(page).toHaveURL(/\/app\/you\/score$/);
+  const prefs = (await readLocal(page, "preferences"))[0]!;
+  expect(prefs).toMatchObject({ strengthDaysTarget: 5, mindDaysTarget: 7 });
+});
