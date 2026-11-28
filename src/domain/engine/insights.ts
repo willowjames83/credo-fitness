@@ -10,7 +10,8 @@
  * will do in the next session rather than suggesting it: an increase is already in the next
  * session's targets, a stall (three sessions flat at 0–1 reps in reserve) has already reset the
  * load, and a long plateau tells the lifter what happens next. PRs are judged on reps actually
- * performed, never on reported reps in reserve. An accessory lift (by its role in its latest
+ * performed, never on reported reps in reserve. Lifts not trained in the last four weeks get no
+ * notes at all. An accessory lift (by its role in its latest
  * session, as in `personalRecords`) reports a rep record, never a new estimated 1RM.
  */
 import { getExercise } from "../catalog/exercises";
@@ -19,10 +20,13 @@ import { MS_PER_DAY, formatMass, roundLoadKg } from "../units";
 import { bestE1rm, exerciseHistory, loggedExerciseIds, type ExerciseSession } from "./e1rm";
 import { isAccessoryForRecords, personalRecords } from "./prs";
 import { recommendSets } from "./progression";
+import { workoutsAsOf } from "../records";
 
 const PRIORITY: Record<ProgressionInsight["kind"], number> = { pr: 0, increase: 1, deload: 2, plateau: 3, milestone: 4 };
 export const MILESTONES = [10, 25, 50, 100] as const;
 const RECENT_DAYS = 7;
+/** A lift not trained for this long gets no notes: a "load reset" on a lift dropped months ago is stale. */
+export const STALE_DAYS = 28;
 const PLATEAU_WEEKS = 4;
 const FLAT = 0.02;
 
@@ -67,7 +71,11 @@ export function progressionInsights(
   const fmt = (kg: number) => formatMass(kg, unit);
   const out: Array<ProgressionInsight & { at: Timestamp }> = [];
   const records = personalRecords(data.workouts, { asOf, benchmarks: data.benchmarkResults, custom: data.customExercises });
+  // One pass for when each lift was last done, so stale lifts skip the per-lift work entirely.
+  const lastDone = new Map<Id, Timestamp>();
+  for (const w of workoutsAsOf(data.workouts, asOf)) for (const e of w.exercises) lastDone.set(e.exerciseId, w.startedAt);
   for (const exerciseId of loggedExerciseIds(data.workouts, asOf)) {
+    if (asOf - (lastDone.get(exerciseId) ?? 0) > STALE_DAYS * MS_PER_DAY) continue;
     const def = getExercise(exerciseId, data.customExercises);
     if (!def) continue;
     const all = exerciseHistory(data.workouts, exerciseId, { asOf, custom: data.customExercises });

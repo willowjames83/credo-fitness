@@ -102,6 +102,13 @@ describe("progressionInsights", () => {
     expect(ins.find((i) => i.kind === "increase")!.title).toBe("Up to 235 lb");
   });
 
+  it("says nothing about a lift not trained for four weeks", () => {
+    const ws = series("bench_press", 4, () => [80, 5, 0]);
+    const last = ws[3]!.startedAt;
+    expect(progressionInsights(emptyData({ workouts: ws }), last + 27 * DAY).map((i) => i.kind)).toEqual(["deload"]);
+    expect(progressionInsights(emptyData({ workouts: ws }), last + 29 * DAY)).toEqual([]);
+  });
+
   it("returns nothing without history", () => {
     expect(progressionInsights(emptyData(), T0)).toEqual([]);
   });
