@@ -2,13 +2,13 @@ import { z } from "zod";
 import {
   bestE1rm,
   completedWorkingSets,
-  currentBodyMassKg,
   exerciseHistory,
   getExercise,
   isLive,
   personalRecords,
   progressionInsights,
-  recommendedLoad,
+  inActivePlan,
+  nextPrescriptionFor,
   regionRecovery,
   workoutVolumeKg,
   type PersonalRecord,
@@ -219,19 +219,19 @@ export const getExerciseHistory = defineTool({
         rir: s.rir,
       }));
     const best = bestE1rm(data.workouts, def.id, { asOf: ctx.now, benchmarks: data.benchmarkResults });
-    let next: { weight: number; rationale: string; source: string } | null = null;
-    if (data.profile && def.tracking !== "duration") {
-      const rec = recommendedLoad(def, {
-        workouts: data.workouts,
-        benchmarks: data.benchmarkResults,
-        profile: data.profile,
-        bodyMassKg: currentBodyMassKg(data, ctx.now),
-        asOf: ctx.now,
-        unit,
-        custom: data.customExercises,
-      });
-      next = { weight: mass(rec.massKg, unit), rationale: rec.rationale, source: rec.source };
-    }
+    // The same next prescription as the app's exercise page and session summary.
+    const nextWe = data.profile ? nextPrescriptionFor(data, def.id, ctx.now) : null;
+    const firstSet = nextWe?.sets.find((s) => s.kind === "working");
+    const next: { weight: number; sets: number; reps: number[]; rationale: string; source: string } | null =
+      nextWe && firstSet
+        ? {
+            weight: mass(firstSet.massKg, unit),
+            sets: nextWe.sets.filter((s) => s.kind === "working").length,
+            reps: nextWe.sets.filter((s) => s.kind === "working").map((s) => s.targetReps ?? s.reps ?? s.durationS ?? s.distanceM ?? 0),
+            rationale: nextWe.rationale ?? "",
+            source: inActivePlan(data, def.id) ? "plan" : "added_by_hand",
+          }
+        : null;
     const text = [
       `${def.name}: ${history.length} session${history.length === 1 ? "" : "s"} logged.`,
       best ? `Best e1RM ${fmtMass(best.e1rmKg, unit)} on ${iso(best.at)!.slice(0, 10)}${best.set ? ` (${fmtMass(best.set.massKg, unit)} × ${best.set.reps})` : ""}.` : null,
@@ -241,7 +241,7 @@ export const getExerciseHistory = defineTool({
           (s.e1rm ? ` · e1RM ${s.e1rm} ${unit}` : "") +
           ` · ${s.sets} sets${s.rir != null ? ` · RIR ${s.rir}` : ""}`,
       ),
-      next ? `Next time: ${next.weight} ${unit} — ${next.rationale}` : null,
+      next ? `Next time: ${next.sets} × ${next.reps.join(", ")}${next.weight > 0 ? ` at ${next.weight} ${unit}` : ""} — ${next.rationale}` : null,
     ].filter(Boolean);
     return {
       structured: {

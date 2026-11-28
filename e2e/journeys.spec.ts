@@ -18,7 +18,7 @@ test("new visitor: onboarding → first workout → finish → the score appears
 
   await page.getByRole("link", { name: "Start workout" }).click();
   await expect(page).toHaveURL(/\/app\/train\/session$/);
-  await expect(page.getByText(/Exercise 1 of \d+/)).toBeVisible();
+  await expect(page.locator('#logger-rail [aria-current="step"]')).toHaveAttribute("aria-label", /^A?1\. /);
   // Log the first three working sets as prescribed.
   for (let i = 0; i < 3; i++) {
     await page.getByRole("button", { name: /^Complete (set \d+ of \d+|warm-up)$/ }).first().click();

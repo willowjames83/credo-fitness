@@ -2,8 +2,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUp, Trophy } from "lucide-react";
-import { ShareButton } from "@/components/share";
+import { ArrowUp } from "lucide-react";
 import { Disclosure } from "@/components/ui/disclosure";
 import {
   computeScores,
@@ -19,7 +18,8 @@ import {
 import { cn } from "@/lib/cn";
 import { blockLine } from "@/lib/programming";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
-import { durationText, nextStepText, recordText, setText, summaryHeadline, volumeText } from "./format";
+import { durationText, nextStepText, setText, summaryHeadline, volumeText } from "./format";
+import { SessionRecords } from "./session-records";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", month: "long", day: "numeric" });
 
@@ -97,35 +97,7 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
         <p className="rounded-card border border-dashed border-border px-4 py-6 text-15 text-text-2">No sets were checked off in this session.</p>
       )}
 
-      {o && o.records.length > 0 ? (
-        <section aria-labelledby="summary-records">
-          <h2 id="summary-records" className="mb-2 label-caps text-ember-ink">
-            {o.records.length === 1 ? "New record" : `${o.records.length} new records`}
-          </h2>
-          <ul className="overflow-hidden rounded-card border border-ember/40 bg-ember-tint [&>*+*]:border-t [&>*+*]:border-ember/20">
-            {o.records.map((pr, i) => {
-              const name = nameOf(pr.exerciseId);
-              const rec = recordText(pr, unit);
-              const tracking = getExercise(pr.exerciseId, custom)?.tracking;
-              return (
-                <motion.li key={pr.exerciseId} {...rise(i + 1)} className="flex items-center gap-3 py-2.5 pr-1.5 pl-4">
-                  <Trophy aria-hidden className="size-[18px] shrink-0 text-ember-ink" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-15 font-semibold text-text">{name}</p>
-                    <p className="text-13 text-text-2">
-                      <span className="font-mono">{setText(pr.set, tracking, unit, { withUnit: true })}</span>
-                      {" · "}
-                      <span className="font-mono">{rec.value}</span> {rec.label}
-                      {rec.gain ? <span className="font-mono text-ember-ink"> {rec.gain}</span> : null}
-                    </p>
-                  </div>
-                  <ShareButton target={{ kind: "pr", record: pr }} label={`Share ${name} record`} />
-                </motion.li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
+      {o ? <SessionRecords records={o.records} unit={unit} custom={custom} celebrate={celebrate} /> : null}
 
       {steps.length > 0 ? (
         <section aria-labelledby="summary-next-time" data-testid="summary-next-time">

@@ -15,7 +15,7 @@ test.describe("Train · Strength", () => {
 
     await page.getByRole("button", { name: "Start workout" }).click();
     await expect(page).toHaveURL(/\/app\/train\/session$/);
-    await expect(page.getByText(/Exercise 1 of \d+/)).toBeVisible();
+    await expect(page.locator('#logger-rail [aria-current="step"]')).toHaveAttribute("aria-label", /^A?1\. /);
 
     // Swap the first exercise for a same-movement alternative.
     const firstName = (await page.locator("article h2").textContent())?.replace(": cues, history and notes", "").trim();
@@ -315,7 +315,7 @@ test.describe("Train · the plan's intent", () => {
     expect(fitted).toBeLessThanOrEqual(33);
     await sheet.getByRole("button", { name: "Start", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/train\/session$/);
-    await expect(page.getByText(/Exercise 1 of \d+/)).toBeVisible();
+    await expect(page.locator('#logger-rail [aria-current="step"]')).toHaveAttribute("aria-label", /^A?1\. /);
     const active = (await readLocal(page, "workouts")).find((w) => w.status === "active" && !w.deletedAt);
     expect(active?.name).toBe(day);
     expect(active?.programId).toBeTruthy();
@@ -334,7 +334,7 @@ test.describe("Train · the plan's intent", () => {
     await expect(sheet.getByText(`${day} stays next`)).toBeVisible();
     await sheet.getByRole("button", { name: "Start", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/train\/session$/);
-    await expect(page.getByText(/Exercise 1 of \d+/)).toBeVisible();
+    await expect(page.locator('#logger-rail [aria-current="step"]')).toHaveAttribute("aria-label", /^A?1\. /);
     const active = (await readLocal(page, "workouts")).find((w) => w.status === "active" && !w.deletedAt);
     expect(active?.name).toBe("Upper body");
     expect(active?.programId ?? null).toBeNull();

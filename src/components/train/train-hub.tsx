@@ -39,7 +39,7 @@ import { RecoverySummary } from "./recovery-summary";
 import { ThisWeekVolume } from "@/components/volume/week-volume";
 import { BlockNote } from "@/components/workout/block-note";
 import { BlockSheet } from "@/components/workout/block-strip";
-import { blockLine, prescriptionLine, setPlanSummary, setsNumber, supersetStructure } from "@/lib/programming";
+import { blockLine, prescriptionEffort, prescriptionLine, setsNumber, supersetStructure } from "@/lib/programming";
 
 /** `/app/train` (Strength): "What is my session today? Start it." Then the week, recovery, links. */
 export function TrainHub() {
@@ -276,7 +276,7 @@ function NextSessionCard({
       <ol className="mt-3 overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
         {planned.exercises.map((e, i) => {
           const def = getExercise(e.exerciseId, data.customExercises);
-          const plan = setPlanSummary(e, def?.tracking);
+          const effort = prescriptionEffort(e);
           const tag = labels.get(e.id);
           const joined = !!tag && i > 0 && planned.exercises[i - 1]!.supersetGroup === e.supersetGroup;
           const name = def?.name ?? e.exerciseId;
@@ -309,8 +309,8 @@ function NextSessionCard({
                 <div className="-mt-1.5 pr-4 pb-3 pl-13 text-13 text-text-2" data-testid="exercise-reason">
                   {brief ? <p className="font-medium text-text">{brief}</p> : null}
                   {e.rationale && e.rationale !== brief ? <p className="mt-1">{e.rationale}</p> : null}
-                  {plan.effort ? <p className="mt-1">Effort: {plan.effort}</p> : null}
-                  {!brief && !e.rationale && !plan.effort ? <p>As planned.</p> : null}
+                  {effort ? <p className="mt-1">Effort: {effort}</p> : null}
+                  {!brief && !e.rationale && !effort ? <p>As planned.</p> : null}
                 </div>
               ) : null}
             </li>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutExercise, WorkoutSet } from "@/domain";
-import { blockLine, layoffMessage, musclesByRegion, prescriptionLine, progressionLine, progressionName, repsText, setKindLabel, setPlanSummary, setTargetText, splitChoices, supersetStructure } from "./programming";
+import { blockLine, layoffMessage, musclesByRegion, prescriptionEffort, prescriptionLine, progressionLine, progressionName, setKindLabel, splitChoices, supersetStructure } from "./programming";
 
 const set = (id: string, p: Partial<WorkoutSet> = {}): WorkoutSet => ({ id, kind: "working", massKg: 100, reps: 8, completedAt: null, ...p });
 const ex = (sets: WorkoutSet[], p: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
@@ -24,21 +24,19 @@ describe("one-line prescription", () => {
   });
 });
 
-describe("per-set targets", () => {
-  it("summarises straight sets, varying reps and top sets without a degenerate range", () => {
-    expect(setPlanSummary(ex([set("a", { targetReps: 8, targetRir: 2 }), set("b", { targetReps: 8, targetRir: 2 })])).text).toBe("2 × 8");
-    expect(setPlanSummary(ex([set("a", { targetReps: 9 }), set("b", { targetReps: 9 }), set("c", { targetReps: 8 })])).text).toBe("9, 9, 8");
-    const top = ex([set("a", { targetReps: 5, targetRir: 2 }), set("b", { targetReps: 7, targetRir: 2 }), set("c", { targetReps: 7, targetRir: 2 })], { progression: "top_set" });
-    expect(setPlanSummary(top)).toEqual({ text: "1 × 5 + 2 × 7", effort: "1–2 in reserve", topSet: true });
+describe("prescription effort and set kinds", () => {
+  it("names the most common effort, and top sets and back-offs", () => {
+    const top = ex([set("a", { targetReps: 5, targetRir: 2 }), set("b", { targetReps: 7, targetRir: 2 }), set("c", { targetReps: 7, targetRir: 3 })], { progression: "top_set" });
+    expect(prescriptionEffort(top)).toBe("1–2 in reserve");
+    expect(prescriptionEffort(ex([set("a")]))).toBeNull();
     expect(setKindLabel(top, top.sets[0]!)).toBe("Top set");
     expect(setKindLabel(top, top.sets[1]!)).toBe("Back-off");
-    expect(setPlanSummary(ex([], { target: { sets: 3, repMin: 8, repMax: 8, restS: 60 } })).text).toBe("3 × 8");
   });
 
-  it("says the target for one set and handles holds", () => {
-    expect(setTargetText({ targetReps: 8, targetRir: 1 })).toBe("Aim 8 · 1 in reserve");
-    expect(setTargetText({ targetReps: 30, targetRir: null }, "duration")).toBe("Aim 30 s");
-    expect(repsText([40, 40], "carry")).toBe("2 × 40 m");
+  it("states the prescribed load, not a load typed into the first set", () => {
+    const typed = ex([set("a", { massKg: 104.33, targetReps: 8, completedAt: 1 }), set("b", { massKg: 102.06, targetReps: 8 })], { recommendedKg: 102.06 });
+    expect(prescriptionLine(typed, "lb")).toBe("2 × 8 · 225 lb");
+    expect(prescriptionLine(ex([], { target: { sets: 3, repMin: 8, repMax: 8, restS: 60 } }), "kg")).toBe("3 × 8");
   });
 });
 

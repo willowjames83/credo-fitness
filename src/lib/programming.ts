@@ -65,36 +65,10 @@ function unitSuffix(tracking: Tracking): string {
   return tracking === "duration" ? " s" : tracking === "carry" ? " m" : "";
 }
 
-/** Rep targets of a list of sets: "3 × 8", "9, 9, 8", "45 s × 3". */
-export function repsText(reps: readonly number[], tracking?: Tracking): string {
-  if (reps.length === 0) return "";
-  const u = unitSuffix(tracking);
-  if (reps.every((r) => r === reps[0])) return `${reps.length} × ${reps[0]}${u}`;
-  return `${reps.join(", ")}${u}`;
-}
-
-export interface SetPlanSummary {
-  /** "1 × 5 + 3 × 7", "3 × 8", "9, 9, 8". */
-  text: string;
-  /** "1–2 in reserve" (the most common target), null when unknown. */
-  effort: string | null;
-  topSet: boolean;
-}
-
-/** The working-set prescription of a built workout exercise, from its per-set targets. */
-export function setPlanSummary(e: Pick<WorkoutExercise, "sets" | "progression" | "target">, tracking?: Tracking): SetPlanSummary {
-  const working = e.sets.filter((s) => s.kind === "working");
-  const reps = working.map((s) => s.targetReps ?? s.reps ?? s.durationS ?? s.distanceM ?? e.target.repMin);
-  const rirs = working.map((s) => s.targetRir).filter((r): r is number => r != null);
-  const effort = rirs.length > 0 ? rirPhrase(mode(rirs)) : null;
-  const topSet = e.progression === "top_set" && working.length > 1;
-  if (working.length === 0) {
-    return { text: `${e.target.sets} × ${formatRange(e.target.repMin, e.target.repMax)}${unitSuffix(tracking)}`, effort, topSet: false };
-  }
-  if (topSet) {
-    return { text: `1 × ${reps[0]}${unitSuffix(tracking)} + ${repsText(reps.slice(1), tracking)}`, effort, topSet };
-  }
-  return { text: repsText(reps, tracking), effort, topSet };
+/** The effort of a built exercise's working sets ("1–2 in reserve", the most common target), or null. */
+export function prescriptionEffort(e: Pick<WorkoutExercise, "sets">): string | null {
+  const rirs = e.sets.filter((s) => s.kind === "working").map((s) => s.targetRir).filter((r): r is number => r != null);
+  return rirs.length > 0 ? rirPhrase(mode(rirs)) : null;
 }
 
 function mode(xs: readonly number[]): number {
@@ -111,14 +85,6 @@ export function setKindLabel(e: Pick<WorkoutExercise, "sets" | "progression">, s
   return working[0]!.id === set.id ? "Top set" : "Back-off";
 }
 
-/** "Aim 8 · 1–2 in reserve" for one set, or null when the set has no targets. */
-export function setTargetText(set: Pick<WorkoutSet, "targetReps" | "targetRir">, tracking?: Tracking): string | null {
-  const parts: string[] = [];
-  if (set.targetReps != null) parts.push(`Aim ${set.targetReps}${unitSuffix(tracking)}`);
-  if (set.targetRir != null) parts.push(rirPhrase(set.targetRir));
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
 /** "10–12" for a list of rep targets, "12" when they agree. */
 function targetSpan(reps: readonly number[]): string {
   const lo = Math.min(...reps);
@@ -130,8 +96,10 @@ function targetSpan(reps: readonly number[]): string {
  * The one-line prescription of a built workout exercise, as a lifter says it: sets × today's
  * rep targets · load — "4 × 10–12 · 110 lb", "1 × 5 + 3 × 7 · 225 lb", "3 × 8", "2 × 20 s",
  * "3 × 8–10 · 20 lb / hand". The span is today's per-set targets (the engine allows for fatigue
- * set to set), not the plan's rep range. Used on the Train hub, the session preview and the
- * "Change today" sheet; the logger shows each set's own target.
+ * set to set), not the plan's rep range; the load is the prescribed one (`recommendedKg`), so
+ * the line does not follow loads typed into the sets. The one way a prescription is stated: the
+ * Train hub, the preview, Change session, the logger's exercise header, the session detail and
+ * the exercise page's "Next time". Per-set detail lives only in the set rows.
  */
 export function prescriptionLine(
   e: Pick<WorkoutExercise, "sets" | "progression" | "target" | "recommendedKg">,
@@ -146,16 +114,9 @@ export function prescriptionLine(
   if (working.length === 0) text = `${e.target.sets} × ${formatRange(e.target.repMin, e.target.repMax)}${u}`;
   else if (e.progression === "top_set" && working.length > 1) text = `1 × ${reps[0]}${u} + ${working.length - 1} × ${targetSpan(reps.slice(1))}${u}`;
   else text = `${working.length} × ${targetSpan(reps)}${u}`;
-  const kg = working[0]?.massKg ?? e.recommendedKg;
+  const kg = e.recommendedKg != null && e.recommendedKg > 0 ? e.recommendedKg : working[0]?.massKg;
   if (kg == null || kg <= 0) return text;
   return `${text} · ${formatMass(kg, unit)}${def?.perSide ? " / hand" : ""}`;
-}
-
-/** "185 lb × 8, 8, 7" style load and reps for a plan line. */
-export function loadAndReps(massKg: number | null | undefined, reps: readonly number[], unit: MassUnit, tracking?: Tracking, perSide?: boolean): string {
-  const r = repsText(reps, tracking);
-  if (massKg == null || massKg <= 0) return r;
-  return `${formatMass(massKg, unit)}${perSide ? "/hand" : ""} · ${r}`;
 }
 
 // ───────────────────────────── block position ─────────────────────────────

@@ -1,4 +1,4 @@
-import { displayMassValue, formatMass, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { displayMassValue, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -46,12 +46,6 @@ export function restText(s: number): string {
   return s < 60 ? `${s} s` : formatClock(s);
 }
 
-/** "Recommended 185 lb" style load, or null when unloaded. */
-export function loadText(kg: number | null | undefined, unit: MassUnit, perSide?: boolean): string | null {
-  if (kg == null || kg <= 0) return null;
-  return `${formatMass(kg, unit)}${perSide ? " / hand" : ""}`;
-}
-
 /** "1 h 05 min" / "42 min" for durations in seconds. */
 export function durationText(totalS: number): string {
   const m = Math.max(0, Math.round(totalS / 60));
@@ -74,15 +68,6 @@ export function sessionBestText(
   if (tracking === "carry") return setText({ massKg: h.topMassKg, distanceM: h.maxDistanceM }, tracking, unit);
   if (h.bestSet) return setText(h.bestSet, tracking, unit);
   return `${h.sets} sets`;
-}
-
-/**
- * The exercise's prescription for someone mid-set: a ramp of different rep targets gets its unit
- * ("12, 11, 11, 10 reps"); "3 × 8", "1 × 5 + 3 × 7" and timed or distance targets already read.
- */
-export function planLine(text: string, tracking: Tracking | undefined): string {
-  if (tracking === "duration" || tracking === "carry") return text;
-  return /(^|\+ )\d+(, \d+)+$/.test(text) ? `${text} reps` : text;
 }
 
 /**
@@ -127,25 +112,32 @@ export function nextStepText(step: NextStep, unit: MassUnit, perSide?: boolean):
 }
 
 /**
- * The summary's one-line verdict from the session's own numbers: targets, records and the
- * comparison with the last time this session was done. E.g. "Every target hit · 2 records ·
- * 6% more volume than last time".
+ * The summary's one-line verdict from the session's own numbers. A whole session leads with its
+ * targets, then records and the comparison with the last time this session was done: "Every
+ * target hit · 2 new records · 6% more volume than last time". A session cut short leads with
+ * what was done ("1 of 9 exercises · every target hit · a new record") and is not compared on
+ * volume; neither is a whole session against a cut-short one.
  */
-export function summaryHeadline(o: Pick<SessionOutcome, "targets" | "records" | "previous" | "volumeKg" | "workingSets"> & { skippedExercises?: number }): string {
+export function summaryHeadline(
+  o: Pick<SessionOutcome, "targets" | "records" | "previous" | "volumeKg" | "workingSets"> & { skippedExercises?: number; exercises?: readonly unknown[] },
+): string {
   const parts: string[] = [];
-  const { hit, total } = o.targets;
-  if (total > 0) parts.push(hit === total ? "Every target hit" : `${hit} of ${total} targets hit`);
-  else parts.push(`${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`);
-  if (o.records.length > 0) parts.push(o.records.length === 1 ? "a new record" : `${o.records.length} new records`);
   const skipped = o.skippedExercises ?? 0;
-  if (skipped > 0) parts.push(`${skipped} ${skipped === 1 ? "exercise" : "exercises"} skipped`);
-  if (o.previous && o.previous.volumeKg > 0 && o.volumeKg > 0) {
+  const done = o.exercises?.length ?? 0;
+  if (skipped > 0) parts.push(`${done} of ${done + skipped} exercises`);
+  const { hit, total } = o.targets;
+  if (total > 0) parts.push(hit === total ? "every target hit" : `${hit} of ${total} targets hit`);
+  else if (skipped === 0) parts.push(`${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`);
+  if (o.records.length > 0) parts.push(o.records.length === 1 ? "a new record" : `${o.records.length} new records`);
+  const comparable = skipped === 0 && (o.previous?.skippedExercises ?? 0) === 0;
+  if (comparable && o.previous && o.previous.volumeKg > 0 && o.volumeKg > 0) {
     const change = Math.round((o.volumeKg / o.previous.volumeKg - 1) * 100);
     if (change >= 1) parts.push(`${change}% more volume than last time`);
     else if (change <= -1) parts.push(`${-change}% less volume than last time`);
     else parts.push("same volume as last time");
   }
-  return parts.join(" · ");
+  const line = parts.join(" · ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /** Whole-number e1RM in the display unit. */

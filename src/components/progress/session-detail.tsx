@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { CalendarX2, Trash2, Trophy } from "lucide-react";
+import { CalendarX2, Trash2 } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { ZoneBar } from "@/components/charts/zone-bar";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,6 @@ import {
   fromDisplayMass,
   getExercise,
   maxHeartRate,
-  prsForWorkout,
   sessionOutcome,
   toDisplayMass,
   zoneSecondsFor,
@@ -38,9 +37,11 @@ import {
 } from "@/domain";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
+import { prescriptionLine } from "@/lib/programming";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { fmtDayShort, fmtMinutes, fmtNumber, fmtTime } from "./format";
-import { recordText, setText as setLine, summaryHeadline } from "@/components/workout/format";
+import { summaryHeadline } from "@/components/workout/format";
+import { SessionRecords } from "@/components/workout/session-records";
 import { findSession, type SessionItem } from "./sessions";
 
 export function SessionDetail() {
@@ -137,10 +138,6 @@ function StrengthDetail({
 }) {
   const { data } = useUserData();
   const units = useUnits();
-  const prs = useMemo(
-    () => prsForWorkout(data.workouts, workout.id, data.benchmarkResults, data.customExercises),
-    [data.workouts, data.benchmarkResults, data.customExercises, workout.id],
-  );
   const [editing, setEditing] = useState<{ exerciseIndex: number; setId: string } | null>(null);
   const vol = toDisplayMass(item.volumeKg, units.mass);
   const outcome = useMemo(() => sessionOutcome(data, workout.id), [data, workout.id]);
@@ -168,32 +165,10 @@ function StrengthDetail({
         </p>
       ) : null}
 
-      {prs.length > 0 ? (
-        <section aria-labelledby="prs" className="mb-10">
-          <SectionHeader title={<span id="prs">Personal records</span>} />
-          <ul className="flex flex-col gap-2">
-            {prs.map((pr) => (
-              <li
-                key={pr.exerciseId}
-                className="flex items-center gap-3 rounded-card bg-ember-tint px-4 py-3"
-              >
-                <Trophy aria-hidden className="size-5 shrink-0 text-ember-ink" />
-                <span className="min-w-0 flex-1 text-15 text-text">
-                  {getExercise(pr.exerciseId, data.customExercises)?.name}
-                  <span className="block text-13 text-text-2">
-                    {setLine(pr.set, getExercise(pr.exerciseId, data.customExercises)?.tracking, units.mass, { withUnit: true })}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-mono text-15 text-text">
-                    {recordText(pr, units.mass).value}
-                  </span>
-                  <span className="block text-13 text-text-2">{recordText(pr, units.mass).label}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {outcome && outcome.records.length > 0 ? (
+        <div className="mb-10">
+          <SessionRecords records={outcome.records} unit={units.mass} custom={data.customExercises} />
+        </div>
       ) : null}
 
       <div className="mb-10">
@@ -220,12 +195,11 @@ function StrengthDetail({
                   >
                     {def?.name ?? e.exerciseId}
                   </Link>
-                  <span className="shrink-0 font-mono text-13 text-text-3">
-                    {e.target.sets} ×{" "}
-                    {e.target.repMin === e.target.repMax
-                      ? e.target.repMin
-                      : `${e.target.repMin}–${e.target.repMax}`}
-                  </span>
+                  {e.sets.some((s) => s.kind === "working" && s.targetReps != null) ? (
+                    <span className="shrink-0 font-mono text-13 text-text-3" data-testid="prescription">
+                      {prescriptionLine(e, units.mass, def)}
+                    </span>
+                  ) : null}
                 </header>
                 {e.skipped ? <p className="px-4 pb-4 text-13 text-text-3">Skipped</p> : null}
                 <ol>

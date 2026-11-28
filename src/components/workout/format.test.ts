@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextStepText, planLine, recordText, setAside, summaryHeadline } from "./format";
+import { nextStepText, recordText, setAside, summaryHeadline } from "./format";
 
 describe("nextStepText", () => {
   it("names the step in the lifter's units", () => {
@@ -11,16 +11,6 @@ describe("nextStepText", () => {
     expect(nextStepText({ metric: "distance", from: 30, to: 35 }, "lb")).toBe("30 → 35 m");
     expect(nextStepText({ metric: "reps", from: 44, to: 46, total: true }, "kg")).toBe("+2 reps total");
     expect(nextStepText({ metric: "reps", from: 44, to: 45, total: true }, "kg")).toBe("+1 rep total");
-  });
-});
-
-describe("planLine", () => {
-  it("gives a ramp of rep targets its unit and leaves the rest alone", () => {
-    expect(planLine("12, 11, 11, 10", "weight_reps")).toBe("12, 11, 11, 10 reps");
-    expect(planLine("1 × 5 + 8, 8, 7", "weight_reps")).toBe("1 × 5 + 8, 8, 7 reps");
-    expect(planLine("3 × 8", "weight_reps")).toBe("3 × 8");
-    expect(planLine("1 × 5 + 3 × 7", "weight_reps")).toBe("1 × 5 + 3 × 7");
-    expect(planLine("45, 40 s", "duration")).toBe("45, 40 s");
   });
 });
 
@@ -42,12 +32,20 @@ describe("summaryHeadline", () => {
   it("leads with the targets, then records and the comparison with last time", () => {
     expect(summaryHeadline(base)).toBe("Every target hit");
     const rec = { exerciseId: "x", workoutId: "w", achievedAt: 0, e1rmKg: 1, previousE1rmKg: 0, set: { massKg: 1, reps: 1 } };
-    expect(summaryHeadline({ ...base, targets: { hit: 10, total: 12 }, records: [rec, rec], previous: { workoutId: "p", at: 0, volumeKg: 4700, workingSets: 12 } })).toBe(
+    expect(summaryHeadline({ ...base, targets: { hit: 10, total: 12 }, records: [rec, rec], previous: { workoutId: "p", at: 0, volumeKg: 4700, workingSets: 12, skippedExercises: 0 } })).toBe(
       "10 of 12 targets hit · 2 new records · 6% more volume than last time",
     );
-    expect(summaryHeadline({ ...base, records: [rec], previous: { workoutId: "p", at: 0, volumeKg: 5010, workingSets: 12 } })).toBe("Every target hit · a new record · same volume as last time");
+    expect(summaryHeadline({ ...base, records: [rec], previous: { workoutId: "p", at: 0, volumeKg: 5010, workingSets: 12, skippedExercises: 0 } })).toBe("Every target hit · a new record · same volume as last time");
     expect(summaryHeadline({ ...base, targets: { hit: 0, total: 0 }, workingSets: 1 })).toBe("1 working set");
-    expect(summaryHeadline({ ...base, skippedExercises: 2 })).toBe("Every target hit · 2 exercises skipped");
+  });
+
+  it("leads a session cut short with what was done, and never compares its volume", () => {
+    const rec = { exerciseId: "x", workoutId: "w", achievedAt: 0, e1rmKg: 1, previousE1rmKg: 0, set: { massKg: 1, reps: 1 } };
+    const prev = { workoutId: "p", at: 0, volumeKg: 9000, workingSets: 24, skippedExercises: 0 };
+    expect(summaryHeadline({ ...base, exercises: [1], skippedExercises: 8, records: [rec], previous: prev })).toBe("1 of 9 exercises · every target hit · a new record");
+    expect(summaryHeadline({ ...base, targets: { hit: 0, total: 0 }, exercises: [1, 2], skippedExercises: 1 })).toBe("2 of 3 exercises");
+    // A whole session is not compared with a cut-short one either.
+    expect(summaryHeadline({ ...base, previous: { ...prev, volumeKg: 1000, skippedExercises: 5 } })).toBe("Every target hit");
   });
 });
 

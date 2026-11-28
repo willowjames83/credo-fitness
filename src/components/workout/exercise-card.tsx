@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, Info, TrendingDown, TrendingUp, Trophy, Undo2, Weight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, Info, TrendingDown, TrendingUp, Trophy, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
 import { briefRationale, isBarbellLoaded, type ExerciseDefinition, type MassUnit, type SetFlag, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
-import { ROLE_LABEL, progressionLine, progressionName, setKindLabel, setPlanSummary } from "@/lib/programming";
-import { loadText, planLine, restText, setAside, setText } from "./format";
+import { ROLE_LABEL, prescriptionEffort, prescriptionLine, progressionLine, progressionName, setKindLabel } from "@/lib/programming";
+import { restText, setAside, setText } from "./format";
 import { SetEditor } from "./set-editor";
 
 /** A live note after a set: the engine raised or lowered the next set (undoable), or a heads-up. */
@@ -31,8 +31,6 @@ export interface ExerciseCardProps {
   exercise: WorkoutExercise;
   def: ExerciseDefinition | undefined;
   unit: MassUnit;
-  index: number;
-  total: number;
   supersetLabel?: string;
   /** Partner names for the superset caption. */
   supersetWith?: string[];
@@ -69,7 +67,6 @@ export function ExerciseCard(p: ExerciseCardProps) {
   const [whyOpen, setWhyOpen] = useState(false);
   const name = def?.name ?? "Unknown exercise";
   const working = ex.sets.filter((s) => s.kind === "working");
-  const rec = loadText(ex.recommendedKg, unit, def?.perSide);
   const barbell = def ? isBarbellLoaded(def) : false;
   const selected = ex.sets.find((s) => s.id === p.selectedSetId) ?? null;
   const hintBeforeId = selected && !selected.completedAt ? selected.id : null;
@@ -99,28 +96,28 @@ export function ExerciseCard(p: ExerciseCardProps) {
       )}
     </div>
   ) : null;
-  const plan = setPlanSummary(ex, def?.tracking);
+  const effort = prescriptionEffort(ex);
   const mode = ex.progression ? { name: progressionName(ex.progression), line: progressionLine(ex.progression) } : null;
   const brief = briefRationale(ex);
-  const hasDetails = !!(brief || ex.rationale || mode || rec || p.note || ex.notes);
+  // The load is in the header's prescription line; the disclosure holds only what it does not say.
+  const hasDetails = !!(brief || ex.rationale || mode || p.note || ex.notes);
 
   return (
     <article aria-label={name} data-exercise-card className="animate-rise">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 pt-1">
-          <p className="label-caps text-text-2">
-            {p.supersetLabel ? (
-              <>
-                <span className="text-text">Superset {p.supersetLabel}</span>
-                {p.supersetWith && p.supersetWith.length > 0 ? <span> · with {p.supersetWith.join(", ")}</span> : null}
-              </>
-            ) : (
-              <>
-                Exercise {p.index + 1} of {p.total}
-              </>
-            )}
-            {ex.role ? <span> · {ROLE_LABEL[ex.role]}</span> : null}
-          </p>
+          {/* Position is on the exercise rail; the eyebrow says only the pairing and the role. */}
+          {p.supersetLabel || ex.role ? (
+            <p className="label-caps text-text-2">
+              {p.supersetLabel ? (
+                <>
+                  <span className="text-text">Superset {p.supersetLabel}</span>
+                  {p.supersetWith && p.supersetWith.length > 0 ? <span> · with {p.supersetWith.join(", ")}</span> : null}
+                </>
+              ) : null}
+              {ex.role ? <span>{p.supersetLabel ? " · " : ""}{ROLE_LABEL[ex.role]}</span> : null}
+            </p>
+          ) : null}
           <h2 className="mt-1.5">
             <button
               type="button"
@@ -140,11 +137,11 @@ export function ExerciseCard(p: ExerciseCardProps) {
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-15 text-text-2">
-        <span className="font-mono text-text" data-testid="set-plan">{planLine(plan.text, def?.tracking)}</span>
-        {plan.effort ? (
+        <span className="font-mono text-text" data-testid="set-plan">{prescriptionLine(ex, unit, def)}</span>
+        {effort ? (
           <>
             <span aria-hidden className="text-text-3">·</span>
-            <span data-testid="effort-target">{plan.effort}</span>
+            <span data-testid="effort-target">{effort}</span>
           </>
         ) : null}
         <span aria-hidden className="text-text-3">·</span>
@@ -187,19 +184,6 @@ export function ExerciseCard(p: ExerciseCardProps) {
           </button>
           {whyOpen ? (
             <div className="mt-1 flex flex-col gap-1.5 rounded-card bg-surface-2 px-4 py-3 text-13 text-text-2">
-              {rec ? (
-                <div className="flex items-center justify-between gap-3">
-                  <p>
-                    <span className="label-caps text-text-2">Today</span>{" "}
-                    <span className="font-mono text-15 font-medium text-text">{rec}</span>
-                  </p>
-                  {barbell && ex.recommendedKg ? (
-                    <Button variant="ghost" size="sm" leadingIcon={<Weight />} onClick={() => p.onOpenPlates(selected?.massKg ?? ex.recommendedKg ?? 0)} className="-my-1 -mr-2">
-                      Plates
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
               {ex.rationale && ex.rationale !== brief ? <p>{ex.rationale}</p> : null}
               {mode ? (
                 <p data-testid="progression-mode">
@@ -231,7 +215,7 @@ export function ExerciseCard(p: ExerciseCardProps) {
             const prev = s.kind === "working" ? (p.previous?.sets[workingIndex] ?? null) : null;
             const isSel = s.id === p.selectedSetId;
             const kindLabel = setKindLabel(ex, s);
-            const target = setAside(s, def?.tracking, plan.effort);
+            const target = setAside(s, def?.tracking, effort);
             return (
               <li key={s.id}>
                 {s.id === hintBeforeId ? hintEl : null}

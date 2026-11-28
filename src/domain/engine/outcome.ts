@@ -55,7 +55,7 @@ export interface SessionOutcome {
   skippedExercises: number;
   records: PersonalRecord[];
   /** The last time this program day (or, without one, a session of the same name) was done. */
-  previous: { workoutId: Id; at: Timestamp; volumeKg: number; workingSets: number } | null;
+  previous: { workoutId: Id; at: Timestamp; volumeKg: number; workingSets: number; skippedExercises: number } | null;
   /** Hard sets logged in the session's calendar week through its end, and the plan's weekly total. */
   week: { hardSets: number; plannedHardSets: number | null; sessions: number };
 }
@@ -305,7 +305,13 @@ export function sessionOutcome(data: OutcomeData, workoutId: Id, opts: { asOf?: 
     skippedExercises: workout.exercises.filter((e) => done(e).length === 0).length,
     records,
     previous: prev
-      ? { workoutId: prev.id, at: prev.startedAt, volumeKg: workoutVolumeKg(prev, custom), workingSets: prev.exercises.reduce((a, e) => a + done(e).length, 0) }
+      ? {
+          workoutId: prev.id,
+          at: prev.startedAt,
+          volumeKg: workoutVolumeKg(prev, custom),
+          workingSets: prev.exercises.reduce((a, e) => a + done(e).length, 0),
+          skippedExercises: prev.exercises.filter((e) => done(e).length === 0).length,
+        }
       : null,
     week: { hardSets: wk.hardSets, plannedHardSets: program && program.days.length > 0 ? weeklyVolume(program, custom).hardSets : null, sessions: wk.sessions },
   };

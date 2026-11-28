@@ -550,8 +550,6 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             exercise={focused}
             def={focusedDef}
             unit={unit}
-            index={focusIndex}
-            total={list.length}
             supersetLabel={labels.get(focused.id)}
             supersetWith={pair.length > 1 ? [] : partners}
             restLine={restLine}

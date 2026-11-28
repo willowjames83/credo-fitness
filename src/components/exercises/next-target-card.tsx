@@ -1,54 +1,60 @@
 "use client";
 
 import { useMemo } from "react";
-import { getExercise, rirPhrase, type ExerciseDefinition, type MassUnit, nextTargetFor } from "@/domain";
+import { briefRationale, getExercise, inActivePlan, nextPrescriptionFor, rirPhrase, type ExerciseDefinition, type MassUnit } from "@/domain";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
-import { ROLE_LABEL, loadAndReps, progressionLine, progressionName } from "@/lib/programming";
+import { ROLE_LABEL, prescriptionLine, progressionLine, progressionName } from "@/lib/programming";
 import { Disclosure } from "@/components/ui/disclosure";
 
 /**
- * The next target (load, reps per set, effort) with its one-line reason; how Credo progresses the
- * exercise, the full reasoning and (bodyweight families) the ladder open on tap.
+ * The next prescription (`nextPrescriptionFor`: what the next session that has this lift will
+ * prescribe, or what adding it by hand gives) as the hub states it, with its effort and one-line
+ * reason; how Credo progresses the exercise, the full reasoning and (bodyweight families) the
+ * ladder open on tap.
  */
 export function NextTargetCard({ def, unit }: { def: ExerciseDefinition; unit: MassUnit }) {
   const { data } = useUserData();
   const now = useNow();
   const minute = Math.floor(now / 60_000) * 60_000;
-  const t = useMemo(() => (minute === 0 ? null : nextTargetFor(data, def, minute)), [data, def, minute]);
-  if (!t) return null;
-  const { rec } = t;
-  const mode = { name: progressionName(rec.mode), line: progressionLine(rec.mode) };
-  const today = getExercise(rec.exerciseId, data.customExercises);
-  const reps = rec.sets.map((s) => s.reps);
-  const rir = rec.sets[0]?.rir;
+  const next = useMemo(() => (minute === 0 ? null : nextPrescriptionFor(data, def.id, minute)), [data, def.id, minute]);
+  if (!next) return null;
+  const today = getExercise(next.exerciseId, data.customExercises) ?? def;
+  const inPlan = inActivePlan(data, def.id);
+  const working = next.sets.filter((s) => s.kind === "working");
+  const rir = working[0]?.targetRir;
+  const mode = next.progression ? { name: progressionName(next.progression), line: progressionLine(next.progression) } : null;
   const ladder = def.ladder;
-  const brief = rec.brief;
+  const brief = briefRationale(next);
+  const role = next.role ?? null;
   return (
     <section aria-labelledby="next-target" className="rounded-card border border-border bg-surface" data-testid="next-target">
       <div className="px-4 pt-3 pb-3">
         <h2 id="next-target" className="label-caps text-text-2">
-          Next time{today && today.id !== def.id ? ` · ${today.name}` : ""}
+          Next time{today.id !== def.id ? ` · ${today.name}` : ""}
         </h2>
-        <p className="mt-1 font-mono text-17 text-text">
-          {loadAndReps(rec.massKg, reps, unit, (today ?? def).tracking, (today ?? def).perSide)}
+        <p className="mt-1 font-mono text-17 text-text" data-testid="next-target-line">
+          {prescriptionLine(next, unit, today)}
           {rir != null ? <span className="font-sans text-13 text-text-2"> · {rirPhrase(rir)}</span> : null}
         </p>
-        <p className="mt-0.5 text-13 text-text-2">{brief}</p>
+        {brief ? <p className="mt-0.5 text-13 text-text-2">{brief}</p> : null}
       </div>
-      <Disclosure title={mode.name} className="border-t border-border" contentClassName="flex flex-col gap-2 text-13 text-text-2">
-          <p>
-            {mode.line} {t.inPlan ? `As a ${ROLE_LABEL[t.role].toLowerCase()} in your plan.` : ""}
-          </p>
-          <p className="text-text-3">{rec.rationale}</p>
+      {mode || next.rationale || (ladder && ladder.length > 1) ? (
+        <Disclosure title={mode?.name ?? "Why"} className="border-t border-border" contentClassName="flex flex-col gap-2 text-13 text-text-2">
+          {mode ? (
+            <p>
+              {mode.line} {inPlan && role ? `As a ${ROLE_LABEL[role].toLowerCase()} in your plan.` : ""}
+            </p>
+          ) : null}
+          {next.rationale ? <p className="text-text-3">{next.rationale}</p> : null}
           {ladder && ladder.length > 1 ? (
             <div className="mt-1">
               <p className="mb-2">The ladder, easier to harder</p>
               <ol aria-label="Progression ladder" className="flex flex-col gap-1">
                 {ladder.map((id, i) => {
                   const rung = getExercise(id, data.customExercises);
-                  const current = id === rec.exerciseId;
+                  const current = id === today.id;
                   return (
                     <li
                       key={id}
@@ -64,7 +70,8 @@ export function NextTargetCard({ def, unit }: { def: ExerciseDefinition; unit: M
               </ol>
             </div>
           ) : null}
-      </Disclosure>
+        </Disclosure>
+      ) : null}
     </section>
   );
 }
