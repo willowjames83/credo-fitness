@@ -143,9 +143,13 @@ shown by default; `rationale` is the full reasoning, shown on tap. Sessions stor
 `WorkoutExercise.rationaleShort`; `briefRationale(e)` reads it (or shortens an older record's
 rationale), `withNote(brief, note)` appends "eased today" and the like.
 `ctx` extends the load context with `role`, `progression`, `emphasis`, `sets`, `position`,
-`deload`, `layoff`, `lowReadiness`, `targetRir`, `equipment`, `usedIds`, `avoid`. Also
+`deload`, `layoff`, `lowReadiness`, `targetRir`, `equipment`, `usedIds`, `avoid`, `programDayId` and
+`dayRanges` (a lift on two plan days with different rep ranges progresses each day from its own
+last session; `dayRangesFor(programs, exerciseId)` in `session.ts` builds the map). A deload is
+~90% of the last normal session and never adds load. `widened` marks a range widened before a big
+load step (the session keeps the plan's range; the reason says why reps go past it). Also
 `detectStall`, `estimateStart`, `linearTarget`, `stepKg`, `MAX_JUMP` (10%), `LARGE_JUMP` (7.5%),
-`WIDEN_REPS`, `BACKOFF_FACTOR`, `STALL_DROP`, `RESTART_FLOOR`, `START_RIR`, and the start factors
+`WIDEN_REPS`, `BACKOFF_FACTOR`, `STALL_DROP`, `RESTART_FLOOR`, `SAME_RANGE_DAYS`, `START_RIR`, and the start factors
 (`EXPERIENCE_FACTOR`, `CONSERVATIVE_START`, `sexFactor`, `ageFactor`, `DERIVED_RATIOS`).
 
 ### `supersets.ts`
@@ -181,13 +185,22 @@ give a muscle its hard sets), `auditContextFor(data, now, equipment?)`, `planCha
 | `exerciseHistory(workouts, exerciseId, {asOf, custom}) → ExerciseSession[]` | Per session: best set, e1RM (RIR-aware), `performedE1rmKg`, top load, volume, sets, reps, `setRirs`, RIR, max hold/distance, target. |
 | `loggedExerciseIds(workouts, asOf?)` | Exercises with any completed set. |
 
+### `measure.ts` — one measure per lift
+`liftMeasure(def) → "e1rm" | "load" | "best_set" | "reps" | "duration" | "distance"`, decided by the
+definition alone (never the session's role), read by records, Lifts, the exercise page, Today,
+history, share cards, the coach and MCP: est. 1RM only for loaded compound lifts; power work
+(`isPower`) by the load moved for the prescribed reps; isolation work by its best set; bodyweight
+reps, holds and carries as before. `measuredBySet(measure)` is true for `load` and `best_set`.
+
 ### `prs.ts`
-`personalRecords(workouts, {asOf, benchmarks}) → PersonalRecord[]` (new all-time best
-*performed* e1RM of an exercise that already had one; benchmarks are baselines; a higher reported
-RIR alone is never a PR), `prsForWorkout(workouts, workoutId, benchmarks?, custom?)`. Accessory
-lifts (`isAccessoryForRecords`: the accessory role, or isolation work without a role) get no e1RM
-records; they get rep records instead (`kind: "reps"`, `previousReps`): more reps than ever at
-that load or heavier, at a load used before (the first set at a new, lighter load is a baseline).
+`personalRecords(workouts, {asOf, benchmarks}) → PersonalRecord[]`, `prsForWorkout(workouts,
+workoutId, benchmarks?, custom?)`, in the lift's measure. `e1rm` lifts: a new all-time best
+*performed* e1RM of an exercise that already had one (benchmarks are baselines; a higher reported
+RIR alone is never a PR). Set-measured lifts (`isAccessoryForRecords`) get set records, stored as
+`kind: "reps"`: more reps than ever at that load or heavier, at a load used before (`previousReps`;
+`best_set` only), or a heavier load than ever for the prescribed reps (`previousReps` null; power
+and accessory). `recordKind(pr) → "e1rm" | "reps" | "load"` names them for wording;
+`setRecord(measure, set, prior, targetReps)` is the one rule, shared with the live logger.
 
 ### `weights.ts`
 | Export | Description |
@@ -246,6 +259,7 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 | `autoFocus(data, asOf) → {focus, reason}` | Full body / upper / lower from this week's logged volume and recovery. |
 | `focusDay(data, focus, {minutes, equipment, asOf}) → ProgramDay` | A one-off day built by the generator from the lifter's preferences, favourites and avoided exercises; source week sized from the minutes; off-focus muscles excluded; power only on focus; at most one primer move up to 35 minutes. |
 | `oneOffSession(data, {focus, minutes, gym?, now, newId}) → {workout, focus, reason, minutes}` | Ready-to-log one-off (no `programId`: never moves the plan; counts toward weekly volume). |
+| `oneOffLengths(data, {focus, gym?, now, newId}) → [{minutes, session}]`, `FILL_TOLERANCE_MIN` (10) | The one-off at every length the engine can fill (within 10 minutes of it; the shortest always): Change session offers only these. |
 | `SessionFocus`, `ConcreteFocus`, `SESSION_FOCI`, `FOCUS_LABEL`, `TODAY_MINUTES`, `SessionLength` | Choices. |
 
 ### `insights.ts`
@@ -269,7 +283,9 @@ carry only to later sets without a target of their own that had the same value.
   build for a plan lift (a ladder rung through its family), else what adding it by hand gives
   (`makeWorkoutExercise`); null for a plan lift no upcoming day includes (`fromPlan`).
 - `nextStep(today, next, tracking) → {metric: "load"|"reps"|"time"|"distance", from, to, total?}`:
-  only increases; straight sets compare per set ("8 → 9"), ramps compare totals.
+  only increases; straight sets compare per set, ramps compare totals.
+- `describeStep(step, unit, perSide?)`: the one wording every screen uses for a step: "+5 → 135 lb"
+  (a load step and the new load), "+1 rep a set" (straight sets), "+4 reps" (a ramp's total), "+5 s", "+5 m".
 - `nextChangeFor(data, exerciseId, asOf, {upcoming?}) → {next, step, from} | null`: the lift's last
   session against its next prescription. The session summary (`sessionOutcome`), Today's "Next
   time" row and sheet, the increase notes (`progressionInsights`), the exercise page and the MCP
@@ -297,15 +313,18 @@ carry only to later sets without a target of their own that had the same value.
 - `nextTimeSteps(exercises)`: the rising ones, main lifts and load increases first.
 - `setHitTarget`, `setScore`, `compareScore`, `bestSet`, `previousSameSession`.
 - Live marks: `recordBaseline(data, exerciseId, {before, excludeWorkoutId?})` and
-  `liveSetFlags(exercise, {tracking, accessory, baseline, previous}) → Map<setId, "record"|"better">`
-  — counted like `personalRecords` (no records the first time; rep records for accessories).
+  `liveSetFlags(exercise, {tracking, measure, baseline, previous}) → Map<setId, "record"|"better">`
+  — counted like `personalRecords` (no records the first time; set records for power and accessory work).
 - `asksForEffort(exercise, tracking)`: the "how did it feel?" prompt only after the last working
   set of hard (≤ 3 in reserve, or unprescribed) rep-based work that is not a primer, power drill
   or carry, and whose sets carry no RIR of their own.
 
 ### Test-only: `engine/simulate.ts`, `testing/render-plan.ts`
 `runSimulation({profile, preferences, equipment, start, weeks, lifter?, program?})` and
-`renderPlan(program, audit, {experience, age})` — not exported from `@/domain`.
+`renderPlan(program, audit, {experience, age})` — not exported from `@/domain`. The simulated lifter
+(also the demo seed's history) gains `EARLY_GAIN` (3×) the base rate in a lift's first `EARLY_WEEKS` (4)
+trained weeks, counts a set as hard on its true margin (deload sets do not drive adaptation), keeps
+power work well under its limit and lets carries adapt.
 
 ## `cardio/`
 
@@ -350,7 +369,7 @@ for the "why" breakdown.
 | `volume.ts` | Logged volume (PROGRAMMING.md §8): `sessionVolume(workout, custom?) → {workoutId, startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg, isDeload}`, `loggedVolume(data, {asOf, weeks}) → {asOf, weeks: [{week, start, end, sessions, workingSets, hardSets, volumeLoadKg, deload, muscles: [{muscle, sets, min, max, status}], patterns, sessionsDetail}]}`, `plannedVsLogged(data, asOf) → {week, programId, planned, logged, remaining, projected, totals, remainingDayIds}` (logged = every strength session this week, any program; remaining = the next plan days for days-per-week minus sessions done, capped by calendar days left), `loggedContributors(data, weekStart, muscle, asOf?) → [{exerciseId, sets, credit, hardSets}]` (what fed one muscle that week; shares add up to its weekly total), power-role work counts in the `power` pattern whatever the lift's own pattern, `throughMinute(asOf)` (selectors are inclusive to the end of asOf's minute), `weekVolume`, `strengthSessionsBetween`, `HARD_SET_MAX_RIR` (4). Plain serialisable objects. |
 | `activity.ts` | `trainingStreakWeeks(data, asOf)`, `sessionsThisWeek(data, asOf)`, `weeklyTonnage(data, asOf, weeks?)` (renamed from `weeklyVolume`), `totalStats(data, asOf)`, `favouriteExercise(workouts, asOf?)`, `calendarActivity(data, {from, to})`, `proteinStreakDays(data, asOf)` (days at ≥ 90% of target), `workoutVolumeKg(workout)`. |
 | `history.ts` | `scoreHistory(data, {weeks, asOf, scoresAt?}) → ScorePoint[]` (recomputed at each week end; 52 weeks over hundreds of workouts in well under a second), `scoreMemo(data) → {at(t)}` (a memoised `computeScores` for one data object: pass `.at` as `scoresAt` so finished weeks are scored once per data change), `weekOverWeekDelta(data, asOf)`. |
-| `lifts.ts` | Lift progress, all from performed sets: `liftTrend(workouts, exerciseId, {asOf, custom, windowWeeks}) → {metric, sessions: [{workoutId, at, value, best, sets, deload}], best, current, change: {value, ratio, weeks} \| null, lastAt}` (metric: `e1rm` = performed e1RM, the number records use; `reps` for bodyweight lifts; `duration`; `distance`. Deload sessions are flagged and never set `current` or a change's baseline; a change compares the best of the last four weeks with the best of the window's first four, halved for a short history, and needs two weeks), `liftMetric(def)`, `repBests(sessions) → [{reps, massKg, at, workoutId}]` (heaviest load for at least each rep count, dominated counts dropped), `planMainLifts(data)`, `liftsByImportance(data, asOf, {windowWeeks}) → KeyLift[]` (plan main lifts, then favourites, then the rest; by sessions in the window), `keyLifts(data, asOf, {limit})` (the Progress hub's few), `LIFT_WINDOW_WEEKS` (12), `LIFT_SPAN_WEEKS` (4). |
+| `lifts.ts` | Lift progress in each lift's one measure (`liftMeasure`), all from performed sets: `liftTrend(workouts, exerciseId, {asOf, custom, windowWeeks}) → {metric, sessions: [{workoutId, at, value, best, sets, deload, level, levelSet}], best, current, currentSet, change: {value, ratio, weeks, since, from, to} \| null, lastAt}`. A session's `level` is the best of the last `LEVEL_SESSIONS` (3) non-deload sessions within `LEVEL_WEEKS` (6): one bad day or a deload never pulls it down, after a layoff it is only what was done since. `current` is the latest level (the number charts end on); `change` compares it with the level at the window's start (the last session on or before it, else the first) and says `since` when; it needs two weeks. Values: performed e1RM (`e1rm`, and `best_set` for ranking sets, shown as the set), load for the prescribed reps (`load`), reps, seconds, metres. `liftMetric(def)` (= `liftMeasure`), `repBests(sessions) → [{reps, massKg, at, workoutId}]` (heaviest load for at least each rep count, dominated counts dropped), `planMainLifts(data)`, `liftsByImportance(data, asOf, {windowWeeks}) → KeyLift[]` (plan main lifts, then favourites, then the rest; by sessions in the window), `keyLifts(data, asOf, {limit = 3})` (the Progress hub's lifts: heavy est. 1RM lifts first, one per movement in squat, hinge, press, pull order, a slip under 5% last), `LIFT_WINDOW_WEEKS` (12). |
 | `momentum.ts` | `lastStrengthSession(data, asOf) → {workoutId, name, at, sets, isDeload, records}` (records biggest gain first), `nextUp(insights) → {increases, stalls}`. Today's two rows between sessions. |
 
 ## `coach/` (import from `@/domain/coach`)

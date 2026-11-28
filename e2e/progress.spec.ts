@@ -92,6 +92,23 @@ test("Progress leads with the key lifts; each opens its history, All lifts lists
   await expect(page.getByTestId("lift-current")).toBeVisible();
 });
 
+test("the demo lifter's main lifts are going up, and each says what it compares", async ({ page }) => {
+  await page.goto("/app/progress/lifts");
+  const main = page.getByRole("list", { name: "Main lifts" });
+  await expect(main.getByRole("link").first()).toBeVisible();
+  const changes = main.getByTestId("lift-row-change");
+  expect(await changes.count()).toBeGreaterThan(0);
+  for (const c of await changes.allTextContents()) expect(c).toMatch(/^\+\d+ (lb|reps?)$/);
+  // One lift's page: the headline is the level the chart ends on, and the change says since when.
+  await page.goto("/app/train/exercises/back_squat");
+  await expect(page.getByTestId("lift-change")).toHaveText(/^\+\d+ lb since \d+ \w+$/);
+  const current = Number.parseInt((await page.getByTestId("lift-current").textContent())!, 10);
+  await expect(page.getByRole("img", { name: new RegExp(`to ${current}$`) })).toBeVisible();
+  // Power and accessory work never show an est. 1RM.
+  await page.goto("/app/train/exercises/kettlebell_swing");
+  await expect(page.getByText("Est. 1RM", { exact: true })).toHaveCount(0);
+});
+
 test("an exercise with history leads with the lifter's numbers; its best is its best record", async ({ page }) => {
   await page.goto("/app/train/exercises/trap_bar_deadlift");
   const current = page.getByTestId("lift-current");

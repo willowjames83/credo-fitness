@@ -266,11 +266,11 @@ near-duplicate groups of three 87 → 0, pairs 1,122 → 432; muscle rows in ban
 | Mode | Used for | Rule |
 |---|---|---|
 | **Linear** | Beginner main lifts | Every set hit the target → one increment (two when it was clearly easy, 3+ in reserve). Miss → repeat; third miss in a row → reset 10%. |
-| **Double progression** | Secondary lifts, accessories, dumbbell and machine work, main lifts with a hypertrophy emphasis or intermediates with a balanced one | Hold the load and add reps. Add the smallest increment once (a) every set reaches the top, **or** (b) every per-set target of the last session was met with the first set at the top (the targets already allow half a rep of fatigue per set, so "12, 11, 11, 10" done as asked completes the range), **or** (c) the first set shows the top at the target reserve — its reps plus the reserve over target, at the same load — with the later sets holding up. Reps at the new load come from the last session's own sets (reps + reserve, uncapped Epley; never more than were done), never below the bottom of the range. If the increment is more than 7.5% of the load, first widen the range by 3 reps and wait for every set to complete it ((b) and (c) do not apply). Too easy (3+ in reserve) → add load now. |
-| **Power (role)** | Swings, throws, jumps, cleans in the power slot | Fixed, crisp reps at the bottom of the range, never widened. One load step after two clean sessions in a row (every rep done at 3+ in reserve); hold when reps slowed. Deload: fewer sets at ~90%. |
+| **Double progression** | Secondary lifts, accessories, dumbbell and machine work, main lifts with a hypertrophy emphasis or intermediates with a balanced one | Hold the load and add reps. Add the smallest increment once (a) every set reaches the top, **or** (b) every per-set target of the last session was met with the first set at the top (the targets already allow half a rep of fatigue per set, so "12, 11, 11, 10" done as asked completes the range), **or** (c) the first set shows the top at the target reserve — its reps plus the reserve over target, at the same load — with the later sets holding up. Reps at the new load come from the last session's own sets (reps + reserve, uncapped Epley; never more than were done), never below the bottom of the range. If the increment is more than 7.5% of the load, first widen the range by 3 reps and wait for every set to complete it ((b) and (c) do not apply); the session keeps showing the plan's range and the short reason says why the reps go past it ("5 lb jump next, so 17 reps first"). Too easy (3+ in reserve) → add load now. A lift on two plan days with different rep ranges (a 7–12 day and a 10–15 day) progresses each day from its own last session in the last three weeks. |
+| **Power (role)** | Swings, throws, jumps, cleans in the power slot | Fixed, crisp reps at the bottom of the range, never widened. One load step after two clean sessions in a row (every rep done at 3+ in reserve); hold when reps slowed; one step back when the reps fell 3+ short. Deload: fewer sets at ~90%. |
 | **Top set + back-offs** | Main barbell/machine lifts with a strength emphasis, and advanced lifters with a balanced one | One top set at the day's target reps and reserve from the RIR-aware e1RM of the last top set; beat the reps → add load; back-offs at 90%. |
 | **Reps → load** | Bodyweight reps | Add a rep a set to the top of the range; then the next ladder rung (no skipping more than one, difficulty at most one level above the lifter, equipment available), or external load where the gym allows it, or a slower tempo (3-second lowering, a pause) at the same range — never extended reps (`BODYWEIGHT_EXTEND` 0). An advanced rung (Nordic curls, pistols, archer push-ups) only for advanced lifters; a weighted rung starts with the smallest plate; rungs below the planned one trained in another slot (a stalled chin-up's eccentric pull-ups) never set this slot's rung. |
-| **Time / distance** | Holds and carries | +5 s or +5 m per session to the cap, then load (carries) or hold quality. |
+| **Time / distance** | Holds and carries | +5 s or +5 m per session to the cap, then load (carries) or hold quality. A carry under three quarters of its distance steps back one load, and holds that load for two full sessions before trying the heavier one again. |
 
 Effort **(owner)**: working sets are prescribed at 1–2 reps in reserve every training week — see
 §3.5. A reported 1–2 is on target; 3+ is too easy and progresses faster; 0 is an overshoot and
@@ -296,11 +296,25 @@ post-exercise RIR on its last set. Benchmarks and RIR-less sets are unchanged. *
 compare the *performed* e1RM (reps actually done), so a higher reported RIR on the same
 performance is never a PR. Strength scores and prescriptions use the RIR-aware estimate.
 Everything the lifter reads as progress (Progress → Lifts, an exercise's history, Today's last
-session) uses the performed e1RM too, so a lift's best and its latest record always agree; deload
-sessions are drawn apart and never set a lift's current value or the baseline of a change
-(`selectors/lifts.ts`). Accessory rep records need a previous set at the same load: the first
-set at a new, lighter load is a baseline. Progression notes skip lifts not trained for four
-weeks.
+session) uses the performed e1RM too, so a lift's best and its latest record always agree.
+
+**One measure per lift** (`engine/measure.ts`, **owner ruling**): est. 1RM only for loaded
+compound lifts; power work (swings, jumps, throws) by the load moved for the prescribed reps, a
+record being a heavier load at those reps; isolation and accessory work by its best set
+("20 lb × 12"), progress being more load or more reps at the same load; bodyweight reps, holds and
+carries as before. The measure comes from the exercise, never the session's role, so records,
+the summary, Lifts, the exercise page, Today, history, share cards, the coach and MCP agree.
+Accessory rep records need a previous set at the same load: the first set at a new, lighter load
+is a baseline.
+
+**The level and the change** (`selectors/lifts.ts`): a lift's level at a session is the best of
+its last three non-deload sessions within six weeks, so one bad day or a deload week never pulls
+it down and, after a layoff, it is only what was done since. The headline is the latest level and
+the chart draws the level, so the chart ends on the headline. The change compares it with the
+level at the start of the window (12 weeks, or the first session) and says since when ("+15 lb
+since 5 Oct"). Right for 2 weeks (needs two), 8 weeks (from the first session) and 2 years (from
+the level 12 weeks ago). Next-time steps read one way everywhere: "+5 → 135 lb", "+1 rep a set",
+"+4 reps". Progression notes skip lifts not trained for four weeks.
 
 ### 3.5 Blocks and deloads (`engine/block.ts`)
 
@@ -312,7 +326,10 @@ weeks.
   exposure to an exercise and the first week back from a layoff 3, deload weeks 4, "run down"
   readiness +1. From 60, heavily spine-loaded main lifts hold at 2. Targets are stored on each
   `WorkoutSet.targetRir`. Since effort does not ramp, a block progresses through load and reps.
-- **Deload week**: about half the sets, ~90% loads, RIR 4+, no top sets.
+- **Deload week**: about half the sets, ~90% loads, RIR 4+, no top sets. The 90% is of the last
+  normal session (this plan day's, for a lift on two days): a deload never adds load (a progression
+  earned last time, or a first plate on a pull-up, waits for the next block), and a lift trained twice
+  in the deload week is not lightened again from its first deload session.
 - **After a deload** the next block restarts just above where the last one started, but never
   more than 5% under the peak (§6), with reps set from the e1RM at that load — or, when that is
   the peak's own load, the reps the peak earned (adjusted to the target reserve): inverting the
@@ -353,7 +370,8 @@ weeks.
   by one increment (never more than 10%); a top set whose RIR-aware e1RM is more than 5% off plan
   recomputes the back-offs at 90% of what was earned (capped at +10%).
 - **Stalls.** Three non-deload sessions without progress over the best before them, at 0–1 in
-  reserve (mean of set RIRs): linear → reset 10%; double / top set → −7.5% and the rep range up
+  reserve (each session's mean of set RIRs at 1 or under, so an easy session at the lighter load
+  after a stall response is never "still stuck"): linear → reset 10%; double / top set → −7.5% and the rep range up
   by 2 for the rest of the block; stalled again on the shifted range → hold, then rotate to a
   close variation at the start of the next block (for that block); reps → load → step down a rung
   for higher reps. The rationale and `progressionInsights` say what changed and why.
@@ -466,7 +484,10 @@ deadlifts so every major muscle gets the minimum dose.
 - **Simulation harness** (`engine/simulate.ts`, test-only and the dev demo seed): a lifter with a simple
   strength-response model (true capacity set so the first prescription leaves ~4 in reserve; target
   reps done when able, half a rep of fatigue per later set; honest RIR reported as 0–3; +0.8%
-  capacity per trained week, −1% per week away; optional ceilings; seeded adherence). 24-week
+  capacity per trained week (3× that in a lift's first four trained weeks: a lifter on a new plan
+  relearns the movement fast, which is what makes the demo's main lifts move most weeks), a set
+  counted as hard on its true margin (easy deload sets do not drive gains), power work set well
+  under its limit, carries adapting; −1% per week away; optional ceilings; seeded adherence). 24-week
   assertions (`simulate.test.ts`): main-lift e1RM rises > 8%; no working-load jump over 10% except
   ladder changes and equipment-forced increments; deloads at weeks 7, 14 and 21 with < 65% of the
   sets, lighter loads and RIR ≥ 4; working sets at 1–3 in reserve outside deloads; a three-week

@@ -68,7 +68,8 @@ sync across devices. No feature runs on mock data.
 weakest flagged and one nudge; today's session with a single Start action; under it, one row for
 the last strength session (the records it set, or its size; opens the session) and one for what
 goes up next time — the last session's steps in its summary's own words ("3 lifts go up · Bench
-Press 155 → 160 lb", or a stalled lift; a sheet with each lift and the other notes); this week's strength sessions, Zone 2 minutes and protein with one-tap adds. A brand-new user sees only the greeting,
+Press +5 → 160 lb", or a stalled lift; a sheet with one row per lift in the same wording, a record
+marked on its row); this week's strength sessions, Zone 2 minutes and protein with one-tap adds. A brand-new user sees only the greeting,
 the unscored ring, one line and the first session. Muscle recovery lives on Train.
 
 **Train · Strength**
@@ -114,7 +115,8 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   session you actually have: a plan day or a one-off focus (Auto from this week's volume and
   recovery, full body, upper, lower, push, pull), the minutes (plan days trimmed by role
   priority, main lifts kept) and where (gym profiles, dumbbells only, bodyweight). One-offs use
-  every engine rule, count toward weekly volume and leave the next planned day in place.
+  every engine rule, count toward weekly volume and leave the next planned day in place; the sheet
+  offers only the lengths a one-off can fill (`oneOffLengths`, within 10 minutes).
   Empty workout lives in that sheet, and so does **Log a past workout**: the same choices, built
   and dated as of an earlier date and start (`docs/PROGRAMMING.md` §3.7b–c).
 - Logger: the exercise header states the prescription in the hub's words (`prescriptionLine`,
@@ -141,7 +143,8 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   compared on volume), records with share (the session's own page shows the same list), "Goes up
   next time" from the engine's next prescription (`nextChangeFor`, the same as Today and the
   exercise page; main lifts and load increases first), then rows for exercises (best set,
-  targets, beat last time), this week's hard sets against the plan (what the session added per
+  targets, beat last time), this week's hard sets against the plan in words ("45 of 60 hard sets",
+  "80 hard sets, 20 over plan"; what the session added per
   muscle on tap), scores, and the next session with its block week (`deloadStatus`, the same as
   the hub). Done is the one primary action; share and Back to Train are quiet.
 - Exercise library (≥220 exercises), built to be browsed with a thumb:
@@ -178,12 +181,17 @@ One-tap quick adds (10–50 g), a custom amount, saved presets ("Morning shake �
 how much protein common foods contain, a daily target from bodyweight and goal (or set manually),
 today's ring, a 7-day view and streak.
 
-**Progress** — score trends (4/8/12 weeks/all) recomputed from history; Lifts: the plan's main
-lifts and favourites (up to four), each with a sparkline, its current estimated 1RM and 12-week
-change, opening the exercise's history, and "All lifts" (`/app/progress/lifts`); pillar
+**Progress** — score trends (4/8/12 weeks/all) recomputed from history; Lifts: three lifts
+(the plan's main lifts first, heavy est. 1RM lifts before dumbbell or bodyweight ones, one per
+movement, a small slip last), each in its own measure (est. 1RM for loaded compound lifts, load
+for power work, best set for accessories) with a sparkline of its level and its change "since" a
+date, opening the exercise's history, and "All lifts" (`/app/progress/lifts`: the plan's main
+lifts, the rest under "Other lifts"). A lift's headline is its level (best of its last three
+non-deload sessions), the number its chart ends on (PROGRAMMING.md §3.4); pillar
 breakdowns that explain each score; Strength Score with 8 subscores and demographic percentile;
 the Credo Ten with all ten benchmarks loggable and scored; History with all-time totals,
-sessions by week, the records list (e1RM records for main lifts, rep records for accessories)
+sessions by week, the records list (e1RM records for loaded compound lifts; rep records and
+heaviest-yet loads for power and accessory work)
 and a "By lift" filter (`?exercise=`); a 16-week consistency grid that opens History; body
 weight and health metrics. (The this-week-vs-last-week table was removed: its raw numbers
 misled across deload weeks, and each of its facts has a home elsewhere.)
