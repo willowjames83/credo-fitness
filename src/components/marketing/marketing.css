@@ -70,3 +70,45 @@ html:has(.mk-site) {
 .mk-faq[open] .mk-faq-icon {
   transform: rotate(45deg);
 }
+
+/* ── Hero drawing (vitruvian.tsx): pencil strokes drawn in once on first paint. ── */
+.mk-vitruvian {
+  fill: none;
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mk-vitruvian .mk-faint {
+  stroke: var(--text-3);
+}
+.mk-vitruvian .mk-hatch {
+  opacity: 0.55;
+}
+.mk-core {
+  fill: var(--ember);
+}
+
+/* The dash starts just past the path's start, so round caps leave no dot before a stroke draws. */
+@keyframes mk-draw {
+  from {
+    stroke-dashoffset: 1.05;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mk-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-draw {
+    stroke-dasharray: 1 1.1;
+    animation: mk-draw var(--t, 900ms) cubic-bezier(0.55, 0.1, 0.35, 1) var(--d, 0ms) both;
+  }
+  .mk-core {
+    animation: mk-fade var(--t, 900ms) ease var(--d, 0ms) both;
+  }
+}

@@ -4,7 +4,7 @@ import { Pricing } from "@/components/marketing/pricing";
 import { Proof } from "@/components/marketing/proof";
 
 export const metadata: Metadata = {
-  title: { absolute: "Credo — Train for the body you want today, and need at 80" },
+  title: { absolute: "Credo — Evidence-backed training for longevity" },
   alternates: { canonical: "/" },
 };
 

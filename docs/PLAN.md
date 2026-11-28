@@ -341,7 +341,9 @@ These settle the places where the old copies disagreed or were unfinished.
 **Idea.** Calm, editorial, precise — the opposite of neon gym apps. Warm neutrals, one brand
 colour, and one signature: the **Credo Score set as a large serif numeral inside a four-arc ring**
 (one arc per pillar, sized by weight, filled by score). That motif repeats on Today, on share
-cards, on the landing hero and on the app icon. Everything around it stays quiet.
+cards and on the app icon. Everything around it stays quiet. The landing hero instead carries a
+pencil study after Leonardo's Vitruvian figure (`src/components/marketing/vitruvian.tsx`), drawn in
+on first paint under the headline "Evidence-backed training for longevity" (2026-11-28).
 
 **Simplicity.** As simple as possible while keeping every function. These rules outrank the
 others when they conflict:
