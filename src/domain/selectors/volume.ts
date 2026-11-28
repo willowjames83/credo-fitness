@@ -20,7 +20,7 @@
 import { ALL_MUSCLE_GROUPS, getExercise, loadSides, type CustomLookup } from "../catalog/exercises";
 import { completedWorkingSets, isCompletedSession, isLive } from "../records";
 import type { ExerciseRole, MovementPattern, MuscleGroup, Program, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
-import { MS_PER_DAY, MS_PER_MIN, addDays, dayKey, isoWeekKey, startOfDay, startOfIsoWeek } from "../units";
+import { MS_PER_DAY, MS_PER_MIN, addDays, addMonths, dayKey, isoWeekKey, startOfDay, startOfIsoWeek, startOfMonth } from "../units";
 import { setRirs } from "../engine/e1rm";
 import { emphasisForGoal } from "../engine/roles";
 import { creditSets, volumeTargets, weeklyVolume, zeroMuscles } from "../engine/volume";
@@ -82,6 +82,53 @@ export function sessionVolume(workout: Workout, custom?: CustomLookup): SessionV
     });
   }
   return { workoutId: workout.id, startedAt: workout.startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg: Math.round(volumeLoadKg * 10) / 10, isDeload: workout.isDeload === true };
+}
+
+/** One exercise of a workout so far: what the workout overview shows on its row. */
+export interface ExerciseLogged {
+  /** Completed sets of every kind, and all sets (warm-ups included), for "2/3 logged". */
+  done: number;
+  total: number;
+  /** Completed working sets. */
+  workingSets: number;
+  /** Σ load × reps of completed working sets, kg, counted as `sessionVolume` counts it. */
+  volumeKg: number;
+  /**
+   * The best completed working set, or null: the heaviest (most reps, then the longest hold or
+   * carry at that load), so a timed or carried exercise names its longest.
+   */
+  top: { massKg: number; reps: number; durationS: number; distanceM: number } | null;
+  /** Every set done (and at least one), or the exercise skipped. */
+  finished: boolean;
+  skipped: boolean;
+}
+
+export function exerciseLogged(e: WorkoutExercise, custom?: CustomLookup): ExerciseLogged {
+  const def = getExercise(e.exerciseId, custom);
+  const working = completedWorkingSets(e);
+  const loaded = def?.tracking === "weight_reps" || def?.tracking === "bodyweight_reps";
+  let volumeKg = 0;
+  let top: ExerciseLogged["top"] = null;
+  for (const s of working) {
+    const reps = s.reps ?? 0;
+    if (loaded && !e.skipped) volumeKg += s.massKg * reps * loadSides(def);
+    const cand = { massKg: s.massKg, reps, durationS: s.durationS ?? 0, distanceM: s.distanceM ?? 0 };
+    const better =
+      !top ||
+      cand.massKg > top.massKg ||
+      (cand.massKg === top.massKg && (cand.reps > top.reps || (cand.reps === top.reps && cand.durationS + cand.distanceM > top.durationS + top.distanceM)));
+    if (better) top = cand;
+  }
+  const done = e.sets.filter((s) => s.completedAt).length;
+  return {
+    done,
+    total: e.sets.length,
+    workingSets: working.length,
+    volumeKg: Math.round(volumeKg * 10) / 10,
+    top,
+    finished: !!e.skipped || (e.sets.length > 0 && done === e.sets.length),
+    skipped: !!e.skipped,
+  };
 }
 
 /** Exclusive upper bound for "up to `asOf`": the end of `asOf`'s minute (see the conventions). */
@@ -284,5 +331,110 @@ export function plannedVsLogged(data: Pick<UserData, "workouts" | "customExercis
     projected,
     totals: { planned: plannedTotal, logged: wk.hardSets, remaining: remainingTotal, projected: wk.hardSets + remainingTotal },
     remainingDayIds,
+  };
+}
+
+// ───────────────────────────── lifted over a range ─────────────────────────────
+
+/** The ranges the Volume screen reads pounds lifted over. */
+export type LiftedRange = "week" | "month" | "3m" | "year";
+
+export interface LiftedPeriod {
+  range: LiftedRange;
+  /** Inclusive start (local midnight). */
+  from: Timestamp;
+  /** Exclusive end (the end of `asOf`'s minute). */
+  to: Timestamp;
+  /** Σ load × reps over the range, kg. */
+  totalKg: number;
+  /** Strength sessions in the range that moved any load. */
+  workouts: number;
+  /** Each such session, oldest first. */
+  sessions: Array<{ workoutId: string; at: Timestamp; kg: number; deload: boolean }>;
+  /**
+   * How the range is grouped for a chart: by day for the week, by session for a month, by ISO
+   * week for 3 months, by calendar month for a year. Buckets are oldest first, contiguous, the last one holding `asOf`
+   * (in progress); `kg` is 0 for a bucket with nothing lifted.
+   */
+  bucket: "day" | "session" | "week" | "month";
+  buckets: Array<{ start: Timestamp; end: Timestamp; kg: number }>;
+  /**
+   * The same span just before, cut at the same point: last week to this weekday and time, the 30
+   * days before, the 13 weeks before, the 12 months before. So a part-done period is compared
+   * like for like.
+   */
+  previous: { from: Timestamp; to: Timestamp; totalKg: number; workouts: number };
+  /** Percent change from `previous` (rounded), or null when nothing was lifted then. */
+  changePct: number | null;
+}
+
+/** `ts` moved back one range's length: 7 days, 30 days, 13 weeks, or 12 calendar months. */
+function backOneRange(ts: Timestamp, range: LiftedRange): Timestamp {
+  if (range === "week") return addDays(ts, -7);
+  if (range === "month") return addDays(ts, -30);
+  if (range === "3m") return addDays(ts, -13 * 7);
+  const d = new Date(ts);
+  d.setFullYear(d.getFullYear() - 1);
+  return d.getTime();
+}
+
+/**
+ * Pounds (kilograms) lifted — load × reps, as `sessionVolume` counts it — over this ISO week
+ * ("week", Monday to Sunday), the last 30 days ("month"), the last 13 ISO weeks ("3m", this week included) or the last 12 calendar months
+ * ("year", this month included), each with the same span just before it for comparison.
+ */
+export function liftedOver(data: VolumeData, opts: { asOf: Timestamp; range: LiftedRange }): LiftedPeriod {
+  const { asOf, range } = opts;
+  const to = throughMinute(asOf);
+  const today = startOfDay(asOf);
+  let from: Timestamp;
+  let bucket: LiftedPeriod["bucket"];
+  const starts: Timestamp[] = [];
+  if (range === "week") {
+    from = startOfIsoWeek(asOf);
+    bucket = "day";
+    for (let i = 0; i < 7; i++) starts.push(addDays(from, i));
+  } else if (range === "month") {
+    from = addDays(today, -29);
+    bucket = "session";
+  } else if (range === "3m") {
+    const week = startOfIsoWeek(asOf);
+    from = addDays(week, -12 * 7);
+    bucket = "week";
+    for (let i = 0; i < 13; i++) starts.push(addDays(from, i * 7));
+  } else {
+    from = addMonths(startOfMonth(asOf), -11);
+    bucket = "month";
+    for (let i = 0; i < 12; i++) starts.push(addMonths(from, i));
+  }
+  const lifted = (a: Timestamp, b: Timestamp) =>
+    strengthSessionsBetween(data.workouts, a, b)
+      .map((w) => {
+        const v = sessionVolume(w, data.customExercises);
+        return { workoutId: w.id, at: w.startedAt, kg: v.volumeLoadKg, deload: v.isDeload };
+      })
+      .filter((s) => s.kg > 0);
+  const sessions = lifted(from, to);
+  const round = (n: number) => Math.round(n * 10) / 10;
+  const prevFrom = backOneRange(from, range);
+  const prevTo = backOneRange(to, range);
+  const before = lifted(prevFrom, prevTo);
+  const prevKg = round(before.reduce((a, s) => a + s.kg, 0));
+  const totalKg = round(sessions.reduce((a, s) => a + s.kg, 0));
+  const buckets = starts.map((start, i) => {
+    const end = starts[i + 1] ?? (bucket === "day" ? addDays(start, 1) : bucket === "week" ? addDays(start, 7) : addMonths(start, 1));
+    return { start, end, kg: round(sessions.filter((s) => s.at >= start && s.at < end).reduce((a, s) => a + s.kg, 0)) };
+  });
+  return {
+    range,
+    from,
+    to,
+    totalKg,
+    workouts: sessions.length,
+    sessions,
+    bucket,
+    buckets,
+    previous: { from: prevFrom, to: prevTo, totalKg: prevKg, workouts: before.length },
+    changePct: prevKg > 0 ? Math.round(((totalKg - prevKg) / prevKg) * 100) : null,
   };
 }

@@ -6,6 +6,7 @@ import {
   ArrowLeftRight,
   ChevronDown,
   Ellipsis,
+  ListChecks,
   ListOrdered,
   NotebookPen,
   Plus,
@@ -56,6 +57,9 @@ import { ExerciseCard, type LiveHint } from "./exercise-card";
 import { BlockNote } from "./block-note";
 import { useAskReadiness, usePerSetRir } from "./logger-prefs";
 import { PairStrip } from "./pair-strip";
+import { useExercisePages } from "./use-exercise-pages";
+import { ExerciseHistorySheet } from "./exercise-history-sheet";
+import { WorkoutOverviewSheet } from "./workout-overview-sheet";
 import { ReadinessCard } from "./readiness-card";
 import { ExerciseInfoSheet } from "./exercise-info-sheet";
 import { primeAudio } from "./feedback";
@@ -69,7 +73,7 @@ import { discardWorkout, finishWorkout, saveActive } from "./session-store";
 import { useKeyboardOpen } from "./use-keyboard-open";
 import { useWakeLock } from "./use-wake-lock";
 
-type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
+type SheetName = "menu" | "actions" | "swap" | "add" | "plates" | "info" | "history" | "overview" | "reorder" | "notes" | "exerciseNotes" | "rest" | null;
 
 /**
  * Persist every change: local state is the source of truth for the screen (instant), and the
@@ -240,6 +244,11 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     setFocusId(id);
     setSelectedSetId(null);
   };
+  const pageRef = useRef<HTMLDivElement>(null);
+  const pageGestures = useExercisePages(pageRef, focusIndex, focused?.id ?? null, (step) => {
+    const to = list[focusIndex + step];
+    if (to) focusExercise(to.id);
+  });
 
   // ───────────── actions ─────────────
 
@@ -461,7 +470,17 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
         <div className="flex h-14 items-center gap-1">
           <IconButton label="Minimise workout" icon={<ChevronDown />} href="/app/train" className="-ml-2.5" />
           <div className="min-w-0 flex-1 px-1">
-            <p className="truncate text-15 font-semibold text-text [@media(max-height:640px)]:hidden">{workout.name}</p>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setSheet("overview")}
+              className="flex max-w-full items-center gap-1 text-left text-15 font-semibold text-text [@media(max-height:640px)]:hidden"
+              data-testid="logger-overview"
+            >
+              <span className="truncate">{workout.name}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-text-3" />
+              <span className="sr-only">: workout overview</span>
+            </button>
             {/* Short screens: the rail folds away and the current exercise names the header instead. */}
             {focused ? (
               <button
@@ -572,6 +591,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
           />
         ) : null}
 
+        {/* One page per exercise: only the exercise being done (the rail above lists the rest). */}
+        <div ref={pageRef} data-exercise-page className="touch-pan-y" {...pageGestures}>
         {focused && pair.length > 1 ? (
           <PairStrip list={list} block={pair} focusIndex={focusIndex} labels={labels} defOf={defOf} unit={unit} onSelect={focusExercise} />
         ) : null}
@@ -611,6 +632,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             onUndoHint={() => undoHint(focused.id)}
             onDismissHint={() => setHints((h) => ({ ...h, [focused.id]: null }))}
             onOpenInfo={() => setSheet("info")}
+            onOpenHistory={() => setSheet("history")}
             onOpenActions={() => setSheet("actions")}
             onOpenPlates={(kg) => {
               setPlateKg(kg);
@@ -625,8 +647,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
         ) : (
           <EmptyWorkout onAdd={() => setSheet("add")} />
         )}
+        </div>
 
-        {focused ? <UpNext list={list} focusIndex={focusIndex} defOf={defOf} labels={labels} onSelect={focusExercise} /> : null}
       </div>
 
       {/* Bottom dock: the one primary action (the rest timer lives in the top bar) */}
@@ -662,11 +684,32 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       ) : null}
 
       {/* Sheets */}
+      <WorkoutOverviewSheet
+        open={sheet === "overview"}
+        onOpenChange={(o) => setSheet(o ? "overview" : null)}
+        workout={workout}
+        labels={labels}
+        defOf={defOf}
+        custom={custom}
+        unit={unit}
+        elapsed={past ? fmtPastDay(workout.startedAt, clock) : formatClock(elapsed)}
+        activeId={focused?.id ?? null}
+        onSelect={(id) => {
+          setSheet(null);
+          focusExercise(id);
+        }}
+        onAdd={() => setSheet("add")}
+        onFinish={() => {
+          setSheet(null);
+          askFinish();
+        }}
+      />
       <ActionSheet
         open={sheet === "menu"}
         onOpenChange={(o) => setSheet(o ? "menu" : null)}
         title="Workout"
         actions={[
+          { label: "Workout overview", icon: <ListChecks />, description: "Every exercise, what's done and what's left", onSelect: () => setSheet("overview") },
           { label: "Add exercise", icon: <Plus />, onSelect: () => setSheet("add") },
           { label: "Reorder exercises", icon: <ListOrdered />, disabled: list.length < 2, onSelect: () => setSheet("reorder") },
           { label: "Workout notes", icon: <NotebookPen />, description: workout.notes ? workout.notes.slice(0, 60) : undefined, onSelect: () => setSheet("notes") },
@@ -714,6 +757,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             onPick={(d) => swapTo(d.id)}
           />
           <ExerciseInfoSheet open={sheet === "info"} onOpenChange={(o) => setSheet(o ? "info" : null)} def={focusedDef} unit={unit} excludeWorkoutId={workout.id} />
+          <ExerciseHistorySheet open={sheet === "history"} onOpenChange={(o) => setSheet(o ? "history" : null)} def={focusedDef} unit={unit} excludeWorkoutId={workout.id} />
           <PlateSheet open={sheet === "plates"} onOpenChange={(o) => setSheet(o ? "plates" : null)} totalKg={plateKg} unit={unit} exerciseName={focusedDef.name} trapBar={focusedDef.equipment.includes("trap_bar")} />
           <NotesSheet
             open={sheet === "exerciseNotes"}
@@ -874,39 +918,6 @@ function ExerciseRail({
         </li>
       </ol>
     </nav>
-  );
-}
-
-function UpNext({
-  list,
-  focusIndex,
-  defOf,
-  labels,
-  onSelect,
-}: {
-  list: Workout["exercises"];
-  focusIndex: number;
-  defOf: (id: Id) => { name: string } | undefined;
-  labels: Map<Id, string>;
-  onSelect: (id: Id) => void;
-}) {
-  const rest = list.slice(focusIndex + 1).filter((e) => !e.skipped && e.sets.some((s) => !s.completedAt));
-  if (rest.length === 0) return null;
-  return (
-    <section aria-label="Up next" className="mt-8">
-      <h3 className="mb-2 label-caps text-text-2">Up next</h3>
-      <ul className="overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
-        {rest.slice(0, 4).map((e) => (
-          <li key={e.id}>
-            <button type="button" onClick={() => onSelect(e.id)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left active:bg-surface-2">
-              <span className="w-6 shrink-0 font-mono text-13 text-text-3">{labels.get(e.id) ?? list.indexOf(e) + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-15 text-text">{defOf(e.exerciseId)?.name ?? "Exercise"}</span>
-              <span className="font-mono text-13 text-text-2">{((n) => `${n} ${n === 1 ? "set" : "sets"}`)(e.sets.filter((s) => s.kind === "working").length)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

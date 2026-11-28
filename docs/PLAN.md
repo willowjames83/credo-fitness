@@ -50,7 +50,9 @@ sync across devices. No feature runs on mock data.
   standards to compare against). Forms keep the phone's keyboard up from name to age, Enter moves
   field to field, and the one bottom button stays above the keyboard. Validation is one kind line
   after Continue; nothing optional blocks.
-- *Experience*, *goal*, *equipment*: single-choice steps; the tap is the answer and moves on.
+- *Experience*, *goal*, *rep range* (4–6, 7–12 or 8–15, the goal's default marked "For your
+  goal"; it follows a later goal change only while it is still that default), *equipment*:
+  single-choice steps; the tap is the answer and moves on.
   Back returns with the choice made and a Continue. "Choose exact equipment" opens the full list
   (the first gym profile). *Time* (days per week, minutes) has Continue. *Known lifts* (optional,
   only after some training) has one button: Skip, or Continue once something is typed.
@@ -97,8 +99,11 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   and 2–3 in reserve) and the longest gaps restart the six-week block.
 - Volume is a first-class number. The plan shows weekly hard sets per muscle against the target
   band; the Train hub shows this week's sets per muscle, planned versus logged; Progress has a
-  Volume page with weekly sets per muscle, sets per movement pattern and volume load over time;
-  each session summary shows what it added. The full programming design is in
+  Volume page that leads with pounds lifted (load × reps over this week by day, the last month by workout, 3 months
+  by week or a year by month, `liftedOver`, each with its change from the same span just before,
+  cut at the same point; the Progress row shows this week's total), then
+  weekly sets per muscle
+  and sets per movement pattern; each session summary shows what it added. The full programming design is in
   `docs/PROGRAMMING.md`.
 - Session generation (`docs/PROGRAMMING.md`): exercise selection by equipment, difficulty, role
   and favourites; per-set targets from each exercise's progression mode (linear, double, top set
@@ -119,6 +124,16 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   offers only the lengths a one-off can fill (`oneOffLengths`, within 10 minutes).
   Empty workout lives in that sheet, and so does **Log a past workout**: the same choices, built
   and dated as of an earlier date and start (`docs/PROGRAMMING.md` §3.7b–c).
+- Logger as pages, one exercise each (the rail lists the rest; there is no "Up next" list under
+  it): a page slides in from the side it comes from, so a superset flips between partners after
+  each set, and a touch swipe turns to the next or previous exercise
+  (`workout/use-exercise-pages.ts`). Each page has a History button: the exercise's full history
+  (trend, best sets, last sessions, records) in a sheet, the same view as its page, without
+  leaving the workout (`workout/exercise-history-sheet.tsx`).
+  The workout name in the header (and Workout overview in the menu) opens the whole workout at
+  a glance: time, weight lifted and sets so far, then every exercise as done (sets, best set,
+  pounds), part done ("2/3 logged") or its plan; a row opens its page; Add and Finish sit there
+  too (`workout/workout-overview-sheet.tsx`).
 - Logger: the exercise header states the prescription in the hub's words (`prescriptionLine`,
   then effort and rest); position is on the exercise rail. Large weight/reps steppers,
   previous-session values inline, tap to complete a set (one tap per set that went to plan; rests

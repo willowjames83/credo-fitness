@@ -183,9 +183,27 @@ test.describe("Train · the plan's intent", () => {
     await expect(page.getByRole("article", { name: a2 })).toBeVisible();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, 0:(2\d|30) left/);
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Next: A2/);
+    // One page per exercise: only the exercise being done, no list of what comes next.
+    await expect(page.getByRole("region", { name: "Up next" })).toHaveCount(0);
+    // A swipe right turns back a page (to A1); a swipe left turns forward again (to A2).
+    const a1 = (await page.getByRole("button", { name: /^A1\. / }).getAttribute("aria-label"))!.replace(/^A1\. /, "").replace(/, \d+ of \d+ sets$/, "");
+    const swipe = (dx: number) =>
+      page.locator("[data-exercise-page]").evaluate((el, d) => {
+        const r = el.getBoundingClientRect();
+        const y = r.top + 40;
+        const x = r.left + r.width / 2;
+        const at = (type: string, cx: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", clientX: cx, clientY: y, isPrimary: true }));
+        at("pointerdown", x);
+        at("pointerup", x + d);
+      }, dx);
+    await swipe(120);
+    await expect(page.getByRole("article", { name: a1 })).toBeVisible();
+    await swipe(-120);
+    await expect(page.getByRole("article", { name: a2 })).toBeVisible();
     // A2's set completes the round: back to A1 after the pair's longer rest.
     await page.getByRole("button", { name: /^Complete set 1 of/ }).click();
     await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /Rest, (0:[4-5]\d|1:\d\d|2:\d\d) left/);
+    await expect(page.getByRole("article", { name: a1 })).toBeVisible();
   });
 
   for (const [width, height] of [[320, 568], [390, 844], [430, 932], [768, 1024], [1280, 800]] as const) {
@@ -407,6 +425,53 @@ test.describe("Train · the plan's intent", () => {
 });
 
 test.describe("Train · logging a session", () => {
+  test("the workout overview shows time, weight lifted and where every exercise stands", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    // Log every set of the first exercise, so its row says what it added.
+    const first = (await page.locator("[data-exercise-card]").getAttribute("aria-label"))!;
+    while (await page.getByRole("article", { name: first }).isVisible()) {
+      const b = page.getByRole("button", { name: /^Complete (set|warm-up)/ });
+      if (!(await b.isVisible())) break;
+      await b.click();
+    }
+    await page.getByTestId("logger-overview").click();
+    const sheet = page.getByRole("dialog", { name: "Full Body A" });
+    await expect(sheet.getByTestId("workout-overview-stats")).toContainText("Lifted");
+    await expect(sheet.getByTestId("workout-overview-stats")).toContainText(/Sets\s*\d+\/\d+/);
+    const rows = sheet.getByRole("list", { name: "Exercises" }).getByRole("listitem");
+    await expect(rows.first()).toContainText(first);
+    await expect(rows.first().getByTestId("overview-status")).toContainText(/\d+ sets?/);
+    // An exercise not started shows its plan; tapping it opens its page.
+    const last = rows.last();
+    const lastName = (await last.locator("span.truncate.text-15").textContent())!;
+    await expect(last.getByTestId("overview-status")).not.toContainText("logged");
+    await last.getByRole("button").click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole("article", { name: lastName })).toBeVisible();
+    // Finish from the overview asks first.
+    await page.getByTestId("logger-overview").click();
+    await page.getByRole("dialog", { name: "Full Body A" }).getByRole("button", { name: "Finish" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText(/Finish with \d+ sets unchecked\?/);
+  });
+
+  test("each exercise's page in the workout opens its full history without leaving the workout", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/session?start=next");
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    await page.getByRole("button", { name: /Back Squat, \d+ of \d+ sets$/ }).first().click();
+    await page.getByRole("button", { name: "History of Back Squat" }).click();
+    const sheet = page.getByRole("dialog", { name: "Back Squat" });
+    await expect(sheet.getByTestId("exercise-history-sheet")).toBeVisible();
+    await expect(sheet.getByText("Est. 1RM").first()).toBeVisible();
+    await expect(sheet.getByRole("img", { name: /best of the last 3 sessions/ })).toBeVisible();
+    await expect(sheet.getByText("Last sessions")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/\/app\/train\/session/);
+  });
+
   test("a full session: one tap per set, marks on sets that beat last time, and a summary that says what it did", async ({ page }) => {
     // Two dozen sets through a dev server: give a slow runner room (nothing here waits on time).
     test.setTimeout(150_000);
@@ -664,7 +729,7 @@ test.describe("Train · logging a session", () => {
   });
 });
 
-/** Split, emphasis, rep range and supersets sit under "Fine-tune" (open when already customised). */
+/** Split, emphasis and supersets sit under "Fine-tune" (open when already customised); the rep range sits above it. */
 async function openFineTune(page: Page) {
   const toggle = page.getByRole("button", { name: /^Fine-tune/ });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();

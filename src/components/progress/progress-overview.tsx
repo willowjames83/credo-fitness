@@ -14,6 +14,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUserData } from "@/data/hooks";
+import { volumeText } from "@/components/workout/format";
 import {
   keyLifts,
   scoreHistory,
@@ -22,6 +23,7 @@ import {
   trainingStreakWeeks,
   weekOverWeekDelta,
   weeksBetween,
+  weekVolume,
   type UserData,
 } from "@/domain";
 import { useNow, useScores, useUnits } from "@/lib/app-hooks";
@@ -58,6 +60,11 @@ export function ProgressOverview() {
   const scores = useScores();
   const now = useNow();
   const units = useUnits();
+  // This week's load × reps, so the hub answers "how much did I lift" without opening Volume.
+  const liftedThisWeek = useMemo(
+    () => (now === 0 ? 0 : weekVolume(data, startOfIsoWeek(now), now).volumeLoadKg),
+    [data, now],
+  );
   const [chosenRange, setRange] = useState<Range>("8");
   // Free: the Strength Score trend over 4 weeks; pillar scores show "Pro".
   const fullScore = useCan("credo_score");
@@ -310,7 +317,11 @@ export function ProgressOverview() {
               title="The Credo Ten"
               trailing={<ProBadge feature="credo_ten" />}
             />
-            <ListRow href="/app/progress/volume" title="Volume" />
+            <ListRow
+              href="/app/progress/volume"
+              title="Volume"
+              description={liftedThisWeek > 0 ? `${volumeText(liftedThisWeek, units.mass)} lifted this week` : undefined}
+            />
             <ListRow href="/app/progress/history" title="History and records" />
             <ListRow href="/app/progress/body" title="Body" />
           </ListGroup>

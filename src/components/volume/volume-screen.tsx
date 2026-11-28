@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, Info } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Sheet } from "@/components/ui/sheet";
 import { BarChart } from "@/components/charts/bar-chart";
+import { LineChart } from "@/components/charts/line-chart";
+import { volumeText } from "@/components/workout/format";
 import { useUserData } from "@/data/hooks";
 import { useNow, useUnits } from "@/lib/app-hooks";
 import {
@@ -22,6 +24,9 @@ import {
   type MovementPattern,
   type MuscleGroup,
   type WeekVolume,
+  liftedOver,
+  type LiftedPeriod,
+  type LiftedRange,
 } from "@/domain";
 import { muscleLabel, PATTERN_LABEL } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
@@ -33,9 +38,10 @@ const WEEKS = 12;
 const dayFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
 /**
- * `/app/progress/volume`: is each muscle getting the right amount this week? One dense line per
- * muscle against its band; tap one for what fed it and its 12-week trend. Patterns, sets and load
- * share one trends panel; the hard-set definition sits behind the info button.
+ * `/app/progress/volume`: how much you lifted and whether each muscle got the right amount. The
+ * week's pounds lead (each workout or each week over 12 weeks), then one dense line per muscle
+ * against its band; tap one for what fed it and its 12-week trend. Patterns and sets share one
+ * trends panel; the hard-set definition sits behind the info button.
  */
 export function VolumeScreen() {
   const { data, loading } = useUserData();
@@ -70,6 +76,8 @@ export function VolumeScreen() {
         <EmptyState icon={<BarChart3 />} title="No sets logged yet" body="Finish a strength session and your weekly volume shows up here." action={<Button variant="ember" href="/app/train">Go to Train</Button>} />
       ) : (
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-8">
+          <Lifted data={data} asOf={minute} unit={unit} />
           <section aria-labelledby="vol-week" className="min-w-0">
             <div className="flex items-center justify-between gap-2 pb-2">
               <IconButton label="Previous week" icon={<ChevronLeft />} disabled={index === 0} onClick={() => setPicked(index - 1)} className="-ml-2.5" />
@@ -96,10 +104,11 @@ export function VolumeScreen() {
               </div>
             </div>
           </section>
+          </div>
 
           <div className="flex min-w-0 flex-col gap-8">
             {block ? <BlockStrip block={block} /> : null}
-            <Trends weeks={weeks} index={index} unit={unit} />
+            <Trends weeks={weeks} index={index} />
           </div>
         </div>
       )}
@@ -114,6 +123,106 @@ export function VolumeScreen() {
         <p className="mt-3 text-13 text-text-3">Block weeks: D deload · L light week · – no training.</p>
       </Sheet>
     </Screen>
+  );
+}
+
+const LIFTED_RANGES: Array<{ value: LiftedRange; label: string; span: string; versus: string }> = [
+  { value: "week", label: "Week", span: "this week", versus: "this time last week" },
+  { value: "month", label: "Month", span: "the last 30 days", versus: "the 30 days before" },
+  { value: "3m", label: "3 mo", span: "the last 3 months", versus: "the 3 months before" },
+  { value: "year", label: "Year", span: "the last 12 months", versus: "the year before" },
+];
+const monthFmt = new Intl.DateTimeFormat("en-GB", { month: "short" });
+const weekdayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
+
+/**
+ * Pounds (or kilograms) lifted, load × reps, over this week (by day), the last month (each workout
+ * as a line, deload sessions as hollow marks), 3 months (by week) or a year (by month): the total,
+ * then the chart.
+ */
+function Lifted({ data, asOf, unit }: { data: Parameters<typeof liftedOver>[0]; asOf: number; unit: MassUnit }) {
+  const [range, setRange] = useState<LiftedRange>("week");
+  const period = useMemo(() => liftedOver(data, { asOf, range }), [data, asOf, range]);
+  const { span, versus } = LIFTED_RANGES.find((r) => r.value === range)!;
+  const pct = period.changePct;
+  const within = range === "week" ? span : `in ${span}`;
+  // The week's bar in full strength (with its value) is the latest day lifted on, up to today.
+  const today = period.buckets.findIndex((b) => asOf >= b.start && asOf < b.end);
+  const lastLifted = period.buckets.findLastIndex((b, i) => i <= today && b.kg > 0);
+  const point = (s: LiftedPeriod["sessions"][number]) => ({ x: s.at, y: displayMassValue(s.kg, unit) });
+  const line = period.sessions.filter((s) => !s.deload).map(point);
+  const marks = period.sessions.filter((s) => s.deload).map(point);
+  const k = (v: number) => (v >= 10_000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v)));
+  return (
+    <section aria-labelledby="vol-lifted" className="rounded-card border border-border bg-surface p-4">
+      <h2 id="vol-lifted" className="label-caps text-text-2">
+        Lifted
+      </h2>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-2" data-testid="volume-lifted">
+        <span className="font-mono text-30 text-text">{volumeText(period.totalKg, unit)}</span>
+        <span className="text-13 text-text-2">
+          {period.workouts} {period.workouts === 1 ? "workout" : "workouts"} {within}
+        </span>
+      </p>
+      {/* Like for like: the same span just before, cut at the same point. Up is good news; down is
+          often a planned lighter week, so it is said plainly, not in red. */}
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-13" data-testid="volume-lifted-change">
+        {pct == null ? (
+          <span className="text-text-2">Nothing lifted in {versus} to compare with.</span>
+        ) : (
+          <>
+            <span className={cn("inline-flex items-center gap-0.5 font-mono", pct > 0 ? "text-success-ink" : "text-text")}>
+              {pct > 0 ? <ArrowUpRight aria-hidden className="size-3.5" /> : pct < 0 ? <ArrowDownRight aria-hidden className="size-3.5" /> : null}
+              {pct > 0 ? "+" : pct < 0 ? "−" : ""}
+              {Math.abs(pct)}%
+            </span>{" "}
+            <span className="text-text-2">
+              vs {versus} · <span className="font-mono">{volumeText(period.previous.totalKg, unit)}</span>
+            </span>
+          </>
+        )}
+      </p>
+      <SegmentedControl
+        label="Lifted over"
+        size="sm"
+        className="mt-3"
+        value={range}
+        onValueChange={setRange}
+        options={LIFTED_RANGES.map((r) => ({ value: r.value, label: r.label }))}
+      />
+      <div className="mt-3">
+        {period.workouts === 0 ? (
+          <p className="py-6 text-center text-13 text-text-2">Nothing lifted {within}. Log a loaded set and it shows here.</p>
+        ) : period.bucket === "session" ? (
+          <LineChart
+            label={`${unit} lifted per workout over the last 30 days${line.length ? `, from ${Math.round(line[0]!.y)} to ${Math.round(line.at(-1)!.y)}` : ""}`}
+            series={{ label: `${unit} lifted`, points: line }}
+            marks={marks}
+            tone="strength"
+            height={180}
+            formatX={(x) => dayFmt.format(x)}
+            formatY={k}
+          />
+        ) : (
+          <BarChart
+            label={`${unit} lifted per ${period.bucket} over ${span}`}
+            tone="strength"
+            highlightIndex={period.bucket === "day" ? (lastLifted >= 0 ? lastLifted : today) : undefined}
+            formatValue={k}
+            data={period.buckets.map((b) => ({
+              label:
+                period.bucket === "month"
+                  ? monthFmt.format(b.start).slice(0, 1)
+                  : period.bucket === "day"
+                    ? weekdayFmt.format(b.start).slice(0, 1)
+                    : String(new Date(b.start).getDate()),
+              value: b.kg ? displayMassValue(b.kg, unit) : null,
+            }))}
+            height={180}
+          />
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -203,10 +312,10 @@ function MuscleTrend({ weeks, muscle, index }: { weeks: WeekVolume[]; muscle: Mu
 }
 
 const PATTERNS: MovementPattern[] = ["squat", "lunge", "hinge", "push", "pull", "carry", "core", "power", "isolation"];
-type TrendView = "patterns" | "sets" | "load";
+type TrendView = "patterns" | "sets";
 
-/** Patterns (the chosen week), working sets and volume load per week: one panel, one switch. */
-function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; unit: MassUnit }) {
+/** Patterns (the chosen week) and working sets per week: one panel, one switch. */
+function Trends({ weeks, index }: { weeks: WeekVolume[]; index: number }) {
   const [view, setView] = useState<TrendView>("patterns");
   const week = weeks[index]!;
   const peak = Math.max(1, ...PATTERNS.map((p) => week.patterns[p]));
@@ -224,7 +333,6 @@ function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; un
           options={[
             { value: "patterns", label: "Patterns" },
             { value: "sets", label: "Sets" },
-            { value: "load", label: "Load" },
           ]}
         />
         <div className="mt-4">
@@ -240,17 +348,8 @@ function Trends({ weeks, index, unit }: { weeks: WeekVolume[]; index: number; un
                 </li>
               ))}
             </ul>
-          ) : view === "sets" ? (
-            <BarChart label="Working sets per week" tone="strength" highlightIndex={index} data={weeks.map((w) => ({ label: weekLabel(w), value: w.workingSets || null }))} height={180} />
           ) : (
-            <BarChart
-              label={`Volume load per week in ${unit}`}
-              tone="strength"
-              highlightIndex={index}
-              formatValue={(v) => `${Math.round(v / 1000)}k`}
-              data={weeks.map((w) => ({ label: weekLabel(w), value: w.volumeLoadKg ? displayMassValue(w.volumeLoadKg, unit) : null }))}
-              height={180}
-            />
+            <BarChart label="Working sets per week" tone="strength" highlightIndex={index} data={weeks.map((w) => ({ label: weekLabel(w), value: w.workingSets || null }))} height={180} />
           )}
         </div>
       </div>

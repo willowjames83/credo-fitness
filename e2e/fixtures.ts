@@ -109,6 +109,7 @@ export async function onboard(
   await page.getByRole("radio", { name: /Intermediate/ }).click();
   await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  await page.getByRole("radio", { name: /For your goal/ }).click();
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Where do you train?" })).toBeVisible();

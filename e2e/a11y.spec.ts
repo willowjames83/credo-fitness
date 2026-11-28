@@ -93,6 +93,9 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
       await audit(page, "onboarding: goal");
       await page.getByRole("radio", { name: /Longevity/ }).click();
+      await expect(page.getByRole("heading", { name: "What rep range do you prefer?" })).toBeVisible();
+      await audit(page, "onboarding: reps");
+      await page.getByRole("radio", { name: /For your goal/ }).click();
       await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
       await audit(page, "onboarding: time");
       await page.getByRole("button", { name: "Continue" }).click();

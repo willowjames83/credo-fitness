@@ -12,10 +12,10 @@ export type PlanSection = "schedule" | "split" | "style";
 /**
  * How you train: days (2–4), session length, split, emphasis, rep range and superset style. One
  * form for onboarding (split over a step and a sheet with `sections`) and "Build my plan". With
- * schedule and style (the default), days and minutes come first, then `extra` (e.g. goal and
- * place), and split, emphasis, rep range and supersets sit under one "Fine-tune" disclosure as
- * compact pill groups with the chosen option's one line under each; it starts open when any of
- * them differs from the defaults for `goal`. Otherwise each listed section renders on its own:
+ * schedule and style (the default), days, minutes and the rep range come first (the rep range is
+ * always asked), then `extra` (e.g. goal and place), and split, emphasis and supersets sit under
+ * one "Fine-tune" disclosure as compact pill groups with the chosen option's one line under each;
+ * it starts open when any of them differs from the defaults for `goal`. Otherwise each listed section renders on its own:
  * `schedule` is days and minutes, `split` the split, `style` emphasis, rep range and supersets,
  * as large choice cards, or as the compact pill groups with `compact`.
  */
@@ -47,7 +47,7 @@ export function PlanPreferencesForm({
   const [fineTuneOpen] = useState(() => {
     if (!both || !goal) return false;
     const d = planPrefsOf(null, goal);
-    return value.split !== d.split || value.emphasis !== d.emphasis || value.repRange !== d.repRange || value.supersetStyle !== d.supersetStyle;
+    return value.split !== d.split || value.emphasis !== d.emphasis || value.supersetStyle !== d.supersetStyle;
   });
 
   const days = (
@@ -99,6 +99,14 @@ export function PlanPreferencesForm({
   );
   const emphasisLine = EMPHASIS_CHOICES.find((c) => c.value === value.emphasis)?.line;
   const supersetLine = SUPERSET_CHOICES.find((c) => c.value === value.supersetStyle)?.line;
+  const repRangePills = (
+    <Field label="Rep range">
+      <Pills label="Rep range" mono value={value.repRange} onChange={(r) => set({ repRange: r })} options={REP_RANGE_CHOICES.map((r) => ({ value: r.value, label: r.title }))} />
+      <p className="text-13 text-text-2">
+        {range?.line} Accessories: <span className="font-mono text-text">{accessoryRange(value.repRange)}</span>.
+      </p>
+    </Field>
+  );
   const style = pills ? (
     <>
       <Field label="Emphasis">
@@ -110,12 +118,7 @@ export function PlanPreferencesForm({
         />
         {emphasisLine ? <p className="text-13 text-text-2">{emphasisLine}</p> : null}
       </Field>
-      <Field label="Rep range">
-        <Pills label="Rep range" mono value={value.repRange} onChange={(r) => set({ repRange: r })} options={REP_RANGE_CHOICES.map((r) => ({ value: r.value, label: r.title }))} />
-        <p className="text-13 text-text-2">
-          {range?.line} Accessories: <span className="font-mono text-text">{accessoryRange(value.repRange)}</span>.
-        </p>
-      </Field>
+      {both ? null : repRangePills}
       <Field label="Supersets">
         <Pills label="Supersets" value={value.supersetStyle} onChange={(s) => set({ supersetStyle: s })} options={SUPERSET_CHOICES.map((c) => ({ value: c.value, label: c.title }))} />
         {supersetLine ? <p className="text-13 text-text-2">{supersetLine}</p> : null}
@@ -158,6 +161,7 @@ export function PlanPreferencesForm({
       <div className="flex flex-col gap-6">
         {days}
         {minutes}
+        {repRangePills}
         {extra}
         <Disclosure
           className="-mx-4 border-t border-border"
@@ -166,7 +170,7 @@ export function PlanPreferencesForm({
           title={
             <>
               <span className="block">Fine-tune</span>
-              <span className="block truncate text-13 font-normal text-text-2">Split, emphasis, rep range, supersets</span>
+              <span className="block truncate text-13 font-normal text-text-2">Split, emphasis, supersets</span>
             </>
           }
         >

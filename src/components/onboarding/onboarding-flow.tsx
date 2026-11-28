@@ -25,7 +25,8 @@ import {
   updateProgramState,
   newId,
 } from "@/data/repo";
-import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, liftingStyleParts, type Equipment, type ExperienceLevel, type AuditContext, type TrainingGoal, prefsPatch, type PlanPrefs } from "@/domain";
+import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PROGRAM_TEMPLATES, estimateDurationMin, formatMass, getExercise, liftingStyleParts, type Equipment, type ExperienceLevel, type AuditContext, type TrainingGoal, prefsPatch, planPrefsOf, type PlanPrefs, type RepRangePreference } from "@/domain";
+import { REP_RANGE_CHOICES, accessoryRange } from "@/lib/programming";
 import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
 import { PillarRing } from "./pillar-ring";
@@ -44,6 +45,7 @@ import {
   liftE1rmKg,
   massUnitPatch,
   draftPlanPrefs,
+  goalPatch,
   equipmentOf,
   nextStep,
   planFor,
@@ -349,6 +351,7 @@ export function OnboardingFlow() {
   else if (step === "experience")
     content = <ExperienceStep {...stepProps} onChoose={(v) => choose("experience", { experience: v })} />;
   else if (step === "goal") content = <GoalStep {...stepProps} onChoose={(v) => choose("goal", { goal: v })} />;
+  else if (step === "reps") content = <RepsStep {...stepProps} onChoose={(v) => choose("reps", { repRange: v })} />;
   else if (step === "schedule") content = <ScheduleStep {...stepProps} />;
   else if (step === "equipment")
     content = (
@@ -692,8 +695,33 @@ function GoalStep({ d, patch, onChoose }: StepProps & { onChoose: (v: TrainingGo
       <GoalChoices
         labelledBy={titleId}
         value={isAnswered(d, "goal") ? d.goal : null}
-        onChange={(v) => patch({ goal: v })}
+        onChange={(v) => patch(goalPatch(d, v))}
         onCommit={onChoose}
+      />
+    </>
+  );
+}
+
+/** The rep range, asked once: the goal's default is marked, the tap is the answer. */
+function RepsStep({ d, patch, onChoose }: StepProps & { onChoose: (v: RepRangePreference) => void }) {
+  const titleId = useId();
+  const recommended = planPrefsOf(null, d.goal).repRange;
+  return (
+    <>
+      <StepTitle id={titleId} title="What rep range do you prefer?" />
+      <ChoiceList
+        label="Rep range"
+        labelledBy={titleId}
+        value={isAnswered(d, "reps") ? draftPlanPrefs(d).repRange : null}
+        onValueChange={(v) => patch({ repRange: v })}
+        onCommit={onChoose}
+        options={REP_RANGE_CHOICES.map((r) => ({
+          value: r.value,
+          title: `${r.title} reps`,
+          // A word joiner after the dash keeps "8–12" on one line.
+          description: `${r.line} Accessories ${accessoryRange(r.value).replace("–", "–\u2060")}.`,
+          tag: r.value === recommended ? "For your goal" : undefined,
+        }))}
       />
     </>
   );
@@ -1126,7 +1154,7 @@ function PlanStep({ d, patch }: StepProps) {
       <Sheet open={sheet === "goal"} onOpenChange={close} title="Goal">
         <GoalChoices
           value={d.goal}
-          onChange={(v) => patch({ goal: v })}
+          onChange={(v) => patch(goalPatch(d, v))}
           onCommit={() => window.setTimeout(() => setSheet(null), CHOICE_BEAT_MS)}
         />
       </Sheet>

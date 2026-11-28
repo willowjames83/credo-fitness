@@ -2,7 +2,7 @@ import { expect, seed, test } from "./fixtures";
 
 // Plan: trial (the demo user's history; nothing here is gated).
 
-test("Progress → Volume shows weekly hard sets per muscle, patterns and the block", async ({ page }) => {
+test("Progress → Volume shows pounds lifted, weekly hard sets per muscle, patterns and the block", async ({ page }) => {
   await seed(page, { plan: "trial", next: "/app/progress" });
   await page.getByRole("link", { name: /^Volume/ }).click();
   await expect(page).toHaveURL(/\/app\/progress\/volume$/);
@@ -12,9 +12,24 @@ test("Progress → Volume shows weekly hard sets per muscle, patterns and the bl
   await expect(muscles.locator('li[data-muscle="back"]')).toContainText(/\d/);
   await expect(page.getByRole("list", { name: "Sets per movement pattern" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Current block" })).toBeVisible();
-  // Sets and load share the trends panel.
-  await page.getByRole("radio", { name: "Load" }).click();
-  await expect(page.getByRole("img", { name: /^Volume load per week/ })).toBeVisible();
+  // Pounds lifted lead: this week by day, the last month by workout, 3 months by week, or the year by month.
+  const lifted = page.getByTestId("volume-lifted");
+  await expect(lifted).toContainText(/\d[\d,]* (lb|kg)/);
+  await expect(lifted).toContainText("this week");
+  // Each range is compared like for like with the span just before.
+  const change = page.getByTestId("volume-lifted-change");
+  await expect(change).toContainText(/(\d+% vs this time last week · \d[\d,]* (lb|kg))|(Nothing lifted in this time last week)/);
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per day over this week/ })).toBeVisible();
+  await page.getByRole("radio", { name: "Month", exact: true }).click();
+  await expect(lifted).toContainText("in the last 30 days");
+  await expect(change).toContainText(/vs the 30 days before|Nothing lifted in the 30 days before/);
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per workout over the last 30 days/ })).toBeVisible();
+  await page.getByRole("radio", { name: "3 mo", exact: true }).click();
+  await expect(lifted).toContainText("in the last 3 months");
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per week over the last 3 months/ })).toBeVisible();
+  await page.getByRole("radio", { name: "Year" }).click();
+  await expect(lifted).toContainText("in the last 12 months");
+  await expect(page.getByRole("img", { name: /^(lb|kg) lifted per month over the last 12 months/ })).toBeVisible();
   // The hard-set definition sits behind the info button.
   await page.getByRole("button", { name: "What counts as a hard set" }).click();
   await expect(page.getByRole("dialog", { name: "Hard sets" })).toContainText(/is a working set taken within about 4 reps of failure/);

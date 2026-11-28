@@ -40,12 +40,16 @@ async function nameAndAbout(
   await page.getByRole("button", { name: "Continue" }).click();
 }
 
-/** Intermediate → the goal's default → 4 days → full gym, one tap each where it is one choice. */
+/** Intermediate → longevity → 7–12 reps → 4 days → full gym, one tap each where it is one choice. */
 async function middleSteps(page: Page) {
   await expect(page.getByRole("heading", { name: "How much have you trained?" })).toBeVisible();
   await page.getByRole("radio", { name: /Intermediate/ }).click();
   await expect(page.getByRole("heading", { name: "What are you training for?" })).toBeVisible();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  await expect(page.getByRole("heading", { name: "What rep range do you prefer?" })).toBeVisible();
+  // The goal's default is marked; the tap is the answer.
+  await expect(page.getByRole("radio", { name: /7–12 reps.*For your goal/ })).toBeVisible();
+  await page.getByRole("radio", { name: /7–12 reps/ }).click();
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
   await page.getByRole("radio", { name: "4", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
@@ -143,6 +147,7 @@ test("one tap answers a choice; Back returns with it chosen and offers Continue"
   await page.goBack();
   await page.getByRole("radio", { name: /Beginner/ }).click();
   await page.getByRole("radio", { name: /Build muscle/ }).click();
+  await page.getByRole("radio", { name: /For your goal/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /Home with dumbbells/ }).click();
   await expect(page.getByRole("heading", { name: "Ana, your first week" })).toBeVisible();
@@ -156,6 +161,7 @@ test("the plan is built from the answers and each one changes in one tap", async
   await nameAndAbout(page, { name: "Lee", age: "50", weight: "70", unit: "kg" });
   await page.getByRole("radio", { name: /Beginner/ }).click();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  await page.getByRole("radio", { name: /For your goal/ }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("radio", { name: /Full gym/ }).click();
   await expect(page.getByRole("heading", { name: "Lee, your first week" })).toBeVisible();
@@ -205,6 +211,10 @@ test("full body, 3 days, hypertrophy, 7–12, mostly supersets builds a plan fro
   await nameAndAbout(page, { name: "Jo", age: "44", weight: "80", unit: "kg" });
   await page.getByRole("radio", { name: /Intermediate/ }).click();
   await page.getByRole("radio", { name: /Longevity/ }).click();
+  await expect(page.getByRole("heading", { name: "What rep range do you prefer?" })).toBeVisible();
+  // The goal's default is marked; the tap is the answer.
+  await expect(page.getByRole("radio", { name: /7–12 reps.*For your goal/ })).toBeVisible();
+  await page.getByRole("radio", { name: /7–12 reps/ }).click();
   await expect(page.getByRole("heading", { name: "How much time do you have?" })).toBeVisible();
   await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
