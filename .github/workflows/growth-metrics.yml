@@ -1,0 +1,80 @@
+name: Growth metrics
+
+# Every Monday: save GET /api/growth/summary to the `growth-data` branch as metrics/YYYY-MM-DD.json
+# (docs/GROWTH.md). Runs only in a private repository with the secret CREDO_GROWTH_TOKEN and the
+# variable CREDO_SITE_URL set; otherwise it ends without doing anything, and without failing.
+on:
+  schedule:
+    - cron: "0 10 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: growth-metrics
+
+jobs:
+  snapshot:
+    name: Save the weekly summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Asked of the API: a scheduled run's event does not reliably describe the repository.
+      - name: Check that this may run
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOKEN_SET: ${{ secrets.CREDO_GROWTH_TOKEN != '' }}
+          SITE_SET: ${{ vars.CREDO_SITE_URL != '' }}
+        run: |
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private || echo unknown)
+          if [ "$private" = true ] && [ "$TOKEN_SET" = true ] && [ "$SITE_SET" = true ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing to do (private: $private, token set: $TOKEN_SET, site set: $SITE_SET)."
+          fi
+
+      # The token goes to curl on standard input, so it is in no command line and no output.
+      # Redirects are not followed: the token is only ever sent to CREDO_SITE_URL.
+      - name: Fetch the summary
+        if: steps.check.outputs.run == 'true'
+        env:
+          CREDO_GROWTH_TOKEN: ${{ secrets.CREDO_GROWTH_TOKEN }}
+          CREDO_SITE_URL: ${{ vars.CREDO_SITE_URL }}
+        run: |
+          case "$CREDO_SITE_URL" in
+            https://*) ;;
+            *) echo "CREDO_SITE_URL must start with https://"; exit 1 ;;
+          esac
+          printf 'header = "Authorization: Bearer %s"\n' "$CREDO_GROWTH_TOKEN" |
+            curl --config - --fail --silent --show-error --max-time 60 --retry 3 \
+              --output "$RUNNER_TEMP/raw.json" "${CREDO_SITE_URL%/}/api/growth/summary?days=28"
+          jq -e 'select(.counters and .accounts and .retention and .billing)' "$RUNNER_TEMP/raw.json" > "$RUNNER_TEMP/summary.json"
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.run == 'true'
+
+      - name: Commit it to the growth-data branch
+        if: steps.check.outputs.run == 'true'
+        run: |
+          found=0
+          git ls-remote --exit-code --heads origin growth-data > /dev/null || found=$?
+          case "$found" in
+            0)
+              git fetch --depth=1 origin growth-data
+              git switch -C growth-data FETCH_HEAD
+              ;;
+            2) git switch --orphan growth-data ;; # The first run: a branch with no code in it.
+            *) exit "$found" ;;
+          esac
+          day=$(date -u +%F)
+          mkdir -p metrics
+          cp "$RUNNER_TEMP/summary.json" "metrics/$day.json"
+          git add "metrics/$day.json"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Growth metrics $day"
+          git push origin growth-data

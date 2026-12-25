@@ -8,6 +8,7 @@ import {
   BLOG_CATEGORIES,
   CATEGORY_STYLE,
   OG_IMAGE,
+  SITE_URL,
   categoryCounts,
   formatDate,
   getAllPostMeta,
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   title: "Blog",
   description:
     "Science-backed training for people who want to be strong, active and metabolically healthy at 80. Strength, cardio, stability and protein, explained plainly.",
-  alternates: { canonical: "https://credo.fit/blog" },
+  alternates: { canonical: `${SITE_URL}/blog` },
   openGraph: {
     title: "The Credo Blog",
     description: "Science-backed training for a long, capable life.",

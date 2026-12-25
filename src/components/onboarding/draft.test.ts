@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { epley, lbToKg } from "@/domain";
+import { FITNESS_TEST_WEIGHT_KG, massUnitForLocale } from "@/domain/scoring/fitness-test";
 import {
   CHOICE_STEPS,
   goalPatch,
   trackedCategories,
   trackingPatch,
   STEPS,
+  WEIGHT_RANGE_KG,
   answeredPatch,
   buildOnboardingRecords,
   planReportFor,
@@ -18,6 +20,7 @@ import {
   liftE1rmKg,
   massUnitPatch,
   nextStep,
+  prefillDraft,
   previousStep,
   progressOf,
   restoreDraft,
@@ -214,6 +217,46 @@ describe("restoreDraft", () => {
   it("restores which choices were made, dropping unknown steps", () => {
     expect(restoreDraft({ version: 1, answered: ["goal", "nope", 3] }, "en-US").answered).toEqual(["goal"]);
     expect(restoreDraft({ version: 1, answered: "goal" }, "en-US").answered).toEqual([]);
+  });
+});
+
+describe("prefillDraft", () => {
+  it("fills in what the fitness test asked and leaves the rest to onboarding", () => {
+    const d = prefillDraft(
+      { age: 44, sex: "female", massUnit: "kg", weight: 64, lifts: { bench_press: { weight: 50, reps: 5 } } },
+      "en-US",
+    );
+    expect(d).toEqual({
+      ...defaultDraft("en-US"),
+      massUnit: "kg",
+      distanceUnit: "km",
+      age: 44,
+      sex: "female",
+      weight: 64,
+      lifts: { ...defaultDraft("en-US").lifts, bench_press: { weight: 50, reps: 5 } },
+    });
+    expect(d.answered).toEqual([]);
+    // It is a draft the flow restores as it stands, still asking for a name first.
+    expect(restoreDraft(JSON.parse(JSON.stringify(d)), "en-US")).toEqual(d);
+    expect(firstInvalidStep(d, "plan")).toBe("name");
+  });
+
+  it("keeps the region's own distance unit when the weight unit matches", () => {
+    expect(prefillDraft({ massUnit: "kg" }, "en-GB")).toMatchObject({ massUnit: "kg", distanceUnit: "mi" });
+  });
+
+  it("drops anything onboarding would reject", () => {
+    const d = prefillDraft(
+      { age: 140, sex: null, massUnit: "kg", weight: 700, lifts: { back_squat: { weight: 100, reps: 20 }, hex_bar_deadlift: { weight: 140, reps: null } } },
+      "de",
+    );
+    expect(d).toEqual(defaultDraft("de"));
+  });
+
+  it("agrees with the fitness test, which keeps its own copy of these two rules", () => {
+    expect(FITNESS_TEST_WEIGHT_KG).toEqual(WEIGHT_RANGE_KG);
+    for (const l of ["en-US", "en", "en-GB", "en-AU", "de", "de-DE", "my-MM", "", undefined])
+      expect(massUnitForLocale(l), String(l)).toBe(unitsForLocale(l).mass);
   });
 });
 

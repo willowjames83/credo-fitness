@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { requireDb, type Database } from "../db";
 import { HttpError } from "../http";
 import type { SessionUser } from "../session";
-import { appUrl, billingActive, billingMode } from "./config";
+import { appUrl, billingActive, billingLaunchedAt, billingMode } from "./config";
 import { entitlementFromRow, trialStartFor } from "./entitlements";
 import type { BillingProvider } from "./provider";
 import { getBillingProvider } from "./registry";
@@ -95,8 +96,11 @@ export async function startCheckout(
       interval,
       successUrl: appUrl(`${PLAN_PATH}?checkout=success&session_id={CHECKOUT_SESSION_ID}`),
       cancelUrl: appUrl(`${PLAN_PATH}?checkout=cancelled&interval=${interval}`),
-      // Same key for taps within the same ten minutes, so retries never create two sessions.
-      idempotencyKey: `credo-checkout-${user.id}-${interval}-${Math.floor(now / 600_000)}`,
+      // One key per session, so only the SDK's own network retries share it. Double taps are
+      // handled above (the lock and the stored open session). A key shared by separate attempts
+      // breaks switching yearly → monthly → yearly: Stripe refuses a reused key whose parameters
+      // differ (`expires_at` moves), or answers with the session that was just expired.
+      idempotencyKey: `credo-checkout-${randomUUID()}`,
     });
     if (!session.url) throw new HttpError(502, "billing_unavailable", { message: "Checkout could not be started." });
     await updateAccount(
@@ -142,12 +146,15 @@ export async function cancelBillingForUser(userId: string, deps: BillingDeps = {
     canceled += 1;
   }
   if (row.pendingCheckoutId) await provider.expireCheckoutSession(row.pendingCheckoutId);
+  // Store it (and count the cancellation) now: the webhook comes after the account is gone.
+  if (canceled > 0) await reconcileUser(userId, { provider, db, now: deps.now }).catch((e) => console.error("[credo] Could not store the cancellation", e));
   return { canceled };
 }
 
 // ───────────────────────────── status ─────────────────────────────
 
 export interface BillingAccountStatus {
+  /** As stored; `resolvePlan` applies `billingLaunchedAt` to it. */
   trialStartedAt: number | null;
   subscription: SubscriptionState | null;
   lifetime: boolean;
@@ -163,6 +170,8 @@ export interface BillingStatus {
   signedIn: boolean;
   userId: string | null;
   trialDays: number;
+  /** When billing went live (ms), if configured: no trial, guest or account, counts from earlier. */
+  billingLaunchedAt: number | null;
   account: BillingAccountStatus | null;
   /** Resolved on the server at `serverNow` (accounts only). */
   entitlement: Entitlement | null;
@@ -181,6 +190,7 @@ export async function billingStatus(
     signedIn: user != null,
     userId: user?.id ?? null,
     trialDays: TRIAL_DAYS,
+    billingLaunchedAt: billingLaunchedAt(),
     account: null,
     entitlement: null,
     serverNow: now,

@@ -3,7 +3,7 @@ import { requireDb, type Database } from "../db";
 import { user } from "../db/schema/auth";
 import { syncRecords } from "../db/schema/sync";
 import { HttpError } from "../http";
-import { billingActive } from "./config";
+import { billingActive, billingLaunchedAt } from "./config";
 import { ensureAccount, subscriptionOf } from "./store";
 import {
   FEATURE_COPY,
@@ -75,6 +75,7 @@ export function entitlementFromRow(row: BillingAccountRow, now: number): Entitle
     subscription: subscriptionOf(row),
     lifetime: row.lifetime,
     trialStartedAt: row.trialStartedAt,
+    billingLaunchedAt: billingLaunchedAt(),
     now,
     trialDays: TRIAL_DAYS,
   });

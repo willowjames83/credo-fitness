@@ -19,6 +19,7 @@ import {
 } from "@/domain";
 import { programShareSnapshot, workoutShareSnapshot, type ShareSnapshot } from "@/domain/coach";
 import { cn } from "@/lib/cn";
+import { countOnce } from "@/lib/growth";
 import { createShareLink } from "./api";
 import {
   CARD_DIMENSIONS,
@@ -181,7 +182,12 @@ function ShareBody({
         typeof navigator.canShare === "function" &&
         navigator.canShare({ files: [file] })
       ) {
-        await navigator.share({ files: [file], title: "Credo" });
+        // The picture carries no address, so the message does. Apps that take only the picture
+        // drop the text.
+        const text = `Made with Credo: ${window.location.origin}/fitness-test?utm_source=referral`;
+        const withLink = { files: [file], title: "Credo", text };
+        await navigator.share(navigator.canShare(withLink) ? withLink : { files: [file], title: "Credo" });
+        countOnce("share_card_shared");
       } else if (!file && linkable) {
         const url = await ensureLink();
         if (url && typeof navigator.share === "function")

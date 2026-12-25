@@ -24,8 +24,8 @@ import {
  * not flicker on load, and refreshed on focus. The plan is resolved here with the same pure
  * `resolvePlan` the server uses, at the device's current time, so a trial ends on time offline.
  * Guests' trials run from `profile.onboardedAt`; accounts use the trial start the server stored
- * on first sight. Until anything is known, everything is unlocked (generous, never a flash of
- * locks for a paying user).
+ * on first sight; neither counts from before the server's `billingLaunchedAt`. Until anything is
+ * known, everything is unlocked (generous, never a flash of locks for a paying user).
  */
 
 /** Mirror of the server's `BillingStatus` (src/server/billing/checkout.ts). */
@@ -35,6 +35,8 @@ export interface BillingStatus {
   signedIn: boolean;
   userId: string | null;
   trialDays: number;
+  /** When billing went live (ms). Missing from copies cached by an older version. */
+  billingLaunchedAt?: number | null;
   account: {
     trialStartedAt: number | null;
     subscription: SubscriptionState | null;
@@ -189,6 +191,7 @@ export function clientEntitlement(
         subscription: a.subscription,
         lifetime: a.lifetime,
         trialStartedAt: a.trialStartedAt,
+        billingLaunchedAt: status.billingLaunchedAt,
         trialDays: status.trialDays,
         now,
       }),
@@ -198,7 +201,13 @@ export function clientEntitlement(
   // Guest: unknown until the profile has loaded.
   if (guestOnboardedAt === undefined) return { ...UNLOCKED, known: false };
   return {
-    ...resolvePlan({ billingEnabled: true, trialStartedAt: guestOnboardedAt, trialDays: status.trialDays, now }),
+    ...resolvePlan({
+      billingEnabled: true,
+      trialStartedAt: guestOnboardedAt,
+      billingLaunchedAt: status.billingLaunchedAt,
+      trialDays: status.trialDays,
+      now,
+    }),
     known: true,
   };
 }

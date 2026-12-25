@@ -10,6 +10,7 @@ import { PILLAR_TOOLS } from "./tools/pillars";
 import { PROGRAM_READ_TOOLS } from "./tools/programs";
 import { TRAINING_TOOLS } from "./tools/training";
 import { WRITE_TOOLS } from "./tools/write";
+import { appOrigin } from "./urls";
 
 export const MCP_SERVER_NAME = "credo";
 export const MCP_SERVER_VERSION = pkg.version;
@@ -38,7 +39,7 @@ export const ALL_TOOLS: ToolDefinition[] = [
 /** A fresh server for one request (stateless transport), bound to the authenticated principal. */
 export function createCredoMcpServer(principal: McpPrincipal, now: number = Date.now(), origin?: string): McpServer {
   const server = new McpServer(
-    { name: MCP_SERVER_NAME, title: "Credo", version: MCP_SERVER_VERSION, websiteUrl: "https://credo.fit" },
+    { name: MCP_SERVER_NAME, title: "Credo", version: MCP_SERVER_VERSION, websiteUrl: origin ?? appOrigin() },
     { instructions: MCP_INSTRUCTIONS, capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } } },
   );
   const ctx = new ToolContext(principal, now, origin);

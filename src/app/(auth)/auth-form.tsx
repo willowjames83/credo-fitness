@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CircleAlert, CloudOff } from "lucide-react";
@@ -12,6 +12,7 @@ import { AccountConflictDialog } from "@/app/app/you/account/conflict-dialog";
 import { emailProblem, passwordProblem, signIn, signUp } from "@/data/sync/auth-client";
 import { notifySignedIn, type SessionInfo } from "@/data/sync";
 import { useFeatures } from "@/lib/features";
+import { nextPath, useWithNext } from "./next-path";
 import { PasswordField } from "./password-field";
 
 type Mode = "login" | "signup";
@@ -30,26 +31,6 @@ const COPY: Record<Mode, { title: string; lead: string; submit: string; busy: st
     busy: "Creating account…",
   },
 };
-
-/**
- * Where to go after signing in: `?next=` when it is a path inside the app (the plan page sends
- * people here to buy Pro), else Today. Never another origin.
- */
-function nextPath(): string {
-  if (typeof window === "undefined") return "/app";
-  const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/app") && !next.startsWith("//") ? next : "/app";
-}
-
-/** Keeps `?next=` on the sign-in / sign-up cross links (read after hydration, so markup matches). */
-function useWithNext(): (path: string) => string {
-  const next = useSyncExternalStore(
-    () => () => {},
-    nextPath,
-    () => "/app",
-  );
-  return (path) => (next === "/app" ? path : `${path}?next=${encodeURIComponent(next)}`);
-}
 
 /** Waits for the first sync after sign-in, but never longer than this before opening the app. */
 const FIRST_SYNC_WAIT_MS = 8_000;
@@ -184,6 +165,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
             disabled={busy}
             maxLength={128}
           />
+          {mode === "login" && features.mail ? (
+            <Link
+              href={withNext("/forgot-password")}
+              className="-my-3 inline-flex min-h-11 items-center self-start text-15 text-text-2 underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </Link>
+          ) : null}
 
           <Button type="submit" variant="ember" size="lg" block loading={busy} className="mt-2">
             {phase === "syncing" ? "Syncing your data…" : busy ? copy.busy : copy.submit}

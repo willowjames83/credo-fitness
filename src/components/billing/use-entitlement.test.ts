@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from "vitest";
-import { clientEntitlement, type BillingStatus } from "./use-entitlement";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clientEntitlement, refreshBillingStatus, resetBillingStoreForTests, type BillingStatus } from "./use-entitlement";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 10, 27, 12);
@@ -54,6 +54,22 @@ describe("clientEntitlement", () => {
     expect(clientEntitlement(lapsed, NOW, NOW)).toMatchObject({ plan: "free" });
   });
 
+  it("nobody's trial, guest or account, counts from before billing launched", () => {
+    const launched = { billingLaunchedAt: NOW - 2 * DAY };
+    expect(clientEntitlement(status(launched), NOW - 60 * DAY, NOW)).toMatchObject({ plan: "trial", trialDaysLeft: 12 });
+    // Onboarded after launch: the device's own start stands.
+    expect(clientEntitlement(status(launched), NOW - DAY, NOW)).toMatchObject({ plan: "trial", trialDaysLeft: 13 });
+    // Not onboarded: still no trial.
+    expect(clientEntitlement(status(launched), null, NOW)).toMatchObject({ plan: "free" });
+
+    const account = { trialStartedAt: NOW - 60 * DAY, subscription: null, lifetime: false, hasBillingAccount: false, pendingCheckout: null };
+    const signedIn = { signedIn: true, userId: "u1", account };
+    expect(clientEntitlement(status({ ...signedIn, ...launched }), null, NOW)).toMatchObject({ plan: "trial", trialDaysLeft: 12 });
+    // Unset (null, or missing from an older cached copy): as recorded.
+    expect(clientEntitlement(status({ ...signedIn, billingLaunchedAt: null }), null, NOW)).toMatchObject({ plan: "free" });
+    expect(clientEntitlement(status(signedIn), null, NOW)).toMatchObject({ plan: "free" });
+  });
+
   it("offline, a cached trial still ends on time", () => {
     const signedIn = status({
       signedIn: true,
@@ -62,5 +78,23 @@ describe("clientEntitlement", () => {
     });
     expect(clientEntitlement(signedIn, null, NOW + 13 * DAY).plan).toBe("trial");
     expect(clientEntitlement(signedIn, null, NOW + 14 * DAY).plan).toBe("free");
+  });
+});
+
+describe("the cached status", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    resetBillingStoreForTests();
+  });
+
+  it("keeps the launch time, so a floored trial also works offline", async () => {
+    resetBillingStoreForTests();
+    const fetched = status({ billingLaunchedAt: NOW - DAY });
+    vi.stubGlobal("fetch", async () => Response.json(fetched));
+    await refreshBillingStatus();
+    const cached = JSON.parse(localStorage.getItem("credo-billing-status")!) as { status: BillingStatus };
+    expect(cached.status.billingLaunchedAt).toBe(NOW - DAY);
+    expect(clientEntitlement(cached.status, NOW - 60 * DAY, NOW)).toMatchObject({ plan: "trial", trialDaysLeft: 13 });
   });
 });

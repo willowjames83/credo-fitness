@@ -132,6 +132,8 @@ export class FakeStripeAccount {
   sessions = new Map<string, Stripe.Checkout.Session>();
   paymentIntents = new Map<string, { id: string; customer: string; status: string; charge: Stripe.Charge }>();
   created: { customers: unknown[]; sessions: unknown[]; options: unknown[] } = { customers: [], sessions: [], options: [] };
+  /** Idempotency keys seen by session creation: the parameters and the first answer, as Stripe keeps them. */
+  private idempotent = new Map<string, { params: string; session: Stripe.Checkout.Session }>();
   readonly client: Stripe;
 
   constructor() {
@@ -166,7 +168,16 @@ export class FakeStripeAccount {
         if (!s) throw notFound(id);
         return s;
       },
-      create: async (params: Record<string, unknown>, options: unknown) => {
+      create: async (params: Record<string, unknown>, options?: { idempotencyKey?: string }) => {
+        const key = options?.idempotencyKey;
+        const seen = key ? this.idempotent.get(key) : undefined;
+        if (seen && seen.params !== JSON.stringify(params)) {
+          throw new (client.errors.StripeIdempotencyError as unknown as new (raw: object) => Error)({
+            message: "Keys for idempotent requests can only be used with the same parameters they were first used with.",
+            statusCode: 400,
+          });
+        }
+        if (seen) return seen.session;
         this.created.sessions.push(params);
         this.created.options.push(options);
         const id = `cs_test_${this.sessions.size + 1}`;
@@ -180,9 +191,16 @@ export class FakeStripeAccount {
           paid: false,
         });
         this.sessions.set(id, s);
+        if (key) this.idempotent.set(key, { params: JSON.stringify(params), session: s });
         return s;
       },
-      expire: async (id: string) => this.sessions.get(id),
+      expire: async (id: string) => {
+        const s = this.sessions.get(id);
+        if (!s) throw notFound(id);
+        const expired = { ...s, status: "expired", url: null } as Stripe.Checkout.Session;
+        this.sessions.set(id, expired);
+        return expired;
+      },
     });
     Object.assign(client.customers, {
       create: async (params: unknown, options: unknown) => {

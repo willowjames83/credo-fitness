@@ -14,6 +14,21 @@ import { siteOrigin } from "./site-origin";
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? undefined : v), schema.optional());
 
+/**
+ * An ISO date (`2027-01-10`) or datetime (`2027-01-10T09:00-05:00`) as epoch ms. A date alone is
+ * midnight UTC, and a time without an offset is UTC, so the server's time zone never matters.
+ */
+const isoTime = z
+  .union(
+    [
+      z.iso.date(),
+      z.iso.datetime({ offset: true, local: true }),
+      z.iso.datetime({ offset: true, local: true, precision: -1 }), // minutes, no seconds
+    ],
+    "must be an ISO date or datetime",
+  )
+  .transform((v) => Date.parse(v.includes("T") && !/(Z|[+-]\d{2}:\d{2})$/.test(v) ? `${v}Z` : v));
+
 const envSchema = z.object({
   NODE_ENV: optional(z.enum(["development", "production", "test"])),
   DATABASE_URL: optional(z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL")),
@@ -25,10 +40,19 @@ const envSchema = z.object({
   STRIPE_PRICE_PRO_MONTHLY: optional(z.string()),
   STRIPE_PRICE_PRO_YEARLY: optional(z.string()),
   STRIPE_PRICE_PRO_LIFETIME: optional(z.string()),
+  /** When billing went live (epoch ms once parsed). No trial starts before it (`resolvePlan`). */
+  CREDO_BILLING_LAUNCHED_AT: optional(isoTime),
+  RESEND_API_KEY: optional(z.string()),
+  /** Sender of Credo's mail: `hello@credo.example` or `Credo <hello@credo.example>` (see `mail/`). */
+  CREDO_MAIL_FROM: optional(
+    z.string().regex(/^\s*([^<>\r\n]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)\s*$/, "must be an address or Name <address>"),
+  ),
   /** Comma-separated headers that carry the client IP (see `ip.ts`). Default `x-forwarded-for`. */
   CREDO_CLIENT_IP_HEADERS: optional(z.string().max(500)),
   /** Comma-separated IPs/CIDRs of proxies that append to `X-Forwarded-For` (see `ip.ts`). */
   CREDO_TRUSTED_PROXIES: optional(z.string().max(2_000)),
+  /** Bearer token for `GET /api/growth/summary`; the route does not exist without it. */
+  CREDO_GROWTH_TOKEN: optional(z.string().min(32, "must be at least 32 characters")),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;

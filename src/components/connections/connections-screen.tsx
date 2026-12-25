@@ -26,6 +26,7 @@ import { RadioList } from "@/components/you/radio-list";
 import { getSession } from "@/data/sync/auth-client";
 import { useFeatures } from "@/lib/features";
 import { useNow } from "@/lib/app-hooks";
+import { SITE_URL } from "@/lib/site-url";
 import {
   copyText,
   createToken,
@@ -586,9 +587,9 @@ function AppsSection({
 // ───────────────────────────── setup ─────────────────────────────
 
 function useServerUrl(): string {
-  const [url, setUrl] = useState("https://credo.fit/api/mcp");
+  const [url, setUrl] = useState(`${SITE_URL}/api/mcp`);
   useEffect(() => {
-    // The origin is only known in the browser; the default above is replaced on mount.
+    // The address actually in use is only known in the browser; it replaces the configured one.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUrl(`${window.location.origin}/api/mcp`);
   }, []);

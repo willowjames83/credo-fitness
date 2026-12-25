@@ -8,6 +8,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/lib/app-hooks";
 import { cn } from "@/lib/cn";
+import { countOnce } from "@/lib/growth";
 import {
   BILLING_INTERVALS,
   FREE_INCLUDES,
@@ -45,6 +46,9 @@ export function PlanScreen() {
   const [confirm, setConfirm] = useState<"waiting" | "done" | "slow" | null>(returned === "success" ? "waiting" : null);
 
   const paid = isPaid(e);
+
+  // Only where there is a plan to choose: a view while everything is free must not use up the count.
+  useEffect(() => (e.billingEnabled ? countOnce("plan_viewed") : undefined), [e.billingEnabled]);
 
   // Back from Checkout: unlock as soon as the webhook lands (re-reading Stripe while we wait).
   useEffect(() => {
@@ -88,6 +92,7 @@ export function PlanScreen() {
       });
       const body = (await res.json().catch(() => ({}))) as { url?: string; message?: string; error?: string };
       if (res.ok && body.url) {
+        countOnce("checkout_started");
         window.location.assign(body.url);
         return;
       }

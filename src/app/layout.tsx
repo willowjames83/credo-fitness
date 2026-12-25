@@ -5,9 +5,9 @@ import "@fontsource-variable/instrument-sans/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import "./globals.css";
 import { PwaClient } from "@/components/pwa/pwa-client";
+import { SITE_URL } from "@/lib/site-url";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://credo.fit";
 const DESCRIPTION =
   "Strength, stability, cardio and protein. One app, one score. Built on the science of living longer and better.";
 

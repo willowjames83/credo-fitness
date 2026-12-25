@@ -7,7 +7,7 @@ import { getSessionUser } from "@/server/session";
 /**
  * `GET /api/billing/status[?onboardedAt=<ms>][&refresh=1]` → `BillingStatus`.
  *
- * Works signed out (billing mode and trial length only). For a signed-in user it creates their
+ * Works signed out (billing mode, trial length and launch time only). For a signed-in user it creates their
  * billing row on first sight; `onboardedAt` (the device's onboarding time) may only move the
  * trial start earlier — clamped to the past year, never later than an existing start — and, with
  * `refresh=1`, it re-reads their state from Stripe first (rate limited).

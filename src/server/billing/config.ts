@@ -43,6 +43,11 @@ export function billingActive(): boolean {
   return billingMode() !== "off";
 }
 
+/** When billing went live (`CREDO_BILLING_LAUNCHED_AT`, ms), or `null` when not configured. */
+export function billingLaunchedAt(): number | null {
+  return getEnv().CREDO_BILLING_LAUNCHED_AT ?? null;
+}
+
 /** The Stripe price for each interval (only meaningful in `"stripe"` mode). */
 export function priceIdFor(interval: BillingInterval): string | null {
   const env = getEnv();

@@ -10,7 +10,7 @@ import { expect, oauthConsentUrl, seed, signUp, test, type Page } from "./fixtur
  * Plan: trial (every Pro screen renders its full content).
  */
 
-const PUBLIC = ["/", "/blog", "/login", "/signup", "/privacy", "/terms"];
+const PUBLIC = ["/", "/fitness-test", "/blog", "/login", "/signup", "/privacy", "/terms"];
 const APP = [
   "/app",
   "/app/train",

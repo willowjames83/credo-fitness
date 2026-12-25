@@ -362,6 +362,7 @@ rounded to 5 g; manual override wins), `currentProteinTargetG(data, asOf)`, `pro
 | Module | Exports |
 |---|---|
 | `standards.ts` | `STRENGTH_STANDARDS` (verbatim iOS tables), `findStandard(lift, sex, age)`, `standardPercentile(ratio, row)`, `liftPercentile(lift, 1rm, bw, sex, age)`, `AGE_BRACKETS`, `ageBracketIndex`, `STANDARD_LIFTS`, `isStandardLift`. |
+| `fitness-test.ts` | The public `/fitness-test` page: entries to percentiles, strongest and weakest, the next band, and the share fragment (percentiles only). |
 | `norms.ts` | `NORMS` (with `estimate` flag and `source`), `findNorm`, `normPercentile(value, row, lowerIsBetter?)`, `benchmarkPercentile(id, value, {sex, age, bodyMassKg})` for all 13 benchmarks, `valueAtPercentile`. |
 | `tiers.ts` | `SCORE_TIERS`, `tierLabel(score \| null, domain)`, `UNSCORED_LABEL`, `PILLAR_WEIGHTS` (35/35/15/15), `PILLARS`, `scoreFromTarget(current, target)`, `weightedScore`, `clampScore`. |
 | `strength.ts` | `strengthBreakdown(data, asOf, {unit?}) → {score, subscores, percentile, demographic}`, `strengthScore(data, asOf)`, `STRENGTH_SUBSCORES`, `demographicContext`, `pullupAddedLoadE1rm`. The score is 80% level (the eight subscores; `percentile`) and 20% `strengthConsistency(data, asOf) → {score, sessions, days, target} \| null` (sessions in the last four weeks against `strengthSessionsTarget`, pro-rated for new lifters; `STRENGTH_CONSISTENCY_WEIGHT`); `StrengthBreakdown.consistency` carries it. |

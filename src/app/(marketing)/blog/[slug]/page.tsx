@@ -7,8 +7,8 @@ import { BlogCard, CategoryTag } from "@/components/marketing/blog-card";
 import { Container } from "@/components/marketing/section";
 import { Button } from "@/components/ui/button";
 import {
-  CANONICAL_ORIGIN,
   OG_IMAGE,
+  SITE_URL,
   categoryLabel,
   formatDate,
   getAllSlugs,
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   const { slug } = await params;
   const post = getPostBySlug(slug);
   if (!post) return {};
-  const url = `${CANONICAL_ORIGIN}/blog/${post.slug}`;
+  const url = `${SITE_URL}/blog/${post.slug}`;
   return {
     title: post.title,
     description: post.description,
@@ -82,7 +82,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
   const post = getPostBySlug(slug);
   if (!post) notFound();
 
-  const url = `${CANONICAL_ORIGIN}/blog/${post.slug}`;
+  const url = `${SITE_URL}/blog/${post.slug}`;
   const related = getRelatedPosts(post, 3);
   const updated = post.updatedAt !== post.publishedAt;
 
@@ -97,9 +97,9 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
         dateModified: post.updatedAt,
         keywords: post.keywords.join(", "),
         articleSection: categoryLabel(post.category),
-        image: `${CANONICAL_ORIGIN}${OG_IMAGE.url}`,
-        author: { "@type": "Organization", name: "Credo", url: CANONICAL_ORIGIN },
-        publisher: { "@type": "Organization", name: "Credo", url: CANONICAL_ORIGIN },
+        image: `${SITE_URL}${OG_IMAGE.url}`,
+        author: { "@type": "Organization", name: "Credo", url: SITE_URL },
+        publisher: { "@type": "Organization", name: "Credo", url: SITE_URL },
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
       },
       ...(post.faqs.length > 0

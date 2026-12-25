@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,13 @@ export function Hero() {
             </Button>
             <span className="text-13 text-text-3">No card, no download</span>
           </div>
+          <Link
+            href="/fitness-test"
+            className="mk-enter mt-3 inline-flex min-h-11 items-center rounded-control text-15 text-text-2 underline decoration-border-strong underline-offset-4 transition-colors duration-150 hover:text-text"
+            style={delay(240)}
+          >
+            Or take the longevity fitness test
+          </Link>
         </div>
 
         <div className="mk-enter mx-auto w-full max-w-[420px]" style={delay(120)}>

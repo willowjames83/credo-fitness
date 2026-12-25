@@ -4,7 +4,8 @@
  * (`src/components/billing/use-entitlement.ts`) and the marketing pricing section.
  *
  *   can("credo_score", entitlement)    → boolean
- *   resolvePlan({ billingEnabled, subscription, lifetime, trialStartedAt, now })  → Entitlement
+ *   resolvePlan({ billingEnabled, subscription, lifetime, trialStartedAt, billingLaunchedAt, now })
+ *                                      → Entitlement
  *
  * Everything not listed in `FEATURES` is free for good: logging, the library, favourites, two
  * programs, the Strength Score, basic charts and history, body metrics, export/import, accounts
@@ -197,6 +198,7 @@ export interface Entitlement {
   cancelAtPeriodEnd: boolean;
   /** A renewal payment failed: still Pro while Stripe retries, but the card needs fixing. */
   paymentProblem: boolean;
+  /** The effective start: the recorded one, or the billing launch when that is later. */
   trialStartedAt: number | null;
   trialEndsAt: number | null;
   /** Whole days left in the trial, rounded up (`1` on the last day); `null` without a trial. */
@@ -232,6 +234,19 @@ export function trialInfo(
   return { startedAt, endsAt, active, daysLeft: active ? Math.min(days, Math.ceil((endsAt - now) / DAY_MS)) : 0 };
 }
 
+/**
+ * When a trial counts from. Nobody's trial starts before billing launched: people who onboarded
+ * while everything was free get the full trial from launch day instead of losing Pro unannounced.
+ * Without a launch time the recorded start stands; without a recorded start there is no trial.
+ */
+export function effectiveTrialStart(
+  recorded: number | null | undefined,
+  billingLaunchedAt: number | null | undefined,
+): number | null {
+  if (recorded == null) return null;
+  return billingLaunchedAt == null ? recorded : Math.max(recorded, billingLaunchedAt);
+}
+
 /** True when the subscription grants Pro right now. */
 export function subscriptionGrantsPro(sub: SubscriptionState | null | undefined, now: number): boolean {
   if (!sub) return false;
@@ -245,7 +260,10 @@ export interface ResolveInput {
   subscription?: SubscriptionState | null;
   /** A paid, unrefunded lifetime purchase. */
   lifetime?: boolean;
+  /** The recorded trial start (`profile.onboardedAt`, or what the server stored). */
   trialStartedAt?: number | null;
+  /** When billing went live on this server (`CREDO_BILLING_LAUNCHED_AT`), if configured. */
+  billingLaunchedAt?: number | null;
   now: number;
   trialDays?: number;
 }
@@ -254,7 +272,8 @@ export interface ResolveInput {
 export function resolvePlan(input: ResolveInput): Entitlement {
   const { billingEnabled, now } = input;
   const sub = input.subscription ?? null;
-  const trial = trialInfo(input.trialStartedAt ?? null, now, input.trialDays ?? TRIAL_DAYS);
+  const trialStart = effectiveTrialStart(input.trialStartedAt, input.billingLaunchedAt);
+  const trial = trialInfo(trialStart, now, input.trialDays ?? TRIAL_DAYS);
   const base: Entitlement = {
     plan: "free",
     source: "none",

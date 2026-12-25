@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { requireDb } from "../db";
+import { resetEnvForTests } from "../env";
 import { billingEvents, syncRecords, user } from "../db/schema";
 import { HttpError } from "../http";
 import type { SessionUser } from "../session";
@@ -11,7 +12,7 @@ import { createFakeBilling, type FakeBilling } from "./fake";
 import { setBillingProviderForTests } from "./registry";
 import { getAccount, updateAccount } from "./store";
 import { handleWebhook } from "./webhooks";
-import { TRIAL_DAYS } from "@/lib/entitlements";
+import { TRIAL_DAYS, resolvePlan } from "@/lib/entitlements";
 
 process.env.CREDO_BILLING_FAKE = "1";
 const reachable = await setupTestDatabase();
@@ -195,6 +196,48 @@ describe.skipIf(!reachable)("billing with the fake provider", () => {
     const c = await createUser();
     const sc = await billingStatus(c, { onboardedAt: 1 });
     expect(sc.account!.trialStartedAt).toBeGreaterThanOrEqual(Date.now() - 366 * DAY);
+  });
+
+  it("billing launch: an early user gets the full trial from launch, and nothing stored changes", async () => {
+    const now = Date.now();
+    const launch = now - 2 * DAY;
+    const onboardedAt = now - 60 * DAY;
+    const early = await createUser();
+    expect((await billingStatus(early, { onboardedAt, now })).entitlement!.plan).toBe("free");
+
+    process.env.CREDO_BILLING_LAUNCHED_AT = new Date(launch).toISOString();
+    resetEnvForTests();
+    try {
+      const s = await billingStatus(early, { onboardedAt, now });
+      expect(s.billingLaunchedAt).toBe(launch);
+      expect(s.account!.trialStartedAt).toBe(onboardedAt);
+      expect((await getAccount(early.id))!.trialStartedAt).toBe(onboardedAt);
+      expect(s.entitlement).toMatchObject({ plan: "trial", trialDaysLeft: TRIAL_DAYS - 2, trialEndsAt: launch + TRIAL_DAYS * DAY });
+      await expect(assertCan(early.id, "coach", { now })).resolves.toMatchObject({ plan: "trial" });
+      // The client, resolving from the same fields, agrees with the server.
+      expect(
+        resolvePlan({
+          billingEnabled: s.billingEnabled,
+          subscription: s.account!.subscription,
+          lifetime: s.account!.lifetime,
+          trialStartedAt: s.account!.trialStartedAt,
+          billingLaunchedAt: s.billingLaunchedAt,
+          trialDays: s.trialDays,
+          now,
+        }),
+      ).toEqual(s.entitlement);
+      await expect(assertCan(early.id, "coach", { now: launch + TRIAL_DAYS * DAY })).rejects.toMatchObject({ status: 402 });
+
+      // Onboarded after launch: their own start. Guests get the launch time too.
+      const late = await createUser();
+      expect((await billingStatus(late, { onboardedAt: now - DAY, now })).entitlement!.trialDaysLeft).toBe(TRIAL_DAYS - 1);
+      expect((await billingStatus(null)).billingLaunchedAt).toBe(launch);
+    } finally {
+      delete process.env.CREDO_BILLING_LAUNCHED_AT;
+      resetEnvForTests();
+    }
+    expect((await billingStatus(early, { now })).billingLaunchedAt).toBeNull();
+    expect((await getEntitlement(early.id, { now })).plan).toBe("free");
   });
 
   it("rejects a forged webhook", async () => {

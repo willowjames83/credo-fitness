@@ -8,6 +8,7 @@ import { useSyncExternalStore } from "react";
  * - `accounts` — the server has a database and an auth secret: sign-up, sign-in and sync work.
  * - `ai` — the coach and AI plan generation are available.
  * - `billing` — Stripe is configured. When false, every feature is unlocked.
+ * - `mail` — the server can send mail to an account: a forgotten password can be reset.
  *
  * The values come from `GET /api/features` (computed from the server environment at request
  * time, see `src/server/env.ts`). Fetched once per page load and shared by every caller.
@@ -16,6 +17,8 @@ export interface Features {
   accounts: boolean;
   ai: boolean;
   billing: boolean;
+  /** Optional: absent reads as false. */
+  mail?: boolean;
 }
 
 export interface FeaturesState extends Features {
@@ -48,6 +51,7 @@ export function loadFeatures(): Promise<Features> {
         accounts: body.accounts === true,
         ai: body.ai === true,
         billing: body.billing === true,
+        mail: body.mail === true,
       };
       emit({ ...flags, loading: false });
       remember(flags);
@@ -78,7 +82,7 @@ function recall(): Features | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as Partial<Features>;
-    return { accounts: v.accounts === true, ai: v.ai === true, billing: v.billing === true };
+    return { accounts: v.accounts === true, ai: v.ai === true, billing: v.billing === true, mail: v.mail === true };
   } catch {
     return null;
   }
@@ -92,7 +96,7 @@ function subscribe(listener: () => void) {
 
 const SERVER_STATE: FeaturesState = { ...OFF, loading: true };
 
-/** `{ accounts, ai, billing, loading }` — re-renders once the server answers. */
+/** `{ accounts, ai, billing, mail, loading }` — re-renders once the server answers. */
 export function useFeatures(): FeaturesState {
   return useSyncExternalStore(
     subscribe,
