@@ -8,8 +8,7 @@ import { useUserData } from "@/data/hooks";
 import { exerciseHistory, formatMass, liftMeasure, type ExerciseDefinition, type MassUnit } from "@/domain";
 import { ExerciseNote } from "@/components/exercises/exercise-note";
 import { exerciseMeta } from "@/components/exercises/labels";
-import { MovementPhoto } from "@/components/exercises/movement-photo";
-import { exercisePhoto } from "@/lib/movement-photos";
+import { ExerciseDemo } from "@/components/exercises/exercise-demo";
 import { sessionBestText } from "./format";
 
 const dateFmt = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
@@ -29,7 +28,6 @@ export function ExerciseInfoSheet({
   excludeWorkoutId?: string;
 }) {
   const { data } = useUserData();
-  const photo = exercisePhoto(def.id);
   const history = useMemo(
     () =>
       exerciseHistory(
@@ -44,7 +42,7 @@ export function ExerciseInfoSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={def.name} description={exerciseMeta(def)}>
       <div className="flex flex-col gap-6">
-        {photo ? <MovementPhoto photo={photo} eager className="aspect-square w-full rounded-card" /> : null}
+        <ExerciseDemo exercise={def} />
         {def.cues.length > 0 ? (
           <section>
             <h3 className="mb-2 label-caps text-text-2">Cues</h3>
@@ -73,7 +71,7 @@ export function ExerciseInfoSheet({
         ) : null}
         {def.videoUrl ? (
           <Button href={def.videoUrl} target="_blank" rel="noreferrer" variant="secondary" trailingIcon={<ExternalLink />} className="self-start">
-            Watch a demo
+            Watch a video
           </Button>
         ) : null}
         <ExerciseNote exerciseId={def.id} />

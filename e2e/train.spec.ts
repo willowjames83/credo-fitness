@@ -66,6 +66,34 @@ test.describe("Train · Strength", () => {
     await expect(page.locator('main img:not([alt=""])')).toHaveCount(0);
   });
 
+  test("a demo opens in place of the photo, plays, and shows a mistake", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/exercises/deadlift");
+    await page.getByRole("button", { name: "Watch demo" }).click();
+    await expect(page.getByRole("img", { name: /3D demo of/ })).toBeVisible();
+    // Software rendering in CI is slow to the first frame.
+    await expect(page.getByRole("button", { name: /^(Pause|Play) demo$/ })).toBeVisible({ timeout: 20_000 });
+    const show = page.getByRole("group", { name: "Show" });
+    await expect(show.getByRole("button", { name: "Correct form" })).toHaveAttribute("aria-pressed", "true");
+    const mistake = show.getByRole("button").nth(1);
+    await mistake.click();
+    await expect(mistake).toHaveAttribute("aria-pressed", "true");
+    await page.goto("/app/train/exercises/push_press");
+    await expect(page.getByRole("heading", { level: 1, name: "Push Press" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Watch demo" })).toHaveCount(0);
+  });
+
+  test("a demo that cannot load says so and can be tried again", async ({ page }) => {
+    await seed(page);
+    await page.route("**/demos/**/clips/**", (route) => route.abort());
+    await page.goto("/app/train/exercises/front_squat");
+    await page.getByRole("button", { name: "Watch demo" }).click();
+    await expect(page.getByText("The demo didn’t load")).toBeVisible({ timeout: 20_000 });
+    await page.unroute("**/demos/**/clips/**");
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("button", { name: /^(Pause|Play) demo$/ })).toBeVisible({ timeout: 20_000 });
+  });
+
   test("ending a session with nothing checked off saves nothing and keeps the plan on that day", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train");

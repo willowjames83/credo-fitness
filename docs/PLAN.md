@@ -436,6 +436,15 @@ the landing page. Text on a photo sits on its shaded part and uses the dark them
 themes. The people are AI-generated, so never present one as a member or a result. How the set was
 made and how to add to it: `scripts/photos/README.md`.
 
+**3D demos** (2026-12-25). 172 exercises have a 3D figure that does the movement, on the exercise page
+and in the logger's info sheet, opened by "Watch demo" in the photo's place. It turns with a sideways
+drag, shows the working muscles in ember, and can act out each common mistake against correct form.
+The photo rule applies: a demo is listed only when it is that movement, with that equipment, and
+agrees with our cues; the rest have none. The clips and the player are TalktoFit's (MIT, vendored in
+`src/vendor/talktofit-player`, licences in `public/demos`). Nothing loads until it is opened: about
+2 MB the first time, a few hundred KB after that, and the service worker keeps what was seen for
+offline use. How to add one: `scripts/demos/README.md`. The few YouTube links stay as "Watch a video".
+
 **Colour.** Neutral dominant. Ember is the only brand colour and is spent sparingly: the score,
 strength data, and the single primary action of a screen. Pillar colours are data colours and
 appear only on data (arcs, charts, small markers), never as chrome.

@@ -96,4 +96,6 @@ respect reduced motion.
 - **MovementPhoto** `{ photo; eager?; className? }`: a photo cropped to the box `className` gives it, kept on the movement.
 - **PhotoHeader** `{ photo; variant?: "cover"|"side"; className?; children }`: content over a photo. It is `data-theme="dark"`, so use the normal text tokens inside. `side` content sets the height; keep its text within the left 60% except on the last line.
 
+- **ExerciseDemo** (`@/components/exercises/exercise-demo`) `{ exercise }`: the picture at the top of an exercise. Its photo, with "Watch demo" opening the 3D demo in the same place; only the button without a photo; nothing without either. Use this, not `MovementPhoto`, wherever someone is looking up how to do the movement.
+
 Get a photo from `exercisePhoto(id)` or `sessionPhoto(exercises, custom)` in `src/lib/movement-photos.ts`; both return null when nothing fits, and the screen must work without one.

@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       ...securityHeaderRules({ dev, https }),
       // The product is a private app shell: keep it out of search results.
       { source: "/app", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // Versioned by folder (scripts/demos/build.mjs), so a file never changes at its address.
+      { source: "/demos/:version/:path+", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/app/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
