@@ -72,12 +72,13 @@ sync across devices. No feature runs on mock data.
 delta; more than four wrap to a second row) with the weakest pillar flagged and one nudge;
 today's session with a single Start action; *Your week*, the week's strength sessions side by
 side (done ones open their session, the next opens Train, later ones the plan; it scrolls
-sideways; `weekSessionsPlan`); a check-in chip per daily category that is on (two taps to log,
+sideways; `weekSessionsPlan`) with the one count of them ("2 of 3 done") and the training streak; a check-in chip per daily category that is on (two taps to log,
 one for Journal); under it, one row for
 the last strength session (the records it set, or its size; opens the session) and one for what
 goes up next time — the last session's steps in its summary's own words ("3 lifts go up · Bench
 Press +5 → 160 lb", or a stalled lift; a sheet with one row per lift in the same wording, a record
-marked on its row); this week's strength sessions, Zone 2 minutes and protein with one-tap adds. A brand-new user sees only the greeting,
+marked on its row); this week's Zone 2 minutes and today's protein with one-tap adds, each only
+while its category counts (no card when neither does). A brand-new user sees only the greeting,
 the unscored ring, one line and the first session. Muscle recovery lives on Train.
 
 **Train · Strength**
@@ -154,7 +155,10 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   exercise's, and a mark when the set beats last time or is a record (counted like the records
   list). A changed load carries to later sets that had the same load; reps never overwrite a
   later set's own target. The readiness check-in is one compact row; "how did it feel?" follows
-  only hard rep-based work. Saves never turn a finished or discarded workout back into an active
+  only hard rep-based work. For a lift whose weight Credo is still finding (new, never rated, or
+  last rated too easy) a set asks "How many more could you have done?" instead and the sets to come
+  are corrected on the spot, undoable (PROGRAMMING.md §3.6a). A question sits right above the next
+  set and is kept in view until answered or skipped. Saves never turn a finished or discarded workout back into an active
   one: a second tab adopts the other's edits and closes when the workout is finished there.
 - Finish confirms; its quiet "Change date" (date, start, length — the estimate by default) files
   the session and every set in that window. A session started after the fact shows its date in
@@ -223,7 +227,9 @@ misled across deload weeks, and each of its facts has a home elsewhere.)
 
 **Coach** — streaming chat with Claude, grounded in the user's real data (profile, scores, 1RMs,
 recent sessions, cardio, protein, insights, this week's volume and block position). Server-side
-key, rate limited. Reachable from Today and from inside a workout. The coach also designs plans
+key, rate limited. Reachable from Today, a score, an exercise and a stalled lift. On a server
+without a coach (`useFeatures().ai` false) none of those entries show; a direct link still explains
+itself. The coach also designs plans
 ("Generate with AI"): the model's answer is converted, audited with the same rules as engine
 plans, repaired once, and falls back to the engine when it still fails; the preview is the same
 as "Build my plan" (days, weekly volume table, balance checks).
@@ -338,7 +344,8 @@ These settle the places where the old copies disagreed or were unfinished.
   `Preferences.scoring`, `scoring/personal.ts`). The defaults are the four pillars at high, high,
   low, low (exactly 35/35/15/15) with the extras off, so a score only changes when its owner
   changes what counts. An off category leaves the score, the ring and Today; its page and its
-  data stay.
+  data stay. With nutrition off the Protein tab goes too (`destinationsFor` in `app/nav.ts`), and
+  What counts links to the log.
 - **Daily check-in categories** (`scoring/daily.ts`), each one number a day stored as a body
   metric and scored over the last 7 days (ending today once today is logged, else yesterday):
   *Sleep* (hours; each night against 7–9, duration 70% + logging 30%), *Mind* (days with a
@@ -463,7 +470,7 @@ phones. Radii: 10 controls, 18 cards, 28 sheets, full for pills. Cards are flat 
 borders; elevation is reserved for sheets and floating controls.
 
 **Interaction.** Touch targets ≥ 44 px, logging controls ≥ 52 px. Bottom tab bar on phones
-(Today · Train · Protein · Progress · You) with safe-area insets; a left rail from 1024 px with
+(Today · Train · Protein · Progress · You; no Protein while nutrition is off) with safe-area insets; a left rail from 1024 px with
 content in a centred column and two-column layouts where they help. Bottom sheets for every
 create/edit flow. `100dvh`, no hover-only affordances, visible focus rings, full keyboard support.
 

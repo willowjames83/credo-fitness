@@ -12,8 +12,16 @@ import { expect, test as base, type Page } from "@playwright/test";
  * - `seed(page, { plan })` states the plan a spec assumes. With billing off it makes no
  *   difference; with the fake on (`CREDO_BILLING_FAKE=1`) `trial` is a Pro trial in its first days
  *   and `free` is a user whose trial ended weeks ago.
+ * - `test.use({ today: "2026-11-30T10:00:00" })` starts the browser's clock then (local time; it
+ *   keeps ticking), for specs that name a session or a load of the demo history: which comes next
+ *   depends on the weekday. The server keeps the real time, so leave it out of account specs.
  */
-export const test = base.extend({
+export const test = base.extend<{ today: string | null }>({
+  today: [null, { option: true }],
+  context: async ({ context, today }, provide) => {
+    if (today) await context.clock.install({ time: new Date(today) });
+    await provide(context);
+  },
   extraHTTPHeaders: async ({ extraHTTPHeaders }, provide) => {
     const ip = `10.${randomInt(256)}.${randomInt(256)}.${1 + randomInt(254)}`;
     await provide({ ...extraHTTPHeaders, "X-Forwarded-For": ip });

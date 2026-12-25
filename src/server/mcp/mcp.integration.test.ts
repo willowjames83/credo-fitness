@@ -4,6 +4,7 @@ import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { COLLECTION_NAMES, SINGLETON_ID, type CollectionName, type UserData } from "@/domain/types";
 import { validateRecord } from "@/data/schemas";
+import { EXERCISES as ALL_EXERCISES } from "@/domain/catalog/exercises";
 import { buildDemoData } from "@/data/dev-seed";
 import { requireDb } from "../db";
 import { mcpTokens, mcpWrites } from "../db/schema";
@@ -104,7 +105,7 @@ describe.skipIf(!reachable)("MCP server over Streamable HTTP", () => {
       if (def.kind === "read") expect(t.annotations?.destructiveHint).toBe(false);
     }
     expect(tools.find((t) => t.name === "delete_record")?.annotations?.destructiveHint).toBe(true);
-    expect(tools.length).toBe(30);
+    expect(tools.length).toBe(31);
   });
 
   it("answers ping and lists prompts", async () => {
@@ -282,6 +283,99 @@ describe.skipIf(!reachable)("MCP server over Streamable HTTP", () => {
       if (collection !== "exerciseSettings" && collection !== "programState") expect(before.has(id)).toBe(false);
     }
   }, 60_000);
+
+  describe("import_history", () => {
+    let carol: string;
+    let carolClient: Client;
+    beforeAll(async () => {
+      carol = await createUser();
+      carolClient = await connectWithToken((await createToken(carol, { name: "carol", scope: "read_write", expiresAt: null })).token);
+    });
+    afterAll(() => carolClient?.close());
+
+    const at = now - 200 * 86_400_000;
+    const sync = { createdAt: at, updatedAt: at + 3_600_000 };
+    const custom = {
+      id: "import-custom-1",
+      ...sync,
+      definition: {
+        ...ALL_EXERCISES.find((e) => e.id === "leg_press")!,
+        id: "import-custom-1",
+        name: "Machine Leg Press",
+      },
+    };
+    const workout = (id: string, exerciseId: string, more: object = {}) => ({
+      id,
+      ...sync,
+      status: "completed",
+      kind: "strength",
+      name: "Old session",
+      startedAt: at,
+      endedAt: at + 3_600_000,
+      bodyMassKg: 0,
+      warmupDone: false,
+      exercises: [
+        {
+          id: `${id}-e`,
+          exerciseId,
+          target: { sets: 1, repMin: 5, repMax: 5, restS: 90 },
+          sets: [{ id: `${id}-s`, kind: "working", massKg: 100, reps: 5, completedAt: at + 600_000 }],
+        },
+      ],
+      ...more,
+    });
+    const ride = { id: "import-ride-1", ...sync, type: "cycle", protocol: "free", startedAt: at, durationS: 1800, source: "import" };
+
+    it("adds records as given, and a repeat adds nothing", async () => {
+      const args = { custom_exercises: [custom], workouts: [workout("import-w1", custom.id)], cardio_sessions: [ride] };
+      expect(await ok(carolClient, "import_history", args)).toMatchObject({
+        added: { customExercises: 1, workouts: 1, cardioSessions: 1 },
+        alreadyThere: 0,
+      });
+      expect(await readRecord(carol, "workouts", "import-w1")).toEqual(args.workouts[0]);
+      expect((await pullAll(carol)).cardioSessions?.map((r) => r.id)).toContain(ride.id);
+      expect(await ok(carolClient, "import_history", args)).toMatchObject({ added: { workouts: 0 }, alreadyThere: 3 });
+      // The custom exercise is now known to later calls and to the read tools.
+      await ok(carolClient, "import_history", { workouts: [workout("import-w2", custom.id)] });
+      expect((await ok(carolClient, "get_exercise_history", { exercise_id: custom.id })).sessions).toHaveLength(2);
+      expect(await readRecord(alice, "workouts", "import-w1")).toBeNull();
+    });
+
+    it("never changes or revives what is already there", async () => {
+      const newer = { ...workout("import-w1", "bench_press"), name: "Changed", updatedAt: now };
+      expect(await ok(carolClient, "import_history", { workouts: [newer] })).toMatchObject({ added: { workouts: 0 }, alreadyThere: 1 });
+      expect((await readRecord(carol, "workouts", "import-w1"))?.name).toBe("Old session");
+      await ok(carolClient, "delete_record", { kind: "workouts", id: "import-w2" });
+      await ok(carolClient, "import_history", { workouts: [{ ...workout("import-w2", custom.id), updatedAt: Date.now() + 60_000 }] });
+      expect(await readRecord(carol, "workouts", "import-w2")).toBeNull();
+    });
+
+    it("saves nothing when a record is wrong", async () => {
+      const good = workout("import-good", "bench_press");
+      const cases: Array<[Record<string, unknown>, RegExp]> = [
+        [{ workouts: [good, workout("import-x", "bench_pres")] }, /bench_press/],
+        [{ workouts: [good, workout("import-x", "bench_press", { surprise: 1 })] }, /workouts\[1\] is not valid/],
+        [{ workouts: [good, workout("import-x", "bench_press", { status: "active", endedAt: null })] }, /Only completed/],
+        [{ workouts: [good], cardio_sessions: [{ ...ride, id: "import-x", startedAt: now + 86_400_000 }] }, /future/],
+        [{ workouts: [good, workout("import-x", "bench_press", { deletedAt: at })] }, /Deleted records/],
+        [{ workouts: [good], custom_exercises: [{ ...custom, id: "bench_press", definition: { ...custom.definition, id: "bench_press" } }] }, /own exercises/],
+        [{ workouts: [good], custom_exercises: [{ ...custom, id: "import-x" }] }, /same id/],
+        [{}, /at least one/],
+      ];
+      for (const [args, message] of cases) {
+        const r = await call(carolClient, "import_history", args);
+        expect(r.isError, String(message)).toBe(true);
+        expect(text(r)).toMatch(message);
+      }
+      expect(await readRecord(carol, "workouts", "import-good")).toBeNull();
+    });
+
+    it("needs a read and write connection", async () => {
+      const r = await call(readClient, "import_history", { cardio_sessions: [ride] });
+      expect(r.isError).toBe(true);
+      expect(await readRecord(alice, "cardioSessions", ride.id)).toBeNull();
+    });
+  });
 
   it("days: an explicit timezone decides 'today', and the user's own today is never 'in the future'", async () => {
     const zones = ["Pacific/Kiritimati", "Pacific/Pago_Pago"]; // UTC+14 and UTC−11

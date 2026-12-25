@@ -126,6 +126,13 @@ function ScoreSettings({ data }: { data: UserData }) {
             />
             <Goal category={c} data={data} goal={goals[c]} />
           </>
+        ) : c === "nutrition" ? (
+          // Its tab goes with it; what was logged stays one tap away.
+          <Link href="/app/protein" className="-mx-1 flex min-h-11 items-center gap-2 rounded-control px-1 text-15 text-text-2">
+            <span className="min-w-0 flex-1">Your protein log is kept</span>
+            <span className="shrink-0 text-13 font-medium">Open</span>
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-text-3" />
+          </Link>
         ) : null}
       </li>
     );

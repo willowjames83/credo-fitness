@@ -128,6 +128,10 @@ export interface ProgressionContext {
 
 /** Hard cap on a session-to-session working-load jump (§3.4). */
 export const MAX_JUMP = 0.1;
+/** Reps in reserve from which a set was far too light rather than easy: re-base instead of a step (§3.6a). */
+export const FAR_TOO_LIGHT_RIR = 4;
+/** Hard cap on one correction of a far-too-light load, within a session or to the next one. */
+export const MAX_CORRECTION = 0.25;
 /** Above this, the smallest increment is a "large jump" and the rep range widens first. */
 export const LARGE_JUMP = 0.075;
 /** Reps the range widens by before a large jump. */
@@ -181,7 +185,8 @@ function targetsOf(w: Workout | undefined, exerciseId: Id, kg: number): Array<nu
     .flatMap((e) => e.sets.filter((s) => s.kind === "working" && s.completedAt != null && Math.abs(s.massKg - kg) < 1e-6).map((s) => s.targetReps ?? null));
 }
 
-function minimumLoad(def: ExerciseDefinition, unit: MassUnit): number {
+/** Lightest working load: the empty bar for barbell compounds, else one increment. */
+export function minimumLoad(def: ExerciseDefinition, unit: MassUnit): number {
   if (isBarbellLoaded(def) && def.compound) return def.equipment.includes("trap_bar") ? 25 : defaultBarKg(unit);
   return fromDisplayMass(displayIncrement(def, unit), unit);
 }
@@ -194,6 +199,26 @@ function round(kg: number, def: ExerciseDefinition, unit: MassUnit, mode: "neare
 function floorLoad(kg: number, def: ExerciseDefinition, unit: MassUnit): number {
   return Math.max(minimumLoad(def, unit), round(kg, def, unit, "down"));
 }
+/**
+ * The load for `target`, from a set of `reps` that had `rir` left (§3.6a). Plain Epley on all the
+ * reps the lifter had: the 12-rep cap on e1RM estimates would hide exactly the error this
+ * corrects. High answers are rough, so it is one step (never above +25%), not a max.
+ */
+export function correctedLoadKg(set: { massKg: number; reps: number }, rir: number, target: { reps: number; rir: number }): number {
+  const kg = (set.massKg * (1 + (set.reps + rir) / 30)) / (1 + (target.reps + target.rir) / 30);
+  return Math.min(kg, set.massKg * (1 + MAX_CORRECTION));
+}
+
+/**
+ * Whether a lift's weight is still being found after these sessions (deloads left out): there has
+ * never been an effort answer for it, or the last one said the load was too easy (§3.6a).
+ */
+export function stillFinding(history: readonly Pick<ExerciseSession, "rir">[]): boolean {
+  if (history.every((s) => s.rir == null)) return true;
+  const last = history[history.length - 1]!.rir;
+  return last != null && last >= 3;
+}
+
 /** Load used for jump percentages: external load, plus bodyweight for bodyweight exercises. */
 function effectiveLoad(def: ExerciseDefinition, kg: number, bodyMassKg: number): number {
   return def.tracking === "bodyweight_reps" ? kg + bodyMassKg : kg;
@@ -469,7 +494,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     // plate on a bodyweight lift, waits for the next block), and a lift trained twice in a deload
     // week does not get lighter again from its first deload session.
     if (ctx.deload) {
-      const pool = lastLoaded !== lastAny ? sessions.filter(fromSlot) : sessions;
+      const pool = lastSession !== lastAny ? sessions.filter(fromSlot) : sessions;
       const base = pool.findLast((s) => !byId.get(s.workoutId)?.isDeload)?.topMassKg;
       if (base != null) {
         kg = base;
@@ -519,8 +544,12 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const shift = (lastAny?.target?.repMin ?? Number.NaN) - plannedRange.repMin;
   const storedOther = !!lastAny?.target && !((shift === 0 || shift === STALL_SHIFT_REPS) && lastAny.target.repMax - plannedRange.repMax === shift);
   const otherRange = !!lastAny && !fromSlot(lastAny) && (lastPlan ? lastPlan.repMin !== plannedRange.repMin || lastPlan.repMax !== plannedRange.repMax : storedOther);
-  const lastLoaded = (otherRange && role !== "power" ? loaded.findLast((s) => fromSlot(s) && ctx.asOf - s.at <= SAME_RANGE_DAYS * MS_PER_DAY) : undefined) ?? lastAny;
-  const slotLoaded = lastLoaded !== lastAny ? loaded.filter(fromSlot) : loaded;
+  const lastSession = (otherRange && role !== "power" ? loaded.findLast((s) => fromSlot(s) && ctx.asOf - s.at <= SAME_RANGE_DAYS * MS_PER_DAY) : undefined) ?? lastAny;
+  const slotLoaded = lastSession !== lastAny ? loaded.filter(fromSlot) : loaded;
+  // While the weight was being found, a first set with nothing left brought the load down: the
+  // weight that was found is the lighter one, not the one that was too heavy (§3.6a).
+  const eased = lastSession?.eased && mode !== "top_set" && stillFinding(loaded.slice(0, loaded.indexOf(lastSession))) ? lastSession.eased : null;
+  const lastLoaded = lastSession && eased ? { ...lastSession, topMassKg: eased.massKg, topSetReps: eased.reps, settledRirs: eased.rirs } : lastSession;
 
   // ── time / distance ──
   if (mode === "time_distance") {
@@ -616,7 +645,8 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const days = (ctx.asOf - lastLoaded.at) / MS_PER_DAY;
   // Effort of the last session: the average of logged per-set RIRs (a last set at 0 after three
   // at 2 is normal fatigue, not an overshoot), else the post-exercise RIR.
-  const loggedSetRirs = lastLoaded.setRirs.filter((r): r is number => r != null);
+  // A session that worked its way up (finding the weight) counts from the load it ended on.
+  const loggedSetRirs = lastLoaded.settledRirs.filter((r): r is number => r != null);
   const lastRir = loggedSetRirs.length >= 2 ? Math.round(loggedSetRirs.reduce((a, b) => a + b, 0) / loggedSetRirs.length) : lastLoaded.rir;
   const lastReps = lastLoaded.topSetReps;
   const minReps = Math.min(...lastReps);
@@ -677,12 +707,24 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       const reps = Array.from({ length: n }, (_, i) => {
         const fromE1rm = Math.floor(30 * (ePeak / kg - 1) - rir(i) - 0.5 * i);
         const k = Math.min(i, peak.topSetReps.length - 1);
-        const setRir = peak.setRirs[k] ?? peak.rir;
+        const setRir = peak.settledRirs[k] ?? peak.rir;
         // Reps at the target reserve: what was done, give or take the reserve it was done at.
         const earned = samePeak && k >= 0 ? (peak.topSetReps[k] ?? 0) + (setRir != null ? setRir - rir(i) : 0) : 0;
         return Math.max(range.repMin, Math.min(range.repMax, Math.max(fromE1rm, earned)));
       });
       return build(kg, mode === "linear" ? repTarget : reps, reason, "history");
+    }
+  }
+
+  // The last set at this load still had 4 or more in reserve: the load was far too light, not one
+  // step too light. Start from the lifter's own answer (§3.6a) instead of climbing 10% a session.
+  const left = lastLoaded.settledRirs.slice(0, lastLoaded.topSetReps.length).findLast((r) => r != null) ?? null;
+  if (left != null && left >= FAR_TOO_LIGHT_RIR && days <= STALE_DAYS && !byId.get(lastLoaded.workoutId)?.isDeload) {
+    const kg = floorLoad(correctedLoadKg({ massKg: L, reps: lastReps[lastReps.length - 1] ?? repTarget }, left, { reps: repTarget, rir: rir(0) }), def, unit);
+    if (kg > L + 1e-6) {
+      const had = left >= 10 ? "10+" : `about ${left}`;
+      const reason = why(`${had.charAt(0).toUpperCase()}${had.slice(1)} left last time → ${fmt(kg)}`, `Last time ${fmt(L)} × ${lastReps.join(", ")} with ${had} reps left — too light → ${fmt(kg)} for ${formatTarget(repTarget)} with ${rirPhrase(rir(0))}.`);
+      return mode === "top_set" ? topSet(kg, repTarget, reason, "history") : build(kg, repTarget, reason, "history");
     }
   }
 
@@ -799,7 +841,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   const repsFromLast = (kg: number, i: number) => {
     const k = Math.min(i, lastReps.length - 1);
     const r = lastReps[k] ?? 0;
-    const setRir = lastLoaded.setRirs[k] ?? lastRir;
+    const setRir = lastLoaded.settledRirs[k] ?? lastRir;
     if (!(kg > 0) || r <= 0 || setRir == null) return 0;
     return Math.min(r, Math.floor(30 * ((L * (1 + (r + setRir) / 30)) / kg - 1) - rir(i)));
   };
@@ -823,7 +865,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
   // Same load, same lifter: the first set's reps plus what it had left over the target reserve
   // (inverting the capped e1RM would say 12 reps at 2 in reserve are "10 reps possible") — as
   // long as the later sets held up (their targets met, or within two reps of the top).
-  const firstRir = lastLoaded.setRirs[0] ?? lastLoaded.rir;
+  const firstRir = lastLoaded.settledRirs[0] ?? lastLoaded.rir;
   const firstCould = firstRir != null ? (lastReps[0] ?? 0) + Math.max(0, firstRir - rir(0)) : 0;
   const heldUp = knownTargets ? metTargets : minReps >= widenTop - 2;
   const readyByEffort = lastRir != null && (repsAt(L, 0) >= widenTop || (!bigJump && heldUp && firstCould >= widenTop));
@@ -960,5 +1002,5 @@ export function estimateStart(def: ExerciseDefinition, ctx: ProgressionContext, 
   void reps;
   const repAdjust = loadForReps(1, top + 1) / loadForReps(1, def.defaults.repMax + 1);
   const raw = ctx.bodyMassKg * def.bodyweightMultiplier * EXPERIENCE_FACTOR[ctx.profile.experience] * sexFactor(ctx.profile.sex, def) * ageFactor(age) * CONSERVATIVE_START * Math.min(1.15, repAdjust);
-  return { kg: floorLoad(raw, def, unit), why: `A conservative start from your bodyweight and ${ctx.profile.experience} level — adjust after the first set.`, brief: "A careful first guess; adjust after set 1", source: "estimate" };
+  return { kg: floorLoad(raw, def, unit), why: `A conservative start from your bodyweight and ${ctx.profile.experience} level. After the first set, say how many more you could have done and the rest adjusts.`, brief: "A careful first guess; set 1 finds your weight", source: "estimate" };
 }

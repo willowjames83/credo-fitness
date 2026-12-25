@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { CredoMark } from "@/components/app/credo-mark";
 import { cn } from "@/lib/cn";
+import { useFeatures } from "@/lib/features";
 
 export interface CoachEntryProps {
   /** Prefill the coach's message field (`/app/coach?q=…`). */
@@ -29,8 +32,8 @@ export function coachHref({
 }
 
 /**
- * A small way into the coach from any screen (Today, the workout summary, Programs…). Pure link,
- * no data: safe to mount anywhere, including server components.
+ * A small way into the coach from any screen (Today, a score, an exercise…). Nothing where the
+ * server has no coach, so it never leads to a dead end.
  *
  *   <CoachEntry />
  *   <CoachEntry prompt="Why did my bench stall?" description="Your bench has been flat for 4 weeks" />
@@ -44,6 +47,8 @@ export function CoachEntry({
   variant = "card",
   className,
 }: CoachEntryProps) {
+  const { ai } = useFeatures();
+  if (!ai) return null;
   const href = coachHref({ prompt, intent });
   const heading = title ?? (intent === "plan" ? "Build a plan with the coach" : "Ask your coach");
   const line =

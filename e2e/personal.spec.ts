@@ -147,3 +147,30 @@ test("every category has a goal: set it, and its page shows where you stand", as
   const prefs = (await readLocal(page, "preferences"))[0]!;
   expect(prefs).toMatchObject({ strengthDaysTarget: 5, mindDaysTarget: 7 });
 });
+
+test("a category that is off leaves Today and the tabs; its page and its data stay", async ({ page }) => {
+  await seed(page, { plan: "trial" });
+  const tabs = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await expect(page.getByTestId("protein-today")).toBeVisible();
+  await expect(tabs.getByRole("link")).toHaveText(["Today", "Train", "Protein", "Progress", "You"]);
+  const before = (await readLocal(page, "proteinEntries")).length;
+
+  await page.goto("/app/you/score");
+  await page.getByRole("switch", { name: /^Nutrition/ }).click();
+  await expect(tabs.getByRole("link")).toHaveText(["Today", "Train", "Progress", "You"]);
+  await page.getByRole("link", { name: /^Your protein log is kept/ }).click();
+  await expect(page.getByRole("heading", { name: "Protein", level: 1 })).toBeVisible();
+  expect((await readLocal(page, "proteinEntries")).length).toBe(before);
+
+  await page.goto("/app");
+  await expect(page.getByText("Zone 2 minutes")).toBeVisible();
+  await expect(page.getByTestId("protein-today")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /grams of protein$/ })).toHaveCount(0);
+
+  // With cardio off as well there is nothing left for that card.
+  await page.goto("/app/you/score");
+  await page.getByRole("switch", { name: /^Cardio/ }).click();
+  await page.goto("/app");
+  await expect(page.getByTestId("week-strip-count")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This week" })).toHaveCount(0);
+});

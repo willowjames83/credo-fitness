@@ -15,6 +15,9 @@ test("the seeded user sees a Credo Score, pillar cards and today's session", asy
   });
   await expect(session).toBeVisible();
   await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
+  // One home per fact: the week's sessions are counted once, in the strip.
+  await expect(page.getByTestId("week-strip-count")).toHaveCount(1);
+  await expect(page.getByText("Strength sessions", { exact: true })).toHaveCount(0);
   // Muscle recovery lives on Train only; the coach is a header button.
   await expect(page.getByRole("heading", { name: "Muscle recovery" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ask your coach" })).toHaveAttribute("href", "/app/coach");

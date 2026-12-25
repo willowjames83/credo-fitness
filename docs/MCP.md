@@ -165,7 +165,7 @@ with a message the model can act on; unknown exercise ids include suggestions.
 ### Write
 
 All writes go through `writeRecords` (same Zod schemas, last-write-wins and `seq` as
-`POST /api/sync`) with fresh ids and `updatedAt: Date.now()`, so devices receive them on their
+`POST /api/sync`) with fresh ids and `updatedAt: Date.now()` (`import_history` keeps the records' own), so devices receive them on their
 next sync.
 
 | Tool | Inputs | Notes |
@@ -178,6 +178,7 @@ next sync.
 | `set_exercise_preference` | `exercise_id`, `favorite?`, `avoid?`, `note?` (null clears) | Favourite and avoid are mutually exclusive |
 | `set_active_program` | `program_id` | A user program or a library template id (copied into the user's programs); starts at week 1 |
 | `create_program` | `name`, `days[{label, exercises[{exercise_id, sets, rep_min, rep_max, rest_s?, superset_group?, notes?}]}]`, `summary?`, `goal?`, `difficulty?`, `progression?`, `block_weeks?`, `activate?` | Unknown exercise ids rejected with suggestions |
+| `import_history` | `custom_exercises?`, `workouts?`, `cardio_sessions?` (records in the export format, ≤ 100 per call) | Past training from another app. Adds only: an id already in the account (live or deleted) is left as it is, so calls can be repeated. All or nothing on invalid records; completed workouts only, nothing in the future, every exercise known. Keeps the given ids and `updatedAt` |
 | `delete_record` | `kind` (workouts, cardioSessions, proteinEntries, benchmarkResults, bodyMetrics, programs), `id` | Soft-deletes only records created through MCP by this user in the last 24 hours |
 
 `delete_record`'s limit is enforced server-side: every record a write tool *creates* is recorded

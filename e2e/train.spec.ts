@@ -1,4 +1,9 @@
-import { expect, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
+import { expect, onboard, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
+
+// A Monday morning in the demo history: "Full Body A" is next, whatever day the suite runs.
+const TODAY = "2026-11-30T10:00:00";
+const DAY = 86_400_000;
+test.use({ today: TODAY });
 
 // Plan: trial (refreshing the adaptive plan is Pro).
 async function seed(page: Page) {
@@ -295,7 +300,7 @@ test.describe("Train · the plan's intent", () => {
     await expect(page.getByText("Active", { exact: true }).first()).toBeVisible();
 
     await page.goto("/app");
-    const today = (await page.getByTestId("today-strength-sessions").textContent())!.match(/(\d+) \//)![1];
+    const today = (await page.getByTestId("week-strip-count").textContent())!.match(/^(\d+) of/)![1];
     expect(Number(today)).toBeGreaterThan(0);
     await page.goto("/app/train");
     await expect(page.getByRole("region", { name: "This week", exact: true })).toContainText(new RegExp(`${today} of \\d`));
@@ -386,8 +391,13 @@ test.describe("Train · the plan's intent", () => {
     expect(active?.programId ?? null).toBeNull();
 
     await page.getByRole("button", { name: /^Complete (set 1 of \d+|warm-up)$/ }).click();
-    // Wait until the set is saved as done before finishing.
-    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+    // Wait until the set is saved before finishing (a one-set opener moves straight to the next lift).
+    await expect
+      .poll(async () => {
+        const w = (await readLocal(page, "workouts")).find((x) => x.id === active!.id) as { exercises: Array<{ sets: Array<{ completedAt?: number | null }> }> };
+        return w.exercises.flatMap((e) => e.sets).filter((x) => x.completedAt).length;
+      })
+      .toBe(1);
     // No drawer from the hub is left behind on the logger (it would host the logger's dialogs).
     await expect(page.locator('[data-sheet-layer="drawer"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
@@ -470,6 +480,41 @@ test.describe("Train · logging a session", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(page).toHaveURL(/\/app\/train\/session/);
+  });
+
+  test("a lift Credo does not know: how many more could you have done? corrects the sets to come", async ({ page }) => {
+    await page.goto("/app");
+    await onboard(page);
+    await page.waitForURL((u) => u.pathname === "/app");
+    await page.goto("/app/train/session?start=next");
+    const complete = page.getByRole("button", { name: /^Complete (set \d+ of \d+|warm-up)$/ });
+    const ask = page.getByRole("region", { name: /: how many more reps could you have done\?$/ });
+    const header = page.locator("[data-logger-header]");
+    await expect(complete).toBeVisible();
+    // Primers and power work at a light, fixed effort are not asked about; the first main lift is.
+    for (let i = 1; i <= 20 && (await ask.count()) === 0; i++) {
+      await complete.click();
+      await expect(header).toContainText(new RegExp(`\\b${i}/\\d+ sets`));
+    }
+    await expect(ask).toBeInViewport({ ratio: 1 });
+    const weight = page.getByRole("button", { name: /^Weight: / });
+    const load = async () => Number((await weight.textContent())!.match(/[\d.]+/)![0]);
+    const guess = await load();
+    await ask.getByRole("button", { name: "7–9 more reps" }).click();
+    await expect(ask).toHaveCount(0);
+    const hint = page.getByRole("status").filter({ hasText: "Too light — next set" });
+    await expect(hint).toBeInViewport();
+    expect(await load()).toBeGreaterThan(guess);
+    // The change is the lifter's to refuse…
+    await hint.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(load).toBe(guess);
+    // …and the answer already stands for this load: it is not asked again.
+    await complete.click();
+    await expect(ask).toHaveCount(0);
+    const active = (await readLocal(page, "workouts")).find((w) => w.status === "active")!;
+    const rated = (active.exercises as Array<{ rir?: number | null; sets: Array<{ rir?: number | null }> }>).filter((e) => e.sets.some((x) => x.rir === 8));
+    expect(rated).toHaveLength(1);
+    expect(rated[0]!.rir ?? null).toBeNull();
   });
 
   test("a full session: one tap per set, marks on sets that beat last time, and a summary that says what it did", async ({ page }) => {
@@ -592,10 +637,10 @@ test.describe("Train · logging a session", () => {
     await expect(pastSheet).toBeVisible();
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     // Never in the future.
-    await pastSheet.getByLabel("Date").fill(iso(new Date(Date.now() + 86_400_000)));
+    await pastSheet.getByLabel("Date").fill(iso(new Date(Date.parse(TODAY) + DAY)));
     await expect(pastSheet.getByRole("alert")).toContainText("future");
     await expect(pastSheet.getByRole("button", { name: "Log it" })).toBeDisabled();
-    const yesterday = new Date(Date.now() - 86_400_000);
+    const yesterday = new Date(Date.parse(TODAY) - DAY);
     await pastSheet.getByLabel("Date").fill(iso(yesterday));
     await pastSheet.getByLabel("Start").fill("07:30");
     await pastSheet.getByRole("button", { name: "Log it" }).click();
@@ -640,7 +685,7 @@ test.describe("Train · logging a session", () => {
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Change date" }).click();
     const when = page.getByRole("dialog", { name: "When was it?" });
-    const d = new Date(Date.now() - 2 * 86_400_000);
+    const d = new Date(Date.parse(TODAY) - 2 * DAY);
     await when.getByLabel("Date").fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
     await when.getByLabel("Start").fill("18:00");
     await when.getByRole("button", { name: "Finish workout" }).click();

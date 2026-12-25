@@ -46,6 +46,8 @@ export interface ExerciseCardProps {
   note: string | null;
   selectedSetId: string | null;
   hint: LiveHint | null;
+  /** The effort question about this exercise, when one is open: shown by the next set. */
+  question?: ReactNode;
   onUndoHint: () => void;
   onSelectSet: (setId: string) => void;
   onChangeSet: (setId: string, patch: SetPatch, cascade: boolean) => void;
@@ -73,7 +75,10 @@ export function ExerciseCard(p: ExerciseCardProps) {
   const selected = ex.sets.find((s) => s.id === p.selectedSetId) ?? null;
   const hintBeforeId = selected && !selected.completedAt ? selected.id : null;
   const hintAtEnd = hintBeforeId === null;
-  const hintEl = p.hint ? (
+  // An open question takes the hint's place: its answer is what the next hint will say.
+  const hintEl = p.question ? (
+    p.question
+  ) : p.hint ? (
     <div
       role="status"
       className={cn(

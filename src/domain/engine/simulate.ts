@@ -6,7 +6,10 @@
  *
  *  - Each exercise has a true capacity: a 1RM in kg for loaded work, a max rep count for
  *    bodyweight reps, a max hold for timed work and a max load per hand for carries. It is set at
- *    first exposure so the engine's (conservative) first prescription leaves ~4 reps in reserve.
+ *    first exposure so the engine's (conservative) first prescription leaves ~4 reps in reserve —
+ *    which assumes the first guess is about right. `strength` gives a lifter true 1RMs instead,
+ *    whatever the engine guesses, and has them answer "how many more?" (§3.6a) while a lift's
+ *    weight is being found.
  *  - Within a session the lifter does the target reps when able; each later working set has
  *    half a rep less in the tank (fatigue). Reps possible at a load come from inverse Epley.
  *    Reported RIR = reps possible − reps done (0 = failed short of the target).
@@ -23,8 +26,9 @@
  *    deterministic. Layoffs skip whole weeks.
  */
 import { getExercise } from "../catalog/exercises";
-import type { Equipment, Id, Preferences, Profile, Program, Readiness, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
+import type { Equipment, ExerciseDefinition, Id, Preferences, Profile, Program, Readiness, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
 import { addDays } from "../units";
+import { RESERVE_ANSWERS, answerReserve, asksForReserve, isFindingWeight } from "./calibration";
 import { generateProgram } from "./generator";
 import { isPower } from "./roles";
 import { advanceProgramState, buildWorkout, nextSession } from "./session";
@@ -41,6 +45,11 @@ export interface SimLifter {
   readiness?: (week: number, session: number) => Readiness;
   /** True-strength ceilings (kg 1RM) — the lifter stops improving there. */
   ceilings?: Readonly<Record<Id, number>>;
+  /**
+   * True 1RMs (kg) this lifter starts with, instead of ones derived from the first prescription.
+   * These lifts also get the logger's in-session correction, answered honestly.
+   */
+  strength?: Readonly<Record<Id, number>>;
   /** Fraction of the plan's sets the lifter does in a given week (default 1): models light weeks. */
   volumeFraction?: (week: number) => number;
 }
@@ -129,7 +138,7 @@ export function runSimulation(input: SimulationInput): SimResult {
     proteinPresets: [],
     bodyMetrics: input.base?.bodyMetrics ?? [],
   };
-  const capacity = new Map<Id, number>();
+  const capacity = new Map<Id, number>(Object.entries(lifter.strength ?? {}));
   /** Trained weeks per exercise so far. */
   const exposure = new Map<Id, number>();
   const sessions: SimSession[] = [];
@@ -150,7 +159,12 @@ export function runSimulation(input: SimulationInput): SimResult {
       if (!next) return;
       const readiness = lifter.readiness?.(week, si) ?? "normal";
       const built = buildWorkout(data, { programDay: next.day, program: next.program, week: next.week, now: at, newId, readiness });
-      const done = perform(built, at, capacity, hardSets, lifter.volumeFraction?.(week) ?? 1);
+      const finding = new Set(
+        built.exercises
+          .filter((e) => lifter.strength?.[e.exerciseId] != null && isFindingWeight(e, { workouts: data.workouts, workout: built, def: getExercise(e.exerciseId) }))
+          .map((e) => e.id),
+      );
+      const done = perform(built, at, capacity, hardSets, lifter.volumeFraction?.(week) ?? 1, finding);
       if (input.until != null && (done.endedAt ?? at) > input.until) return;
       data = { ...data, workouts: [...data.workouts, done], programState: advanceProgramState(data.programState!, program, at + 3_600_000) };
       sessions.push({ week, at, workout: done });
@@ -171,7 +185,7 @@ export function runSimulation(input: SimulationInput): SimResult {
 }
 
 /** The lifter performs a built workout: target reps when able, honest RIR. */
-function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets: Map<Id, number>, volumeFraction: number): Workout {
+function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets: Map<Id, number>, volumeFraction: number, finding: ReadonlySet<Id>): Workout {
   let t = at;
   const exercises = w.exercises.map((e): WorkoutExercise => {
     const def = getExercise(e.exerciseId);
@@ -188,6 +202,10 @@ function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets:
       else capacity.set(def.id, Math.max(first.massKg, 1) * 1.5);
     }
     const cap = capacity.get(def.id) ?? 0;
+    if (finding.has(e.id)) {
+      t += 120_000 * e.sets.length;
+      return findWeight(e, def, cap, t, hardSets);
+    }
     const keep = Math.max(1, Math.round(working.length * volumeFraction));
     let wi = 0;
     let lastRir: number | null = null;
@@ -225,4 +243,24 @@ function perform(w: Workout, at: Timestamp, capacity: Map<Id, number>, hardSets:
     return { ...e, sets, rir: lastRir == null ? null : Math.min(3, lastRir) };
   });
   return { ...w, exercises, status: "completed", endedAt: t + 60_000, updatedAt: t + 60_000 };
+}
+
+/** The lifter does an exercise whose weight is being found, answering "how many more?" honestly. */
+function findWeight(e: WorkoutExercise, def: ExerciseDefinition, oneRm: number, t: Timestamp, hardSets: Map<Id, number>): WorkoutExercise {
+  let ex = e;
+  let nth = 0;
+  for (const { id } of e.sets) {
+    const s = ex.sets.find((x) => x.id === id)!;
+    const target = s.targetReps ?? e.target.repMin;
+    const possible = Math.floor(repsPossible(oneRm, s.massKg) - (s.kind === "working" ? 0.5 * nth++ : 0));
+    const reps = s.kind === "working" ? Math.max(0, Math.min(target, possible)) : (s.reps ?? 0);
+    ex = { ...ex, sets: ex.sets.map((x) => (x.id === id ? { ...x, reps, completedAt: t } : x)) };
+    if (s.kind !== "working") continue;
+    const left = possible - reps;
+    if (left <= 4) hardSets.set(def.id, (hardSets.get(def.id) ?? 0) + 1);
+    if (!asksForReserve(ex, id)) continue;
+    const answer = reps === 0 ? RESERVE_ANSWERS[0] : RESERVE_ANSWERS[left <= 0 ? 0 : left <= 3 ? 1 : left <= 6 ? 2 : left <= 9 ? 3 : 4]!;
+    ex = answerReserve(ex, id, answer.rir, { def }).exercise;
+  }
+  return ex;
 }

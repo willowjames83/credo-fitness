@@ -30,6 +30,7 @@ import {
 import { ProBadge, UpgradePrompt, planHref } from "@/components/billing/pro-gate";
 import { useProgramLimit } from "@/components/billing/program-limit";
 import { useCan } from "@/components/billing/use-entitlement";
+import { useFeatures } from "@/lib/features";
 
 /** `/app/train/programs`: "Which program am I on? Change it." Active program, build, yours, library. */
 export function ProgramsScreen() {
@@ -47,6 +48,7 @@ export function ProgramsScreen() {
   const block = next ? blockLine(next.deload) : null;
   const adaptive = useCan("adaptive_plans");
   const aiPlans = useCan("ai_plans");
+  const { ai } = useFeatures();
   const limit = useProgramLimit();
 
   async function newCustom() {
@@ -158,13 +160,15 @@ export function ProgramsScreen() {
               </Button>
             )}
             <div className="flex flex-wrap justify-center gap-x-1">
-              <Link
-                href={aiPlans ? coachHref({ intent: "plan" }) : planHref({ feature: "ai_plans" })}
-                className="flex min-h-11 items-center gap-1.5 rounded-control px-3 text-13 font-semibold text-text-2 hover:text-text active:bg-surface-2"
-              >
-                <Sparkles aria-hidden className="size-4" />
-                Generate with AI {aiPlans ? null : <ProBadge feature="ai_plans" />}
-              </Link>
+              {ai ? (
+                <Link
+                  href={aiPlans ? coachHref({ intent: "plan" }) : planHref({ feature: "ai_plans" })}
+                  className="flex min-h-11 items-center gap-1.5 rounded-control px-3 text-13 font-semibold text-text-2 hover:text-text active:bg-surface-2"
+                >
+                  <Sparkles aria-hidden className="size-4" />
+                  Generate with AI {aiPlans ? null : <ProBadge feature="ai_plans" />}
+                </Link>
+              ) : null}
               <button
                 type="button"
                 onClick={newCustom}

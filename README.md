@@ -108,7 +108,7 @@ Development-only screens: `/app/dev/seed` (replaces local data with an eight-wee
   `playwright install` on the shared dev machine). It uses dev-only routes (`/app/dev/seed`), so
   it runs against `next dev`, with `CREDO_AI_FAKE=1`. Run `e2e/billing.spec.ts` with
   `CREDO_BILLING_FAKE=1` and the other specs without it (they assume billing off; they also pass
-  with the fake on, as every spec seeds its plan). CI does both; see `.github/workflows/ci.yml`.
+  with the fake on, as every spec seeds its plan). CI does both; it runs by hand until launch, see `.github/workflows/ci.yml`.
   `e2e/a11y.spec.ts` runs axe-core (WCAG 2.1 A/AA) over the public and app routes in both themes;
   `src/app/contrast.test.ts` computes AA contrast for the real token pairs.
 

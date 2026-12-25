@@ -233,6 +233,7 @@ describe("tool definitions", () => {
       [
         "create_program",
         "delete_record",
+        "import_history",
         "log_benchmark",
         "log_body_metric",
         "log_cardio_session",
