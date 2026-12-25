@@ -1,8 +1,9 @@
 name: CI
 
+# Manual until launch: run it from the Actions tab ("Run workflow"). To check every push and pull
+# request again, add `push:` and `pull_request:` here (docs/LAUNCH.md, "CI").
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

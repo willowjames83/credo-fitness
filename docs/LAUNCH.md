@@ -68,9 +68,10 @@ needs a person with the accounts and the authority. Details for most of them are
 - [ ] Proofread the blog for claims you are comfortable standing behind.
 
 ## CI
-- [ ] `.github/workflows/ci.yml` has **never run on GitHub**. Push a branch and make sure all three
-      jobs (check + build, production smoke, end-to-end in both billing modes) go green; the
-      e2e job downloads Chromium on its first run.
+- [ ] Automatic checks are off until launch (owner's choice): `.github/workflows/ci.yml` runs only
+      by hand, from the Actions tab. Before going live, run it once on `main`, see all three jobs
+      (check + build, production smoke, end-to-end in both billing modes) go green, and put `push`
+      and `pull_request` back under `on:`.
 
 ## On the day
 - [ ] `GET /api/features` shows the expected `{ accounts, ai, billing }` and neither fake is set.
