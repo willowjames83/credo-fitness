@@ -8,6 +8,7 @@ import type { Workout, WorkoutExercise } from "../types";
 import { bestE1rm } from "./e1rm";
 import { runSimulation, type SimResult } from "./simulate";
 import { stepKg } from "./progression";
+import { liftPercentile } from "../scoring/standards";
 import { buildWorkout, nextSession } from "./session";
 
 const START = new Date(2026, 0, 5, 7).getTime(); // Monday
@@ -187,4 +188,62 @@ describe("readiness", () => {
     const deloadWeeks = [...new Set(r.sessions.filter((s) => s.workout.isDeload).map((s) => s.week))];
     expect(deloadWeeks).toEqual([4]);
   });
+});
+
+describe("finding the weight (§3.6a): real lifters, not ones the first guess happens to fit", () => {
+  const LIFTS = ["back_squat", "bench_press", "trap_bar_deadlift"] as const;
+  const BODY = { male: 81.6, female: 77 } as const;
+  /** The 1RM (kg) at a percentile of the app's own standards. */
+  const oneRm = (lift: (typeof LIFTS)[number], sex: "male" | "female", pct: number) => {
+    let kg = 10;
+    while (liftPercentile(lift, kg, BODY[sex], sex, 41) < pct) kg += 0.25;
+    return kg;
+  };
+  /** Load ÷ the load that fits the set's own target, for every working set of each session of a lift. */
+  const fit = (sex: "male" | "female", pct: number) => {
+    const strength = Object.fromEntries(LIFTS.map((l) => [l, oneRm(l, sex, pct)]));
+    const day = "2026-01-04";
+    const r = runSimulation({
+      profile: profile({ birthYear: 1985, experience: "intermediate", goal: "longevity", sex }),
+      preferences: preferences({ daysPerWeek: 3, sessionMinutes: 60 }),
+      equipment: ALL_EQUIPMENT,
+      start: START,
+      weeks: 3,
+      lifter: { gainPerWeek: 0, strength },
+      base: { bodyMetrics: [{ id: "bw", createdAt: START, updatedAt: START, day, kind: "weight_kg", value: BODY[sex], source: "manual" }] as never },
+    });
+    return LIFTS.map((lift) => {
+      const sessions = r.sessions
+        .flatMap((s) => s.workout.exercises.filter((e) => e.exerciseId === lift))
+        .map((e) => e.sets.filter((s) => s.kind === "working").map((s) => s.massKg / (strength[lift]! / (1 + (s.targetReps! + s.targetRir!) / 30))));
+      return { lift, sessions };
+    }).filter((l) => l.sessions.length >= 2);
+  };
+
+  for (const sex of ["male", "female"] as const) {
+    it(`${sex}, average: right within the first session`, () => {
+      const lifts = fit(sex, 50);
+      expect(lifts.length).toBeGreaterThan(1);
+      for (const { lift, sessions } of lifts) {
+        expect(sessions[0]!.at(-1)!, lift).toBeGreaterThanOrEqual(0.92);
+        expect(Math.max(...sessions.flat()), lift).toBeLessThanOrEqual(1.06);
+      }
+    });
+    it(`${sex}, strong (75th and 90th percentile): right by the second session`, () => {
+      for (const pct of [75, 90]) {
+        for (const { lift, sessions } of fit(sex, pct)) {
+          expect(sessions[0]![0]!, lift).toBeLessThan(0.75); // the first guess alone is far off
+          expect(sessions[1]!.at(-1)!, `${pct} ${lift}`).toBeGreaterThanOrEqual(0.92);
+          expect(Math.max(...sessions.flat()), `${pct} ${lift}`).toBeLessThanOrEqual(1.06);
+        }
+      }
+    });
+    it(`${sex}, 25th percentile: too heavy a guess comes down after one set and stays down`, () => {
+      for (const { lift, sessions } of fit(sex, 25)) {
+        expect(sessions[0]![0]!, lift).toBeGreaterThan(1.05);
+        expect(Math.max(...sessions[0]!.slice(1), ...sessions.slice(1).flat()), lift).toBeLessThanOrEqual(1.06);
+        expect(sessions[1]!.at(-1)!, lift).toBeGreaterThanOrEqual(0.9);
+      }
+    });
+  }
 });

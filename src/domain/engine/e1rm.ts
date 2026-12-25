@@ -147,14 +147,24 @@ export interface ExerciseSession {
   maxReps: number;
   maxDurationS: number;
   maxDistanceM: number;
-  /** Post-exercise RIR, else the lowest per-set RIR, else null. */
+  /** Post-exercise RIR, else the lowest per-set RIR at the working load, else null. */
   rir: number | null;
   /** Reps of every completed working set, in order. */
   reps: number[];
   /** Per-set RIR as logged (null where the set has none), in order. */
   setRirs: Array<number | null>;
+  /**
+   * Per-set RIR from the first set at `topMassKg` on, in line with `topSetReps`. Lighter sets
+   * before it were on the way up to the working load, so their effort says nothing about it.
+   */
+  settledRirs: Array<number | null>;
   /** Reps of the sets performed at `topMassKg`, in order. */
   topSetReps: number[];
+  /**
+   * The lighter load the session came down to after every set at the top one left nothing in
+   * reserve, with the sets done there; null when it did not.
+   */
+  eased: { massKg: number; reps: number[]; rirs: Array<number | null> } | null;
   /** Target the session was prescribed, when known. */
   target: { repMin: number; repMax: number } | null;
 }
@@ -201,7 +211,16 @@ export function exerciseHistory(
       bestSet = { massKg: s?.massKg ?? 0, reps: maxReps };
     }
     const exRir = entries.map((e) => e.rir).find((r) => r != null);
-    const loggedRirs = sets.map((s) => s.rir).filter((r): r is number => r != null);
+    const topMassKg = Math.max(0, ...sets.map((s) => s.massKg));
+    const atTop = (s: WorkoutSet) => Math.abs(s.massKg - topMassKg) < 1e-6;
+    const settledRirs = sets.slice(Math.max(0, sets.findIndex(atTop))).map((s) => s.rir ?? null);
+    const loggedRirs = settledRirs.filter((r): r is number => r != null);
+    const down = sets[sets.length - 1]!.massKg;
+    const lighter = sets.filter((s) => Math.abs(s.massKg - down) < 1e-6);
+    const eased =
+      down > 0 && down < topMassKg - 1e-6 && sets.filter(atTop).every((s) => s.rir === 0)
+        ? { massKg: down, reps: lighter.map((s) => s.reps ?? 0), rirs: lighter.map((s) => s.rir ?? null) }
+        : null;
     const first = entries[0];
     out.push({
       workoutId: w.id,
@@ -209,7 +228,7 @@ export function exerciseHistory(
       bestSet,
       e1rmKg: bestE,
       performedE1rmKg: bestPerformed,
-      topMassKg: Math.max(0, ...sets.map((s) => s.massKg)),
+      topMassKg,
       volumeKg: sets.reduce((acc, s) => acc + s.massKg * (s.reps ?? 0) * sideFactor, 0),
       sets: sets.length,
       totalReps: sets.reduce((acc, s) => acc + (s.reps ?? 0), 0),
@@ -219,10 +238,9 @@ export function exerciseHistory(
       rir: exRir ?? (loggedRirs.length > 0 ? Math.min(...loggedRirs) : null),
       reps: sets.map((s) => s.reps ?? 0),
       setRirs: sets.map((s) => s.rir ?? null),
-      topSetReps: (() => {
-        const top = Math.max(0, ...sets.map((s) => s.massKg));
-        return sets.filter((s) => Math.abs(s.massKg - top) < 1e-6).map((s) => s.reps ?? 0);
-      })(),
+      settledRirs,
+      topSetReps: sets.filter(atTop).map((s) => s.reps ?? 0),
+      eased,
       target: first ? { repMin: first.target.repMin, repMax: first.target.repMax } : null,
     });
   }

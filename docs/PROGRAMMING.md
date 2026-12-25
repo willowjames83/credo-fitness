@@ -285,7 +285,8 @@ returns the first working set of `recommendSets`.
 
 Safety: no working-load jump above 10% between sessions, except a ladder change, or when the
 smallest available increment is itself above 10% (light dumbbells) — then only after the
-widened range is complete, and reps drop to what the e1RM supports. Starting loads from a known
+widened range is complete, and reps drop to what the e1RM supports — or when the lifter said the
+last set had 4 or more left (§3.6a, up to +25%). Starting loads from a known
 or onboarding 1RM are the Epley load for the target reps + 2 in reserve **(owner)** (never above
 80% of the 1RM); derived lifts get one more rep of margin; bodyweight estimates stay deliberately
 light.
@@ -392,6 +393,29 @@ the level 12 weeks ago). Next-time steps read one way everywhere: "+5 → 135 lb
   arms 72% that evening; it now reads back 37% (recovering), shoulders 15% and arms 14% (fresh), and
   Auto picks upper because the legs are still recovering.
 
+### 3.6a Finding the weight (`engine/calibration.ts`)
+
+The first load of an unknown lift is a careful guess from bodyweight. Lifters differ far more than
+their bodyweights do: against the app's own standards it is 80–90% of the right load for an average
+lifter, 52–70% for a strong one, and too heavy for a weak one. "Too easy" cannot say how far off it
+is, so at 10% a session a strong lifter used to need six weeks or more to reach a useful weight.
+
+- **When** (`isFindingWeight`, derived): a loaded, rep-based lift that is not a primer, power work or
+  a carry, with no effort answer yet or whose last session was at 3+ in reserve. Never in a deload,
+  the first week back from a layoff, or a session logged after the fact.
+- **The question** replaces "how did it feel?" for that lift: how many more could you have done?
+  0 · 1–3 · 4–6 · 7–9 · 10+, stored as the set's RIR (0, 2, 5, 8, 10). Asked once per load
+  (`asksForReserve`), so it stops when the weight stops moving; after a top set only once. A set of
+  0 reps, or per-set effort of 0–2, answers it without asking (`reserveKnown`).
+- **The correction** (`answerReserve`): within a rep of the set's target effort is right. Otherwise
+  the working sets to come get the Epley load for their own target from all the reps the set had
+  (`correctedLoadKg`, without the 12-rep cap), rounded down to real plates, at most +25% a set.
+  Back-offs follow a corrected top set at 90%. Applied at once, with Undo.
+- **Next session** (`recommendSets`): the last answer at the working load still at 4+ → the same
+  correction instead of one step. A session that worked its way up counts from the load it ended
+  on (`ExerciseSession.settledRirs`); one that came down because the first load left nothing
+  counts from the lighter load (`ExerciseSession.eased`).
+
 ### 3.7 Warm-ups
 
 Ramp sets scale with the working load relative to bodyweight (both hands for dumbbells): none
@@ -496,6 +520,11 @@ deadlifts so every major muscle gets the minimum dose.
   run-down readiness trims at most ~25% of the session's sets (3+-set exercises, accessories
   first) and lightens or eases every exercise; three run-down sessions
   bring the deload forward.
+- **Finding the weight** (`simulate.test.ts`, `SimLifter.strength`): the harness above sets the
+  lifter's strength from the first prescription, so it cannot see a wrong first guess. These lifters
+  have true 1RMs from the app's own standards instead, both sexes: at the 50th percentile the last
+  set of session one is at 92% or more of the right load; at the 75th and 90th, session two; at the
+  25th the too-heavy guess comes down after one set. After that, never more than 6% over.
 - **Deload calendar** (`block.test.ts`): weeks 7/14 with full adherence; a 50% week in week 4
   moves the deload to week 11; ~65% for three weeks cuts it and restarts the count; 70% and 75%
   still deload; exactly 60% is light.

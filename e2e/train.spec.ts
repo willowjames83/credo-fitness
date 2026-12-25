@@ -1,4 +1,4 @@
-import { expect, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
+import { expect, onboard, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
 
 // Plan: trial (refreshing the adaptive plan is Pro).
 async function seed(page: Page) {
@@ -295,7 +295,7 @@ test.describe("Train · the plan's intent", () => {
     await expect(page.getByText("Active", { exact: true }).first()).toBeVisible();
 
     await page.goto("/app");
-    const today = (await page.getByTestId("today-strength-sessions").textContent())!.match(/(\d+) \//)![1];
+    const today = (await page.getByTestId("week-strip-count").textContent())!.match(/^(\d+) of/)![1];
     expect(Number(today)).toBeGreaterThan(0);
     await page.goto("/app/train");
     await expect(page.getByRole("region", { name: "This week", exact: true })).toContainText(new RegExp(`${today} of \\d`));
@@ -470,6 +470,41 @@ test.describe("Train · logging a session", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await expect(page).toHaveURL(/\/app\/train\/session/);
+  });
+
+  test("a lift Credo does not know: how many more could you have done? corrects the sets to come", async ({ page }) => {
+    await page.goto("/app");
+    await onboard(page);
+    await page.waitForURL((u) => u.pathname === "/app");
+    await page.goto("/app/train/session?start=next");
+    const complete = page.getByRole("button", { name: /^Complete (set \d+ of \d+|warm-up)$/ });
+    const ask = page.getByRole("region", { name: /: how many more reps could you have done\?$/ });
+    const header = page.locator("[data-logger-header]");
+    await expect(complete).toBeVisible();
+    // Primers and power work at a light, fixed effort are not asked about; the first main lift is.
+    for (let i = 1; i <= 20 && (await ask.count()) === 0; i++) {
+      await complete.click();
+      await expect(header).toContainText(new RegExp(`\\b${i}/\\d+ sets`));
+    }
+    await expect(ask).toBeInViewport({ ratio: 1 });
+    const weight = page.getByRole("button", { name: /^Weight: / });
+    const load = async () => Number((await weight.textContent())!.match(/[\d.]+/)![0]);
+    const guess = await load();
+    await ask.getByRole("button", { name: "7–9 more reps" }).click();
+    await expect(ask).toHaveCount(0);
+    const hint = page.getByRole("status").filter({ hasText: "Too light — next set" });
+    await expect(hint).toBeInViewport();
+    expect(await load()).toBeGreaterThan(guess);
+    // The change is the lifter's to refuse…
+    await hint.getByRole("button", { name: "Undo" }).click();
+    await expect.poll(load).toBe(guess);
+    // …and the answer already stands for this load: it is not asked again.
+    await complete.click();
+    await expect(ask).toHaveCount(0);
+    const active = (await readLocal(page, "workouts")).find((w) => w.status === "active")!;
+    const rated = (active.exercises as Array<{ rir?: number | null; sets: Array<{ rir?: number | null }> }>).filter((e) => e.sets.some((x) => x.rir === 8));
+    expect(rated).toHaveLength(1);
+    expect(rated[0]!.rir ?? null).toBeNull();
   });
 
   test("a full session: one tap per set, marks on sets that beat last time, and a summary that says what it did", async ({ page }) => {

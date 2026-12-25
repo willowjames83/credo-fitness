@@ -320,12 +320,24 @@ carry only to later sets without a target of their own that had the same value.
   set of hard (≤ 3 in reserve, or unprescribed) rep-based work that is not a primer, power drill
   or carry, and whose sets carry no RIR of their own.
 
+### `calibration.ts` — finding a lift's weight (PROGRAMMING.md §3.6a)
+- `isFindingWeight(exercise, {workouts, workout, def, layoff?, custom?})`: no effort answer yet, or
+  the last session was too easy (derived; never in a deload, a first week back or a past session).
+- `asksForReserve(exercise, setId)`: this completed set needs "how many more could you have done?"
+  (once per load). `reserveKnown(set)`: the answer it already gives, else null.
+- `answerReserve(exercise, setId, rir, {def, unit?}) → {exercise, result, massKg}`: records the RIR on
+  the set and corrects the sets to come; `result` is up/down/settled/held/last, in words by
+  `reserveMessage(outcome, {unit, perHand?})`. `RESERVE_ANSWERS`: the five answers and their RIR.
+- In `progression.ts`: `correctedLoadKg(set, rir, target)`, `stillFinding(sessions)`,
+  `FAR_TOO_LIGHT_RIR` (4), `MAX_CORRECTION` (0.25).
+
 ### Test-only: `engine/simulate.ts`, `testing/render-plan.ts`
 `runSimulation({profile, preferences, equipment, start, weeks, lifter?, program?})` and
 `renderPlan(program, audit, {experience, age})` — not exported from `@/domain`. The simulated lifter
 (also the demo seed's history) gains `EARLY_GAIN` (3×) the base rate in a lift's first `EARLY_WEEKS` (4)
 trained weeks, counts a set as hard on its true margin (deload sets do not drive adaptation), keeps
-power work well under its limit and lets carries adapt.
+power work well under its limit and lets carries adapt. `lifter.strength` gives true 1RMs instead of
+ones derived from the first prescription; those lifts answer the reserve question honestly.
 
 ## `cardio/`
 

@@ -154,7 +154,10 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   exercise's, and a mark when the set beats last time or is a record (counted like the records
   list). A changed load carries to later sets that had the same load; reps never overwrite a
   later set's own target. The readiness check-in is one compact row; "how did it feel?" follows
-  only hard rep-based work. Saves never turn a finished or discarded workout back into an active
+  only hard rep-based work. For a lift whose weight Credo is still finding (new, never rated, or
+  last rated too easy) a set asks "How many more could you have done?" instead and the sets to come
+  are corrected on the spot, undoable (PROGRAMMING.md §3.6a). A question sits right above the next
+  set and is kept in view until answered or skipped. Saves never turn a finished or discarded workout back into an active
   one: a second tab adopts the other's edits and closes when the workout is finished there.
 - Finish confirms; its quiet "Change date" (date, start, length — the estimate by default) files
   the session and every set in that window. A session started after the fact shows its date in

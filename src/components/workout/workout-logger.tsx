@@ -26,7 +26,7 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { newId, now } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { alternativesFor, applyReadiness, asksForEffort, liftMeasure, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
+import { alternativesFor, answerReserve, applyReadiness, asksForEffort, asksForReserve, isFindingWeight, reserveKnown, reserveMessage, liftMeasure, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
 import {
   addSet,
   completeSet,
@@ -67,7 +67,7 @@ import { ActionSheet, NotesSheet, PickExerciseSheet, ReorderSheet } from "./logg
 import { PlateSheet } from "./plate-sheet";
 import { RestChip, RestControls, RestSettingsSheet, useRestTimer } from "./rest-timer";
 import { SessionDateSheet, fmtPastDay } from "./session-date-sheet";
-import { RirPrompt } from "./rir-prompt";
+import { ReservePrompt, RirPrompt } from "./rir-prompt";
 import { restText } from "./format";
 import { discardWorkout, finishWorkout, saveActive } from "./session-store";
 import { useKeyboardOpen } from "./use-keyboard-open";
@@ -194,7 +194,10 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const [railOpen, setRailOpen] = useState(false);
   const [restOpen, setRestOpen] = useState(false);
   const [readinessUndo, setReadinessUndo] = useState<{ exercises: WorkoutExercise[]; before: number; after: number } | null>(null);
-  const [rirFor, setRirFor] = useState<Id | null>(null);
+  /** The effort question on screen: about a set while a lift's weight is being found, else the exercise. */
+  const [rirFor, setRirFor] = useState<{ exId: Id; setId: Id | null } | null>(null);
+  /** Lifts whose "how many more?" was waved away: not asked again this session. */
+  const [reserveSkipped, setReserveSkipped] = useState<ReadonlySet<Id>>(new Set());
   const [sheet, setSheet] = useState<SheetName>(null);
   const [plateKg, setPlateKg] = useState(0);
   const [confirm, setConfirm] = useState<"finish" | "discard" | "remove" | null>(null);
@@ -216,6 +219,9 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const labels = useMemo(() => supersetLabels(list), [list]);
   const progress = workoutProgress(workout);
   const allDone = list.length > 0 && progress.pendingSets === 0;
+
+  const program = useMemo(() => data.programs.find((p) => p.id === workout.programId && isLive(p)) ?? null, [data.programs, workout.programId]);
+  const layoff = useMemo(() => (program ? layoffState(data.workouts, workout.startedAt, program.days.length) : null), [data.workouts, program, workout.startedAt]);
 
   // The set being edited: an explicit choice, else the next one to do.
   const autoSet = focused ? focused.sets[nextSetIndex(focused)] ?? null : null;
@@ -271,7 +277,10 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       setHints((h) => ({ ...h, [ex.id]: liveAutoregulation(updated, set.id) }));
       next = latest.current;
     }
-    if (set.kind === "working" && asksForEffort(updated, tracking)) setRirFor(ex.id);
+    if (set.kind === "working") {
+      askEffort(next.exercises.find((e) => e.id === ex.id)!, set.id);
+      next = latest.current;
+    }
     const f = focusAfterSet(next, ex.id, set.id);
     setSelectedSetId(null);
     // The next exercise's card and set are revealed by `useRevealActiveSet`.
@@ -283,6 +292,37 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     } else if (!f.exerciseId) {
       setRest(null);
     }
+  }
+
+  /**
+   * After a working set: while the lift's weight is being found, how many more reps there were
+   * (corrects the sets to come); otherwise, after the last set, how the exercise felt.
+   */
+  function askEffort(ex: WorkoutExercise, setId: Id) {
+    const set = ex.sets.find((x) => x.id === setId)!;
+    const finding = !reserveSkipped.has(ex.id) && isFindingWeight(ex, { workouts: data.workouts, workout, def: focusedDef, layoff });
+    if (finding && asksForReserve(ex, setId)) {
+      const known = reserveKnown(set);
+      if (known == null) setRirFor({ exId: ex.id, setId });
+      else applyReserve(ex.id, setId, known);
+      return;
+    }
+    const answered = finding && ex.sets.some((x) => x.kind === "working" && x.rir != null);
+    if (!answered && asksForEffort(ex, focusedDef?.tracking)) setRirFor({ exId: ex.id, setId: null });
+  }
+
+  /** Correct the sets to come from the reps a set had left. Applied immediately, undoable. */
+  function applyReserve(exId: Id, setId: Id, rir: number) {
+    const ex = latest.current.exercises.find((e) => e.id === exId);
+    const def = ex ? defOf(ex.exerciseId) : undefined;
+    if (!ex || !def) return;
+    const o = answerReserve(ex, setId, rir, { def, unit });
+    commit((w) => ({ ...w, exercises: w.exercises.map((e) => (e.id === exId ? o.exercise : e)) }));
+    const message = reserveMessage(o, { unit, perHand: def.perSide });
+    if (!message) return;
+    const moved = o.result === "up" || o.result === "down";
+    const undo = moved ? Object.fromEntries(ex.sets.filter((x) => !x.completedAt && x.kind === "working").map((x) => [x.id, x.massKg])) : undefined;
+    setHints((h) => ({ ...h, [exId]: { tone: moved ? (o.result as "up" | "down") : "info", message, undo } }));
   }
 
   /**
@@ -451,16 +491,41 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     return `Complete set ${working.indexOf(selectedSet) + 1} of ${working.length}`;
   })();
 
-  const rirExercise = list.find((e) => e.id === rirFor) ?? null;
-  const program = useMemo(() => data.programs.find((p) => p.id === workout.programId && isLive(p)) ?? null, [data.programs, workout.programId]);
+  const rirExercise = list.find((e) => e.id === rirFor?.exId) ?? null;
+  const reserveSets = rirExercise && rirFor?.setId ? rirExercise.sets.filter((x) => x.kind === "working") : null;
+  const reserveSet = reserveSets?.find((x) => x.id === rirFor?.setId && x.completedAt) ?? null;
+  const question =
+    rirExercise && reserveSets && reserveSet ? (
+      <ReservePrompt
+        name={defOf(rirExercise.exerciseId)?.name ?? "this lift"}
+        set={reserveSets.indexOf(reserveSet) + 1}
+        onAnswer={(rir) => {
+          applyReserve(rirExercise.id, reserveSet.id, rir);
+          setRirFor(null);
+        }}
+        onSkip={() => {
+          setReserveSkipped((s) => new Set(s).add(rirExercise.id));
+          setRirFor(null);
+        }}
+      />
+    ) : rirExercise && !rirFor?.setId ? (
+      <RirPrompt
+        name={defOf(rirExercise.exerciseId)?.name ?? "that"}
+        target={rirExercise.sets.filter((x) => x.kind === "working").at(-1)?.targetRir ?? null}
+        onAnswer={(rir) => {
+          commit((w) => setExerciseRir(w, rirExercise.id, rir));
+          setRirFor(null);
+        }}
+        onSkip={() => setRirFor(null)}
+      />
+    ) : null;
   const block = useMemo(() => (program ? deloadStatus(data, program, workout.startedAt) : null), [data, program, workout.startedAt]);
-  const layoff = useMemo(() => (program ? layoffState(data.workouts, workout.startedAt, program.days.length) : null), [data.workouts, program, workout.startedAt]);
   const programDay = program?.days.find((d) => d.id === workout.programDayId);
   const fresh = progress.completedSets === 0;
   const showReadiness = askReadiness && !readinessSkipped && fresh && !!workout.programId && workout.readiness == null;
   const elapsed = elapsedSeconds(workout.startedAt, clock);
   const restShown = !!rest && restOpen;
-  const dockHeight = useRevealActiveSet(dockRef, [focused?.id, selectedSet?.id, !!rest, restShown, rirFor, !!readinessUndo, showReadiness, keyboard]);
+  const dockHeight = useRevealActiveSet(dockRef, [focused?.id, selectedSet?.id, !!rest, restShown, rirFor?.exId, rirFor?.setId, !!readinessUndo, showReadiness, keyboard]);
 
   return (
     // Room under the content for the dock (the primary action), measured, so nothing sits under it.
@@ -579,17 +644,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             </Button>
           </div>
         ) : null}
-        {rirExercise ? (
-          <RirPrompt
-            name={defOf(rirExercise.exerciseId)?.name ?? "that"}
-            target={rirExercise.sets.filter((x) => x.kind === "working").at(-1)?.targetRir ?? null}
-            onAnswer={(rir) => {
-              commit((w) => setExerciseRir(w, rirExercise.id, rir));
-              setRirFor(null);
-            }}
-            onSkip={() => setRirFor(null)}
-          />
-        ) : null}
+        {/* A question about the lift on screen sits by its next set; about another one, above the page. */}
+        {question && rirExercise?.id !== focused?.id ? question : null}
 
         {/* One page per exercise: only the exercise being done (the rail above lists the rest). */}
         <div ref={pageRef} data-exercise-page className="touch-pan-y" {...pageGestures}>
@@ -613,6 +669,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
             note={focusedDef ? exerciseNote(data, focusedDef.id) : null}
             selectedSetId={selectedSet?.id ?? null}
             hint={hints[focused.id] ?? null}
+            question={rirExercise?.id === focused.id ? question : null}
             onSelectSet={(id) => setSelectedSetId(id)}
             onChangeSet={changeSet}
             onUncheck={(id) => {
@@ -944,13 +1001,27 @@ function useRevealActiveSet(dockRef: React.RefObject<HTMLDivElement | null>, dep
   const [dockHeight, setDockHeight] = useState(0);
   const reveal = useCallback((smooth: boolean) => {
     const el = document.querySelector<HTMLElement>("[data-active-set]");
-    if (!el) return;
+    const ask = document.querySelector("[data-ask]")?.getBoundingClientRect();
+    if (!el && !ask) return;
     const vv = window.visualViewport;
     const headerBottom = document.querySelector("[data-logger-header]")?.getBoundingClientRect().bottom ?? 0;
     const dock = dockRef.current?.querySelector<HTMLElement>("[data-dock]");
     const viewBottom = dock ? dock.getBoundingClientRect().top : vv ? vv.offsetTop + vv.height : window.innerHeight;
     const top = headerBottom + 12;
     const bottom = viewBottom - 12;
+    const scrollBy = (delta: number) => {
+      if (Math.abs(delta) < 1) return;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: window.scrollY + delta, behavior: smooth && !reduced ? "smooth" : "auto" });
+    };
+    // An open question comes first, with as much of the set as fits; answering it reveals the set.
+    if (ask) {
+      const end = Math.max(ask.bottom, el?.getBoundingClientRect().bottom ?? 0);
+      if (ask.top < top) scrollBy(ask.top - top);
+      else if (end > bottom) scrollBy(Math.min(end - bottom, ask.top - top));
+      return;
+    }
+    if (!el) return;
     const set = el.getBoundingClientRect();
     // The next set's row belongs in view too (what comes after this one), when both fit.
     const nextRow = el.closest("li")?.nextElementSibling?.getBoundingClientRect();
@@ -963,9 +1034,7 @@ function useRevealActiveSet(dockRef: React.RefObject<HTMLDivElement | null>, dep
       else if (r.bottom > bottom) delta = r.bottom - bottom;
     } else if (r.bottom > bottom) delta = Math.min(r.bottom - bottom, r.top - top);
     else if (r.top < top) delta = r.top - top;
-    if (Math.abs(delta) < 1) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: window.scrollY + delta, behavior: smooth && !reduced ? "smooth" : "auto" });
+    scrollBy(delta);
   }, [dockRef]);
 
   // After every change that moves the set or the dock (layout is final here, before paint) —
