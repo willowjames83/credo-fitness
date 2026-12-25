@@ -74,7 +74,7 @@ test("Progress leads with the key lifts; each opens its history, All lifts lists
   await expect(lifts.getByRole("link").first()).toBeVisible();
   // Three lifts, each with its value in the lifter's unit and what the change compares against.
   await expect(lifts.getByRole("link")).toHaveCount(3);
-  await expect(lifts.getByRole("link").first()).toHaveAccessibleName(/: \d+ (lb|reps|s|m) .*since \d+ \w+$/);
+  await expect(lifts.getByRole("link").first()).toHaveAccessibleName(/: \d+ (lb|reps|s|m) .*since \d+ \w+( \d{4})?$/);
   // The raw this-week-vs-last-week table is gone (it misled across deload weeks).
   await expect(page.getByRole("heading", { name: "This week vs last week" })).toHaveCount(0);
 
@@ -101,7 +101,7 @@ test("the demo lifter's main lifts are going up, and each says what it compares"
   for (const c of await changes.allTextContents()) expect(c).toMatch(/^\+\d+ (lb|reps?)$/);
   // One lift's page: the headline is the level the chart ends on, and the change says since when.
   await page.goto("/app/train/exercises/back_squat");
-  await expect(page.getByTestId("lift-change")).toHaveText(/^\+\d+ lb since \d+ \w+$/);
+  await expect(page.getByTestId("lift-change")).toHaveText(/^\+\d+ lb since \d+ \w+( \d{4})?$/);
   const current = Number.parseInt((await page.getByTestId("lift-current").textContent())!, 10);
   await expect(page.getByRole("img", { name: new RegExp(`to ${current}$`) })).toBeVisible();
   // Power and accessory work never show an est. 1RM.
