@@ -3,12 +3,12 @@ import type { BlogPost } from "./types";
 export const longevityPosts: BlogPost[] = [
   {
     slug: "sleep-foundation-longevity-attia-bryan-johnson",
-    title: "Sleep Is the Foundation: Why Longevity Experts Rank It #1",
+    title: "Sleep Is the Foundation: Why It Comes First in a Longevity Plan",
     description:
-      "Sleep is the single most impactful health behavior for longevity. Here's why Attia and Bryan Johnson both prioritize it above all else.",
+      "Sleep affects your hormones, recovery, and training. Here's how much you need, why it matters, and how to start improving it tonight.",
     category: "longevity",
     publishedAt: "2024-10-14",
-    updatedAt: "2024-10-14",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "sleep and longevity",
@@ -17,27 +17,27 @@ export const longevityPosts: BlogPost[] = [
       "peter attia sleep",
       "bryan johnson sleep routine",
     ],
-    body: `<p>Sleep is the single most impactful behavior you can optimize for a longer, healthier life. Both Peter Attia and Bryan Johnson rank it above exercise, nutrition, and supplementation.</p>
+    body: `<p>Sleep is one of the most important habits for a longer, healthier life. It supports everything else you do: training, nutrition, and recovery.</p>
 
-<p>That's not opinion. It's pattern recognition from two people who obsess over data.</p>
+<p>That's why it makes sense to fix sleep before you fine-tune anything else.</p>
 
-<h2>Why do longevity experts prioritize sleep over exercise?</h2>
+<h2>Why put sleep ahead of everything else?</h2>
 
-<p>Because sleep affects everything downstream. Your hormones, your immune system, your ability to build muscle, your glucose regulation. One bad night of sleep reduces insulin sensitivity by up to 33%, according to a 2010 study published in <em>Annals of Internal Medicine</em>. That's a single night.</p>
+<p>Because sleep affects everything downstream. Your hormones, your immune system, your ability to build muscle, your glucose regulation. Even a short run of bad nights can make your body handle blood sugar less well.</p>
 
-<p>Attia frames it simply. You can't out-train bad sleep. You can't out-supplement it. If you're sleeping fewer than seven hours, your body is running in a degraded state. Growth hormone release drops. Cortisol rises. Cognitive performance tanks.</p>
+<p>Put simply, you can't out-train bad sleep. You can't out-supplement it. If you're sleeping fewer than seven hours, your body is running in a degraded state. Growth hormone release drops. Cortisol rises. Cognitive performance tanks.</p>
 
-<p>Bryan Johnson takes it further. His Blueprint protocol treats sleep as the foundation of every other metric. He tracks sleep stages nightly and adjusts behavior based on the data. His target is eight hours of total sleep with specific minimums for deep and REM stages.</p>
+<p>Some people track sleep stages nightly and adjust their routine based on the data. That can help, but you don't need it. A steady schedule and enough hours in bed matter more than any score.</p>
 
 <h2>What happens to your body when you don't sleep enough?</h2>
 
-<p>The short list: increased inflammation, impaired memory consolidation, elevated blood pressure, and reduced immune function. A 2022 meta-analysis in the <em>European Heart Journal</em> found that sleeping fewer than six hours per night increased cardiovascular disease risk by 48%.</p>
+<p>The short list: increased inflammation, impaired memory consolidation, elevated blood pressure, and reduced immune function. A 2022 meta-analysis in the <em>European Heart Journal</em> linked sleeping fewer than six hours per night with a higher risk of cardiovascular disease.</p>
 
 <p>Muscle recovery stalls. Appetite hormones shift toward overeating. Decision-making deteriorates. The compounding damage over years is substantial.</p>
 
 <h2>What's the minimum sleep you need for longevity?</h2>
 
-<p>Seven hours is the floor. Eight is better. The research consistently shows that seven to nine hours correlates with the lowest all-cause mortality rates. Going below seven introduces measurable risk. Going above nine may signal underlying health issues rather than being protective.</p>
+<p>Seven hours is the floor. Eight is better. The research consistently shows that seven to nine hours correlates with the lowest all-cause mortality rates. These are associations. Regularly sleeping above nine hours may signal underlying health issues rather than being protective.</p>
 
 <p>Quality matters as much as duration. Deep sleep is when tissue repair and growth hormone release peak. REM sleep consolidates learning and emotional processing. You need both.</p>
 
@@ -45,12 +45,12 @@ export const longevityPosts: BlogPost[] = [
 
 <p>Three non-negotiables. First, consistent wake time. Same time every day, including weekends. Second, cool your room to 65-68 degrees Fahrenheit. Third, stop screens 60 minutes before bed. These three changes alone move the needle for most people.</p>
 
-<p>Track your sleep with a wearable. Measure before you optimize. Then build from there with the protocols covered in our <a href="/blog/huberman-sleep-toolkit-circadian-rhythm">Huberman sleep toolkit guide</a>.</p>`,
+<p>Track your sleep with a wearable. Measure before you optimize. Then build from there with the protocols covered in our <a href="/blog/huberman-sleep-toolkit-circadian-rhythm">sleep toolkit guide</a>.</p>`,
     faqs: [
       {
         question: "How many hours of sleep do you need for longevity?",
         answer:
-          "Seven to nine hours consistently correlates with the lowest all-cause mortality. Seven is the minimum. Eight is the target most longevity experts recommend.",
+          "Seven to nine hours consistently correlates with the lowest all-cause mortality. Seven is a sensible minimum for most adults. If you get enough hours and still feel exhausted, or you snore heavily, talk to your doctor.",
       },
       {
         question: "Is sleep more important than exercise for longevity?",
@@ -65,27 +65,27 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "What's the best sleep tracker for longevity?",
         answer:
-          "The Oura Ring and WHOOP strap are most commonly used by longevity practitioners. Both track deep sleep, REM, and HRV. Pick one and use it consistently.",
+          "Any wearable you'll wear every night. Rings, watches, and straps all estimate sleep stages and HRV, and none of them is exact. Pick one, use it consistently, and watch the trend.",
       },
     ],
   },
   {
     slug: "huberman-sleep-toolkit-circadian-rhythm",
-    title: "Huberman's Sleep Toolkit: Morning Light, Evening Darkness, and the Non-Negotiables",
+    title: "The Sleep Toolkit: Morning Light, Evening Darkness, and the Non-Negotiables",
     description:
-      "Andrew Huberman's sleep protocol centers on morning sunlight, evening darkness, and temperature. Here are the practical steps.",
+      "Better sleep starts with morning sunlight, evening darkness, and a cool room. Here are the practical steps, no supplements required.",
     category: "longevity",
     publishedAt: "2024-11-25",
-    updatedAt: "2024-11-25",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
-      "huberman sleep toolkit",
+      "sleep toolkit",
       "circadian rhythm optimization",
       "morning sunlight sleep",
       "sleep hygiene protocol",
       "how to fall asleep faster",
     ],
-    body: `<p>Andrew Huberman's sleep toolkit is built on three pillars: morning sunlight exposure, evening darkness, and consistent temperature regulation. These are the highest-leverage interventions for sleep quality, backed by neuroscience.</p>
+    body: `<p>A good sleep toolkit is built on three pillars: morning sunlight exposure, evening darkness, and consistent temperature regulation. Neuroscientist Andrew Huberman has helped popularize this approach, but the ideas come from decades of circadian research.</p>
 
 <p>The protocol is free and requires zero supplements. Just behavior changes.</p>
 
@@ -93,11 +93,11 @@ export const longevityPosts: BlogPost[] = [
 
 <p>Viewing bright light within 30 to 60 minutes of waking sets your circadian clock. It triggers a cortisol pulse that peaks early and declines throughout the day. That decline is what allows melatonin to rise in the evening. Without this morning signal, your body clock drifts. You feel alert at midnight and groggy at 7am.</p>
 
-<p>Huberman recommends 10 minutes of outdoor light on sunny days. 20 minutes on cloudy days. No sunglasses. The photoreceptors that set circadian rhythm are in your eyes, and they need direct light exposure. Indoor light is rarely bright enough. Even a cloudy sky delivers 10,000 lux. Your office delivers 500.</p>
+<p>A simple guide is 10 minutes of outdoor light on sunny days and 20 minutes on cloudy days. The photoreceptors that set circadian rhythm are in your eyes, so being outside matters. Never look directly at the sun, and wear sunglasses if you need them. Indoor light is rarely bright enough. Even a cloudy sky delivers 10,000 lux. Your office delivers 500.</p>
 
 <h2>What should you do in the evening?</h2>
 
-<p>Dim the lights after sunset. Huberman's protocol is specific. Overhead lights off. Use low-positioned lamps and candles. The melanopsin cells in your eyes are most sensitive to bright overhead light. Reducing evening light exposure raises melatonin production by up to 58%, according to research published in the <em>Journal of Clinical Endocrinology and Metabolism</em>.</p>
+<p>Dim the lights after sunset. Be specific about it. Overhead lights off. Use low-positioned lamps and candles. The melanopsin cells in your eyes are most sensitive to bright overhead light. Bright light in the evening delays and reduces the melatonin your body makes, so dimmer is better.</p>
 
 <p>Screens are a problem. Blue light glasses help marginally. But the real fix is reducing overall screen brightness and using warm-tone settings after 8pm. Better still, put the phone away.</p>
 
@@ -105,18 +105,18 @@ export const longevityPosts: BlogPost[] = [
 
 <p>Your core body temperature needs to drop 1-3 degrees Fahrenheit for sleep onset. A cool room (65-68F) accelerates this. A warm shower 60 to 90 minutes before bed also helps. It sounds counterintuitive. The warm water brings blood to the surface. When you step out, your core temperature drops rapidly.</p>
 
-<p>Huberman emphasizes that this temperature drop is the strongest physiological trigger for sleepiness. Stronger than melatonin supplements. Stronger than any breathing technique.</p>
+<p>That temperature drop is one of the signals your body uses to know it's time to sleep. A cooler room is a free way to help it along.</p>
 
 <h2>What about supplements?</h2>
 
-<p>Huberman's stack is optional and secondary to the behavioral protocols above. He discusses magnesium threonate (145mg), theanine (100-400mg), and apigenin (50mg) taken 30 to 60 minutes before bed. A 2023 randomized trial in <em>Nutrients</em> found magnesium supplementation improved sleep quality scores by 17% in adults with suboptimal levels.</p>
+<p>You don't need any to follow this toolkit. The evidence for most sleep supplements is limited, and some interact with medications. If you're thinking about one, talk to your doctor or pharmacist first, especially if you're pregnant, have a health condition, or take other medicines.</p>
 
-<p>Start with light, darkness, and temperature. Add supplements only if those three are dialed in and you still need help. Build your <a href="/blog/sleep-foundation-longevity-attia-bryan-johnson">sleep foundation</a> first.</p>`,
+<p>Start with light, darkness, and temperature. If those three are dialed in and you still sleep badly for more than a few weeks, see a doctor. Build your <a href="/blog/sleep-foundation-longevity-attia-bryan-johnson">sleep foundation</a> first.</p>`,
     faqs: [
       {
         question: "How long should you get morning sunlight for better sleep?",
         answer:
-          "Ten minutes on clear days, 20 minutes on overcast days. Go outside within 30 to 60 minutes of waking. No sunglasses needed.",
+          "Ten minutes on clear days, 20 minutes on overcast days. Go outside within 30 to 60 minutes of waking. Never look directly at the sun.",
       },
       {
         question: "Do blue light glasses actually work for sleep?",
@@ -124,9 +124,9 @@ export const longevityPosts: BlogPost[] = [
           "They help marginally. But reducing overall light exposure in the evening is more effective. Dim all lights, not just screen light.",
       },
       {
-        question: "What supplements does Huberman recommend for sleep?",
+        question: "Do you need supplements to sleep better?",
         answer:
-          "Magnesium threonate (145mg), theanine (100-400mg), and apigenin (50mg). These are secondary to morning light, evening darkness, and cool room temperature.",
+          "No. Morning light, evening darkness, and a cool room come first. Evidence for most sleep supplements is limited, so ask your doctor or pharmacist before trying one. See a doctor if poor sleep lasts more than a few weeks.",
       },
       {
         question: "What temperature should your bedroom be for optimal sleep?",
@@ -142,12 +142,12 @@ export const longevityPosts: BlogPost[] = [
   },
   {
     slug: "sauna-longevity-cardiovascular-health",
-    title: "Sauna Use for Longevity: What the Finnish Studies Actually Prove",
+    title: "Sauna Use for Longevity: What the Finnish Studies Actually Show",
     description:
-      "Regular sauna use 4-7 times per week reduces cardiovascular mortality by 50%. Here's the dose-response data from 20 years of research.",
+      "Finnish studies link frequent sauna use with lower cardiovascular mortality. Here's what 20 years of data shows, and what it can't prove.",
     category: "longevity",
     publishedAt: "2025-01-06",
-    updatedAt: "2025-01-06",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "sauna benefits longevity",
@@ -156,43 +156,43 @@ export const longevityPosts: BlogPost[] = [
       "heat exposure health benefits",
       "sauna frequency for health",
     ],
-    body: `<p>Regular sauna use significantly reduces cardiovascular and all-cause mortality risk. The landmark Finnish study tracked 2,315 men for over 20 years and found that those who used a sauna 4-7 times per week had a 50% lower risk of cardiovascular death compared to once-per-week users.</p>
+    body: `<p>Regular sauna use is linked with lower cardiovascular and all-cause mortality. The best-known Finnish study tracked 2,315 men for over 20 years and found that those who used a sauna 4-7 times per week had a 50% lower risk of cardiovascular death compared to once-per-week users.</p>
 
-<p>That's not a small effect. That's one of the strongest lifestyle interventions in the research literature.</p>
+<p>That's a striking difference. But it's an association from one group of Finnish men, not proof that the sauna caused it. People who can sauna most days may be healthier to begin with.</p>
 
 <h2>What does the Finnish sauna study actually show?</h2>
 
-<p>The Kuopio Ischemic Heart Disease Risk Factor Study, published in <em>JAMA Internal Medicine</em> in 2015, is the most cited dataset. Rhonda Patrick has analyzed it extensively. The dose-response relationship is clear. More frequent sauna use equals lower mortality. The 4-7 session group saw 50% lower cardiovascular mortality and 40% lower all-cause mortality compared to the 1 session per week group.</p>
+<p>The Kuopio Ischemic Heart Disease Risk Factor Study, published in <em>JAMA Internal Medicine</em> in 2015, is the most cited dataset. The pattern was graded. Men who used the sauna more often had lower mortality. The 4-7 session group saw 50% lower cardiovascular mortality and 40% lower all-cause mortality compared to the 1 session per week group. The researchers adjusted for other risk factors, but an observational study can't rule them all out.</p>
 
-<p>The sauna sessions averaged 20 minutes at 174 degrees Fahrenheit (79C). This matters. Five minutes in a warm room doesn't trigger the same physiological cascade.</p>
+<p>These were traditional Finnish saunas, averaging about 174 degrees Fahrenheit (79C). The findings may not carry over to other kinds of heat, or to women and people with different health histories.</p>
 
-<h2>How does sauna use improve cardiovascular health?</h2>
+<h2>How might sauna use affect cardiovascular health?</h2>
 
-<p>Heat stress mimics moderate cardiovascular exercise. Your heart rate rises to 100-150 beats per minute. Blood vessels dilate. Blood flow to the skin increases dramatically. Over time, this improves endothelial function, lowers blood pressure, and reduces arterial stiffness.</p>
+<p>Heat stress has some of the same short-term effects as light to moderate exercise. Your heart rate rises to 100-150 beats per minute. Blood vessels dilate. Blood flow to the skin increases dramatically. Small studies suggest this may improve blood vessel function and lower blood pressure, but long-term trials are lacking.</p>
 
-<p>Patrick highlights another mechanism. Heat shock proteins. These molecular chaperones repair damaged proteins and protect cells under stress. Regular heat exposure upregulates their production. Think of it as a maintenance protocol for your cells.</p>
+<p>Researchers are also looking at heat shock proteins. These molecular chaperones help cells deal with damaged proteins under stress, and heat exposure raises their production. Whether that translates into a longer life in people is not known.</p>
 
-<h2>How often should you use the sauna for longevity?</h2>
+<h2>How often do people in the studies use the sauna?</h2>
 
-<p>The data suggests four or more sessions per week for maximum benefit. Each session should last 15-20 minutes at 174-212F (79-100C). If you're new, start with 10 minutes at a lower temperature and build up over several weeks.</p>
+<p>The lowest mortality was in men who went four or more times per week. That is what the study observed, not a prescription. If you enjoy the sauna, start with 10 minutes or less at a lower temperature and build up over several weeks. Get out right away if you feel dizzy, sick, or faint.</p>
 
-<p>Hydration is critical. You can lose up to a pint of sweat in a 20-minute session. Drink water with electrolytes before and after. Avoid alcohol before sauna use.</p>
+<p>Hydration is critical. You can lose up to a pint of sweat in a 20-minute session. Drink water with electrolytes before and after. Never combine sauna and alcohol. Talk to your doctor first if you have heart disease, low or uncontrolled blood pressure, are pregnant, or take medication that affects blood pressure or sweating.</p>
 
 <h2>Can infrared saunas deliver the same benefits?</h2>
 
-<p>The Finnish studies used traditional dry saunas. Infrared saunas operate at lower temperatures (120-150F) but penetrate deeper into tissue. Some research suggests comparable cardiovascular benefits, but the evidence base is smaller. A 2018 review in <em>Evidence-Based Complementary and Alternative Medicine</em> found infrared sauna sessions improved vascular function in heart failure patients.</p>
+<p>The Finnish studies used traditional dry saunas. Infrared saunas operate at lower temperatures (120-150F) but penetrate deeper into tissue. The evidence base is much smaller, and no comparable long-term study exists. A 2018 review in <em>Evidence-Based Complementary and Alternative Medicine</em> looked at infrared sauna sessions in people with heart failure. Those patients were under medical supervision, so don't try it on your own if you have a heart condition.</p>
 
-<p>If traditional sauna access is limited, infrared is a reasonable alternative. The key variable is sustained heat exposure long enough to raise core body temperature. Pair sauna use with <a href="/blog/cold-exposure-ice-bath-protocols">cold exposure protocols</a> for a comprehensive recovery strategy.</p>`,
+<p>If traditional sauna access is limited, infrared may still be a pleasant way to relax. Just don't assume the Finnish results apply. Read about <a href="/blog/cold-exposure-ice-bath-protocols">cold exposure protocols</a> before you combine the two.</p>`,
     faqs: [
       {
         question: "How many times per week should you sauna for longevity?",
         answer:
-          "Four to seven times per week shows the strongest mortality reduction in the Finnish studies. Each session should last 15-20 minutes at 174F or higher.",
+          "There is no proven dose. In the Finnish studies, the lowest mortality was among men who used a sauna four to seven times per week, but that is an association. Go as often as you enjoy it and tolerate it well.",
       },
       {
         question: "Is infrared sauna as good as traditional sauna?",
         answer:
-          "The evidence base is smaller for infrared. However, early research shows comparable cardiovascular benefits. The key is sustained core temperature elevation.",
+          "We don't know. The evidence base is smaller for infrared, and the long-term Finnish data comes from traditional saunas.",
       },
       {
         question: "Can sauna use replace cardio exercise?",
@@ -202,7 +202,7 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "Is sauna safe for people with high blood pressure?",
         answer:
-          "Research shows sauna use actually lowers blood pressure over time. However, consult your doctor first if you have uncontrolled hypertension or heart disease.",
+          "Ask your doctor first. Many people with well-controlled blood pressure use saunas without trouble, but heat can cause a sudden drop in blood pressure, and some medications make that more likely.",
       },
     ],
   },
@@ -210,10 +210,10 @@ export const longevityPosts: BlogPost[] = [
     slug: "cold-exposure-ice-bath-protocols",
     title: "Cold Exposure Protocols: Ice Baths, Cold Showers, and What the Science Supports",
     description:
-      "The minimum effective dose for cold exposure is 11 minutes per week spread across 2-4 sessions. Here's what works and what's hype.",
+      "A common target for cold exposure is 11 minutes per week spread across 2-4 sessions. Here's where that number comes from, what works, and what's hype.",
     category: "longevity",
     publishedAt: "2025-02-17",
-    updatedAt: "2025-02-17",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "cold exposure benefits",
@@ -222,15 +222,15 @@ export const longevityPosts: BlogPost[] = [
       "huberman cold exposure",
       "cold plunge longevity",
     ],
-    body: `<p>The minimum effective dose for cold exposure is 11 minutes total per week, spread across 2 to 4 sessions. This comes from Susanna Soberg's research, which Huberman has widely cited. The water should be cold enough to make you want to get out but safe enough to stay in.</p>
+    body: `<p>A commonly cited target for cold exposure is 11 minutes total per week, spread across 2 to 4 sessions. It comes from a small study led by Susanna Soberg, so treat it as a starting point rather than a proven dose. The water should be cold enough to make you want to get out but safe enough to stay in.</p>
 
 <p>That's roughly 2-3 minutes per session, a few times per week. Not the extreme protocols social media promotes.</p>
 
 <h2>What does cold exposure actually do to your body?</h2>
 
-<p>Cold water triggers a massive release of norepinephrine. A study published in the <em>European Journal of Applied Physiology</em> found that cold water immersion at 57F (14C) increased norepinephrine by 530%. That's not a typo. This neurotransmitter sharpens focus, elevates mood, and increases energy. The effect lasts for hours after the exposure.</p>
+<p>Cold water triggers a massive release of norepinephrine. A study published in the <em>European Journal of Applied Physiology</em> found that cold water immersion at 57F (14C) sharply increased norepinephrine. This neurotransmitter plays a role in alertness and attention, which may be why people feel so awake afterward.</p>
 
-<p>Dopamine also rises. Huberman has highlighted research showing a sustained 250% increase in dopamine following cold exposure. Unlike caffeine or other stimulants, this elevation is gradual and long-lasting rather than a spike and crash.</p>
+<p>Dopamine also rose in the same line of research. Those studies were small, and the sessions were often much longer than a typical cold plunge, so don't expect identical effects at home.</p>
 
 <h2>What temperature and duration should you target?</h2>
 
@@ -246,14 +246,14 @@ export const longevityPosts: BlogPost[] = [
 
 <h2>What about the mental health benefits?</h2>
 
-<p>This is where cold exposure earns its place in a longevity protocol. The norepinephrine and dopamine surge creates genuine improvements in mood and resilience. Cold exposure practices deliberate stress tolerance. You're training your nervous system to stay calm under discomfort.</p>
+<p>This is the reason many people keep doing it. Many people report feeling more alert and in a better mood afterward. Good long-term trials are lacking, and cold exposure is not a treatment for depression or anxiety. Cold exposure practices deliberate stress tolerance. You're training your nervous system to stay calm under discomfort.</p>
 
 <p>That skill transfers. To hard workouts. To stressful days. To the discipline required for the other pillars of longevity. Pair cold exposure with <a href="/blog/sauna-longevity-cardiovascular-health">regular sauna use</a> for the contrast therapy approach many longevity practitioners follow.</p>`,
     faqs: [
       {
         question: "How long should you stay in an ice bath?",
         answer:
-          "One to five minutes per session at 50-59F. Total weekly exposure should be at least 11 minutes across 2-4 sessions for the documented health benefits.",
+          "One to five minutes per session at 50-59F. Shorter is fine, especially when you're new. A commonly cited weekly total is 11 minutes across 2-4 sessions, but it comes from a small study.",
       },
       {
         question: "Are cold showers as effective as ice baths?",
@@ -268,89 +268,89 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "Is cold exposure safe for everyone?",
         answer:
-          "People with cardiovascular conditions, Raynaud's disease, or cold urticaria should consult a doctor first. Start gradually and never do cold immersion alone.",
+          "People with cardiovascular conditions, Raynaud's disease, or cold urticaria should consult a doctor first. So should anyone who is pregnant or takes heart or blood pressure medication. Cold shock can be dangerous. Start gradually and never do cold immersion alone.",
       },
       {
         question: "Should you warm up naturally after cold exposure?",
         answer:
-          "Yes. Soberg's research specifically recommends ending on cold and allowing your body to warm itself. This maximizes the metabolic benefits. Skip the hot shower afterward.",
+          "Some protocols suggest ending on cold and letting your body warm itself, but the extra benefit isn't proven. If you're shivering hard, numb, or confused, warm up right away and get help.",
       },
     ],
   },
   {
     slug: "dopamine-motivation-exercise-brain-health",
-    title: "Dopamine, Motivation, and Exercise: How Movement Rewires Your Brain",
+    title: "Dopamine, Motivation, and Exercise: How Movement Supports Your Brain",
     description:
-      "Exercise raises baseline dopamine levels by up to 2x and sustains them for hours. It's the most effective natural tool for motivation and mood.",
+      "Regular exercise supports mood, focus, and motivation. Here's what the research says about dopamine, depression, and how much movement helps.",
     category: "longevity",
     publishedAt: "2025-03-31",
-    updatedAt: "2025-03-31",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "exercise and dopamine",
       "exercise for mental health",
       "how exercise affects the brain",
       "dopamine motivation workout",
-      "exercise as antidepressant",
+      "exercise and mood",
     ],
-    body: `<p>Exercise is the most effective tool for raising baseline dopamine levels naturally. Huberman's framework shows that regular physical activity can increase dopamine by up to 2x, sustained for hours after training. No supplement or hack comes close to this effect.</p>
+    body: `<p>Regular exercise is one of the most reliable ways to support your mood, focus, and motivation. Dopamine is part of the story, along with several other brain chemicals. Much of the detailed dopamine research comes from animals, so be careful with any exact number you see online.</p>
 
-<p>This is why consistent exercisers report better mood, sharper focus, and stronger motivation. It's neurochemistry, not willpower.</p>
+<p>This is why consistent exercisers report better mood, sharper focus, and stronger motivation. It isn't just willpower.</p>
 
 <h2>How does exercise change dopamine levels?</h2>
 
-<p>Dopamine operates on two levels. Baseline and peaks. Peaks are the spikes you get from a notification, a snack, or a social media scroll. They feel good but crash quickly. Baseline dopamine is the sustained level that determines your overall sense of motivation and well-being.</p>
+<p>A simple way to think about dopamine is in two levels. Baseline and peaks. Peaks are the spikes you get from a notification, a snack, or a social media scroll. They feel good but crash quickly. Baseline dopamine is the sustained level that determines your overall sense of motivation and well-being.</p>
 
-<p>Exercise raises the baseline. A 2022 review in <em>Neuroscience and Biobehavioral Reviews</em> confirmed that regular aerobic exercise increases dopamine receptor availability in the striatum. More receptors means better sensitivity to dopamine. You feel more motivated from the same neurochemical signals. The effect builds over weeks of consistent training.</p>
+<p>Exercise seems to work on the slower side of that system. A 2022 review in <em>Neuroscience and Biobehavioral Reviews</em> looked at how regular aerobic exercise affects dopamine signaling in the brain. The human evidence is still developing. What's clearer is how people feel: with consistent training over weeks, many report better mood and more drive.</p>
 
 <h2>What type of exercise is best for brain health?</h2>
 
-<p>Both aerobic and resistance training improve dopamine function. But they work through different mechanisms. Aerobic exercise (running, cycling, swimming) increases BDNF, a protein that supports new neuron growth in the hippocampus. Resistance training boosts IGF-1, which protects existing neurons.</p>
+<p>Both aerobic and resistance training are good for your brain. They may work through different mechanisms. Aerobic exercise (running, cycling, swimming) increases BDNF, a protein that supports new neuron growth in the hippocampus. Resistance training can raise IGF-1, which is thought to support existing neurons.</p>
 
 <p>The best protocol combines both. This is already what a good longevity program looks like. <a href="/blog/sleep-foundation-longevity-attia-bryan-johnson">Zone 2 cardio</a> for mitochondrial and brain health. Strength training for structural and neurological resilience.</p>
 
-<h2>Can exercise actually treat depression?</h2>
+<h2>Can exercise help with depression?</h2>
 
-<p>The evidence says yes. A landmark 2023 meta-analysis in the <em>British Medical Journal</em> analyzed 218 randomized trials with over 14,000 participants. Exercise was as effective as cognitive behavioral therapy and more effective than many pharmaceutical interventions for mild to moderate depression. The effect sizes were large and consistent across age groups.</p>
+<p>It can help. A large meta-analysis in the <em>British Medical Journal</em> pooled 218 randomized trials with over 14,000 participants and found that exercise reduced symptoms of depression. Trial quality varied, and results differ from person to person. Exercise can be a useful part of a care plan alongside the treatment your doctor or therapist recommends.</p>
 
-<p>Huberman calls exercise the most potent "antidepressant" available. Not because it replaces medication for severe cases. But because the data on mild to moderate depression is overwhelming. Movement works.</p>
+<p>It is not a replacement for that care. Don't stop, skip, or change medication or therapy because you've started exercising. If low mood lasts or gets in the way of your life, talk to a doctor or mental health professional. If you're thinking about harming yourself, contact your local emergency number or a crisis line right away.</p>
 
 <h2>How much exercise do you need for the brain benefits?</h2>
 
-<p>The threshold is lower than most people assume. 150 minutes per week of moderate activity delivers significant cognitive and mood benefits. That's roughly 20 minutes per day. Even a single 20-minute walk produces measurable increases in dopamine and norepinephrine.</p>
+<p>The threshold is lower than most people assume. The usual target is 150 minutes per week of moderate activity. That's roughly 20 minutes per day. Even a single 20-minute walk lifts many people's mood.</p>
 
-<p>Consistency matters more than intensity for baseline dopamine. Daily movement beats occasional intense sessions. Start with what you can sustain. Build from there.</p>`,
+<p>Consistency matters more than intensity. Daily movement beats occasional intense sessions. Start with what you can sustain. Build from there.</p>`,
     faqs: [
       {
         question: "How long after exercise do dopamine levels stay elevated?",
         answer:
-          "Dopamine levels remain elevated for several hours after exercise. With consistent training over weeks, baseline dopamine increases, meaning you feel better even on rest days.",
+          "It isn't well established in people. Many feel a lift in mood for a few hours after a session. With consistent training over weeks, many also feel better on rest days.",
       },
       {
-        question: "Is exercise better than medication for depression?",
+        question: "Can exercise replace treatment for depression?",
         answer:
-          "For mild to moderate depression, research shows exercise is as effective as therapy and some medications. For severe depression, exercise should complement professional treatment, not replace it.",
+          "No. Exercise can help with symptoms, but it should sit alongside professional care, not replace it. Never stop or change medication without talking to your prescriber. If you're struggling, reach out to a doctor or mental health professional.",
       },
       {
         question: "What's the minimum exercise for mental health benefits?",
         answer:
-          "As little as 20 minutes of moderate activity produces measurable mood improvements. The WHO recommends 150 minutes per week for sustained cognitive and mental health benefits.",
+          "As little as 20 minutes of moderate activity lifts many people's mood. For overall health, the WHO recommends at least 150 minutes per week.",
       },
       {
         question: "Does strength training help with anxiety?",
         answer:
-          "Yes. A 2017 meta-analysis found resistance training significantly reduced anxiety symptoms. The mechanism involves improved stress hormone regulation and increased confidence from progressive overload.",
+          "It can. A 2017 meta-analysis found that resistance training reduced anxiety symptoms. If anxiety is getting in the way of your life, talk to a doctor or therapist as well.",
       },
     ],
   },
   {
     slug: "longevity-blood-panel-biomarkers",
-    title: "The Longevity Blood Panel: 10 Biomarkers Your Doctor Should Be Testing",
+    title: "The Longevity Blood Panel: 10 Biomarkers to Ask Your Doctor About",
     description:
-      "Standard blood work misses critical longevity markers. Here are the 10 biomarkers Attia recommends for early disease detection.",
+      "Standard blood work doesn't cover everything. Here are 10 biomarkers worth discussing with your doctor, and what each one can tell you.",
     category: "longevity",
     publishedAt: "2025-05-12",
-    updatedAt: "2025-05-12",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "longevity blood panel",
@@ -359,64 +359,64 @@ export const longevityPosts: BlogPost[] = [
       "ApoB test",
       "preventive health blood work",
     ],
-    body: `<p>Standard blood work misses several biomarkers that predict disease decades before symptoms appear. Peter Attia's longevity-focused blood panel includes 10 markers that give a far more complete picture of your cardiovascular, metabolic, and inflammatory health.</p>
+    body: `<p>Standard blood work leaves out several biomarkers that can add detail about your long-term health. The 10 below are often included in longevity-focused panels. Together they give a fuller picture of your cardiovascular, metabolic, and inflammatory health.</p>
 
-<p>Most of these tests are inexpensive. Your doctor can order them. You just need to ask.</p>
+<p>Not everyone needs all of them. Your doctor can help you decide which ones are worth ordering and can read the results in the context of your age, history, and medications. The ranges below are general information, not a diagnosis.</p>
 
 <h2>What are the 10 longevity biomarkers?</h2>
 
-<p><strong>1. ApoB (Apolipoprotein B).</strong> The single best predictor of cardiovascular risk. Better than LDL-C alone. Measures the actual number of atherogenic particles in your blood. Target: below 60 mg/dL for optimal longevity.</p>
+<p><strong>1. ApoB (Apolipoprotein B).</strong> Reflects the number of atherogenic particles in your blood, which adds information that LDL-C alone can miss. There is no one target for everyone. The right level depends on your overall risk, so set it with your doctor.</p>
 
-<p><strong>2. Lp(a) (Lipoprotein a).</strong> Genetically determined and a major independent risk factor. Test it once. If elevated above 50 nmol/L, you need to aggressively manage other risk factors.</p>
+<p><strong>2. Lp(a) (Lipoprotein a).</strong> Genetically determined and a major independent risk factor. For most people one test is enough. Labs report it in two different units, mg/dL and nmol/L, and the two are not interchangeable. Always check which unit your result uses, and ask your doctor what it means for you.</p>
 
-<p><strong>3. Fasting insulin.</strong> Detects insulin resistance years before blood sugar rises. A fasting level above 8-10 uIU/mL suggests metabolic dysfunction. Most standard panels skip this entirely.</p>
+<p><strong>3. Fasting insulin.</strong> Can hint at insulin resistance before blood sugar rises. Labs measure it differently and there is no agreed cut-off, so it's best read alongside your other results. Most standard panels skip it.</p>
 
-<p><strong>4. HbA1c.</strong> Three-month average blood sugar. Target below 5.4%. Between 5.7-6.4% is prediabetes. A 2021 study in <em>The Lancet</em> found that even HbA1c in the "normal" range of 5.5-5.6% correlated with increased cardiovascular risk.</p>
+<p><strong>4. HbA1c.</strong> Three-month average blood sugar. Below 5.7% is considered normal. Between 5.7-6.4% is prediabetes.</p>
 
-<p><strong>5. hsCRP (high-sensitivity C-reactive protein).</strong> Measures systemic inflammation. Chronic low-grade inflammation drives all four of Attia's "horsemen" diseases. Target: below 1.0 mg/L.</p>
+<p><strong>5. hsCRP (high-sensitivity C-reactive protein).</strong> Measures systemic inflammation, which is linked with cardiovascular risk. A cold, an injury, or a hard workout can raise it for a while, so one high reading may need repeating.</p>
 
-<p><strong>6. Fasting triglycerides.</strong> Should be below 100 mg/dL. Elevated triglycerides combined with low HDL signals metabolic syndrome. This ratio is more informative than either number alone.</p>
+<p><strong>6. Fasting triglycerides.</strong> Below 150 mg/dL is the usual reference. High triglycerides and low HDL are two of the markers used to identify metabolic syndrome.</p>
 
-<p><strong>7. ALT (Alanine Aminotransferase).</strong> Liver function marker. In the context of metabolic health, elevated ALT often signals non-alcoholic fatty liver disease. Target: below 25 U/L for men, 19 U/L for women.</p>
+<p><strong>7. ALT (Alanine Aminotransferase).</strong> Liver function marker. A raised level can have many causes, including fatty liver disease, alcohol, some medications, and hard training. Reference ranges vary by lab.</p>
 
-<p><strong>8. SHBG (Sex Hormone Binding Globulin).</strong> Low levels correlate with insulin resistance and metabolic syndrome. This is an underappreciated metabolic marker.</p>
+<p><strong>8. SHBG (Sex Hormone Binding Globulin).</strong> Low levels correlate with insulin resistance and metabolic syndrome. It's usually ordered for a specific reason, so ask whether it applies to you.</p>
 
-<p><strong>9. Homocysteine.</strong> Elevated levels increase cardiovascular and neurodegenerative risk. Target: below 10 umol/L. Easily addressed with B vitamins if elevated.</p>
+<p><strong>9. Homocysteine.</strong> Higher levels are linked with cardiovascular and neurodegenerative disease, but lowering the number has not been clearly shown to lower the risk. If yours is high, ask your doctor to look for a cause.</p>
 
-<p><strong>10. Uric acid.</strong> Above 6.0 mg/dL correlates with increased cardiometabolic risk and gout. Often ignored on standard panels but simple to track.</p>
+<p><strong>10. Uric acid.</strong> High levels are linked with gout and with cardiometabolic risk. It isn't on every standard panel.</p>
 
 <h2>How often should you test these biomarkers?</h2>
 
-<p>Attia recommends a comprehensive panel annually. If you're making significant lifestyle or medication changes, testing every 6 months gives faster feedback. Lp(a) only needs to be tested once since it's genetically fixed.</p>
+<p>That depends on your age, your results, and your risk. Many people review blood work at an annual physical. If you're making significant changes or starting a medication, your doctor may want to retest sooner. Lp(a) is mostly set by your genes, so it rarely needs repeating.</p>
 
 <h2>Will your doctor order these tests?</h2>
 
-<p>Most will if you ask directly. ApoB and Lp(a) may require specific requests since they're not part of standard lipid panels. If your doctor pushes back, direct-to-consumer labs like Quest and LabCorp offer these tests for $50-$150 out of pocket. The American Heart Association now recommends ApoB testing, making it easier to justify. Track your results over time alongside your <a href="/blog/apob-vs-ldl-cholesterol-cardiovascular-risk">ApoB and lipid trends</a>.</p>`,
+<p>Many will if there's a good reason, so ask what each test would change. ApoB and Lp(a) may require specific requests since they're not part of standard lipid panels. Direct-to-consumer labs sell them too, but go over the results with a doctor rather than acting on them alone. Track your results over time alongside your <a href="/blog/apob-vs-ldl-cholesterol-cardiovascular-risk">ApoB and lipid trends</a>.</p>`,
     faqs: [
       {
         question: "What blood tests should I ask for at my annual physical?",
         answer:
-          "Add ApoB, Lp(a), fasting insulin, hsCRP, and homocysteine to your standard panel. These catch cardiovascular and metabolic risk factors that standard tests miss.",
+          "Ask your doctor whether ApoB, Lp(a), HbA1c, and hsCRP would add anything useful to your standard panel. The right list depends on your age, family history, and health.",
       },
       {
         question: "What is a good ApoB level?",
         answer:
-          "Below 60 mg/dL is optimal for longevity according to Attia's framework. Below 80 mg/dL is considered acceptable. Standard reference ranges often set the cutoff too high.",
+          "There isn't one number for everyone. The right level depends on your overall cardiovascular risk, including age, blood pressure, smoking, diabetes, and family history. Ask your doctor what yours should be.",
       },
       {
         question: "How much does a longevity blood panel cost?",
         answer:
-          "Through your doctor with insurance, most of these tests are covered. Out of pocket through Quest or LabCorp, expect $100-$200 for the full panel.",
+          "It varies a lot by lab, insurance, and which tests you choose. Ask what is covered before you order, because some of these tests may not be.",
       },
       {
         question: "Can you improve ApoB without medication?",
         answer:
-          "Reducing refined carbohydrates, saturated fat, and excess body weight can lower ApoB. However, some people require statins or PCSK9 inhibitors regardless of lifestyle. Genetics plays a significant role.",
+          "Sometimes. Eating less saturated fat, adding fiber, and losing excess body weight can lower ApoB. Genetics also plays a large role, and some people need treatment regardless of lifestyle. That is a decision to make with your doctor.",
       },
       {
         question: "What does high fasting insulin mean?",
         answer:
-          "Fasting insulin above 8-10 uIU/mL suggests your body is working harder to manage blood sugar. This is an early warning sign of insulin resistance, often appearing years before HbA1c rises.",
+          "It can be an early sign of insulin resistance, meaning your body is working harder to manage blood sugar. Results vary between labs, so have your doctor read it alongside HbA1c, fasting glucose, and your health history.",
       },
     ],
   },
@@ -424,10 +424,10 @@ export const longevityPosts: BlogPost[] = [
     slug: "apob-vs-ldl-cholesterol-cardiovascular-risk",
     title: "ApoB vs. LDL Cholesterol: Why Your Standard Lipid Panel Is Incomplete",
     description:
-      "ApoB is a better predictor of heart disease than LDL cholesterol. Here's why it matters and what to do if yours is elevated.",
+      "ApoB can add detail about heart disease risk that LDL cholesterol misses. Here's what it measures and what to ask your doctor if yours is elevated.",
     category: "longevity",
     publishedAt: "2025-06-23",
-    updatedAt: "2025-06-23",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "ApoB vs LDL cholesterol",
@@ -436,33 +436,33 @@ export const longevityPosts: BlogPost[] = [
       "heart disease biomarkers",
       "peter attia ApoB",
     ],
-    body: `<p>ApoB is a superior marker for cardiovascular risk compared to standard LDL cholesterol. Peter Attia calls it the most important number on your blood panel. The reason is simple. ApoB counts the actual atherogenic particles that cause plaque buildup. LDL-C only estimates the cholesterol carried by those particles.</p>
+    body: `<p>ApoB can tell you something about cardiovascular risk that standard LDL cholesterol misses. The reason is simple. ApoB counts the actual atherogenic particles that cause plaque buildup. LDL-C only estimates the cholesterol carried by those particles.</p>
 
 <p>Two people can have the same LDL-C but very different ApoB levels and very different risk profiles.</p>
 
-<h2>Why is ApoB better than LDL cholesterol?</h2>
+<h2>How is ApoB different from LDL cholesterol?</h2>
 
 <p>LDL-C measures the mass of cholesterol within LDL particles. ApoB counts the particles themselves. Each atherogenic lipoprotein (LDL, VLDL, IDL, Lp(a)) carries exactly one ApoB molecule. So ApoB is a direct count of every particle that can deposit cholesterol in your artery walls.</p>
 
-<p>A 2009 meta-analysis published in <em>The Lancet</em> analyzing over 230,000 participants found that ApoB was a significantly better predictor of cardiovascular events than LDL-C. When ApoB and LDL-C disagreed (which they do in roughly 30% of people), ApoB was right about risk almost every time.</p>
+<p>Several large analyses have found that ApoB predicts cardiovascular events at least as well as LDL-C. For many people the two tell the same story. When they disagree, risk tends to follow ApoB more closely.</p>
 
-<p>This matters most for people with metabolic syndrome. They often have "normal" LDL-C but elevated ApoB because their LDL particles are smaller and more numerous. The standard panel says they're fine. ApoB says they're not.</p>
+<p>This matters most for people with metabolic syndrome. They often have "normal" LDL-C but elevated ApoB because their LDL particles are smaller and more numerous. In that case, ApoB can flag something the standard panel misses.</p>
 
 <h2>What ApoB level should you target?</h2>
 
-<p>Attia's targets are aggressive compared to standard guidelines. He recommends below 60 mg/dL for people focused on longevity. The 20th percentile for adults is around 80 mg/dL. Standard lab reference ranges often list up to 130 mg/dL as "normal," which Attia considers far too permissive.</p>
+<p>There is no single target that suits everyone. Doctors set goals based on your overall risk: age, blood pressure, smoking, diabetes, family history, and whether you already have heart disease. Some longevity-focused physicians aim lower than standard guidelines do. Ask your doctor what level makes sense for you and why.</p>
 
 <p>The American College of Cardiology now acknowledges ApoB as a risk-enhancing factor. Guidelines are shifting, but slowly.</p>
 
 <h2>What should you do if your ApoB is elevated?</h2>
 
-<p>Start with lifestyle interventions. Reduce refined carbohydrates and excess saturated fat. Lose excess body fat, particularly visceral fat. Add fiber and omega-3 fatty acids. These changes can lower ApoB by 10-20% in many people.</p>
+<p>Start by talking to your doctor. Lifestyle changes are usually part of the plan: less saturated fat, more fiber, regular exercise, and losing excess body fat. How much they help varies from person to person.</p>
 
-<p>If lifestyle changes are insufficient, pharmaceutical options include statins, ezetimibe, and PCSK9 inhibitors. Attia's position is clear. Cardiovascular disease is the number one killer. Letting ApoB stay elevated for decades in the name of avoiding medication is a bad trade.</p>
+<p>For some people, lifestyle changes are not enough, and that is not a failure. Effective treatments exist, and your doctor can explain the benefits and risks for someone in your situation. If you already take cholesterol medication, don't stop or change it without talking to your prescriber.</p>
 
 <h2>How do you get ApoB tested?</h2>
 
-<p>Ask your doctor to add ApoB to your next lipid panel. It's a simple blood draw. Most labs run it. Insurance increasingly covers it, especially if you have any cardiovascular risk factors. If your doctor resists, order it through Quest Diagnostics or similar direct-to-consumer labs. Review your full panel alongside the <a href="/blog/longevity-blood-panel-biomarkers">complete longevity biomarker list</a>.</p>`,
+<p>Ask your doctor whether adding ApoB to your next lipid panel would be useful. It's a simple blood draw, and most labs run it. Check whether your insurance covers it. Review your full panel alongside the <a href="/blog/longevity-blood-panel-biomarkers">complete longevity biomarker list</a>.</p>`,
     faqs: [
       {
         question: "Is ApoB the same as LDL particle number?",
@@ -472,17 +472,17 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "Can you have high LDL but low ApoB?",
         answer:
-          "Yes. This is called discordance. It means you have fewer, larger LDL particles carrying more cholesterol each. In this case, your risk is closer to what ApoB indicates, which is lower.",
+          "Yes. This is called discordance. It means you have fewer, larger LDL particles carrying more cholesterol each. In this case, ApoB may be the better guide, but don't treat it as an all-clear. Have your doctor look at the whole picture.",
       },
       {
         question: "Should everyone get ApoB tested?",
         answer:
-          "Yes. ApoB is informative for everyone, not just high-risk individuals. It catches risk that standard LDL-C misses in about 30% of people. One test gives you a much clearer picture.",
+          "Not necessarily. It is most useful when LDL-C may not tell the whole story, such as with high triglycerides, diabetes, or metabolic syndrome. Ask your doctor whether it would change anything for you.",
       },
       {
         question: "How quickly does ApoB change with lifestyle modifications?",
         answer:
-          "Meaningful changes can appear in 3-6 months with consistent dietary improvements, body fat reduction, and increased fiber intake. Retest at 6 months to assess progress.",
+          "Meaningful changes can appear in 3-6 months with consistent dietary improvements, body fat reduction, and increased fiber intake. Your doctor can tell you when to retest.",
       },
     ],
   },
@@ -555,12 +555,12 @@ export const longevityPosts: BlogPost[] = [
   },
   {
     slug: "four-horsemen-chronic-disease-exercise-prevention",
-    title: "The Four Horsemen of Chronic Disease and How Exercise Fights All of Them",
+    title: "The Four Horsemen of Chronic Disease and How Exercise Helps Against All of Them",
     description:
-      "Cardiovascular disease, cancer, neurodegeneration, and metabolic dysfunction. Exercise is the only intervention that reduces risk for all four.",
+      "Cardiovascular disease, cancer, neurodegeneration, and metabolic dysfunction. Regular exercise is linked with lower risk of all four.",
     category: "longevity",
     publishedAt: "2025-11-10",
-    updatedAt: "2025-11-10",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "four horsemen chronic disease",
@@ -569,27 +569,27 @@ export const longevityPosts: BlogPost[] = [
       "longevity exercise benefits",
       "healthspan optimization",
     ],
-    body: `<p>Exercise is the only intervention that meaningfully reduces your risk for all four major chronic diseases: cardiovascular disease, cancer, neurodegenerative disease, and type 2 diabetes/metabolic dysfunction. Peter Attia calls these the "Four Horsemen" because they account for roughly 80% of deaths in people over 50.</p>
+    body: `<p>Regular exercise is linked with lower risk of all four major chronic diseases: cardiovascular disease, cancer, neurodegenerative disease, and type 2 diabetes/metabolic dysfunction. Peter Attia calls these the "Four Horsemen" because they account for roughly 80% of deaths in people over 50.</p>
 
-<p>No drug, supplement, or diet affects all four. Exercise does.</p>
+<p>Few habits touch as many parts of your health at once. It doesn't make you immune, and it doesn't replace screening, vaccination, or treatment.</p>
 
 <h2>How does exercise fight cardiovascular disease?</h2>
 
-<p>Cardiovascular disease is the leading killer worldwide. Exercise attacks it on multiple fronts. Zone 2 cardio improves endothelial function, lowers blood pressure, and reduces ApoB particle oxidation. Strength training lowers resting blood pressure and improves arterial compliance. A 2019 meta-analysis in the <em>British Journal of Sports Medicine</em> found that high cardiorespiratory fitness was associated with a 49% lower risk of cardiovascular mortality compared to low fitness.</p>
+<p>Cardiovascular disease is the leading killer worldwide. Exercise attacks it on multiple fronts. Zone 2 cardio improves blood vessel function and helps lower blood pressure. Strength training lowers resting blood pressure and improves arterial compliance. A 2019 meta-analysis in the <em>British Journal of Sports Medicine</em> found that high cardiorespiratory fitness was associated with a 49% lower risk of cardiovascular mortality compared to low fitness.</p>
 
-<p>VO2 max is the strongest predictor here. Moving from the bottom 25th percentile to above the 50th percentile in VO2 max delivers a greater mortality reduction than quitting smoking.</p>
+<p><a href="/blog/vo2-max-longevity-predictor">VO2 max</a> is one of the strongest predictors here. The least fit people tend to have the highest risk, so moving out of that group is a worthwhile first goal.</p>
 
-<h2>How does exercise reduce cancer risk?</h2>
+<h2>How is exercise linked to cancer risk?</h2>
 
-<p>Regular exercise lowers risk for at least 13 cancer types, according to a 2016 study in <em>JAMA Internal Medicine</em> that analyzed 1.44 million participants. The mechanisms include reduced chronic inflammation, improved insulin sensitivity, enhanced immune surveillance, and lower circulating estrogen levels.</p>
+<p>People who are more active have lower rates of 13 types of cancer, according to a 2016 study in <em>JAMA Internal Medicine</em> that pooled data on 1.44 million participants. The study was observational. Possible mechanisms include reduced chronic inflammation, improved insulin sensitivity, enhanced immune surveillance, and lower circulating estrogen levels.</p>
 
-<p>Exercise also improves outcomes for people who already have cancer. Patients who exercise during and after treatment show better survival rates, fewer side effects, and faster recovery. The evidence is strong enough that oncologists increasingly prescribe exercise as part of treatment.</p>
+<p>Exercise can also help people who already have cancer. It can ease some side effects of treatment, such as fatigue, and support quality of life. If you are in treatment, ask your care team what is safe for you. Exercise works alongside treatment, never instead of it.</p>
 
-<h2>How does exercise protect the brain from neurodegeneration?</h2>
+<h2>How does exercise support the brain as you age?</h2>
 
 <p>Aerobic exercise increases BDNF (brain-derived neurotrophic factor), which stimulates new neuron growth in the hippocampus. This is the brain region most affected by Alzheimer's disease. Resistance training increases IGF-1, which protects existing neural pathways.</p>
 
-<p>The data is compelling. Regular exercisers show 30-40% lower rates of dementia compared to sedentary adults, even after controlling for other risk factors. The relationship is dose-dependent. More exercise, more protection. <a href="/blog/dopamine-motivation-exercise-brain-health">Exercise also improves dopamine function</a>, which protects against the motivational decline common in aging.</p>
+<p>In observational studies, people who exercise regularly have lower rates of dementia than people who are sedentary. That is encouraging, but it isn't proof. Early dementia can make people less active years before a diagnosis, which exaggerates the link. Exercise also supports <a href="/blog/dopamine-motivation-exercise-brain-health">mood and motivation</a>, which matter at every age.</p>
 
 <h2>How does exercise reverse metabolic dysfunction?</h2>
 
@@ -599,7 +599,7 @@ export const longevityPosts: BlogPost[] = [
 
 <h2>What does a longevity exercise protocol look like?</h2>
 
-<p>Attia's framework combines all modalities. Three to four hours of Zone 2 cardio per week. Two to three strength training sessions. One to two VO2 max interval sessions. Daily stability and mobility work. This covers every horseman. You don't need to do it all from day one. Start with strength and walking. Add Zone 2 sessions. Build toward the full protocol over months. Use your <a href="/blog/building-personal-longevity-protocol">personal longevity protocol</a> as the framework.</p>`,
+<p>A well-rounded week combines all modalities. Three to four hours of Zone 2 cardio per week. Two to three strength training sessions. One to two VO2 max interval sessions. Daily stability and mobility work. You don't need to do it all from day one. Start with strength and walking. Add Zone 2 sessions. Build toward the full protocol over months. Use your <a href="/blog/building-personal-longevity-protocol">personal longevity protocol</a> as the framework.</p>`,
     faqs: [
       {
         question: "What are Peter Attia's Four Horsemen?",
@@ -609,7 +609,7 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "How much exercise do you need to reduce chronic disease risk?",
         answer:
-          "150 minutes of moderate activity per week reduces all-cause mortality significantly. More is better, up to a point. Attia recommends 3-4 hours of Zone 2 plus 2-3 strength sessions per week for optimal longevity.",
+          "150 minutes of moderate activity per week is linked with substantially lower all-cause mortality. More is better, up to a point. Add two or more strength sessions per week for muscle and bone.",
       },
       {
         question: "Is cardio or strength training better for longevity?",
@@ -619,7 +619,7 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "Can exercise prevent Alzheimer's disease?",
         answer:
-          "Exercise reduces Alzheimer's risk by 30-40% according to epidemiological studies. The mechanism involves increased BDNF, better insulin sensitivity in the brain, and reduced neuroinflammation. It is the single strongest modifiable risk factor.",
+          "No one can promise that. In observational studies, active people have lower rates of dementia, including Alzheimer's, but that does not prove exercise prevents it. Exercise is still one of the best things you can do for your overall health. If you are worried about your memory, see a doctor.",
       },
       {
         question:
@@ -636,7 +636,7 @@ export const longevityPosts: BlogPost[] = [
       "Combine strength, stability, cardio, and nutrition into one weekly plan. Here's the step-by-step framework for building your longevity protocol.",
     category: "longevity",
     publishedAt: "2026-02-02",
-    updatedAt: "2026-02-02",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "longevity protocol framework",
@@ -666,7 +666,7 @@ export const longevityPosts: BlogPost[] = [
 <li><strong>Daily:</strong> 10-15 minutes of stability/mobility work</li>
 </ul>
 
-<p>That's roughly 5-7 hours per week. Attia trains about 10 hours weekly, but he's at the far end. Most people get 80% of the benefit from half that volume. A 2022 study in <em>Circulation</em> found that 150-300 minutes of weekly moderate exercise was associated with the greatest mortality reduction. Beyond 300 minutes, benefits plateaued but did not reverse.</p>
+<p>That's roughly 5-7 hours per week. Some people do far more, but you don't need to. A 2022 study in <em>Circulation</em> linked 150-300 minutes of weekly moderate exercise with lower mortality. Beyond that, the additional benefit was small.</p>
 
 <h2>How do you prioritize when time is limited?</h2>
 
@@ -700,7 +700,7 @@ export const longevityPosts: BlogPost[] = [
       {
         question: "What should you prioritize first in a longevity plan?",
         answer:
-          "Sleep first. Then strength training and Zone 2 cardio. These three elements provide the greatest mortality reduction per hour invested. Add VO2 max work and stability training as capacity grows.",
+          "Sleep first. Then strength training and Zone 2 cardio. These three elements cover the most ground for the time they take. Add VO2 max work and stability training as capacity grows.",
       },
       {
         question: "Do you need a gym for a longevity protocol?",

@@ -3,11 +3,11 @@ import type { BlogPost } from "./types";
 export const cardioPosts: BlogPost[] = [
   {
     slug: "zone-2-cardio-explained-longevity",
-    title: "Zone 2 Cardio Explained: The Low-Intensity Training That Extends Your Life",
-    description: "Zone 2 cardio is sustained low-intensity exercise that builds mitochondrial health. Here's why 3-4 hours per week may be the best longevity investment.",
+    title: "Zone 2 Cardio Explained: The Low-Intensity Training Behind Lasting Fitness",
+    description: "Zone 2 cardio is sustained low-intensity exercise that builds your aerobic base. Here's what it is, why it matters, and how much to do each week.",
     category: "cardio",
     publishedAt: "2024-09-05",
-    updatedAt: "2024-09-05",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "zone 2 cardio explained",
@@ -15,7 +15,7 @@ export const cardioPosts: BlogPost[] = [
       "low intensity cardio benefits",
       "mitochondrial health exercise"
     ],
-    body: `<p>Zone 2 cardio is sustained, low-intensity aerobic exercise performed at a pace where your body primarily burns fat for fuel. Peter Attia considers it the single most important exercise modality for extending healthspan and lifespan.</p>
+    body: `<p>Zone 2 cardio is sustained, low-intensity aerobic exercise performed at a pace where your body primarily burns fat for fuel. It is one of the simplest ways to build the aerobic fitness that is linked with a longer, healthier life.</p>
 
 <h2>What exactly is Zone 2 training?</h2>
 <p>Zone 2 is the intensity where you can hold a conversation but feel like you're working. Technically, it's the highest output you can sustain while your muscles still clear lactate efficiently. Most people describe it as "easy but not lazy." You should be able to talk in full sentences, but not sing.</p>
@@ -23,15 +23,15 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>Why does Zone 2 matter for longevity?</h2>
 <p>Zone 2 training builds mitochondrial density. Mitochondria are the engines inside your cells that produce energy. More mitochondria means better fat oxidation, improved insulin sensitivity, and greater metabolic flexibility. These adaptations directly combat the metabolic dysfunction that drives chronic disease.</p>
-<p>A 2022 study in the <em>Journal of the American Heart Association</em> found that individuals in the top quartile of cardiorespiratory fitness had a 60-70% lower risk of all-cause mortality compared to the bottom quartile. Zone 2 work is the foundation of building that fitness.</p>
+<p>A 2022 study in the <em>Journal of the American Heart Association</em> linked higher cardiorespiratory fitness with lower all-cause mortality. That is an association, not proof that any one workout extends your life. Zone 2 work is the foundation of building that fitness.</p>
 
 <h2>How much Zone 2 do you need per week?</h2>
-<p>Attia recommends 3-4 hours per week, spread across 3-4 sessions. That's roughly 45-60 minutes per session. The WHO recommends at least 150-300 minutes of moderate-intensity aerobic activity per week, which aligns closely with this prescription.</p>
+<p>A common target in longevity training is 3-4 hours per week, spread across 3-4 sessions. That's roughly 45-60 minutes per session. The WHO recommends at least 150-300 minutes of moderate-intensity aerobic activity per week, which aligns closely with this prescription.</p>
 <p>You don't need to do it all at once. Four 45-minute sessions work just as well as three 60-minute sessions. Consistency matters more than session length.</p>
 
 <h2>What activities count as Zone 2?</h2>
 <p>Almost anything sustained and low-impact works. Cycling, walking uphill, swimming, rowing, and easy jogging all qualify. The key is staying in the right intensity range. A <a href="/blog/how-to-use-heart-rate-monitor">heart rate monitor</a> helps enormously. Without one, use the talk test. If you can't speak comfortably, slow down.</p>
-<p>Zone 2 isn't glamorous. It's not the workout you post on social media. But it's the training that quietly adds years to your life and life to your years.</p>`,
+<p>Zone 2 isn't glamorous. It's not the workout you post on social media. But it quietly builds the fitness you'll lean on for decades.</p>`,
     faqs: [
       {
         question: "Can I do Zone 2 training every day?",
@@ -47,7 +47,7 @@ export const cardioPosts: BlogPost[] = [
       },
       {
         question: "Do I still need high-intensity cardio if I do Zone 2?",
-        answer: "Yes. Zone 2 builds the aerobic base, but VO2 max intervals train a different system. Attia recommends both. Zone 2 forms the majority of your cardio volume, with 1-2 high-intensity sessions layered on top."
+        answer: "Yes. Zone 2 builds the aerobic base, but VO2 max intervals train a different system. Most people do well with both. Zone 2 forms the majority of your cardio volume, with 1-2 high-intensity sessions layered on top."
       }
     ]
   },
@@ -118,11 +118,11 @@ export const cardioPosts: BlogPost[] = [
     body: `<p>Cycling, running, and walking all deliver Zone 2 benefits when performed at the right intensity. The best choice depends on your joint health, time availability, and what you'll actually do consistently.</p>
 
 <h2>Which mode is easiest to stay in Zone 2?</h2>
-<p>Cycling. A stationary bike or outdoor ride makes it simple to control intensity with gear selection and resistance. There's no impact to manage, and most people can sustain Zone 2 on a bike for 60+ minutes without joint complaints. That's why Peter Attia and many longevity researchers favor it.</p>
+<p>Cycling. A stationary bike or outdoor ride makes it simple to control intensity with gear selection and resistance. There's no impact to manage, and most people can sustain Zone 2 on a bike for 60+ minutes without joint complaints. That's why it's such a popular choice for Zone 2.</p>
 <p>Running makes Zone 2 harder to maintain, especially for beginners. The metabolic cost of running is high relative to walking, which means many people overshoot Zone 2 the moment they start jogging. Experienced runners can dial it in, but newcomers often need run-walk intervals to stay in range.</p>
 
 <h2>Is walking enough for Zone 2?</h2>
-<p>For many people, flat walking doesn't elevate heart rate enough. But add an incline and things change fast. Walking at 3-3.5 mph on a 10-15% treadmill grade is a proven Zone 2 protocol. Attia uses this approach regularly. <a href="/blog/rucking-vs-running-longevity">Rucking</a> (walking with a weighted backpack) achieves similar results.</p>
+<p>For many people, flat walking doesn't elevate heart rate enough. But add an incline and things change fast. Walking at 3-3.5 mph on a 10-15% treadmill grade is enough to reach Zone 2 for many people. <a href="/blog/rucking-vs-running-longevity">Rucking</a> (walking with a weighted backpack) achieves similar results.</p>
 <p>A 2021 study in <em>Medicine and Science in Sports and Exercise</em> confirmed that incline walking can match the cardiovascular demand of jogging while imposing significantly less joint stress. That makes it ideal for heavier individuals or those with knee and hip issues.</p>
 
 <h2>What about joint impact?</h2>
@@ -218,7 +218,7 @@ export const cardioPosts: BlogPost[] = [
 <p>A 2019 study in <em>Frontiers in Physiology</em> found that 78% of recreational exercisers self-selected an intensity above their actual Zone 2 threshold when told to exercise at "moderate" effort. Your perception of moderate is almost certainly too hard.</p>
 
 <h2>What happens if Zone 2 sessions are too short?</h2>
-<p>Sessions under 30 minutes don't provide enough sustained stimulus for meaningful mitochondrial adaptation. The metabolic machinery needs time to shift into fat-burning mode. Aim for 45-60 minutes minimum per session. Peter Attia's recommendation of 3-4 hours total per week typically means four sessions of 45-60 minutes.</p>
+<p>Sessions under 30 minutes don't provide enough sustained stimulus for meaningful mitochondrial adaptation. The metabolic machinery needs time to shift into fat-burning mode. Aim for 45-60 minutes minimum per session. A target of 3-4 hours total per week typically means four sessions of 45-60 minutes.</p>
 <p>That doesn't mean every session must be long. A 30-minute session is still better than skipping entirely. But if all your sessions are short, you're leaving adaptations on the table.</p>
 
 <h2>How does inconsistency hurt Zone 2 progress?</h2>
@@ -245,11 +245,11 @@ export const cardioPosts: BlogPost[] = [
   },
   {
     slug: "vo2-max-longevity-predictor",
-    title: "VO2 Max: The Single Most Powerful Predictor of Longevity",
-    description: "VO2 max is the strongest predictor of all-cause mortality. Moving from the bottom 25% to the top 25% for your age cuts death risk by up to 5x.",
+    title: "VO2 Max: One of the Strongest Predictors of Longevity",
+    description: "VO2 max is one of the strongest predictors of all-cause mortality. Here's what the research shows, what it can't show, and what to aim for at your age.",
     category: "cardio",
     publishedAt: "2024-12-19",
-    updatedAt: "2024-12-19",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "VO2 max longevity",
@@ -257,27 +257,27 @@ export const cardioPosts: BlogPost[] = [
       "VO2 max by age",
       "cardiorespiratory fitness lifespan"
     ],
-    body: `<p>VO2 max is the strongest predictor of all-cause mortality. A landmark 2018 study in <em>JAMA Network Open</em> analyzing over 122,000 patients found that low cardiorespiratory fitness carried a higher risk of death than smoking, diabetes, or coronary artery disease. Peter Attia calls it the single most important metric for longevity.</p>
+    body: `<p>VO2 max is one of the strongest predictors of all-cause mortality. A 2018 study in <em>JAMA Network Open</em> looked at <a href="https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2707428">fitness and long-term mortality</a> in over 122,000 adults who took a treadmill test. The least fit had markedly higher mortality than the fittest. It was an observational study, so it shows a strong link rather than proof that raising your VO2 max adds years.</p>
 
 <h2>What is VO2 max?</h2>
 <p>VO2 max measures the maximum amount of oxygen your body can use during intense exercise. It reflects how efficiently your heart pumps blood, your lungs exchange oxygen, and your muscles extract and use that oxygen. Higher VO2 max means a more capable cardiovascular system.</p>
-<p>It's measured in milliliters of oxygen per kilogram of body weight per minute (ml/kg/min). Average values for men aged 40-49 are around 35-40 ml/kg/min. For women in the same age group, 28-34 ml/kg/min. Elite endurance athletes might hit 60-80.</p>
+<p>It's measured in milliliters of oxygen per kilogram of body weight per minute (ml/kg/min). In the norm table Credo uses, the midpoint for men aged 40-49 is about 38 ml/kg/min. For women in the same age group, it's about 27 ml/kg/min. Elite endurance athletes might hit 60-80.</p>
 
-<h2>How much does VO2 max reduce mortality risk?</h2>
-<p>The JAMA study found a continuous, graded association. There was no upper limit where more fitness became harmful. Moving from the lowest 25th percentile to above the 75th percentile was associated with roughly a 5x reduction in mortality risk. That's an enormous effect size. Very few interventions in medicine offer that magnitude of protection.</p>
-<p>The WHO reports that physical inactivity is responsible for 3.2 million deaths globally each year. VO2 max essentially quantifies how far you are from that inactivity risk.</p>
+<h2>How strongly is VO2 max linked to mortality?</h2>
+<p>The JAMA study found a graded association. Each step up in fitness came with lower mortality, and the researchers did not find a level where more fitness looked harmful. The gap between the least fit and the fittest was large. But fitter people also differ in health, habits, and genes, so don't read that gap as the exact amount your own risk would change with training.</p>
+<p>The WHO reports that physical inactivity is responsible for 3.2 million deaths globally each year. Regular cardio is the most direct way to move away from that group, and VO2 max is one way to see the change.</p>
 
 <h2>What VO2 max should you target?</h2>
-<p>Attia's framework: aim for the top 25% for your age. Better yet, train to reach the top 25% for people 10-20 years younger than you. That gives you a buffer against the natural decline that comes with aging. If you're 50, you want the fitness level of a fit 35-year-old.</p>
-<p>For a 50-year-old man, that means targeting roughly 40+ ml/kg/min. For a 50-year-old woman, roughly 33+ ml/kg/min. These numbers are achievable with consistent <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 training</a> and regular <a href="/blog/vo2-max-workouts-improve">high-intensity intervals</a>.</p>
+<p>A useful target: aim for the top 25% for your age. A stretch goal is the top 25% for people 10-20 years younger than you. That gives you a buffer against the natural decline that comes with aging. If you're 50, you want the fitness level of a fit 35-year-old.</p>
+<p>For a 50-year-old man, that means targeting roughly 40+ ml/kg/min. For a 50-year-old woman, roughly 28+ ml/kg/min. These numbers are achievable for many people with consistent <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 training</a> and regular <a href="/blog/vo2-max-workouts-improve">high-intensity intervals</a>.</p>
 
 <h2>Can you improve VO2 max at any age?</h2>
 <p>Yes. Research consistently shows that VO2 max is trainable at every age. Older adults who begin structured cardio training can improve their VO2 max by 15-25% within 3-6 months. The rate of improvement may slow with age, but the capacity to adapt never disappears.</p>
-<p>The best program combines a <a href="/blog/combine-zone-2-vo2-max-weekly-plan">Zone 2 base with VO2 max intervals</a>. The base builds the aerobic infrastructure. The intervals push the ceiling higher. Together, they're the most effective strategy for extending your life through fitness.</p>`,
+<p>The best program combines a <a href="/blog/combine-zone-2-vo2-max-weekly-plan">Zone 2 base with VO2 max intervals</a>. The base builds the aerobic infrastructure. The intervals push the ceiling higher. Together, they're a well-tested way to raise your fitness and keep it.</p>`,
     faqs: [
       {
         question: "Is VO2 max more important than strength for longevity?",
-        answer: "Both matter enormously. VO2 max has the strongest statistical association with all-cause mortality, but muscle mass and strength are close behind. The ideal approach trains both. Attia programs 3-4 days of strength and 3-4 days of cardio per week."
+        answer: "Both matter. VO2 max and strength are each linked with lower all-cause mortality in observational research, and they protect different things. The best approach trains both every week."
       },
       {
         question: "Does my Apple Watch VO2 max estimate mean anything?",
@@ -299,7 +299,7 @@ export const cardioPosts: BlogPost[] = [
     description: "Estimate VO2 max with the Cooper 12-minute run test, the 1-mile walk test, or the step test. No lab needed. Here's how to do each one.",
     category: "cardio",
     publishedAt: "2025-01-09",
-    updatedAt: "2025-01-09",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "VO2 max test at home",
@@ -335,7 +335,7 @@ export const cardioPosts: BlogPost[] = [
       },
       {
         question: "What's a good VO2 max for my age?",
-        answer: "For men aged 40-49, above 40 ml/kg/min puts you in the top 25%. For women in the same range, above 33 ml/kg/min. Peter Attia recommends aiming for the top quartile of people 10-20 years younger than you."
+        answer: "In the norm table Credo uses, about 45 ml/kg/min or higher puts a man aged 40-49 in the top 25%. For women in the same range, it's about 32 ml/kg/min or higher. A good stretch goal is the top quartile for people 10 years younger than you."
       }
     ]
   },
@@ -345,7 +345,7 @@ export const cardioPosts: BlogPost[] = [
     description: "Norwegian 4x4 intervals, Tabata protocols, tempo runs, and cycling intervals are the four proven VO2 max workouts. Here's exactly how to do each one.",
     category: "cardio",
     publishedAt: "2025-01-30",
-    updatedAt: "2025-01-30",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "VO2 max workouts",
@@ -369,7 +369,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>How should cycling intervals be structured?</h2>
 <p>On a bike or stationary trainer, try 5x3-minute intervals at 95-100% of max heart rate with 3 minutes of easy spinning between each. Cycling removes impact stress, allowing you to push cardiovascular intensity without pounding your joints. This makes it ideal for people over 40 or those managing joint issues.</p>
-<p>According to a meta-analysis in <em>Sports Medicine</em>, high-intensity interval training improved VO2 max by an average of 5.5 ml/kg/min across studies. That's a clinically meaningful change that shifts your mortality risk category.</p>
+<p>According to a meta-analysis in <em>Sports Medicine</em>, high-intensity interval training improved VO2 max by an average of 5.5 ml/kg/min across studies. That's a change you can feel on hills and stairs.</p>
 
 <h2>How many VO2 max sessions per week?</h2>
 <p>One to two. These sessions are demanding. Your nervous system and cardiovascular system need recovery time. Place them at least 48 hours apart and never on consecutive days. The remaining cardio sessions should be <a href="/blog/zone-2-cardio-explained-longevity">Zone 2</a>. Most of your weekly cardio volume should stay easy. The hard sessions are the spice, not the meal.</p>`,
@@ -402,7 +402,7 @@ export const cardioPosts: BlogPost[] = [
     description: "VO2 max drops 10-15% per decade after age 25 without intervention. Consistent training can cut that decline in half. Here's the plan.",
     category: "cardio",
     publishedAt: "2025-02-20",
-    updatedAt: "2025-02-20",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "VO2 max decline with age",
@@ -417,15 +417,15 @@ export const cardioPosts: BlogPost[] = [
 <p>A longitudinal study in <em>Circulation</em> tracked endurance athletes over 30 years and found their VO2 max decline was roughly half the rate of sedentary peers. Training doesn't stop the clock, but it dramatically slows it.</p>
 
 <h2>What does the decline look like in real terms?</h2>
-<p>A sedentary man with a VO2 max of 45 ml/kg/min at age 30 might drop to 30 by age 60. That puts him in the bottom quartile for his age. A trained man who started at the same level and maintained consistent exercise might only drop to 38. That keeps him in the top quartile. The gap between those two trajectories is potentially a decade of functional independence.</p>
+<p>A sedentary man with a VO2 max of 45 ml/kg/min at age 30 might drop to 30 by age 60. That leaves him near the middle for his age, with little margin for the decades that follow. A trained man who started at the same level and maintained consistent exercise might only drop to 38. That keeps him in the top quartile. That gap is a real buffer for staying independent later in life.</p>
 
 <h2>How do you fight the decline?</h2>
 <p>Combine <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 training</a> (3-4 sessions per week) with <a href="/blog/vo2-max-workouts-improve">VO2 max intervals</a> (1-2 sessions per week). Zone 2 maintains mitochondrial density and fat oxidation. Intervals push your cardiovascular ceiling. Together, they address both the base and the peak of your aerobic fitness.</p>
-<p>The American College of Sports Medicine recommends 150 minutes of moderate activity or 75 minutes of vigorous activity per week for health maintenance. For longevity optimization, Attia pushes well beyond these minimums with 3-4 hours of Zone 2 plus dedicated interval work.</p>
+<p>The American College of Sports Medicine recommends 150 minutes of moderate activity or 75 minutes of vigorous activity per week for health maintenance. Many longevity-focused plans go beyond these minimums, with 3-4 hours of Zone 2 plus dedicated interval work.</p>
 
 <h2>Is it too late to start?</h2>
-<p>No. Studies on previously sedentary adults in their 60s and 70s show VO2 max improvements of 15-25% within 3-6 months of structured training. The body retains its capacity to adapt at any age. Starting later means you may not reach the same absolute numbers as someone who trained their whole life. But you can still shift from the bottom quartile to the top half, and that shift carries enormous mortality benefit.</p>
-<p>The best time to start was 20 years ago. The second best time is today. Every percentage point of VO2 max you gain shifts the odds in your favor.</p>`,
+<p>No. Studies on previously sedentary adults in their 60s and 70s show VO2 max improvements of 15-25% within 3-6 months of structured training. The body retains its capacity to adapt at any age. Starting later means you may not reach the same absolute numbers as someone who trained their whole life. But you can still shift from the bottom quartile to the top half, and higher fitness is linked with lower mortality in older adults too.</p>
+<p>The best time to start was 20 years ago. The second best time is today. Small gains add up.</p>`,
     faqs: [
       {
         question: "Can you fully reverse VO2 max decline with training?",
@@ -433,7 +433,7 @@ export const cardioPosts: BlogPost[] = [
       },
       {
         question: "What VO2 max should I target at age 50?",
-        answer: "Aim for the top 25% of your age group or better. For men at 50, that's roughly 40+ ml/kg/min. For women, roughly 33+ ml/kg/min. Attia recommends targeting the top quartile of people a decade younger."
+        answer: "Aim for the top 25% of your age group or better. For men at 50, that's roughly 40+ ml/kg/min. For women, roughly 28+ ml/kg/min. A good stretch goal is the top quartile for people a decade younger."
       },
       {
         question: "Does strength training help preserve VO2 max?",
@@ -447,7 +447,7 @@ export const cardioPosts: BlogPost[] = [
     description: "Women start with lower VO2 max and lose aerobic capacity faster after menopause. Targeted cardio training is essential. Here's what the research shows.",
     category: "cardio",
     publishedAt: "2025-03-13",
-    updatedAt: "2025-03-13",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "VO2 max women",
@@ -459,7 +459,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>Why do women have lower baseline VO2 max?</h2>
 <p>Physiology. Women typically have lower hemoglobin concentrations, which means less oxygen-carrying capacity per unit of blood. Smaller hearts pump less blood per beat. Lower lean body mass means less tissue demanding and extracting oxygen. These aren't weaknesses. They're biological realities that affect the metric.</p>
-<p>What matters for longevity isn't the absolute number. It's your position relative to other women your age. A woman with a VO2 max in the top 25% for her age group gets the same mortality protection as a man in his top 25%.</p>
+<p>What matters for longevity isn't the absolute number. It's your position relative to other women your age. Higher fitness is linked with lower mortality in both women and men, so compare yourself with your own age group.</p>
 
 <h2>How does menopause affect aerobic fitness?</h2>
 <p>The decline in estrogen during menopause impacts cardiovascular function. Estrogen supports blood vessel elasticity, endothelial function, and cardiac output. As levels drop, vascular stiffness increases and VO2 max can decline more rapidly. Stacy Sims's research highlights that women can lose up to 20% of their aerobic capacity in the decade surrounding menopause without intervention.</p>
@@ -470,8 +470,8 @@ export const cardioPosts: BlogPost[] = [
 <p>Strength training is the other non-negotiable. Maintaining muscle mass supports oxygen extraction and helps preserve metabolic rate. The combination of strength and intense cardio is especially powerful for women navigating menopause.</p>
 
 <h2>What targets should women aim for?</h2>
-<p>The same relative targets apply. Aim for the top 25% for your age. For women aged 50-59, that means roughly 30+ ml/kg/min. For 40-49, roughly 33+ ml/kg/min. These numbers are absolutely achievable with consistent training, even if you're starting from a low baseline.</p>
-<p>Don't compare your numbers to men. Compare to women your age. The mortality benefit scales the same way. Moving from the bottom quartile to the top quartile is transformative regardless of the absolute number.</p>`,
+<p>The same relative targets apply. Aim for the top 25% for your age. For women aged 50-59, that means roughly 28+ ml/kg/min. For 40-49, roughly 32+ ml/kg/min. These numbers are within reach for many women with consistent training, even if you're starting from a low baseline.</p>
+<p>Don't compare your numbers to men. Compare to women your age. Moving up from the bottom quartile is worth the work regardless of the absolute number.</p>`,
     faqs: [
       {
         question: "Does hormone replacement therapy affect VO2 max?",
@@ -497,7 +497,7 @@ export const cardioPosts: BlogPost[] = [
     description: "A resting heart rate of 60-70 bpm is average. Below 60 usually signals strong fitness. Above 80 may warrant a doctor visit. Here's what yours means.",
     category: "cardio",
     publishedAt: "2025-04-03",
-    updatedAt: "2025-04-03",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "resting heart rate health",
@@ -509,7 +509,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>What does resting heart rate actually tell you?</h2>
 <p>It reflects how efficiently your heart pumps blood. A lower resting heart rate means your heart ejects more blood per beat (higher stroke volume), so it doesn't need to beat as often. Aerobic training enlarges the heart's left ventricle and strengthens its contractions. The result: fewer beats needed to circulate the same amount of blood.</p>
-<p>A 2018 study in <em>Open Heart</em> tracking over 92,000 adults found that resting heart rate above 75 bpm was associated with doubled risk of all-cause mortality compared to rates below 55 bpm. Every additional beat per minute incrementally increases risk.</p>
+<p>A 2018 study in <em>Open Heart</em> tracking over 92,000 adults found that resting heart rate above 75 bpm was associated with doubled risk of all-cause mortality compared to rates below 55 bpm. That is an association. A high resting heart rate can be a sign of low fitness or an underlying condition rather than the cause of the risk.</p>
 
 <h2>How do you measure it accurately?</h2>
 <p>First thing in the morning, before getting out of bed. Sit still for 2-3 minutes, then count your pulse for 60 seconds. Or use a wearable that tracks overnight resting heart rate. Morning measurements are most consistent because they're free from the influence of caffeine, stress, and physical activity.</p>
@@ -566,7 +566,7 @@ export const cardioPosts: BlogPost[] = [
 <p>Don't overreact to single readings. One low day means almost nothing. Three or more consecutive low days suggests your body needs more recovery. Maybe more sleep. Maybe a lighter training week. Maybe less stress. HRV is a signal, not a command.</p>
 
 <h2>What improves HRV?</h2>
-<p>Consistent aerobic training, especially <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 work</a>, is one of the most reliable ways to raise HRV. Quality sleep is equally important. Stress management, proper nutrition, and avoiding excessive alcohol all contribute. Andrew Huberman has highlighted the role of nasal breathing and breathing exercises like physiological sighs in acutely boosting parasympathetic tone.</p>
+<p>Consistent aerobic training, especially <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 work</a>, is one of the most reliable ways to raise HRV. Quality sleep is equally important. Stress management, proper nutrition, and avoiding excessive alcohol all contribute. Slow breathing exercises can also raise parasympathetic tone in the short term.</p>
 <p>Think of HRV as a composite score of how well you're living. It integrates training, recovery, sleep, stress, and nutrition into a single number. That's what makes it powerful. And that's what makes it worth <a href="/blog/tracking-aerobic-progress-metrics">tracking consistently</a>.</p>`,
     faqs: [
       {
@@ -590,10 +590,10 @@ export const cardioPosts: BlogPost[] = [
   {
     slug: "how-much-cardio-for-longevity",
     title: "How Much Cardio Is Enough? The Dose-Response Relationship for Longevity",
-    description: "150-300 minutes of moderate cardio per week provides the biggest longevity benefit. Beyond 300 minutes, returns diminish but don't reverse. Here's the data.",
+    description: "150-300 minutes of moderate cardio per week is where most of the longevity benefit appears to sit. Beyond that, returns diminish. Here's the data.",
     category: "cardio",
     publishedAt: "2025-05-15",
-    updatedAt: "2025-05-15",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "how much cardio per week for longevity",
@@ -601,19 +601,19 @@ export const cardioPosts: BlogPost[] = [
       "minimum cardio for health",
       "optimal exercise amount longevity"
     ],
-    body: `<p>The optimal dose of cardio for longevity is 150-300 minutes of moderate-intensity exercise per week, or 75-150 minutes of vigorous exercise. Going beyond that still helps, but the additional benefit per minute decreases. The biggest jump in protection comes from moving out of the sedentary category.</p>
+    body: `<p>A good target for cardio and longevity is 150-300 minutes of moderate-intensity exercise per week, or 75-150 minutes of vigorous exercise. Going beyond that still helps, but the additional benefit per minute decreases. The biggest difference shows up between people who do nothing and people who do something.</p>
 
 <h2>What does the dose-response curve look like?</h2>
-<p>The relationship between exercise and mortality follows a curve of diminishing returns. Going from zero to 150 minutes per week reduces all-cause mortality risk by approximately 30-40%. Going from 150 to 300 minutes adds another 10-15% reduction. Beyond 300 minutes, the curve flattens significantly.</p>
-<p>A 2022 meta-analysis in <em>Circulation</em> analyzing over 116,000 participants found that those who performed 150-300 minutes of moderate activity per week had a 26-31% lower risk of cardiovascular mortality compared to inactive adults. Doubling those guidelines provided additional benefit, with no harmful upper threshold identified.</p>
+<p>In observational research, the relationship between exercise and mortality follows a curve of diminishing returns. The largest drop in risk is seen between people who do nothing and people who reach about 150 minutes per week. Going from 150 to 300 minutes is linked with a further, smaller drop. Beyond 300 minutes, the curve flattens.</p>
+<p>A 2022 meta-analysis in <em>Circulation</em> analyzing over 116,000 participants found that those who performed 150-300 minutes of moderate activity per week had a 26-31% lower risk of cardiovascular mortality compared to inactive adults. Doing more than that was linked with somewhat lower risk again, and the study did not identify a harmful upper threshold. These are associations, not guarantees.</p>
 
 <h2>Is there a point where too much cardio becomes harmful?</h2>
 <p>The "extreme exercise hypothesis" suggests very high volumes might harm the heart. But the evidence is weak and largely observational. The Circulation study found no increase in mortality risk at any exercise level, even among those doing 4-5 times the recommended amount.</p>
 <p>What can happen at extreme volumes is overtraining syndrome, increased injury risk, and immune suppression. These are real but primarily affect competitive athletes doing 15-20+ hours per week. For longevity-focused training, you're nowhere near those levels.</p>
 
 <h2>What is the minimum effective dose?</h2>
-<p>Even 75 minutes per week of brisk walking provides meaningful mortality reduction. The WHO guidelines set 150 minutes as the minimum recommendation, but any movement above zero matters. If you're currently sedentary, 15-20 minutes of walking per day is a reasonable first goal.</p>
-<p>Attia goes well beyond minimums. His typical week includes 3-4 hours of <a href="/blog/zone-2-cardio-explained-longevity">Zone 2</a> plus interval work, totaling 4-5 hours of dedicated cardio. That's in addition to <a href="/blog/combine-zone-2-vo2-max-weekly-plan">strength training</a>. He's optimizing, not just meeting minimums.</p>
+<p>Even 75 minutes per week of brisk walking is linked with lower mortality. The WHO guidelines set 150 minutes as the minimum recommendation, but any movement above zero matters. If you're currently sedentary, 15-20 minutes of walking per day is a reasonable first goal.</p>
+<p>Many longevity-focused plans go well beyond minimums. A typical week includes 3-4 hours of <a href="/blog/zone-2-cardio-explained-longevity">Zone 2</a> plus interval work, totaling 4-5 hours of dedicated cardio. That's in addition to <a href="/blog/combine-zone-2-vo2-max-weekly-plan">strength training</a>. That's optimizing, not just meeting minimums.</p>
 
 <h2>How should you split cardio volume?</h2>
 <p>Prioritize consistency over single-session duration. Five 30-minute sessions beat two 75-minute sessions for most people. Spreading the volume keeps the aerobic system constantly engaged and prevents the large recovery debt that comes from infrequent long efforts.</p>
@@ -625,7 +625,7 @@ export const cardioPosts: BlogPost[] = [
       },
       {
         question: "Can I do all my cardio on weekends?",
-        answer: "Weekend warrior patterns still provide significant mortality benefit compared to being sedentary. But spreading exercise across the week is better for sustained metabolic benefits and lower injury risk."
+        answer: "Weekend warrior patterns are still linked with lower mortality than being sedentary. But spreading exercise across the week is better for sustained metabolic benefits and lower injury risk."
       },
       {
         question: "Does strength training count toward cardio minutes?",
@@ -639,7 +639,7 @@ export const cardioPosts: BlogPost[] = [
     description: "The 10,000 step goal originated from a 1960s Japanese marketing campaign. Research shows 7,000-8,000 steps capture most mortality benefits.",
     category: "cardio",
     publishedAt: "2025-06-05",
-    updatedAt: "2025-06-05",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "10000 steps per day health",
@@ -653,11 +653,11 @@ export const cardioPosts: BlogPost[] = [
 <p>In 1965, the Yamasa Clock company marketed a pedometer called "Manpo-kei," which translates to "10,000 steps meter." The number was catchy and round. It stuck. But it was never based on a dose-response study of walking and mortality. The marketing became public health gospel.</p>
 
 <h2>What do the studies actually show?</h2>
-<p>A 2021 study in <em>JAMA Network Open</em> following over 2,100 adults found that mortality risk decreased significantly up to about 7,000 steps per day. Beyond that point, additional steps provided diminishing returns. A 2023 meta-analysis in the <em>European Journal of Preventive Cardiology</em> analyzing 226,000 people confirmed that each additional 1,000 steps per day reduced all-cause mortality risk by about 15%, with the curve flattening around 8,000-10,000 steps.</p>
+<p>A 2021 study in <em>JAMA Network Open</em> following over 2,100 adults found that people taking about 7,000 steps per day or more had lower mortality than people taking fewer. Beyond that point, the differences were smaller. A 2023 meta-analysis in the <em>European Journal of Preventive Cardiology</em> analyzing 226,000 people also linked more daily steps with lower all-cause mortality. Both are observational. Healthier people may simply walk more, and that explains some of the gap.</p>
 <p>The takeaway: 7,000-8,000 steps captures the majority of the mortality benefit. Getting to 10,000 adds a little more. Getting to 12,000 adds even less. The first 5,000 steps are vastly more impactful than the last 5,000.</p>
 
 <h2>Does step intensity matter?</h2>
-<p>Yes. Faster steps provide more benefit than slow ones. The JAMA study found that higher stepping intensity (more steps per minute) was associated with additional mortality reduction independent of total step count. Brisk walking beats a casual stroll, even at the same total count.</p>
+<p>For fitness, yes. A faster pace works your heart harder than a slow one. Whether pace matters for mortality once you account for total steps is less clear, and studies disagree. Walk briskly when you can, and count the slow steps too.</p>
 <p>This aligns with <a href="/blog/zone-2-cardio-explained-longevity">Zone 2 training</a> principles. If your walking pace elevates your heart rate into Zone 2, you're getting cardiovascular training benefits on top of the baseline movement benefits.</p>
 
 <h2>Should you still aim for 10,000?</h2>
@@ -684,7 +684,7 @@ export const cardioPosts: BlogPost[] = [
     description: "Cold exposure triggers norepinephrine release and may improve cardiovascular health over time. The evidence is promising but still early. Here's what we know.",
     category: "cardio",
     publishedAt: "2025-06-26",
-    updatedAt: "2025-06-26",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "cold exposure cardiovascular benefits",
@@ -695,15 +695,15 @@ export const cardioPosts: BlogPost[] = [
     body: `<p>Cold exposure, such as cold water immersion or cold showers, triggers a significant release of norepinephrine, a neurotransmitter that affects attention, focus, and vascular function. There's promising evidence for cardiovascular benefits, but the research is still young compared to exercise science.</p>
 
 <h2>What happens to your cardiovascular system in the cold?</h2>
-<p>When you enter cold water, your blood vessels constrict rapidly (vasoconstriction). Heart rate and blood pressure temporarily spike. Then as your body adapts over repeated exposures, you develop improved vascular tone and better thermal regulation. Andrew Huberman describes this as training your body's stress response.</p>
-<p>Norepinephrine levels can increase 200-300% from cold water immersion at 40 degrees Fahrenheit, according to research by Dr. Susanna Soberg published in <em>Cell Reports Medicine</em>. This neurotransmitter plays a role in mood, attention, and vasoconstriction control.</p>
+<p>When you enter cold water, your blood vessels constrict rapidly (vasoconstriction). Heart rate and blood pressure temporarily spike. Then as your body adapts over repeated exposures, you develop improved vascular tone and better thermal regulation. Some people describe this as training your body's stress response.</p>
+<p>Norepinephrine levels rise sharply during cold water immersion. This neurotransmitter plays a role in mood, attention, and vasoconstriction control.</p>
 
 <h2>Does cold exposure improve heart health long-term?</h2>
 <p>Finnish sauna studies that also tracked cold water habits suggest regular cold exposure may support cardiovascular function. Winter swimmers in Scandinavian research show improved markers of cardiovascular resilience. But large-scale randomized controlled trials are still lacking.</p>
 <p>The most honest summary: cold exposure likely supports cardiovascular health through improved autonomic regulation and vascular function. But it's not a replacement for <a href="/blog/zone-2-cardio-explained-longevity">aerobic training</a>. Think of it as a supplement to your cardio program, not a substitute.</p>
 
 <h2>What's the minimum effective dose?</h2>
-<p>Soberg's research suggests 11 total minutes of cold exposure per week, divided across 2-4 sessions. Water temperature between 50-59 degrees Fahrenheit is sufficient for most benefits. Colder isn't necessarily better. The key is that it feels uncomfortably cold but is tolerable.</p>
+<p>A commonly cited figure is 11 total minutes of cold exposure per week, divided across 2-4 sessions. It comes from a small study, so treat it as a starting point rather than a proven dose. Water between 50-59 degrees Fahrenheit is plenty cold. Colder isn't necessarily better. The key is that it feels uncomfortably cold but is tolerable.</p>
 <p>Cold showers count. Two to three minutes of cold water at the end of a shower provides a norepinephrine boost. Full cold water immersion is more intense but not required to get benefits.</p>
 
 <h2>Who should avoid cold exposure?</h2>
@@ -712,7 +712,7 @@ export const cardioPosts: BlogPost[] = [
     faqs: [
       {
         question: "Should I do cold exposure before or after exercise?",
-        answer: "Avoid cold immersion immediately after strength training. Cold can blunt the inflammatory response needed for muscle adaptation. After cardio or on rest days is generally better. Huberman recommends waiting at least 4 hours after lifting."
+        answer: "Avoid cold immersion immediately after strength training. Cold can blunt the inflammatory response needed for muscle adaptation. After cardio or on rest days is generally better. A common suggestion is to wait at least 4 hours after lifting."
       },
       {
         question: "Can cold showers replace ice baths?",
@@ -727,10 +727,10 @@ export const cardioPosts: BlogPost[] = [
   {
     slug: "combine-zone-2-vo2-max-weekly-plan",
     title: "How to Combine Zone 2 and VO2 Max Training in One Weekly Plan",
-    description: "Combine 3-4 Zone 2 sessions with 1-2 VO2 max intervals per week. Here's Peter Attia's recommended split with sample schedules you can follow.",
+    description: "Combine 3-4 Zone 2 sessions with 1-2 VO2 max interval sessions per week. Here's how to split them, with sample schedules you can follow.",
     category: "cardio",
     publishedAt: "2025-07-17",
-    updatedAt: "2025-07-17",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "zone 2 and VO2 max training plan",
@@ -738,7 +738,7 @@ export const cardioPosts: BlogPost[] = [
       "polarized training program",
       "aerobic training schedule"
     ],
-    body: `<p>The ideal weekly cardio plan combines 3-4 Zone 2 sessions (45-60 minutes each) with 1-2 VO2 max interval sessions. This is Peter Attia's recommended split and follows the polarized training model that research shows is most effective for building aerobic fitness.</p>
+    body: `<p>A strong weekly cardio plan combines 3-4 Zone 2 sessions (45-60 minutes each) with 1-2 VO2 max interval sessions. It follows the polarized training model used by many endurance athletes: mostly easy work, plus a little that is very hard.</p>
 
 <h2>What does a sample week look like?</h2>
 <p>Here's a practical 5-day cardio schedule:</p>
@@ -801,7 +801,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>What about joint stress?</h2>
 <p>Running generates 2-3x body weight in ground reaction force per stride. Rucking generates roughly 1-1.5x body weight plus the load. The forces are distributed more gradually because you're walking, not bouncing. For people with knee, hip, or back issues, rucking provides the cardiovascular training without the impact.</p>
-<p>Peter Attia uses rucking as one of his primary cardio modalities. He appreciates the combined cardiovascular and strength demands. You're training your legs, core, and back while simultaneously building aerobic fitness. That dual benefit is hard to match.</p>
+<p>Rucking combines cardiovascular and strength demands. You're training your legs, core, and back while simultaneously building aerobic fitness. That dual benefit is hard to match.</p>
 
 <h2>Which burns more calories?</h2>
 <p>Running burns more per minute at equivalent efforts. A 180-pound person running at 6 mph burns roughly 800 calories per hour. The same person rucking with 30 pounds at 3.5 mph burns roughly 500-600 calories per hour. Running wins on raw calorie expenditure, but rucking offers a closer comparison than most people expect.</p>
@@ -850,7 +850,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>When does cycling make the most sense?</h2>
 <p>Cycling is the default choice for most people with joint concerns. The circular pedaling motion keeps knees moving through a controlled range without impact. Stationary bikes eliminate weather and traffic variables. Intensity is easy to control with resistance adjustments.</p>
-<p>Cycling is Attia's preferred modality for Zone 2 training. It allows precise heart rate control and extended sessions without joint fatigue. The primary limitation: cycling doesn't load bones. If osteoporosis risk is a concern, you'll need weight-bearing exercise elsewhere in your program.</p>
+<p>Cycling is a popular choice for Zone 2 training. It allows precise heart rate control and extended sessions without joint fatigue. The primary limitation: cycling doesn't load bones. If osteoporosis risk is a concern, you'll need weight-bearing exercise elsewhere in your program.</p>
 
 <h2>What makes rowing unique?</h2>
 <p>Rowing combines cardiovascular training with significant upper and lower body muscular work. Each stroke engages legs, back, arms, and core. It's low-impact because the seat slides rather than your feet striking the ground. For people who want cardio and some strength stimulus in one session, rowing is unmatched.</p>
@@ -925,7 +925,7 @@ export const cardioPosts: BlogPost[] = [
     description: "Start with walking 20 minutes a day and progress to 45-minute Zone 2 sessions over 12 weeks. This plan is designed for sedentary adults starting fresh.",
     category: "cardio",
     publishedAt: "2025-10-09",
-    updatedAt: "2025-10-09",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "beginner cardio plan",
@@ -937,7 +937,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>What does weeks 1-4 look like?</h2>
 <p>Walk briskly for 20-30 minutes, 3-4 days per week. "Brisk" means a pace where you're breathing harder but can still talk comfortably. No jogging yet. The goal is building the habit and letting your joints, tendons, and cardiovascular system adapt to regular movement.</p>
-<p>If 20 minutes feels hard, start with 10 and add 2 minutes per session. If flat walking doesn't elevate your heart rate enough, add a slight incline. The WHO reports that even 15 minutes of daily brisk walking is associated with a 14% reduction in all-cause mortality. Every minute counts when you're starting from zero.</p>
+<p>If 20 minutes feels hard, start with 10 and add 2 minutes per session. If flat walking doesn't elevate your heart rate enough, add a slight incline. Observational studies link even short daily walks with lower mortality. Every minute counts when you're starting from zero.</p>
 
 <h2>How do weeks 5-8 progress?</h2>
 <p>Increase to 30-40 minutes per session, 4 days per week. Begin incorporating intervals if your fitness allows: 3 minutes of faster walking followed by 2 minutes at your normal pace. Repeat for the session duration. Alternatively, try a walk-jog approach: 4 minutes walking, 1 minute very easy jogging.</p>
@@ -1038,7 +1038,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>How does lactate threshold relate to Zone 2?</h2>
 <p><a href="/blog/zone-2-cardio-explained-longevity">Zone 2 training</a> sits just below your lactate threshold. At Zone 2 intensity, your muscles produce lactate but your body clears it efficiently. The moment you cross the threshold, lactate starts accumulating and fatigue builds rapidly. Your threshold essentially defines the ceiling of your sustainable aerobic effort.</p>
-<p>Andy Galpin describes it as the metabolic crossover point. Below threshold, you're running primarily on fat and aerobic metabolism. Above it, you're increasingly relying on glycolysis, which produces energy faster but generates lactate as a byproduct.</p>
+<p>Think of it as a metabolic crossover point. Below threshold, you're running primarily on fat and aerobic metabolism. Above it, you're increasingly relying on glycolysis, which produces energy faster but generates lactate as a byproduct.</p>
 
 <h2>Why does lactate threshold matter for longevity?</h2>
 <p>A higher lactate threshold means your body is better at producing and clearing energy efficiently. It correlates strongly with <a href="/blog/vo2-max-longevity-predictor">VO2 max</a> and overall cardiovascular fitness. Research in <em>Medicine and Science in Sports and Exercise</em> has shown that lactate threshold is one of the best predictors of endurance performance and is highly trainable at any age.</p>
@@ -1117,7 +1117,7 @@ export const cardioPosts: BlogPost[] = [
     description: "Do cardio after strength training if building muscle is your priority. Do cardio first if aerobic fitness is the goal. Ideally, separate them by 6+ hours.",
     category: "cardio",
     publishedAt: "2026-01-01",
-    updatedAt: "2026-01-01",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "cardio before or after weights",
@@ -1140,7 +1140,7 @@ export const cardioPosts: BlogPost[] = [
 
 <h2>What is the best approach for longevity?</h2>
 <p>Separate sessions by 6+ hours or use different days. Morning strength, evening cardio works well. Or alternate: Monday strength, Tuesday cardio, Wednesday strength. This minimizes interference and lets each session receive full effort and recovery.</p>
-<p>Andy Galpin's research suggests that 6-8 hours of separation is sufficient to reset the molecular signaling pathways. If your schedule forces same-session training, prioritize the workout that aligns with your weaker attribute. If your <a href="/blog/vo2-max-longevity-predictor">VO2 max is low</a>, do cardio first. If your strength is lagging, lift first.</p>
+<p>Separating the two by 6-8 hours is a common recommendation that gives you time to eat and recover. If your schedule forces same-session training, prioritize the workout that aligns with your weaker attribute. If your <a href="/blog/vo2-max-longevity-predictor">VO2 max is low</a>, do cardio first. If your strength is lagging, lift first.</p>
 <p>For most longevity-focused adults, the interference effect is a minor concern compared to simply doing both. Imperfect concurrent training beats skipping either modality. Don't let optimization anxiety prevent you from <a href="/blog/combine-zone-2-vo2-max-weekly-plan">doing the work</a>.</p>`,
     faqs: [
       {
@@ -1160,10 +1160,10 @@ export const cardioPosts: BlogPost[] = [
   {
     slug: "minimum-cardio-offset-sedentary-job",
     title: "The Minimum Cardio You Need to Offset a Sedentary Job",
-    description: "30-40 minutes of moderate exercise daily counteracts most of the health damage from sitting 8 hours. Micro-movement breaks throughout the day help too.",
+    description: "Around 30-40 minutes of moderate exercise a day appears to offset much of the risk linked with sitting 8 hours. Movement breaks throughout the day help too.",
     category: "cardio",
     publishedAt: "2026-02-19",
-    updatedAt: "2026-02-19",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "exercise to offset sitting",
@@ -1171,11 +1171,11 @@ export const cardioPosts: BlogPost[] = [
       "minimum exercise desk worker",
       "how much exercise counteract sitting"
     ],
-    body: `<p>Research shows that 30-40 minutes of moderate-to-vigorous physical activity per day can offset most of the mortality risk associated with 8-10 hours of daily sitting. Movement breaks throughout the day provide additional benefit beyond dedicated exercise sessions.</p>
+    body: `<p>Observational research suggests that 30-40 minutes of moderate-to-vigorous physical activity per day may offset much of the mortality risk linked with 8-10 hours of daily sitting. Movement breaks throughout the day provide additional benefit beyond dedicated exercise sessions.</p>
 
 <h2>How much damage does sitting actually cause?</h2>
-<p>Prolonged sitting is independently associated with increased risk of cardiovascular disease, type 2 diabetes, and all-cause mortality. A 2020 meta-analysis in <em>The Lancet</em> examining over 44,000 participants found that those sitting more than 8 hours daily with no physical activity had significantly elevated mortality risk. But here's the key finding: 30-40 minutes of moderate-to-vigorous activity per day eliminated the excess risk almost entirely.</p>
-<p>The problem isn't sitting itself. It's sitting without sufficient counterbalancing movement. Your body was designed to move, and extended stillness disrupts metabolic, cardiovascular, and musculoskeletal function.</p>
+<p>Prolonged sitting is associated with increased risk of cardiovascular disease, type 2 diabetes, and all-cause mortality. A 2020 meta-analysis of over 44,000 people found the highest mortality among those who sat the longest and moved the least. But here's the key finding: among people who did about 30-40 minutes of moderate-to-vigorous activity per day, much of that excess risk was no longer apparent. These are associations, so treat the number as a target, not a guarantee.</p>
+<p>The problem isn't sitting itself. It's sitting without sufficient counterbalancing movement. Your body was designed to move, and extended stillness disrupts metabolic, cardiovascular, and musculoskeletal function. Cardio won't automatically loosen a stiff back or tight hips, though. For that, see our <a href="/blog/desk-worker-undo-sitting">desk worker's mobility guide</a>.</p>
 
 <h2>What counts as enough exercise?</h2>
 <p>Thirty to forty minutes of brisk walking, cycling, or any activity that elevates your heart rate to <a href="/blog/zone-2-cardio-explained-longevity">Zone 2</a> counts. This aligns with the WHO recommendation of 150-300 minutes of moderate activity per week. For a desk worker, a daily 30-minute walk plus occasional movement breaks is the minimum effective dose.</p>
@@ -1199,7 +1199,7 @@ export const cardioPosts: BlogPost[] = [
       },
       {
         question: "How many steps should a desk worker aim for?",
-        answer: "7,000-8,000 steps per day captures most of the mortality benefit. A desk worker who doesn't actively track steps often only accumulates 3,000-4,000. Adding a morning walk, lunchtime walk, and movement breaks can close that gap."
+        answer: "In observational studies, most of the mortality difference is seen by about 7,000-8,000 steps per day. A desk worker who doesn't actively track steps often only accumulates 3,000-4,000. Adding a morning walk, lunchtime walk, and movement breaks can close that gap."
       },
       {
         question: "Does fidgeting while sitting count as exercise?",

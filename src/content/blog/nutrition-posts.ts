@@ -8,7 +8,7 @@ export const nutritionPosts: BlogPost[] = [
       "The current RDA of 0.8g/kg is outdated. Active adults need 1.2-1.6g/kg minimum to preserve muscle and support longevity.",
     category: "nutrition",
     publishedAt: "2024-09-05",
-    updatedAt: "2024-09-05",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "how much protein per day",
@@ -19,12 +19,12 @@ export const nutritionPosts: BlogPost[] = [
     body: `<p>You need at least 1.2 to 1.6 grams of protein per kilogram of body weight per day. The government RDA of 0.8g/kg is the bare minimum to prevent deficiency. It is not the amount needed to thrive.</p>
 
 <h2>Why is the RDA for protein too low?</h2>
-<p>The RDA was established to prevent clinical protein deficiency in sedentary populations. It was never designed to optimize muscle mass, bone density, or metabolic health. Peter Attia, Layne Norton, and Rhonda Patrick all argue the same point. The target should be higher.</p>
+<p>The RDA was established to prevent clinical protein deficiency in sedentary populations. It was never designed to optimize muscle mass, bone density, or metabolic health. Many researchers who study active and older adults argue for a higher target.</p>
 <p>A 2020 meta-analysis in the <strong>British Journal of Sports Medicine</strong> found that protein intakes above 1.6g/kg per day maximized resistance training gains. For adults over 50, some researchers suggest going even higher to counteract anabolic resistance.</p>
 
 <h2>How much protein should active adults eat?</h2>
 <p>If you weigh 70kg (154 lbs), the minimum target is 84 to 112 grams of protein daily. If you strength train regularly, aim for the higher end. If you are over 50, push toward 1.6g/kg or above.</p>
-<p>According to a 2023 study in <strong>The American Journal of Clinical Nutrition</strong>, higher protein intake was associated with a 12% lower risk of all-cause mortality in adults over 65. That is a meaningful number for something as simple as eating more protein.</p>
+<p>Some observational studies also link higher protein intake with lower mortality in older adults. That is an association, not proof. The case for protein rests mainly on what it does for muscle.</p>
 
 <h2>What does this look like in real food?</h2>
 <ul>
@@ -36,7 +36,7 @@ export const nutritionPosts: BlogPost[] = [
 <p>Spread your intake across 3 to 4 meals. Each meal should contain at least 30 grams. This matters for muscle protein synthesis, which we cover in our post on <a href="/blog/protein-distribution-per-meal">protein distribution per meal</a>.</p>
 
 <h2>Does higher protein intake hurt your kidneys?</h2>
-<p>No. In healthy adults without pre-existing kidney disease, there is no evidence that higher protein intake causes kidney damage. Layne Norton has covered this extensively. A 2018 review in the <strong>Journal of the International Society of Sports Nutrition</strong> confirmed this across multiple long-term studies.</p>
+<p>Not in healthy adults, as far as we know. In healthy adults without pre-existing kidney disease, there is no evidence that higher protein intake causes kidney damage. A 2018 review in the <strong>Journal of the International Society of Sports Nutrition</strong> reached the same conclusion. If you have kidney disease, or have been told your kidney function is low, ask your doctor before raising your protein intake.</p>
 
 <p>Stop aiming for the bare minimum. Your muscles, bones, and metabolism all benefit from more protein. Track your intake for one week. Most people are surprised at how little they actually eat.</p>`,
     faqs: [
@@ -53,7 +53,7 @@ export const nutritionPosts: BlogPost[] = [
       {
         question: "Can too much protein damage your kidneys?",
         answer:
-          "In healthy adults without pre-existing kidney disease, high protein intake has not been shown to cause kidney damage across multiple long-term studies.",
+          "In healthy adults without pre-existing kidney disease, high protein intake has not been shown to cause kidney damage. If you have kidney disease, ask your doctor before raising your intake.",
       },
       {
         question: "What is the best time to eat protein?",
@@ -253,7 +253,7 @@ export const nutritionPosts: BlogPost[] = [
       "Only 7% of American adults are metabolically healthy. Five simple markers determine your status. Here is how to test and fix them.",
     category: "nutrition",
     publishedAt: "2024-12-26",
-    updatedAt: "2024-12-26",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "metabolic health markers",
@@ -271,11 +271,11 @@ export const nutritionPosts: BlogPost[] = [
 <li><strong>Blood pressure:</strong> Below 120/80 mmHg</li>
 <li><strong>Waist circumference:</strong> Below 40 inches for men, below 35 inches for women</li>
 </ul>
-<p>Having three or more markers out of range means you have metabolic syndrome. Peter Attia calls this the foundation of his entire longevity framework. Fix metabolic health and you reduce your risk of cardiovascular disease, type 2 diabetes, and several cancers simultaneously.</p>
+<p>Having three or more markers out of range means you have metabolic syndrome. It is linked with a higher risk of cardiovascular disease, type 2 diabetes, and several cancers. If your numbers are out of range, go over them with your doctor.</p>
 
 <h2>How do you test metabolic health?</h2>
 <p>A basic blood panel covers glucose, triglycerides, and HDL. Your doctor can order this. Blood pressure is measurable at home with a cuff. Waist circumference takes a tape measure. No fancy equipment needed.</p>
-<p>Attia goes further by recommending fasting insulin levels and HbA1c, which reveal insulin resistance long before fasting glucose goes out of range. A continuous glucose monitor (CGM) provides even deeper insights into how your body handles food in real time.</p>
+<p>You can also ask your doctor about HbA1c and fasting insulin, which can add detail that a single fasting glucose reading misses. A continuous glucose monitor (CGM) provides even deeper insights into how your body handles food in real time.</p>
 
 <h2>Why are so few Americans metabolically healthy?</h2>
 <p>Ultra-processed food, sedentary lifestyles, and poor sleep are the main drivers. The average American consumes 57% of their calories from ultra-processed foods according to a 2019 study in <strong>BMJ Open</strong>. These foods spike blood sugar, raise triglycerides, and promote visceral fat storage.</p>
@@ -325,7 +325,7 @@ export const nutritionPosts: BlogPost[] = [
 
 <h2>What does the clinical evidence actually show?</h2>
 <p>A 2019 Cochrane review analyzing 49 RCTs found that reducing saturated fat and replacing it with polyunsaturated fat (including seed oils) led to a 21% reduction in cardiovascular events. This is the largest and most rigorous review on the topic. It does not support the idea that seed oils are inherently harmful.</p>
-<p>Peter Attia and Layne Norton discussed this extensively. Norton points out that the anti-seed-oil argument relies heavily on mechanistic speculation about linoleic acid and oxidation. The actual clinical outcome data tells a different story.</p>
+<p>The anti-seed-oil argument relies heavily on mechanistic speculation about linoleic acid and oxidation. The actual clinical outcome data tells a different story.</p>
 
 <h2>Are there any legitimate concerns?</h2>
 <p>Yes. Two worth considering. First, heavily processed and repeatedly heated oils (like those in deep fryers) do produce harmful oxidation byproducts. That is a processing issue, not an inherent seed oil issue. Second, the ratio of omega-6 to omega-3 fatty acids in the modern diet is skewed. Eating more omega-3s from fatty fish is a better strategy than eliminating all omega-6s.</p>
@@ -389,7 +389,7 @@ export const nutritionPosts: BlogPost[] = [
 <p>If your fasting glucose is under 90 mg/dL, your HbA1c is below 5.5%, and you eat mostly whole foods, a CGM is unlikely to change your life. You already know the basics. Eat protein, eat vegetables, move your body. A $200/month sensor will not tell you anything revolutionary beyond that.</p>
 
 <h2>Can CGMs cause unnecessary anxiety?</h2>
-<p>Yes. Peter Attia has noted that some patients develop food anxiety from watching every small glucose fluctuation. A post-meal rise to 140 mg/dL is physiologically normal. A 2022 commentary in <strong>The Lancet Diabetes & Endocrinology</strong> cautioned against over-interpreting CGM data in metabolically healthy individuals.</p>
+<p>Yes. Some people develop food anxiety from watching every small glucose fluctuation. A post-meal rise to 140 mg/dL is physiologically normal. A 2022 commentary in <strong>The Lancet Diabetes & Endocrinology</strong> cautioned against over-interpreting CGM data in metabolically healthy individuals.</p>
 
 <p>If you are curious and can afford it, try one for a month. Learn your patterns. Then remove it and apply what you learned. The goal is knowledge, not a permanent wearable dependency.</p>`,
     faqs: [
@@ -420,10 +420,10 @@ export const nutritionPosts: BlogPost[] = [
     title:
       "GLP-1 Agonists (Ozempic, Wegovy) and Muscle Loss: What You Need to Know",
     description:
-      "GLP-1 drugs cause significant weight loss but up to 40% can be lean mass. Strength training and high protein are essential companions.",
+      "GLP-1 drugs cause significant weight loss, and some of that weight can be lean mass. Strength training and enough protein help you hold on to muscle.",
     category: "nutrition",
     publishedAt: "2025-03-20",
-    updatedAt: "2025-03-20",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "Ozempic muscle loss",
@@ -431,43 +431,43 @@ export const nutritionPosts: BlogPost[] = [
       "Wegovy strength training",
       "semaglutide lean mass",
     ],
-    body: `<p>GLP-1 receptor agonists like Ozempic and Wegovy cause significant weight loss. But up to 40% of that weight loss can come from lean mass, not just fat. Without strength training and adequate protein, these drugs can leave you lighter but metabolically worse off.</p>
+    body: `<p>GLP-1 receptor agonists like Ozempic and Wegovy cause significant weight loss. But up to 40% of that weight loss can come from lean mass, not just fat. Strength training and adequate protein help you keep more muscle while you lose fat. This article is about training and food. Decisions about the medication belong with you and your prescriber.</p>
 
 <h2>How much muscle do you lose on GLP-1 drugs?</h2>
-<p>The STEP 1 trial for semaglutide showed participants lost an average of 14.9% of body weight over 68 weeks. Subsequent body composition analyses estimated that 25-40% of that loss was lean mass. A 2023 study in <strong>Nature Medicine</strong> confirmed this concern, showing significant reductions in both fat mass and lean mass.</p>
-<p>For context, losing lean mass at that rate accelerates the age-related decline in muscle that already threatens longevity. Peter Attia has been vocal that prescribing GLP-1 drugs without a concurrent exercise program is irresponsible.</p>
+<p>The STEP 1 trial for semaglutide showed participants lost an average of 14.9% of body weight over 68 weeks. Body composition analyses have estimated that 25-40% of that loss was lean mass. Some loss of lean mass happens with almost any large weight loss, and lean mass includes water and other tissue as well as muscle.</p>
+<p>Muscle already tends to decline with age, so it makes sense to protect it during rapid weight loss. Ask your prescriber how exercise and protein fit into your treatment plan.</p>
 
 <h2>Why does lean mass loss matter so much?</h2>
-<p>Muscle is not just for aesthetics. It is a metabolic organ that regulates blood sugar, protects joints, and predicts your ability to live independently as you age. Losing muscle while losing fat can lower your metabolic rate, increase injury risk, and set you up for weight regain when you stop the medication.</p>
+<p>Muscle is not just for aesthetics. It is a metabolic organ that regulates blood sugar, protects joints, and predicts your ability to live independently as you age. Losing a lot of muscle along with fat can leave you weaker and lower your metabolic rate.</p>
 
 <h2>How do you protect muscle on GLP-1 drugs?</h2>
 <ul>
 <li><strong>Strength train 3-4 days per week.</strong> This is the most effective stimulus to preserve lean mass during caloric deficit.</li>
-<li><strong>Eat at least 1.6g/kg of protein daily.</strong> Higher protein intake becomes even more critical during rapid weight loss. See our <a href="/blog/how-much-protein-do-you-actually-need">protein guide</a> for targets.</li>
-<li><strong>Distribute protein across meals.</strong> Hit 30-50g per meal to maximize muscle protein synthesis throughout the day.</li>
-<li><strong>Prioritize creatine supplementation.</strong> Creatine monohydrate supports both muscle retention and cognitive function.</li>
+<li><strong>Get enough protein.</strong> This can be hard when your appetite is low, so ask your doctor or a dietitian for a daily target that suits you. See our <a href="/blog/how-much-protein-do-you-actually-need">protein guide</a> for food ideas.</li>
+<li><strong>Distribute protein across meals.</strong> Smaller, protein-first meals are often easier to manage than one large one.</li>
+<li><strong>Ask before adding supplements.</strong> Creatine is well studied alongside strength training, but check with your prescriber or pharmacist first.</li>
 </ul>
 
 <h2>Should you take GLP-1 drugs?</h2>
-<p>That is a medical decision between you and your doctor. The drugs are remarkably effective for weight loss. But they are not a complete solution. Without strength training and protein, you risk trading one health problem (excess fat) for another (inadequate muscle mass).</p>
+<p>That is a medical decision between you and your doctor. The drugs are effective for weight loss, and for many people the health benefits are real. Strength training and protein work alongside them. Do not start, stop, or change the dose of any medication because of an article.</p>
 
-<p>If you are on or considering these medications, prioritize resistance training from day one. Not someday. Day one.</p>`,
+<p>If you are on or considering these medications, talk to your doctor about starting resistance training early. Then keep it going.</p>`,
     faqs: [
       {
         question: "How much muscle do you lose on Ozempic?",
         answer:
-          "Studies estimate that 25-40% of weight lost on GLP-1 agonists like Ozempic comes from lean mass rather than fat. Strength training and high protein intake are essential to minimize this effect.",
+          "Studies estimate that 25-40% of the weight lost on GLP-1 agonists like Ozempic comes from lean mass, which includes more than muscle. Strength training and enough protein help limit the loss.",
       },
       {
         question:
           "Can you build muscle while taking GLP-1 drugs?",
         answer:
-          "Building new muscle is difficult in a caloric deficit, but you can significantly reduce lean mass loss by strength training 3-4 days per week and eating at least 1.6g/kg of protein daily.",
+          "Building new muscle is difficult in a caloric deficit, but strength training and enough protein can help you keep more of what you have. Ask your doctor or a dietitian for a protein target that suits you.",
       },
       {
         question: "Do you gain weight back after stopping Ozempic?",
         answer:
-          "Many studies show significant weight regain after stopping GLP-1 drugs. Maintaining muscle mass through strength training and protein intake helps protect your metabolic rate and reduce regain.",
+          "Many studies show weight regain after stopping GLP-1 drugs. Talk to your prescriber before stopping or changing the medication. Staying active and keeping up your strength training is worthwhile either way.",
       },
     ],
   },
@@ -486,7 +486,7 @@ export const nutritionPosts: BlogPost[] = [
       "diet framework evidence based",
       "nutrition for health",
     ],
-    body: `<p>There is no single best diet. But every effective diet shares five non-negotiable criteria. If your dietary approach meets all five, it will work regardless of what you call it. Peter Attia uses this framework to cut through the noise of diet tribalism.</p>
+    body: `<p>There is no single best diet. But every effective diet shares five non-negotiable criteria. If your dietary approach meets all five, it will work regardless of what you call it.</p>
 
 <h2>What are the five non-negotiable criteria?</h2>
 <ul>
@@ -498,7 +498,7 @@ export const nutritionPosts: BlogPost[] = [
 </ul>
 
 <h2>Why does diet tribalism persist?</h2>
-<p>Because identity gets wrapped into food choices. Keto, vegan, carnivore, paleo. People defend their dietary identity the way they defend their politics. Layne Norton has spent years pointing out that the research shows comparable outcomes across diets when protein and calories are matched. A 2014 meta-analysis in <strong>JAMA</strong> confirmed that all named diets produce similar weight loss when adherence is controlled for.</p>
+<p>Because identity gets wrapped into food choices. Keto, vegan, carnivore, paleo. People defend their dietary identity the way they defend their politics. The research shows broadly comparable outcomes across diets when protein and calories are matched. A 2014 meta-analysis in <strong>JAMA</strong> confirmed that all named diets produce similar weight loss when adherence is controlled for.</p>
 
 <h2>How do you evaluate a diet objectively?</h2>
 <p>Run it through the five criteria. If you are on a vegan diet, are you getting enough protein and B12? If keto, are your triglycerides and LDL looking good? If intermittent fasting, are you hitting protein targets in a compressed window? Every diet has trade-offs. The question is whether yours passes the checklist.</p>
@@ -548,7 +548,7 @@ export const nutritionPosts: BlogPost[] = [
 <p>This does not mean fasting is useless. It means fasting is a tool for controlling calories, not a metabolic magic trick. If eating in a shorter window helps you eat less and eat better, it works. But not because of some unique fasting mechanism.</p>
 
 <h2>What about autophagy?</h2>
-<p>Autophagy, the cellular cleanup process, is real. But the claims about activating it through 16-hour fasts in humans are largely extrapolated from animal studies. The human data on fasting-induced autophagy is limited and the duration needed is unclear. Peter Attia has noted that exercise is a more reliable autophagy trigger than short-term fasting.</p>
+<p>Autophagy, the cellular cleanup process, is real. But the claims about activating it through 16-hour fasts in humans are largely extrapolated from animal studies. The human data on fasting-induced autophagy is limited and the duration needed is unclear. Exercise may be a more reliable trigger than short-term fasting.</p>
 
 <h2>Who might benefit from intermittent fasting?</h2>
 <ul>
@@ -592,10 +592,10 @@ export const nutritionPosts: BlogPost[] = [
     slug: "anti-inflammatory-diet-foods",
     title: "The Anti-Inflammatory Diet: Foods That Fight Chronic Disease",
     description:
-      "Chronic inflammation drives heart disease, diabetes, and cancer. An anti-inflammatory diet built on omega-3s, polyphenols, and fiber reduces your risk.",
+      "Chronic inflammation is linked with heart disease, diabetes, and cancer. Here is how to build a diet around omega-3s, polyphenols, and fiber.",
     category: "nutrition",
     publishedAt: "2025-06-12",
-    updatedAt: "2025-06-12",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "anti-inflammatory diet foods",
@@ -610,7 +610,7 @@ export const nutritionPosts: BlogPost[] = [
 <li><strong>Fatty fish:</strong> Salmon, sardines, mackerel. High in EPA and DHA omega-3s.</li>
 <li><strong>Berries:</strong> Blueberries, strawberries, blackberries. Rich in anthocyanins.</li>
 <li><strong>Leafy greens:</strong> Spinach, kale, Swiss chard. Packed with polyphenols.</li>
-<li><strong>Extra virgin olive oil:</strong> Contains oleocanthal, which works similarly to ibuprofen.</li>
+<li><strong>Extra virgin olive oil:</strong> Rich in polyphenols, including one called oleocanthal.</li>
 <li><strong>Nuts:</strong> Walnuts and almonds. High in healthy fats and vitamin E.</li>
 <li><strong>Turmeric and ginger:</strong> Active compounds curcumin and gingerol are well-studied anti-inflammatories.</li>
 </ul>
@@ -618,7 +618,7 @@ export const nutritionPosts: BlogPost[] = [
 
 <h2>What foods promote inflammation?</h2>
 <p>Ultra-processed foods are the biggest offender. Refined sugars, industrial seed oils heated to high temperatures, processed meats, and foods high in trans fats all elevate inflammatory markers like C-reactive protein (CRP) and interleukin-6.</p>
-<p>A 2022 study in <strong>The BMJ</strong> linked high ultra-processed food intake to a 31% increase in all-cause mortality. The dose-response relationship was clear. More processed food meant more inflammation and worse health outcomes.</p>
+<p>A 2022 study in <strong>The BMJ</strong> linked high ultra-processed food intake with higher all-cause mortality. Studies like this are observational, but the pattern shows up often enough to take seriously.</p>
 
 <h2>Is the Mediterranean diet anti-inflammatory?</h2>
 <p>Yes. The Mediterranean diet is the most studied anti-inflammatory eating pattern. It emphasizes fish, olive oil, vegetables, nuts, and whole grains. It also limits the foods that drive inflammation. This is why it consistently outperforms other diets in long-term health outcome studies.</p>
@@ -653,7 +653,7 @@ export const nutritionPosts: BlogPost[] = [
       "No diet is universally best. Each has trade-offs. Here is what the evidence says about the most popular dietary approaches.",
     category: "nutrition",
     publishedAt: "2025-07-10",
-    updatedAt: "2025-07-10",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "best diet comparison",
@@ -661,7 +661,7 @@ export const nutritionPosts: BlogPost[] = [
       "carnivore diet evidence",
       "vegan diet for health",
     ],
-    body: `<p>No single diet is universally best for everyone. Each popular approach has strengths, weaknesses, and specific trade-offs. Layne Norton's framework for evaluating diets focuses on evidence, not ideology. Here is what the science actually supports for each major approach.</p>
+    body: `<p>No single diet is universally best for everyone. Each popular approach has strengths, weaknesses, and specific trade-offs. Here is what the science actually supports for each major approach.</p>
 
 <h2>What does the evidence say about the Mediterranean diet?</h2>
 <p>The Mediterranean diet has the strongest long-term evidence base of any named diet. The PREDIMED trial, published in the <strong>New England Journal of Medicine</strong>, showed a 30% reduction in major cardiovascular events. It emphasizes whole foods, healthy fats, and is relatively easy to sustain. The main weakness is that "Mediterranean" is loosely defined. Quality varies wildly by interpretation.</p>
@@ -670,7 +670,7 @@ export const nutritionPosts: BlogPost[] = [
 <p>Keto can be effective for weight loss and blood sugar control, particularly for people with insulin resistance. A 2020 review in <strong>Clinical Nutrition</strong> found it superior for short-term weight loss but equivalent to other diets at 12 months when adherence is accounted for. Trade-offs include difficulty sustaining long-term, potential fiber deficiency, and social eating challenges. High protein intake is achievable but requires planning.</p>
 
 <h2>What about the carnivore diet?</h2>
-<p>The carnivore diet has minimal controlled research. Anecdotal reports of improved autoimmune symptoms exist but lack rigorous study design. The obvious concerns are zero fiber, limited micronutrient diversity, and no long-term safety data. Norton points out that absence of evidence is not evidence of absence when it comes to risk. Proceed with caution and get regular blood work.</p>
+<p>The carnivore diet has minimal controlled research. Anecdotal reports of improved autoimmune symptoms exist but lack rigorous study design. The obvious concerns are zero fiber, limited micronutrient diversity, and no long-term safety data. A lack of long-term studies does not mean a lack of risk. Talk to your doctor before trying it, and get regular blood work.</p>
 
 <h2>Can you be healthy on a vegan diet?</h2>
 <p>Yes, but it requires more planning. Key risks include inadequate protein (especially <a href="/blog/best-protein-sources-leucine-bioavailability">leucine</a>), vitamin B12 deficiency, low creatine, and potential iron and zinc shortfalls. A well-planned vegan diet with appropriate supplementation can meet all nutritional needs. An unplanned one often falls short.</p>
@@ -707,10 +707,10 @@ export const nutritionPosts: BlogPost[] = [
     title:
       "The 5 Supplements With the Strongest Scientific Evidence Behind Them",
     description:
-      "Creatine, vitamin D, omega-3s, magnesium, and protein powder. These five have the best evidence. Most others are a waste of money.",
+      "Creatine, vitamin D, omega-3s, magnesium, and protein powder have the most research behind them. Here is what each one does and who might need it.",
     category: "nutrition",
     publishedAt: "2025-08-07",
-    updatedAt: "2025-08-07",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "best supplements for longevity",
@@ -718,44 +718,44 @@ export const nutritionPosts: BlogPost[] = [
       "supplements that actually work",
       "creatine vitamin D omega-3",
     ],
-    body: `<p>Five supplements have robust, replicated evidence supporting their use: creatine monohydrate, vitamin D, omega-3 fatty acids, magnesium, and protein powder. Most other supplements on the market have weak or conflicting evidence. Save your money for what works.</p>
+    body: `<p>Five supplements have more research behind them than most: creatine monohydrate, vitamin D, omega-3 fatty acids, magnesium, and protein powder. That does not mean everyone needs them. Most other supplements on the market have weak or conflicting evidence. Check with your doctor or pharmacist before starting any supplement, especially if you take medication, are pregnant, or have a health condition.</p>
 
 <h2>Why is creatine the top-ranked supplement?</h2>
-<p>Creatine monohydrate is the most studied sports supplement in history. Over 500 peer-reviewed studies support its benefits for strength, power, and muscle mass. But the newer research is even more interesting. A 2022 review in <strong>Experimental Gerontology</strong> found that creatine supplementation improved cognitive function in older adults. Dose: 3-5 grams daily. No loading phase needed.</p>
+<p>Creatine monohydrate is the most studied sports supplement in history. Over 500 peer-reviewed studies support its benefits for strength, power, and muscle mass. But the newer research is even more interesting. A 2022 review in <strong>Experimental Gerontology</strong> suggested creatine may help cognitive function in older adults, though the evidence is still early. Most studies use 3-5 grams daily.</p>
 
-<h2>How much vitamin D do you need?</h2>
-<p>Rhonda Patrick recommends targeting blood levels of 40-60 ng/mL, which typically requires 2,000-4,000 IU daily depending on your baseline. An estimated 42% of American adults are vitamin D deficient according to the <strong>National Health and Nutrition Examination Survey</strong>. Vitamin D supports bone health, immune function, and is associated with lower all-cause mortality in deficient individuals.</p>
+<h2>Do you need vitamin D?</h2>
+<p>It depends on your blood level, your diet, and how much sun you get. Your doctor can tell you whether a test makes sense and how much to take if you are low. An estimated 42% of American adults are vitamin D deficient according to the <strong>National Health and Nutrition Examination Survey</strong>. Vitamin D supports bone health and immune function, and it matters most for people who are low to begin with.</p>
 
 <h2>What about omega-3 fatty acids?</h2>
-<p>EPA and DHA from fish oil support cardiovascular and brain health. Patrick recommends 2+ grams of combined EPA/DHA daily. The omega-3 index (a blood test measuring red blood cell omega-3 content) should be above 8%. Most Americans are well below that. See our <a href="/blog/omega-3-epa-dha-dosing">omega-3 dosing guide</a> for details.</p>
+<p>EPA and DHA from fish oil support cardiovascular and brain health. Eating fatty fish twice a week covers the basics for most people. Results from supplement trials are mixed, and higher doses should be supervised by a doctor. See our <a href="/blog/omega-3-epa-dha-dosing">omega-3 guide</a> for details.</p>
 
 <h2>Why is magnesium important?</h2>
-<p>Magnesium is involved in over 300 enzymatic reactions. Most adults are sub-optimal. <a href="/blog/magnesium-deficiency-types-benefits">Magnesium glycinate</a> is best for sleep and relaxation. Magnesium threonate may support cognitive function. Citrate helps with bowel regularity. Dose: 200-400mg elemental magnesium daily.</p>
+<p>Magnesium is involved in over 300 enzymatic reactions. Many adults eat less than they need, and food is the best place to start. <a href="/blog/magnesium-deficiency-types-benefits">Different forms of magnesium</a> are absorbed differently, and some have a laxative effect. People with kidney disease should not supplement without medical advice.</p>
 
 <h2>Does protein powder count as a supplement?</h2>
 <p>Technically, protein powder is a food product. But it fills a supplemental role for people who cannot hit their <a href="/blog/how-much-protein-do-you-actually-need">daily protein targets</a> through whole food alone. Whey protein isolate is the gold standard for bioavailability and leucine content.</p>
 
-<p>These five are the foundation. Everything else is optional. Do not spend $200 a month on a supplement stack when the basics are not covered.</p>`,
+<p>Even these five are optional. Food, training, and sleep come first. Do not spend $200 a month on a supplement stack when the basics are not covered.</p>`,
     faqs: [
       {
         question: "What supplements should everyone take?",
         answer:
-          "The five with the strongest evidence are creatine monohydrate (3-5g/day), vitamin D (2,000-4,000 IU/day), omega-3s (2g+ EPA/DHA), magnesium (200-400mg/day), and protein powder as needed to meet daily targets.",
+          "There is no supplement that everyone should take. Creatine, vitamin D, omega-3s, magnesium, and protein powder have the most research behind them, but whether you need any of them depends on your diet, blood work, health conditions, and medications. Ask your doctor or pharmacist.",
       },
       {
         question: "Is creatine safe for long-term use?",
         answer:
-          "Yes. Creatine monohydrate is the most studied sports supplement in history with over 500 peer-reviewed studies. Long-term use at recommended doses (3-5g/day) has shown no adverse effects in healthy adults.",
+          "For healthy adults, long-term studies at the amounts usually tested (3-5g/day) have been reassuring. If you have kidney disease, are pregnant, or take medication, talk to your doctor first.",
       },
       {
         question: "Are most supplements a waste of money?",
         answer:
-          "Yes. The supplement industry is largely unregulated and many products have weak or no evidence supporting their claims. Focus on the five evidence-based supplements before considering anything else.",
+          "Many are. The supplement industry is loosely regulated and many products have weak or no evidence supporting their claims. Get your food, training, and sleep right before spending money on supplements.",
       },
       {
         question: "Should I take a multivitamin?",
         answer:
-          "For most people eating a varied diet, a multivitamin provides marginal benefit. Targeted supplementation of specific deficiencies (vitamin D, magnesium, omega-3s) is more effective and evidence-based.",
+          "For most people eating a varied diet, a multivitamin provides marginal benefit. If you think you are low in something specific, ask your doctor about testing rather than guessing.",
       },
     ],
   },
@@ -763,10 +763,10 @@ export const nutritionPosts: BlogPost[] = [
     slug: "vitamin-d-longevity-dosing",
     title: "Vitamin D and Longevity: How Much Do You Actually Need?",
     description:
-      "42% of Americans are vitamin D deficient. Target blood levels of 40-60 ng/mL with 2,000-4,000 IU daily for optimal health.",
+      "An estimated 42% of American adults are low in vitamin D. Here is what it does, who is most at risk, and how to find out what you need.",
     category: "nutrition",
     publishedAt: "2025-09-04",
-    updatedAt: "2025-09-04",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "vitamin D dosage for adults",
@@ -774,16 +774,16 @@ export const nutritionPosts: BlogPost[] = [
       "vitamin D longevity",
       "how much vitamin D per day",
     ],
-    body: `<p>Most adults need 2,000 to 4,000 IU of vitamin D daily to reach optimal blood levels of 40-60 ng/mL. The standard recommendation of 600 IU is enough to prevent rickets. It is not enough for optimal health. And 42% of American adults are deficient.</p>
+    body: `<p>There is no single vitamin D dose that suits everyone. The recommended intake for most adults is 600 IU per day from all sources. Some people need more, usually because a blood test shows they are low. By one estimate, 42% of American adults have low levels. Your doctor can help you find out whether you are one of them.</p>
 
 <h2>Why is vitamin D deficiency so common?</h2>
 <p>Modern life keeps people indoors. Sunscreen blocks vitamin D synthesis. Living above the 37th parallel (roughly the latitude of San Francisco or Richmond, Virginia) means insufficient UVB exposure for much of the year. Dark skin pigmentation reduces synthesis further. According to the <strong>National Health and Nutrition Examination Survey</strong>, deficiency rates are highest among Black Americans (82%), Hispanic Americans (63%), and adults over 65.</p>
 
 <h2>What are optimal vitamin D blood levels?</h2>
-<p>Rhonda Patrick and Peter Attia both recommend targeting 40-60 ng/mL (100-150 nmol/L). The standard "normal" range starts at 30 ng/mL, but observational data suggests benefits continue up to 60 ng/mL. A 2014 meta-analysis in <strong>The BMJ</strong> found that vitamin D levels below 30 ng/mL were associated with increased all-cause mortality.</p>
+<p>Experts disagree. Many labs flag results below 30 ng/mL, while other groups consider lower levels adequate for most people. A 2014 meta-analysis in <strong>The BMJ</strong> linked low vitamin D levels with higher all-cause mortality. That is an association. Low vitamin D can be a result of poor health, so the finding does not show that pushing your level higher makes you live longer.</p>
 
 <h2>How much vitamin D should you take?</h2>
-<p>Start with a blood test. If your level is below 30 ng/mL, you may need a loading dose under medical guidance. For maintenance, most adults reach the 40-60 ng/mL range with 2,000-4,000 IU daily taken with a fat-containing meal for better absorption. Vitamin D3 (cholecalciferol) is preferred over D2.</p>
+<p>Ask your doctor whether a blood test makes sense for you. If you are low, they can recommend a dose, a form, and a time to retest. If you already take a supplement, check the label and add up what you get from multivitamins and fortified foods. Taking it with a meal that contains some fat helps absorption.</p>
 
 <h2>What does vitamin D actually do?</h2>
 <ul>
@@ -791,18 +791,18 @@ export const nutritionPosts: BlogPost[] = [
 <li>Modulates immune function. Both innate and adaptive immunity.</li>
 <li>Associated with lower risk of respiratory infections</li>
 <li>Linked to improved mood and reduced depressive symptoms</li>
-<li>May reduce risk of several cancers at optimal levels</li>
+<li>Under study for other effects, including cancer risk, with mixed results so far</li>
 </ul>
 
 <h2>Can you take too much vitamin D?</h2>
-<p>Toxicity is rare but possible at sustained doses above 10,000 IU daily without monitoring. The main risk is hypercalcemia. Test your levels twice a year and adjust accordingly. Pairing with vitamin K2 (100-200mcg MK-7) may help direct calcium to bones rather than arteries.</p>
+<p>Yes. Vitamin D builds up in the body, and too much can raise your blood calcium to harmful levels. Do not take high-dose supplements without medical supervision. Take extra care if you have kidney disease, a history of kidney stones, or a condition that affects calcium, or if you take regular medication. Ask your doctor or pharmacist before combining it with other supplements such as vitamin K, especially if you use a blood thinner.</p>
 
-<p>Get tested. Most people are surprised at how low their levels are. A simple daily supplement addresses one of the most common nutritional deficiencies in the developed world. For more on building a solid <a href="/blog/supplements-strongest-scientific-evidence">supplement foundation</a>, start with the five evidence-based essentials.</p>`,
+<p>Find out where you stand before you reach for a bottle. For more on what the research supports, see our guide to the <a href="/blog/supplements-strongest-scientific-evidence">supplements with the strongest evidence</a>.</p>`,
     faqs: [
       {
         question: "How much vitamin D should I take daily?",
         answer:
-          "Most adults need 2,000-4,000 IU of vitamin D3 daily to reach optimal blood levels of 40-60 ng/mL. Start with a blood test to determine your current level and adjust accordingly.",
+          "The recommended intake for most adults is 600 IU per day from food and supplements combined. Some people need more, based on a blood test. Ask your doctor what is right for you before taking a higher dose.",
       },
       {
         question: "What are symptoms of vitamin D deficiency?",
@@ -817,19 +817,19 @@ export const nutritionPosts: BlogPost[] = [
       {
         question: "Is vitamin D3 better than D2?",
         answer:
-          "Yes. Vitamin D3 (cholecalciferol) is more effective at raising and maintaining blood levels than D2 (ergocalciferol). D3 is the form your skin produces from sunlight and is preferred for supplementation.",
+          "D3 (cholecalciferol) is generally better at raising and maintaining blood levels than D2 (ergocalciferol), and it is the form your skin produces from sunlight. If your doctor has prescribed D2, follow their advice.",
       },
     ],
   },
   {
     slug: "omega-3-epa-dha-dosing",
     title:
-      "Omega-3 Fatty Acids: EPA and DHA Dosing for Heart and Brain Health",
+      "Omega-3 Fatty Acids: What EPA and DHA Do for Heart and Brain Health",
     description:
-      "Most people need 2+ grams of combined EPA and DHA daily. Your omega-3 index should be above 8%. Here is how to get there.",
+      "EPA and DHA are the omega-3s with the most research behind them. Here is what the evidence supports, how to get enough from food, and when to ask a doctor.",
     category: "nutrition",
     publishedAt: "2025-10-02",
-    updatedAt: "2025-10-02",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "omega-3 dosage for adults",
@@ -837,17 +837,17 @@ export const nutritionPosts: BlogPost[] = [
       "omega-3 index",
       "fish oil for heart health",
     ],
-    body: `<p>You need at least 2 grams of combined EPA and DHA daily for meaningful cardiovascular and cognitive benefits. Most people get far less. The omega-3 index, a blood test measuring red blood cell omega-3 content, should be above 8%. The average American sits around 4-5%.</p>
+    body: `<p>Most people can cover their omega-3 needs with two servings of fatty fish per week. EPA and DHA, the omega-3s found in fish and algae, support normal heart and brain function. Supplements are an option if you do not eat fish, but the evidence for them is mixed, and higher doses are a decision to make with your doctor.</p>
 
 <h2>Why do EPA and DHA matter?</h2>
 <p>EPA (eicosapentaenoic acid) and DHA (docosahexaenoic acid) are the two omega-3 fatty acids with the strongest evidence base. EPA is primarily anti-inflammatory and cardioprotective. DHA is critical for brain structure and cognitive function. Both are found in fatty fish and marine algae.</p>
-<p>A 2021 meta-analysis in <strong>Mayo Clinic Proceedings</strong> found that omega-3 supplementation was associated with a 35% reduction in fatal heart attacks. Rhonda Patrick considers the omega-3 index one of the most important biomarkers you can measure.</p>
+<p>A 2021 meta-analysis in <strong>Mayo Clinic Proceedings</strong> reported fewer fatal heart attacks among people taking omega-3 supplements. Other large trials have found little or no benefit. For most healthy people, supplements are not a proven way to prevent heart disease.</p>
 
 <h2>How much EPA and DHA do you need?</h2>
-<p>Rhonda Patrick recommends 2+ grams of combined EPA/DHA daily. The American Heart Association recommends at least two servings of fatty fish per week, which provides roughly 500mg daily. That is a floor, not a ceiling. For people with elevated triglycerides or inflammation, higher doses (up to 4g under medical supervision) may be warranted.</p>
+<p>The American Heart Association recommends at least two servings of fatty fish per week, which provides roughly 500mg daily. That is a sensible target for most adults. Doctors sometimes prescribe much higher doses for people with very high triglycerides. That is medical treatment, not something to try on your own with store-bought capsules.</p>
 
 <h2>What is the omega-3 index and why does it matter?</h2>
-<p>The omega-3 index measures the percentage of EPA and DHA in your red blood cell membranes. An index below 4% is considered high-risk for cardiovascular events. Between 4-8% is intermediate. Above 8% is optimal. A 2018 study in the <strong>Journal of Clinical Lipidology</strong> found that an omega-3 index above 8% was associated with a 30% lower risk of death from coronary heart disease.</p>
+<p>The omega-3 index measures the percentage of EPA and DHA in your red blood cell membranes. Below 4% is often described as low and above 8% as desirable. In observational studies, people with a higher index tend to have lower rates of heart disease. That does not prove that raising your number lowers your risk, and it is not part of routine testing.</p>
 
 <h2>Should you eat fish or take supplements?</h2>
 <ul>
@@ -855,39 +855,39 @@ export const nutritionPosts: BlogPost[] = [
 <li><strong>Supplements:</strong> Fish oil or algae oil capsules. Look for products third-party tested for heavy metals and oxidation.</li>
 <li><strong>Algae-based DHA/EPA:</strong> The best option for vegetarians and vegans</li>
 </ul>
-<p>Two to three servings of fatty fish per week plus a daily fish oil supplement is a practical strategy to hit the 2g+ target. For the complete picture on essential supplementation, see our <a href="/blog/supplements-strongest-scientific-evidence">top 5 evidence-based supplements</a> guide.</p>`,
+<p>Start with fish. If you do not eat it, an algae or fish oil supplement at the amount on the label is a reasonable thing to discuss with your doctor. For the bigger picture, see our guide to the <a href="/blog/supplements-strongest-scientific-evidence">supplements with the strongest evidence</a>.</p>`,
     faqs: [
       {
         question: "How much omega-3 should I take daily?",
         answer:
-          "Aim for at least 2 grams of combined EPA and DHA daily from fatty fish and/or supplements. This is significantly higher than what most people currently consume.",
+          "For most adults, two servings of fatty fish per week is a sensible target. That works out to roughly 500mg of EPA and DHA per day. Talk to your doctor before taking high-dose supplements.",
       },
       {
         question: "What is a good omega-3 index?",
         answer:
-          "An omega-3 index above 8% is considered optimal and associated with significantly lower cardiovascular risk. The average American is around 4-5%, which is in the intermediate-risk range.",
+          "Above 8% is often described as desirable, and below 4% as low. A higher index is linked with lower cardiovascular risk in observational studies, but it is not a routine test and there is no guarantee that raising it lowers your risk.",
       },
       {
         question: "Is fish oil or eating fish better?",
         answer:
-          "Both work. Fatty fish provides additional nutrients like protein, selenium, and vitamin D. A combination of 2-3 fish servings per week plus daily supplementation is practical for hitting the 2g+ target.",
+          "Fish is the better starting point. It provides protein, selenium, and vitamin D along with the omega-3s. A supplement is an option if you do not eat fish.",
       },
       {
         question: "Can you take too much omega-3?",
         answer:
-          "Doses above 3-4 grams daily should be discussed with a doctor, as very high doses may increase bleeding risk. For most adults, 2-3 grams of combined EPA/DHA is safe and effective.",
+          "Yes. High doses can have side effects, including a higher risk of bleeding. Talk to your doctor before taking more than the label suggests, and before taking any fish oil if you use a blood thinner, have a heart rhythm problem, or have surgery planned.",
       },
     ],
   },
   {
     slug: "magnesium-deficiency-types-benefits",
     title:
-      "Magnesium: The Most Common Deficiency You Have Never Tested For",
+      "Magnesium: The Common Shortfall Most People Never Think About",
     description:
-      "Most adults are magnesium deficient but never know it. Different forms serve different purposes. Here is which type you need and why.",
+      "Many adults eat less magnesium than they need. Here is what it does, which foods supply it, and how the supplement forms differ.",
     category: "nutrition",
     publishedAt: "2025-10-30",
-    updatedAt: "2025-10-30",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "magnesium deficiency symptoms",
@@ -895,47 +895,47 @@ export const nutritionPosts: BlogPost[] = [
       "magnesium glycinate vs citrate",
       "magnesium for sleep",
     ],
-    body: `<p>Most adults are sub-optimally supplied with magnesium. An estimated 50% of Americans consume less than the Estimated Average Requirement. Different forms of magnesium serve different purposes. Glycinate for sleep. Threonate for cognition. Citrate for digestion. Choosing the right type matters.</p>
+    body: `<p>Many adults eat less magnesium than they need. An estimated 50% of Americans consume less than the Estimated Average Requirement. Eating less than the target is not the same as having a deficiency, which is a medical diagnosis. Food is the best place to start. If you are thinking about a supplement, the forms are not all alike.</p>
 
 <h2>Why is magnesium deficiency so widespread?</h2>
-<p>Soil depletion has reduced magnesium content in crops over the past century. Processed food diets provide far less than whole food diets. Stress, caffeine, and alcohol increase magnesium excretion. According to a 2018 review in <strong>Scientifica</strong>, subclinical magnesium deficiency is one of the leading underrecognized causes of chronic disease.</p>
-<p>Standard blood tests (serum magnesium) miss most deficiency because only 1% of your body's magnesium is in the blood. You can be deficient with "normal" blood levels. Red blood cell (RBC) magnesium is a more accurate test but rarely ordered.</p>
+<p>Soil depletion has reduced magnesium content in crops over the past century. Processed food diets provide far less than whole food diets. Stress, caffeine, and alcohol increase magnesium excretion. Low intake has been linked with several chronic diseases, though that does not prove it causes them.</p>
+<p>Testing has limits. Only 1% of your body's magnesium is in the blood, so a standard blood test does not tell the whole story. If you are worried about your level, ask your doctor which test, if any, makes sense for you.</p>
 
-<h2>Which type of magnesium should you take?</h2>
+<h2>How do the types of magnesium differ?</h2>
 <ul>
-<li><strong>Magnesium glycinate:</strong> Best for sleep, relaxation, and anxiety. Well-absorbed with minimal GI side effects. 200-400mg before bed.</li>
-<li><strong>Magnesium L-threonate:</strong> Crosses the blood-brain barrier. May support memory and cognitive function. Researched at MIT.</li>
-<li><strong>Magnesium citrate:</strong> Good general absorption. Has a mild laxative effect. Useful for people with constipation.</li>
-<li><strong>Magnesium oxide:</strong> Poorly absorbed. Cheap. Mostly useful as a laxative. Not recommended for supplementation.</li>
+<li><strong>Magnesium glycinate:</strong> Well absorbed and usually gentle on the stomach. Often marketed for sleep and relaxation, though the evidence for that is limited.</li>
+<li><strong>Magnesium L-threonate:</strong> Marketed for memory and cognitive function. Human research is still early.</li>
+<li><strong>Magnesium citrate:</strong> Good general absorption. Has a mild laxative effect.</li>
+<li><strong>Magnesium oxide:</strong> Cheap and poorly absorbed. Has a laxative effect.</li>
 </ul>
 
 <h2>What are the signs of magnesium deficiency?</h2>
-<p>Muscle cramps, poor sleep, anxiety, headaches, constipation, and heart palpitations can all be linked to inadequate magnesium. These symptoms are nonspecific, which is why deficiency is frequently missed. If you experience several of these and eat a processed food diet, magnesium is worth trying.</p>
+<p>Low magnesium can cause symptoms such as muscle cramps, fatigue, and weakness. These are nonspecific, which means many other conditions cause them too. Do not use a supplement to test the idea yourself. If you have symptoms that worry you or do not go away, see a doctor. Get medical care promptly for heart palpitations, an irregular heartbeat, chest pain, or fainting. Those need a proper evaluation, not a supplement.</p>
 
 <h2>How much magnesium do you need?</h2>
-<p>The RDA is 310-420mg depending on age and sex. Many researchers recommend 400-600mg from all sources (food plus supplements). Foods high in magnesium include dark chocolate, pumpkin seeds, spinach, almonds, and black beans. A 2015 meta-analysis in <strong>BMC Medicine</strong> found that each 100mg/day increase in dietary magnesium was associated with a 22% reduction in heart failure risk.</p>
+<p>The RDA is 310-420mg depending on age and sex. Most people can get there with food. Foods high in magnesium include dark chocolate, pumpkin seeds, spinach, almonds, and black beans. A 2015 meta-analysis in <strong>BMC Medicine</strong> linked higher magnesium intake from food with a lower risk of heart failure. That is an association, and it was about food, not pills.</p>
 
-<p>Magnesium is cheap, safe, and addresses one of the most common nutrient gaps. Start with glycinate if sleep is your priority. For the broader picture, see our <a href="/blog/supplements-strongest-scientific-evidence">essential supplements guide</a>.</p>`,
+<p>Start with your plate. If you still want a supplement, stick to the label and ask your doctor or pharmacist first if you have kidney disease or heart problems, or take any medication. Magnesium can interfere with some medicines. For the broader picture, see our guide to the <a href="/blog/supplements-strongest-scientific-evidence">supplements with the strongest evidence</a>.</p>`,
     faqs: [
       {
         question: "What is the best form of magnesium to take?",
         answer:
-          "It depends on your goal. Magnesium glycinate is best for sleep and relaxation. Threonate may support cognition. Citrate aids digestion. Avoid magnesium oxide for supplementation as it is poorly absorbed.",
+          "Food comes first. Among supplements, glycinate and citrate are absorbed better than oxide, and citrate and oxide have a laxative effect. Ask your doctor or pharmacist whether you need one at all.",
       },
       {
         question: "How do I know if I am magnesium deficient?",
         answer:
-          "Standard blood tests often miss deficiency. Symptoms include muscle cramps, poor sleep, anxiety, headaches, and constipation. An RBC magnesium test is more accurate than standard serum magnesium.",
+          "You cannot tell from symptoms alone, because muscle cramps, poor sleep, and headaches have many causes. See your doctor, who can look at your diet, health history, and medications and decide whether to test.",
       },
       {
         question: "Can magnesium help with sleep?",
         answer:
-          "Yes. Magnesium glycinate taken 30-60 minutes before bed can improve sleep quality by activating the parasympathetic nervous system and regulating melatonin production. Typical dose is 200-400mg.",
+          "The evidence is limited and mixed. Some people find it helpful, but it is not a proven sleep treatment. If sleep problems last more than a few weeks, talk to your doctor.",
       },
       {
         question: "Is it safe to take magnesium every day?",
         answer:
-          "Yes, at recommended doses (200-400mg of supplemental magnesium). The main side effect of excessive intake is loose stools, which is self-limiting. People with kidney disease should consult their doctor.",
+          "For most healthy adults, a supplement taken as the label directs is fine. Too much can cause diarrhea, nausea, and, at high doses, serious problems. People with kidney disease should not take magnesium unless a doctor advises it, and anyone on medication should check for interactions.",
       },
     ],
   },
@@ -944,10 +944,10 @@ export const nutritionPosts: BlogPost[] = [
     title:
       "Pre-Workout Nutrition: What to Eat Before Training for Optimal Performance",
     description:
-      "Eat 20-40g carbs and 20-30g protein 1-2 hours before training. Caffeine helps. Fasted training works for some but is not optimal for most.",
+      "Eat 20-40g carbs and 20-30g protein 1-2 hours before training. Coffee can help if you tolerate it. Fasted training works for some but is not optimal for most.",
     category: "nutrition",
     publishedAt: "2025-11-27",
-    updatedAt: "2025-11-27",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "what to eat before working out",
@@ -955,7 +955,7 @@ export const nutritionPosts: BlogPost[] = [
       "pre-workout meal timing",
       "fasted training vs fed",
     ],
-    body: `<p>Eat 20 to 40 grams of carbohydrates and 20 to 30 grams of protein about 1 to 2 hours before training for the best performance. Caffeine (3-6mg/kg body weight) 30 to 60 minutes prior is one of the most effective legal performance enhancers available.</p>
+    body: `<p>Eat 20 to 40 grams of carbohydrates and 20 to 30 grams of protein about 1 to 2 hours before training for the best performance. A coffee beforehand can help too, if caffeine agrees with you.</p>
 
 <h2>Why does pre-workout nutrition matter?</h2>
 <p>Training performance determines training adaptations. If you are under-fueled, you cannot push as hard. Lower effort means less stimulus for muscle growth and cardiovascular improvement. A 2018 position stand from the <strong>International Society of Sports Nutrition</strong> confirmed that pre-exercise carbohydrate availability enhances performance during high-intensity and prolonged exercise.</p>
@@ -972,9 +972,9 @@ export const nutritionPosts: BlogPost[] = [
 <p>If you train at 6 AM and cannot stomach a full meal, a small protein shake or a banana is enough. Something beats nothing. For more on how meal timing fits into your daily protein targets, see our <a href="/blog/protein-distribution-per-meal">protein distribution guide</a>.</p>
 
 <h2>How effective is caffeine before training?</h2>
-<p>Very effective. Caffeine at 3-6mg per kilogram of body weight has been shown to improve strength, power, and endurance across hundreds of studies. For a 70kg person, that is 210-420mg. About 2-3 cups of coffee. Time it 30-60 minutes before your session for peak effect.</p>
+<p>It works for many people. Studies have found that caffeine can improve strength, power, and endurance. The doses used in research are often larger than most people need, and more is not better. If you already drink coffee, a normal cup before your session is a sensible place to start. Count all your sources, including tea, energy drinks, and pre-workout powders, and avoid it late in the day if it affects your sleep.</p>
 
-<p>Pre-workout nutrition is not complicated. Eat some carbs and protein before you train. Drink coffee if you tolerate it. Do not overthink it. Consistency matters more than perfection.</p>`,
+<p>Pre-workout nutrition is not complicated. Eat some carbs and protein before you train. Drink coffee if you tolerate it. Skip caffeine or ask your doctor first if you are pregnant, have a heart condition, high blood pressure, or anxiety, or take medication that interacts with it. Do not overthink it. Consistency matters more than perfection.</p>`,
     faqs: [
       {
         question: "What should I eat 30 minutes before a workout?",
@@ -989,7 +989,7 @@ export const nutritionPosts: BlogPost[] = [
       {
         question: "How much caffeine should I take before working out?",
         answer:
-          "3-6mg per kilogram of body weight, taken 30-60 minutes before training. For a 70kg person, that is about 210-420mg, roughly 2-3 cups of coffee.",
+          "You do not need any. If you tolerate caffeine, start with a normal cup of coffee before training and see how you feel. Avoid stacking it with energy drinks or pre-workout powders. Ask your doctor first if you are pregnant, have a heart condition, high blood pressure, or anxiety, or take medication.",
       },
     ],
   },
@@ -997,10 +997,10 @@ export const nutritionPosts: BlogPost[] = [
     slug: "hydration-electrolytes-beyond-water",
     title: "Hydration and Electrolytes: Beyond 'Drink 8 Glasses of Water'",
     description:
-      "Plain water is not enough for active adults. You need sodium, potassium, and magnesium. Here is how to hydrate properly for performance.",
+      "Water covers most workouts. Long, hot, or very sweaty sessions call for electrolytes too. Here is how to hydrate properly for performance.",
     category: "nutrition",
     publishedAt: "2025-12-25",
-    updatedAt: "2025-12-25",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "electrolytes for exercise",
@@ -1008,29 +1008,29 @@ export const nutritionPosts: BlogPost[] = [
       "sodium for performance",
       "best electrolyte drinks",
     ],
-    body: `<p>Plain water is not enough for active adults. You need sodium, potassium, and magnesium alongside water for proper hydration. The "8 glasses a day" rule is a rough guideline that ignores individual variation, activity level, and electrolyte needs.</p>
+    body: `<p>Water covers most short workouts. For long, hot, or very sweaty sessions, you also need to replace electrolytes, mainly sodium. The "8 glasses a day" rule is a rough guideline that ignores individual variation, activity level, and electrolyte needs.</p>
 
 <h2>Why is water alone not sufficient?</h2>
-<p>Sweat contains more than water. It contains electrolytes, primarily sodium. If you drink only water during and after exercise, you dilute your remaining electrolytes without replacing them. This can impair muscle function, cognitive performance, and in extreme cases cause hyponatremia (dangerously low sodium). Stacy Sims emphasizes that women in particular often under-salt their intake, which worsens hydration status.</p>
+<p>Sweat contains more than water. It contains electrolytes, primarily sodium. If you drink large amounts of plain water during long exercise, you can dilute your remaining electrolytes without replacing them. This can impair muscle function, cognitive performance, and in extreme cases cause hyponatremia (dangerously low sodium).</p>
 
 <h2>How much sodium do active adults need?</h2>
-<p>Sedentary adults doing no exercise can get by with less. But if you train regularly or sweat heavily, you may need 1,000-2,000mg of supplemental sodium on training days. A 2015 position stand from the <strong>National Athletic Trainers' Association</strong> found that sodium losses during exercise range from 200 to 1,500mg per liter of sweat depending on the individual.</p>
-<p>The fear of sodium has been overstated for active populations. If you exercise and eat a whole food diet, extra sodium is not a health risk. It is a performance necessity.</p>
+<p>Sedentary adults doing no exercise can get by with less. Most people already get plenty of sodium from food. If you sweat heavily or train for long periods, you may need to replace some of what you lose. A 2015 position stand from the <strong>National Athletic Trainers' Association</strong> found that sodium losses during exercise range from 200 to 1,500mg per liter of sweat depending on the individual.</p>
+<p>That does not make extra salt right for everyone. If you have high blood pressure, heart disease, or kidney disease, are pregnant, or take medication for any of these, ask your doctor before adding salt or electrolyte products.</p>
 
 <h2>What about potassium and magnesium?</h2>
 <ul>
-<li><strong>Potassium:</strong> Aim for 3,500-4,700mg daily from food. Bananas, potatoes, avocados, and leafy greens are the best sources.</li>
-<li><strong>Magnesium:</strong> 300-400mg daily. Most people are <a href="/blog/magnesium-deficiency-types-benefits">already deficient</a>. Supplementation often helps.</li>
+<li><strong>Potassium:</strong> Aim for 3,500-4,700mg daily from food. Bananas, potatoes, avocados, and leafy greens are the best sources. Avoid potassium supplements unless a doctor recommends them.</li>
+<li><strong>Magnesium:</strong> <a href="/blog/magnesium-deficiency-types-benefits">Many people fall short</a>. Nuts, seeds, beans, and leafy greens are good sources.</li>
 </ul>
 
 <h2>What is the best way to hydrate around exercise?</h2>
 <ul>
-<li><strong>2 hours before:</strong> 16-20oz water with a pinch of salt</li>
+<li><strong>2 hours before:</strong> 16-20oz water</li>
 <li><strong>During training:</strong> Sip 4-8oz every 15-20 minutes. Add electrolytes for sessions over 60 minutes.</li>
 <li><strong>After training:</strong> Replace 150% of fluid lost. Weigh yourself before and after to estimate sweat loss.</li>
 </ul>
 
-<p>You do not need expensive electrolyte products. A pinch of salt in water, a banana, and a <a href="/blog/magnesium-deficiency-types-benefits">magnesium supplement</a> at night covers most needs. Keep it simple. Keep it consistent.</p>`,
+<p>Most people do not need expensive electrolyte products. Water, regular meals, and an electrolyte drink for long or hot sessions cover most needs. Keep it simple. Keep it consistent.</p>`,
     faqs: [
       {
         question: "How much water should I drink per day?",
@@ -1040,12 +1040,12 @@ export const nutritionPosts: BlogPost[] = [
       {
         question: "Do I need electrolytes if I am not an athlete?",
         answer:
-          "If you exercise regularly, sweat, drink coffee, or eat a low-sodium whole food diet, additional electrolytes are likely beneficial. Even moderate exercise increases sodium and potassium needs beyond what many people consume.",
+          "Usually not. Regular meals replace what most people lose in everyday exercise. Electrolytes are most useful for long sessions, hot weather, or heavy sweating.",
       },
       {
         question: "Is too much sodium bad for you?",
         answer:
-          "For sedentary individuals with hypertension, sodium restriction may be warranted. For active adults who exercise regularly and eat whole foods, supplemental sodium on training days supports performance and hydration.",
+          "It can be. High sodium intake is linked with high blood pressure, and most people already eat plenty. Heavy sweaters may need to replace some during long sessions. If you have high blood pressure, heart disease, or kidney disease, follow your doctor's advice on sodium.",
       },
       {
         question: "What are the signs of dehydration?",
@@ -1077,7 +1077,7 @@ export const nutritionPosts: BlogPost[] = [
 <p>A 2023 meta-analysis in <strong>JAMA Network Open</strong> that corrected for these methodological problems found no significant mortality benefit from low-volume alcohol consumption. The supposed J-curve was an artifact of bad study design.</p>
 
 <h2>How does alcohol affect sleep?</h2>
-<p>Andrew Huberman has covered this extensively. Alcohol is a sedative, not a sleep aid. It may help you fall asleep faster, but it fragments sleep architecture. REM sleep is particularly disrupted. A 2018 study in <strong>JMIR Mental Health</strong> found that even moderate alcohol consumption (1-2 drinks) reduced sleep quality by 24%. That REM suppression compounds every night you drink.</p>
+<p>Alcohol is a sedative, not a sleep aid. It may help you fall asleep faster, but it fragments sleep architecture. REM sleep is particularly disrupted. A 2018 study in <strong>JMIR Mental Health</strong> found that even moderate alcohol consumption (1-2 drinks) reduced sleep quality by 24%. That REM suppression compounds every night you drink.</p>
 
 <h2>What about cancer risk?</h2>
 <p>Alcohol is a Group 1 carcinogen according to the <strong>World Health Organization</strong>. That is the same category as asbestos and tobacco. Even light drinking increases risk of breast cancer, colorectal cancer, and esophageal cancer. The risk is dose-dependent. More alcohol means more risk. But the risk starts at any level of consumption.</p>
@@ -1120,7 +1120,7 @@ export const nutritionPosts: BlogPost[] = [
       "Most adults eat less than half the recommended fiber. Higher intake is linked to lower rates of heart disease, cancer, and diabetes.",
     category: "nutrition",
     publishedAt: "2026-02-19",
-    updatedAt: "2026-02-19",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "fiber and gut health",
@@ -1128,10 +1128,10 @@ export const nutritionPosts: BlogPost[] = [
       "fiber disease prevention",
       "best high fiber foods",
     ],
-    body: `<p>Most adults eat 15 grams of fiber per day. The recommendation is 25 to 38 grams. Higher fiber intake is consistently linked to lower rates of heart disease, type 2 diabetes, colorectal cancer, and all-cause mortality. Layne Norton calls fiber one of the most underappreciated nutrients in modern diets.</p>
+    body: `<p>Most adults eat 15 grams of fiber per day. The recommendation is 25 to 38 grams. Higher fiber intake is consistently linked to lower rates of heart disease, type 2 diabetes, colorectal cancer, and all-cause mortality. It is one of the most underrated nutrients in modern diets.</p>
 
 <h2>Why is fiber so important?</h2>
-<p>Fiber feeds the beneficial bacteria in your gut. These bacteria produce short-chain fatty acids (SCFAs) like butyrate, which reduce inflammation, strengthen the gut barrier, and support immune function. A 2019 meta-analysis in <strong>The Lancet</strong> found that for every 8g increase in daily fiber intake, the risk of coronary heart disease, type 2 diabetes, and colorectal cancer dropped by 5-27%. This is one of the most consistent dose-response relationships in all of nutrition science.</p>
+<p>Fiber feeds the beneficial bacteria in your gut. These bacteria produce short-chain fatty acids (SCFAs) like butyrate, which reduce inflammation, strengthen the gut barrier, and support immune function. A 2019 meta-analysis in <strong>The Lancet</strong> found that people who ate more fiber had lower rates of coronary heart disease, type 2 diabetes, and colorectal cancer. The pattern was consistent, though much of the evidence is observational.</p>
 
 <h2>What are the best sources of fiber?</h2>
 <ul>

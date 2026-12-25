@@ -8,7 +8,7 @@ export const stabilityPosts: BlogPost[] = [
       "Stability matters more than flexibility for longevity. Controlled movement through range prevents injury and keeps you functional for decades.",
     category: "stability",
     publishedAt: "2024-09-05",
-    updatedAt: "2024-09-05",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "stability vs flexibility",
@@ -22,7 +22,7 @@ export const stabilityPosts: BlogPost[] = [
 <p>Flexibility is passive. It's how far a joint can move when an outside force acts on it. Stability is active. It's your ability to control movement through a range of motion using your own muscles. Kelly Starrett calls this "owning your position." You need both, but stability comes first.</p>
 
 <h2>Why does stability matter more for aging?</h2>
-<p>Falls are the leading cause of injury death in adults over 65, according to the CDC. A flexible person who lacks stability is still at risk of falling. A stable person who lacks flexibility can still catch themselves. According to a 2020 study in the <em>British Journal of Sports Medicine</em>, neuromuscular training that emphasizes stability reduces fall risk by up to 40%.</p>
+<p>Falls are the leading cause of injury death in adults over 65, according to the CDC. A flexible person who lacks stability is still at risk of falling. A stable person who lacks flexibility can still catch themselves. Exercise programs that include balance work have been shown to reduce falls in older adults.</p>
 <p>Think of stability as your body's insurance policy. Every time you step off a curb, carry groceries, or recover from a stumble, you're relying on stability. Not flexibility.</p>
 
 <h2>How should you train stability?</h2>
@@ -297,10 +297,10 @@ export const stabilityPosts: BlogPost[] = [
     title:
       "Balance Training and Fall Prevention: The Longevity Exercise Nobody Talks About",
     description:
-      "Balance training prevents falls, the leading cause of injury death after 65. Simple daily drills cut fall risk by up to 40% at any age.",
+      "Falls are the leading cause of injury death after 65. Balance practice helps lower the risk, and simple daily drills are enough to start.",
     category: "stability",
     publishedAt: "2025-01-23",
-    updatedAt: "2025-01-23",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "balance training for longevity",
@@ -308,10 +308,10 @@ export const stabilityPosts: BlogPost[] = [
       "balance exercises for seniors",
       "proprioception training",
     ],
-    body: `<p>Balance training is the most important longevity exercise that almost nobody does. Falls are the leading cause of injury death in adults over 65, according to the CDC. Simple daily balance drills reduce fall risk by up to 40%. Yet most training programs ignore balance entirely.</p>
+    body: `<p>Balance training is one of the most overlooked longevity exercises. Falls are the leading cause of injury death in adults over 65, according to the CDC. Exercise programs that include balance work have been shown to reduce falls in older adults. Yet most training programs ignore balance entirely.</p>
 
 <h2>Why are falls so dangerous as you age?</h2>
-<p>Peter Attia considers falls one of the greatest threats to healthspan in the final decades of life. A hip fracture after age 65 carries a 30% one-year mortality rate. Even non-fatal falls often trigger a downward spiral. You fall, you fear falling again, you move less, you get weaker, and you fall again. Breaking this cycle starts with balance training decades before you "need" it.</p>
+<p>Falls are one of the greatest threats to independence in the final decades of life. A hip fracture in later life is serious, and many people never regain the mobility they had before it. Even non-fatal falls often trigger a downward spiral. You fall, you fear falling again, you move less, you get weaker, and you fall again. Breaking this cycle starts with balance training decades before you "need" it.</p>
 
 <h2>What does effective balance training look like?</h2>
 <p>Balance has three components. You need to train all of them:</p>
@@ -331,9 +331,9 @@ export const stabilityPosts: BlogPost[] = [
 </ul>
 
 <h2>When should you start training balance?</h2>
-<p>Now. Research in <em>The BMJ</em> (2019) showed that balance ability peaks in your 30s and declines every decade afterward. Starting balance training in your 30s or 40s builds a reserve that protects you in your 70s and 80s. Waiting until you're already unsteady means you're playing catch-up.</p>
+<p>Now. Balance tends to decline with age. Starting in your 30s or 40s builds a reserve you can draw on in your 70s and 80s. If you are already unsteady or have had a fall, see a doctor or physical therapist before you start. Waiting until you're already unsteady means you're playing catch-up.</p>
 
-<p>Add 2 minutes of single-leg balance work to your daily routine. Brush your teeth on one foot. Stand on one leg while waiting for coffee. These small habits compound into life-changing stability over decades.</p>`,
+<p>Add 2 minutes of single-leg balance work to your daily routine. Brush your teeth on one foot. Stand on one leg while waiting for coffee. These small habits add up over decades.</p>`,
     faqs: [
       {
         question: "How often should you train balance?",
@@ -359,12 +359,12 @@ export const stabilityPosts: BlogPost[] = [
   },
   {
     slug: "single-leg-strength-fall-risk",
-    title: "Single-Leg Strength and Why It Predicts Your Risk of Falling",
+    title: "Single-Leg Strength and Your Risk of Falling",
     description:
-      "Single-leg strength is the best predictor of fall risk. Unilateral deficits of 15% or more between legs double your chance of falling.",
+      "Weak legs are linked with a higher risk of falling, and most of daily life happens on one leg at a time. Here is how to test and train yours.",
     category: "stability",
     publishedAt: "2025-02-20",
-    updatedAt: "2025-02-20",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "single leg strength test",
@@ -372,16 +372,16 @@ export const stabilityPosts: BlogPost[] = [
       "unilateral strength training",
       "single leg exercises for balance",
     ],
-    body: `<p>Single-leg strength is the most reliable predictor of your risk of falling. If there's a significant strength difference between your legs, you're at elevated risk. A unilateral deficit of 15% or more between legs effectively doubles your fall probability.</p>
+    body: `<p>Leg weakness is linked with a higher risk of falling, and single-leg strength is one of the most practical ways to check for it. A clear difference between your legs is worth knowing about. No single test can predict whether you will fall.</p>
 
 <h2>Why does single-leg strength matter more than bilateral strength?</h2>
-<p>You walk on one leg at a time. You climb stairs one leg at a time. You catch yourself from a stumble on one leg. Life is a single-leg activity. Bilateral squats and leg presses can mask significant asymmetries. Your strong leg compensates for your weak one. A 2021 study in <em>Age and Ageing</em> found that single-leg sit-to-stand performance predicted falls with 79% accuracy. Bilateral testing caught only 54% of future fallers.</p>
+<p>You walk on one leg at a time. You climb stairs one leg at a time. You catch yourself from a stumble on one leg. Life is a single-leg activity. Bilateral squats and leg presses can mask significant asymmetries. Your strong leg compensates for your weak one. Testing one side at a time shows you what two-legged lifts can hide.</p>
 
 <h2>How do you test your single-leg strength?</h2>
-<p>Two simple tests reveal the truth:</p>
+<p>Two simple tests give you a rough picture. Use a wall or sturdy support nearby, and skip them if you are unsteady or have fallen recently:</p>
 <ul>
-<li><strong>Single-leg sit-to-stand.</strong> Sit on a standard chair (18 inches). Stand up on one leg without using your arms. Count how many reps you can do. If there's more than a 3-rep difference between legs, you have a meaningful asymmetry.</li>
-<li><strong>Single-leg balance reach.</strong> Stand on one foot and reach the other foot as far forward as possible without losing balance. Measure the distance. Compare sides. A difference of more than 4 centimeters indicates an imbalance.</li>
+<li><strong>Single-leg sit-to-stand.</strong> Sit on a standard chair (18 inches). Stand up on one leg without using your arms. Count how many reps you can do. If there's more than a 3-rep difference between legs, treat it as a rough sign of asymmetry.</li>
+<li><strong>Single-leg balance reach.</strong> Stand on one foot and reach the other foot as far forward as possible without losing balance. Measure the distance. Compare sides. A difference of more than 4 centimeters may point to an imbalance.</li>
 </ul>
 
 <h2>How do you fix single-leg strength deficits?</h2>
@@ -393,15 +393,15 @@ export const stabilityPosts: BlogPost[] = [
 </ul>
 
 <h2>How long does it take to correct an asymmetry?</h2>
-<p>Expect 6 to 8 weeks of focused unilateral training to close a moderate gap. Research published in the <em>Journal of Strength and Conditioning Research</em> (2020) showed that 8 weeks of unilateral training reduced side-to-side deficits by an average of 40%.</p>
+<p>Expect 6 to 8 weeks of focused unilateral training to close a moderate gap. Progress varies from person to person, so retest both sides rather than going by the calendar.</p>
 
-<p>Test both legs today. Know your numbers. Then train the weak side with intention. Symmetry is safety.</p>`,
+<p>Test both legs today. Know your numbers. Then train the weak side with intention.</p>`,
     faqs: [
       {
         question:
           "How do I know if I have a single-leg strength imbalance?",
         answer:
-          "Do a single-leg sit-to-stand test on each side. If one leg can do 3 or more reps than the other, you have a meaningful asymmetry that needs attention.",
+          "Do a single-leg sit-to-stand test on each side. If one leg can do 3 or more reps than the other, treat that as a rough sign of asymmetry worth training.",
       },
       {
         question: "What is the best exercise for single-leg strength?",
@@ -424,7 +424,7 @@ export const stabilityPosts: BlogPost[] = [
       "Your vestibular system controls balance through inner ear signals. Specific head-position and eyes-closed drills keep it sharp as you age.",
     category: "stability",
     publishedAt: "2025-03-20",
-    updatedAt: "2025-03-20",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "vestibular system training",
@@ -438,7 +438,7 @@ export const stabilityPosts: BlogPost[] = [
 <p>Your vestibular system lives in your inner ear. It detects head position, acceleration, and rotation. It sends signals to your brain that coordinate with vision and proprioception to keep you upright. After age 40, the vestibular organs lose hair cells at a rate of about 3% per decade according to research published in <em>Frontiers in Neurology</em> (2020). Without training, this leads to progressive balance deterioration.</p>
 
 <h2>How do you know if your vestibular system is weak?</h2>
-<p>Try this test. Stand on one foot with your eyes closed. If you can't hold it for 20 seconds, your vestibular system likely needs work. Another sign is dizziness when you turn your head quickly or look up. These are early indicators of vestibular decline.</p>
+<p>Try this test. Stand on one foot with your eyes closed. If you can't hold it for 20 seconds, your vestibular system likely needs work. Another sign is dizziness when you turn your head quickly or look up. Dizziness has many causes, so see a doctor if it is new, severe, or keeps coming back.</p>
 
 <h2>What are the best vestibular training exercises?</h2>
 <ul>
@@ -449,9 +449,9 @@ export const stabilityPosts: BlogPost[] = [
 </ul>
 
 <h2>How does vestibular training reduce fall risk?</h2>
-<p>A 2019 meta-analysis in <em>Archives of Physical Medicine and Rehabilitation</em> found that vestibular rehabilitation exercises reduced fall incidence by 34% in adults over 60. The mechanism is straightforward. A stronger vestibular system detects balance disturbances faster and coordinates corrective responses more accurately.</p>
+<p>A 2019 meta-analysis in <em>Archives of Physical Medicine and Rehabilitation</em> looked at vestibular rehabilitation exercises and falls in older adults. The idea is straightforward. A stronger vestibular system detects balance disturbances faster and coordinates corrective responses more accurately.</p>
 
-<p>The exercises feel strange at first. You might feel slightly dizzy. That's normal and it means the system is being challenged. Like any training, discomfort signals adaptation. Start conservatively and progress gradually.</p>
+<p>The exercises feel strange at first. Mild, brief dizziness is common. Stop and see a doctor if it is strong, lasts, or comes with hearing changes, headache, or weakness. Start conservatively and progress gradually.</p>
 
 <p>Your vestibular system is a use-it-or-lose-it system. Train it 5 minutes a day and you build balance resilience that protects you for decades.</p>`,
     faqs: [
@@ -463,7 +463,7 @@ export const stabilityPosts: BlogPost[] = [
       {
         question: "Can vestibular exercises help with dizziness?",
         answer:
-          "Yes. Vestibular rehabilitation exercises are the primary treatment for many types of dizziness and vertigo. They retrain the brain to process balance signals more accurately.",
+          "Often, but the cause matters. See a doctor first to find out why you are dizzy. Vestibular rehabilitation, guided by a professional, is commonly used for some types of dizziness and vertigo. It helps retrain the brain to process balance signals more accurately.",
       },
       {
         question: "How often should you do vestibular exercises?",
@@ -481,28 +481,28 @@ export const stabilityPosts: BlogPost[] = [
   {
     slug: "step-ups-step-downs-eccentric-control",
     title:
-      "Step-Ups, Step-Downs, and Why Peter Attia Obsesses Over Eccentric Control",
+      "Step-Ups, Step-Downs, and the Case for Eccentric Control",
     description:
-      "Peter Attia's slow step-down protocol builds the eccentric control you need to prevent falls and protect your knees for decades.",
+      "Slow step-downs build the eccentric control that helps you stay steady on stairs and keeps your legs strong for decades.",
     category: "stability",
     publishedAt: "2025-04-17",
-    updatedAt: "2025-04-17",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "step down exercise eccentric",
-      "Peter Attia step downs",
+      "slow step downs",
       "eccentric leg exercises",
       "step ups for longevity",
     ],
-    body: `<p>Peter Attia considers slow, controlled step-downs one of the most important exercises for aging well. The eccentric (lowering) phase of stepping down is where most falls happen. Training this specific movement pattern is one of the best things you can do for long-term stability.</p>
+    body: `<p>Slow, controlled step-downs are one of the most useful exercises for aging well. The eccentric (lowering) phase of stepping down asks a lot of your legs and balance at the same moment. Training this specific movement pattern is a practical way to build long-term stability.</p>
 
-<h2>Why does Attia focus on step-downs?</h2>
-<p>Going downstairs is more dangerous than going upstairs. Descending requires your quadriceps to control your body weight eccentrically. This is the phase where muscle control matters most and where it declines fastest with age. Attia uses a 3-second step-down protocol where you lower yourself from a box height as slowly and controlled as possible on one leg. It's deceptively difficult.</p>
+<h2>Why focus on step-downs?</h2>
+<p>Going downstairs is more dangerous than going upstairs. Descending requires your quadriceps to control your body weight eccentrically. This is the phase where muscle control matters most. The drill is simple. Take 3 seconds to lower yourself from a box on one leg, as slowly and with as much control as possible. It's deceptively difficult.</p>
 
 <h2>What makes eccentric control so important for longevity?</h2>
-<p>Eccentric strength declines faster than concentric strength as you age. A 2020 study in the <em>Journal of Gerontology</em> found that eccentric quad strength declined 32% between ages 40 and 70, compared to 21% for concentric strength. This means your ability to control deceleration deteriorates more rapidly than your ability to push. Since most falls involve a loss of deceleration control, eccentric training is critical.</p>
+<p>Leg strength declines with age, and that includes the strength you use to slow yourself down. Catching a stumble or lowering yourself to a chair depends on it. Eccentric training practices exactly that skill.</p>
 
-<h2>How do you perform Attia's step-down protocol?</h2>
+<h2>How do you perform a slow step-down?</h2>
 <ul>
 <li><strong>Setup.</strong> Stand on a box or step, 8 to 12 inches high. Stand on one leg at the edge.</li>
 <li><strong>Execution.</strong> Lower your opposite foot toward the ground over a full 3-second count. Tap the heel lightly. Press back up. That's one rep.</li>
@@ -513,7 +513,7 @@ export const stabilityPosts: BlogPost[] = [
 <h2>How do step-ups and step-downs fit into a training program?</h2>
 <p>Use them as part of your warm-up or as accessory work after main lifts. Two to three sessions per week is sufficient. They pair well with <a href="/blog/single-leg-strength-fall-risk">single-leg strength work</a> and <a href="/blog/balance-training-fall-prevention-longevity">balance training</a>.</p>
 
-<p>According to research in <em>Physical Therapy</em> (2021), eccentric step-down training improved stair descent confidence by 47% in adults over 60 after just 6 weeks. That confidence translates directly to independence and quality of life.</p>
+<p>Many people notice that stairs feel steadier after a few weeks of practice. That confidence matters for independence and quality of life.</p>
 
 <p>Master the slow step-down. It's not glamorous. It's not heavy. But it might be the most functional exercise you ever do.</p>`,
     faqs: [
@@ -531,7 +531,7 @@ export const stabilityPosts: BlogPost[] = [
       {
         question: "Can step-downs help with knee pain?",
         answer:
-          "Yes. Slow eccentric step-downs are actually a rehabilitation protocol for patellar tendinopathy and knee pain. The controlled loading strengthens the tendon and quadriceps.",
+          "Sometimes. Slow eccentric step-downs are often used in rehabilitation for some types of knee pain because they load the tendon and quadriceps gradually. Get a diagnosis first, and stop if the exercise makes your pain worse.",
       },
       {
         question: "Why is the 3-second lowering tempo important?",
@@ -547,7 +547,7 @@ export const stabilityPosts: BlogPost[] = [
       "True core stability means resisting unwanted movement, not creating it. Anti-extension, anti-rotation, and anti-lateral-flexion exercises protect your spine.",
     category: "stability",
     publishedAt: "2025-05-15",
-    updatedAt: "2025-05-15",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "core stability exercises",
@@ -558,7 +558,7 @@ export const stabilityPosts: BlogPost[] = [
     body: `<p>Real core stability is about resisting movement, not creating it. Crunches and sit-ups train spinal flexion. Your core's primary job is to prevent unwanted flexion, extension, rotation, and lateral bending. Training the core for what it actually does protects your spine for life.</p>
 
 <h2>What does the core actually do?</h2>
-<p>Your core is a cylinder of muscles that stabilizes your spine and transfers force between your upper and lower body. Every time you carry groceries, lift something off the floor, or catch your balance, your core is bracing to protect your spine. It's a stabilizer, not a mover. Stuart McGill's decades of spine research confirm this. The healthiest spines belong to people who can resist forces, not generate them through their lumbar region.</p>
+<p>Your core is a cylinder of muscles that stabilizes your spine and transfers force between your upper and lower body. Every time you carry groceries, lift something off the floor, or catch your balance, your core is bracing to protect your spine. It's a stabilizer, not a mover. Training it to resist force, not just to bend and twist, prepares it for that job.</p>
 
 <h2>What are the four pillars of core stability?</h2>
 <ul>
@@ -569,7 +569,7 @@ export const stabilityPosts: BlogPost[] = [
 </ul>
 
 <h2>Why are crunches and sit-ups not ideal?</h2>
-<p>Repeated spinal flexion under load is how discs get injured. McGill's research showed that repeated flexion-extension cycles are the primary mechanism for disc herniation. Crunches train a movement pattern that your core is supposed to resist. A 2018 review in the <em>Journal of Strength and Conditioning Research</em> found no evidence that crunches improve functional performance or reduce back pain. Anti-movement exercises did both.</p>
+<p>Crunches train a movement pattern that your core is supposed to resist. A 2018 review in the <em>Journal of Strength and Conditioning Research</em> found no evidence that crunches improve functional performance or reduce back pain. Anti-movement exercises did both.</p>
 
 <h2>What does a good core stability routine look like?</h2>
 <p>Pick one exercise from each of the four categories. Do 2 to 3 sets of each. Total time: 10 to 12 minutes. Example:</p>
@@ -613,7 +613,7 @@ export const stabilityPosts: BlogPost[] = [
       "Proper breathing and bracing creates intra-abdominal pressure that protects your spine under load. Learn the technique used by every strong lifter.",
     category: "stability",
     publishedAt: "2025-06-12",
-    updatedAt: "2025-06-12",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "bracing for heavy lifts",
@@ -641,7 +641,7 @@ export const stabilityPosts: BlogPost[] = [
 <h2>What are the most common bracing mistakes?</h2>
 <p>Breathing into the chest instead of the belly. This lifts your ribcage without creating trunk pressure. Holding breath without actually bracing the muscles. And sucking the stomach in, which does the opposite of what you want. You need expansion and tension, not compression and hollowing.</p>
 
-<p>According to Stuart McGill's research, lifters who brace effectively have 50% fewer back injuries than those who rely on passive support or belts alone. Bracing is a skill. Practice it with lighter loads until it becomes automatic. Then it protects you when the weight gets heavy.</p>`,
+<p>Bracing is a skill. Practice it with lighter loads until it becomes automatic. Then it protects you when the weight gets heavy.</p>`,
     faqs: [
       {
         question: "Should you hold your breath during heavy lifts?",
@@ -664,10 +664,10 @@ export const stabilityPosts: BlogPost[] = [
     slug: "sit-to-stand-speed-mortality-risk",
     title: "Why Sit-to-Stand Speed Matters More Than You Think",
     description:
-      "Sit-to-stand speed predicts mortality risk in adults over 50. Slower transitions signal declining leg strength and balance that accelerate aging.",
+      "How easily you stand up from a chair says a lot about your leg strength and balance. Here is how to test yourself and improve.",
     category: "stability",
     publishedAt: "2025-07-10",
-    updatedAt: "2025-07-10",
+    updatedAt: "2026-12-25",
     readTime: 2,
     keywords: [
       "sit to stand test longevity",
@@ -675,16 +675,16 @@ export const stabilityPosts: BlogPost[] = [
       "sit to stand speed mortality",
       "functional fitness test aging",
     ],
-    body: `<p>How fast you can stand up from a chair without using your hands is a powerful predictor of your mortality risk. Slow sit-to-stand speed signals declining leg strength, balance, and neuromuscular coordination. All of which accelerate aging.</p>
+    body: `<p>How easily you can stand up from a chair without using your hands is a useful check on how well you are aging. A slow or difficult sit-to-stand can be a sign of declining leg strength, balance, and coordination.</p>
 
 <h2>What does the research say about sit-to-stand and mortality?</h2>
-<p>A landmark 2014 study in the <em>European Journal of Preventive Cardiology</em> followed over 2,000 adults aged 51 to 80. Those who struggled to sit and rise from the floor had a 5 to 6 times higher mortality risk over a 6-year follow-up. The 30-second chair stand test (how many times you can stand from a chair in 30 seconds) is now used clinically to assess functional fitness. Adults over 60 who score below average on this test have significantly elevated fall risk according to the CDC.</p>
+<p>A 2014 study in the <em>European Journal of Preventive Cardiology</em> followed over 2,000 adults aged 51 to 80. It tested something harder than a chair: sitting down on the floor and getting back up. People who struggled with that had higher mortality during the follow-up period. The study was observational and did not measure chair-stand speed, so it cannot tell you your own risk. The 30-second chair stand test (how many times you can stand from a chair in 30 seconds) is a separate, simpler test. Clinicians use it to assess leg strength and to flag people who may be more likely to fall.</p>
 
 <h2>Why does sit-to-stand ability decline?</h2>
 <p>Three factors converge. Quadriceps strength decreases. Balance deteriorates. And the neuromuscular coordination required to shift your center of mass forward and drive upward slows down. If you don't use this movement pattern regularly, you lose it. People who spend most of their time in soft couches and avoid the floor accelerate this decline.</p>
 
 <h2>How do you test yourself?</h2>
-<p>Use a standard chair (about 17 inches high). Cross your arms over your chest. Stand up and sit down as many times as possible in 30 seconds. Here are age-based benchmarks from the American College of Sports Medicine:</p>
+<p>Use a standard chair (about 17 inches high). Cross your arms over your chest. Stand up and sit down as many times as possible in 30 seconds. Here are commonly used age-based cut-offs:</p>
 <ul>
 <li><strong>Age 60-64.</strong> Below average is fewer than 12 for women and 14 for men.</li>
 <li><strong>Age 65-69.</strong> Below average is fewer than 11 for women and 12 for men.</li>
@@ -694,12 +694,12 @@ export const stabilityPosts: BlogPost[] = [
 <h2>How do you improve your sit-to-stand speed?</h2>
 <p>Goblet squats, <a href="/blog/step-ups-step-downs-eccentric-control">step-ups</a>, and box squats directly train this pattern. Start with a higher surface if a standard chair is difficult. Progressively lower the height as you get stronger. Practice standing from the floor without using your hands. This builds the leg strength and coordination that keeps you independent.</p>
 
-<p>Test yourself today. Know your number. Then train to improve it. This simple metric may be one of the most important fitness tests you ever take.</p>`,
+<p>Test yourself today. Know your number. Then train to improve it. It takes 30 seconds and a chair.</p>`,
     faqs: [
       {
         question: "What is a good sit-to-stand score?",
         answer:
-          "For adults 60 to 69, above average is 14 or more stands in 30 seconds for men and 12 or more for women. Higher scores correlate with better functional fitness and lower fall risk.",
+          "For adults aged 60 to 64, scores below 14 stands in 30 seconds for men and 12 for women are usually counted as below average. The cut-offs drop with age. If you score low or feel unsteady, talk to your doctor.",
       },
       {
         question: "How often should I test my sit-to-stand speed?",
@@ -730,7 +730,7 @@ export const stabilityPosts: BlogPost[] = [
       "weighted walking exercise",
       "rucking for beginners",
     ],
-    body: `<p>Rucking is walking with a weighted backpack. It builds stability, eccentric leg control, postural endurance, and cardiovascular fitness in a single activity. Peter Attia considers it one of the most efficient longevity exercises. It's simple, low-skill, and surprisingly effective.</p>
+    body: `<p>Rucking is walking with a weighted backpack. It builds stability, eccentric leg control, postural endurance, and cardiovascular fitness in a single activity. It's simple, low-skill, and surprisingly effective.</p>
 
 <h2>Why is rucking so effective for stability?</h2>
 <p>Adding weight to your back forces your entire stabilizing system to work harder. Your core braces continuously to manage the load. Your ankles and feet adapt to uneven surfaces under increased demand. Your hips and knees develop eccentric control on downhill sections. A 2021 study in the <em>Journal of Strength and Conditioning Research</em> found that rucking at 30% of body weight increased core muscle activation by 45% compared to unloaded walking.</p>
@@ -781,7 +781,7 @@ export const stabilityPosts: BlogPost[] = [
       "Perfect posture doesn't prevent back pain. Movement variability and core strength matter more. Here's what the research actually says about posture.",
     category: "stability",
     publishedAt: "2025-09-04",
-    updatedAt: "2025-09-04",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "posture and back pain",
@@ -803,7 +803,7 @@ export const stabilityPosts: BlogPost[] = [
 </ul>
 
 <h2>Should you stop worrying about posture entirely?</h2>
-<p>No. Posture awareness has value. But the goal should be movement variability, not postural perfection. Change positions frequently. Stand for a while, sit for a while, move around, squat, walk. The best posture is your next posture. According to a 2020 study in <em>Pain</em>, movement variability throughout the day reduced back pain episodes by 28% compared to sustained "ergonomic" posture.</p>
+<p>No. Posture awareness has value. But the goal should be movement variability, not postural perfection. Change positions frequently. Stand for a while, sit for a while, move around, squat, walk. The best posture is your next posture. See a doctor if back pain is severe, lasts for weeks, or comes with numbness or weakness.</p>
 
 <h2>What should you actually do to prevent back pain?</h2>
 <ul>
@@ -842,10 +842,10 @@ export const stabilityPosts: BlogPost[] = [
     slug: "desk-worker-undo-sitting",
     title: "Desk Worker's Guide to Undoing 8 Hours of Sitting",
     description:
-      "Combat desk job damage with a daily movement protocol targeting hip flexors, thoracic spine, and glutes. Takes 15 minutes and prevents chronic pain.",
+      "Counter desk-job stiffness with a daily movement protocol for your hip flexors, thoracic spine, and glutes. It takes 15 minutes.",
     category: "stability",
     publishedAt: "2025-10-02",
-    updatedAt: "2025-10-02",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "exercises for desk workers",
@@ -853,10 +853,10 @@ export const stabilityPosts: BlogPost[] = [
       "office worker mobility routine",
       "sitting all day exercises",
     ],
-    body: `<p>Eight hours of sitting tightens your hip flexors, rounds your upper back, and deactivates your glutes. A 15-minute daily movement protocol targeting these three areas reverses the damage and prevents chronic pain from taking hold.</p>
+    body: `<p>Eight hours of sitting can leave your hips tight, your upper back stiff, and your glutes underused. A 15-minute daily movement protocol targeting these three areas helps you move and feel better.</p>
 
 <h2>What does sitting all day actually do to your body?</h2>
-<p>Sitting puts your hip flexors in a shortened position for hours. Your thoracic spine rounds forward as you lean toward a screen. Your glutes stretch out and essentially go to sleep. Over months and years, these adaptations become structural. The <em>Annals of Internal Medicine</em> published research in 2017 showing that prolonged sitting increases all-cause mortality risk by 34%, even in people who exercise regularly. The damage is real.</p>
+<p>Sitting puts your hip flexors in a shortened position for hours. Your thoracic spine rounds forward as you lean toward a screen. Your glutes get very little work. Observational research also links long hours of sitting with higher mortality, but the link is strongest in people who do little exercise. Regular activity appears to offset much of it, as we cover in <a href="/blog/minimum-cardio-offset-sedentary-job">the minimum cardio for a sedentary job</a>. This protocol handles the other half: the stiffness.</p>
 
 <h2>What is the daily movement protocol?</h2>
 <p>Do this every day, either in the morning or after work. Total time: 15 minutes.</p>
@@ -868,10 +868,10 @@ export const stabilityPosts: BlogPost[] = [
 </ul>
 
 <h2>What can you do during the workday?</h2>
-<p>Movement snacks every 30 to 45 minutes. Stand up. Do 5 bodyweight squats. Walk for 2 minutes. A 2020 study in the <em>British Journal of Sports Medicine</em> found that breaking up sitting with 3-minute movement breaks every 30 minutes reduced muscle stiffness by 40% and improved self-reported energy levels.</p>
+<p>Movement snacks every 30 to 45 minutes. Stand up. Do 5 bodyweight squats. Walk for 2 minutes. Short breaks like these keep you from stiffening up, and many people find they have more energy in the afternoon.</p>
 
 <h2>Does exercise after work undo sitting damage?</h2>
-<p>Partially. An hour of exercise doesn't fully compensate for 8 hours of sitting. The daily protocol above addresses the specific adaptations that sitting creates. Think of it as targeted maintenance, like brushing your teeth. You do it daily because the problem recurs daily.</p>
+<p>For your heart and overall health, regular exercise appears to offset much of the risk linked with sitting. It does not automatically loosen tight hips or a stiff upper back. That is what the daily protocol above is for. Think of it as targeted maintenance, like brushing your teeth. You do it daily because the stiffness comes back daily.</p>
 
 <p>Your body adapts to what you do most. If you sit more than you move, your body adapts to sitting. Take 15 minutes daily to tell your body otherwise.</p>`,
     faqs: [
@@ -883,7 +883,7 @@ export const stabilityPosts: BlogPost[] = [
       {
         question: "Can you undo years of sitting damage?",
         answer:
-          "Yes. The body adapts to whatever stimulus you provide consistently. Daily mobility work and regular exercise can reverse most sitting-related adaptations within weeks to months.",
+          "Usually, yes. The body adapts to whatever stimulus you provide consistently. Many people feel less stiff within weeks to months of daily mobility work and regular exercise.",
       },
       {
         question:
@@ -960,7 +960,7 @@ export const stabilityPosts: BlogPost[] = [
       "Self-assess your ankle, hip, thoracic, and shoulder mobility at home with these simple tests. Know your weak links and fix them systematically.",
     category: "stability",
     publishedAt: "2025-11-27",
-    updatedAt: "2025-11-27",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "mobility self assessment",
@@ -974,7 +974,7 @@ export const stabilityPosts: BlogPost[] = [
 <p>The half-kneeling wall test. Kneel with your front foot 5 inches from a wall. Drive your knee toward the wall without lifting your heel. If your knee can touch the wall, your ankle mobility is adequate. If it can't, <a href="/blog/ankle-mobility-knee-pain-squat-depth">ankle mobility work</a> should be a priority. Test both sides and note any difference.</p>
 
 <h2>How do you test hip mobility?</h2>
-<p>The deep squat test. Stand with feet shoulder-width apart. Squat as deep as possible with heels on the floor and arms overhead. A passing score: thighs below parallel, heels flat, arms stay overhead, and lower back doesn't round excessively. If you can't hit these markers, your hips (or ankles, or thoracic spine) need attention. A 2020 study in the <em>Journal of Sports Rehabilitation</em> found that deep squat ability correlated with a 35% lower rate of lower body injuries in active adults.</p>
+<p>The deep squat test. Stand with feet shoulder-width apart. Squat as deep as possible with heels on the floor and arms overhead. A passing score: thighs below parallel, heels flat, arms stay overhead, and lower back doesn't round excessively. If you can't hit these markers, your hips (or ankles, or thoracic spine) need attention.</p>
 
 <h2>How do you test thoracic mobility?</h2>
 <p>The seated rotation test. Sit on the floor with legs straight. Cross your arms over your chest. Rotate your torso to one side as far as possible. You should achieve at least 45 degrees of rotation each direction. Less than 35 degrees indicates meaningful <a href="/blog/thoracic-spine-mobility-shoulders-back-pain">thoracic spine restriction</a>. Compare sides for asymmetry.</p>
@@ -985,7 +985,7 @@ export const stabilityPosts: BlogPost[] = [
 <h2>What do you do with the results?</h2>
 <p>Prioritize the worst area. Spend 5 to 10 minutes daily on targeted mobility work for your most restricted region. Retest every 4 weeks. Most people see measurable improvement within 3 to 4 weeks of consistent daily work. Don't try to fix everything at once. Focus on the biggest limitation first.</p>
 
-<p>According to the American College of Sports Medicine, regular self-screening and corrective exercise reduces injury rates by up to 30% in recreational athletes. Know your body. Test it regularly. Fix what needs fixing.</p>`,
+<p>Know your body. Test it regularly. Fix what needs fixing.</p>`,
     faqs: [
       {
         question: "How often should I retest my mobility?",
@@ -1013,7 +1013,7 @@ export const stabilityPosts: BlogPost[] = [
       "Single-leg balance time is a proxy for neurological and musculoskeletal health. Under 10 seconds on one leg after age 50 signals elevated health risk.",
     category: "stability",
     publishedAt: "2025-12-25",
-    updatedAt: "2025-12-25",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "single leg balance test",
@@ -1021,7 +1021,7 @@ export const stabilityPosts: BlogPost[] = [
       "balance and brain health",
       "one leg stand test longevity",
     ],
-    body: `<p>Your single-leg balance time is a window into both your neurological and musculoskeletal health. An inability to stand on one leg for 10 seconds after age 50 is associated with nearly double the risk of all-cause mortality over the following decade. This simple test reveals more than most blood panels.</p>
+    body: `<p>Your single-leg balance time is a window into both your neurological and musculoskeletal health. An inability to stand on one leg for 10 seconds after age 50 is associated with nearly double the risk of all-cause mortality over the following decade. That is a link, not a cause, and it does not predict what will happen to any one person.</p>
 
 <h2>What does the research show about balance and mortality?</h2>
 <p>A 2022 study published in the <em>British Journal of Sports Medicine</em> followed 1,702 adults aged 51 to 75. Those who failed the 10-second one-leg stand had an 84% higher risk of death from any cause over 7 years, even after adjusting for age, sex, and chronic conditions. This wasn't just about falling. Balance integrates brain function, nerve conduction, muscle strength, joint health, and vestibular processing. When balance deteriorates, it signals decline across multiple systems.</p>
@@ -1076,7 +1076,7 @@ export const stabilityPosts: BlogPost[] = [
       "A simplified functional movement screen you can do at home. Five tests that identify your biggest movement limitations and where to focus corrective work.",
     category: "stability",
     publishedAt: "2026-01-22",
-    updatedAt: "2026-01-22",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "functional movement screen at home",
@@ -1087,7 +1087,7 @@ export const stabilityPosts: BlogPost[] = [
     body: `<p>A functional movement screen identifies your biggest movement limitations before they become injuries. You don't need a practitioner. These five tests can be done at home in 10 minutes and they reveal exactly where your corrective work should focus.</p>
 
 <h2>What is a functional movement screen?</h2>
-<p>It's a series of movement tests that expose weaknesses in mobility, stability, and motor control. The formal Functional Movement Screen (FMS) was developed by Gray Cook and uses 7 standardized tests scored 0 to 3. The simplified version below captures the most important findings with less complexity. Research in the <em>North American Journal of Sports Physical Therapy</em> (2019) showed that athletes scoring below 14 on the FMS had a 2.7 times higher injury risk. Screening works.</p>
+<p>It's a series of movement tests that expose weaknesses in mobility, stability, and motor control. The formal Functional Movement Screen (FMS) was developed by Gray Cook and uses 7 standardized tests scored 0 to 3. The simplified version below captures the most important findings with less complexity. Studies disagree on how well screening scores predict injuries. Use yours to decide what to work on, not to forecast an injury.</p>
 
 <h2>What are the five essential tests?</h2>
 <ul>
@@ -1102,7 +1102,7 @@ export const stabilityPosts: BlogPost[] = [
 <p>Any test that you clearly fail becomes your priority. The overhead squat is the most revealing. It shows where the chain breaks. Failing the straight-leg raise points to <a href="/blog/tight-hips-causes-and-fixes">hip mobility</a>. Failing the push-up or rotary stability points to <a href="/blog/core-stability-longevity-beyond-crunches">core stability</a>. Fix the weakest link first.</p>
 
 <h2>How often should you screen yourself?</h2>
-<p>Every 8 to 12 weeks. This gives you enough time to see improvement from targeted work. Record your results. Track changes over time. According to a 2020 systematic review in <em>Sports Medicine</em>, regular screening paired with corrective exercise reduced non-contact injuries by 35% across multiple sports.</p>
+<p>Every 8 to 12 weeks. This gives you enough time to see improvement from targeted work. Record your results. Track changes over time.</p>
 
 <p>Ten minutes of testing saves months of dealing with injuries. Screen yourself, find the weak link, and fix it before it fails under load.</p>`,
     faqs: [

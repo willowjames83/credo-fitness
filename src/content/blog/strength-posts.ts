@@ -3,11 +3,11 @@ import type { BlogPost } from "./types";
 export const strengthPosts: BlogPost[] = [
   {
     slug: "muscle-mass-best-predictor-aging-well",
-    title: "Why Muscle Mass Is the Single Best Predictor of How Well You Age",
-    description: "Muscle mass is the strongest predictor of healthy aging. More lean mass means lower all-cause mortality, better metabolic health, and greater independence.",
+    title: "Why Muscle Mass Matters So Much for How Well You Age",
+    description: "Muscle and strength are closely tied to healthy aging. People who keep them tend to stay independent longer and have better metabolic health.",
     category: "strength",
     publishedAt: "2024-09-05",
-    updatedAt: "2024-09-05",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "muscle mass longevity",
@@ -16,9 +16,9 @@ export const strengthPosts: BlogPost[] = [
       "sarcopenia prevention",
       "muscle and mortality"
     ],
-    body: `<p>Muscle mass is the single best predictor of how well you age. People with more lean muscle tissue live longer, stay independent longer, and fight off chronic disease more effectively than those who lose it.</p>
+    body: `<p>Muscle mass is closely tied to how well you age. People who keep more muscle and strength tend to stay independent longer and have better metabolic health than those who lose them. Much of that evidence is observational. It shows a link, not proof of cause.</p>
 
-<p>Peter Attia calls muscle the "organ of longevity." He is not exaggerating. A 2022 study in the <em>British Journal of Sports Medicine</em> found that higher muscle mass is associated with a 10 to 17 percent reduction in all-cause mortality. That is not a marginal benefit. That is a significant shift in your odds.</p>
+<p>The mortality data points the same way. A 2022 review of cohort studies in the <em>British Journal of Sports Medicine</em> linked <a href="https://pubmed.ncbi.nlm.nih.gov/35228201/">muscle-strengthening activities</a> with a lower risk of death. Note what was measured: the training, not the size of the muscle. That is good news. Training is the part you control.</p>
 
 <h2>Why Does Muscle Matter So Much for Longevity?</h2>
 
@@ -46,7 +46,7 @@ export const strengthPosts: BlogPost[] = [
       },
       {
         question: "Is muscle mass more important than body weight for longevity?",
-        answer: "Yes. Research consistently shows that lean muscle mass is a better predictor of longevity than total body weight or BMI alone. Two people at the same weight can have vastly different health outcomes based on their ratio of muscle to fat."
+        answer: "Body weight alone can mislead. Two people at the same weight can have very different health outcomes based on their ratio of muscle to fat. Strength, fitness, and body composition tell you things that weight or BMI cannot."
       },
       {
         question: "Can you build muscle after 60?",
@@ -64,7 +64,7 @@ export const strengthPosts: BlogPost[] = [
     description: "Two to three strength sessions per week with 10+ hard sets per muscle group is the minimum effective dose for longevity. Here is how to structure it.",
     category: "strength",
     publishedAt: "2024-09-26",
-    updatedAt: "2024-09-26",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "minimum strength training for longevity",
@@ -74,7 +74,7 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>The minimum effective dose of strength training for longevity is two to three sessions per week, hitting each major muscle group with at least 10 hard sets weekly. That is the threshold where meaningful adaptations occur without requiring you to live in the gym.</p>
 
-<p>Andy Galpin's research on training volume confirms this. Below 10 weekly sets per muscle group, you are mostly maintaining. Above it, you are building. The sweet spot for most adults training for health and longevity sits between 10 and 20 sets per muscle group per week.</p>
+<p>Research on training volume points the same way. Below 10 weekly sets per muscle group, you are mostly maintaining. Above it, you are building. The sweet spot for most adults training for health and longevity sits between 10 and 20 sets per muscle group per week.</p>
 
 <h2>What Counts as a "Hard Set"?</h2>
 
@@ -88,7 +88,7 @@ export const strengthPosts: BlogPost[] = [
 
 <h2>What If You Can Only Train Twice a Week?</h2>
 
-<p>Two sessions still deliver substantial benefits. A study published in <em>JAMA Internal Medicine</em> showed that adults who strength trained just twice weekly had a 23 percent lower risk of all-cause mortality compared to those who did no resistance training. Two days is far better than zero.</p>
+<p>Two sessions still deliver substantial benefits. Observational studies link regular strength training, even a couple of days a week, with lower all-cause mortality. That is an association, not a guarantee. But two days is far better than zero.</p>
 
 <p>Prioritize <a href="/blog/compound-lifts-vs-isolation-longevity">compound movements</a> that work multiple muscle groups simultaneously. Squats, deadlifts, rows, and presses give you the most return per minute invested.</p>
 
@@ -98,7 +98,7 @@ export const strengthPosts: BlogPost[] = [
     faqs: [
       {
         question: "Is two days of strength training per week enough?",
-        answer: "Yes. Research shows two sessions per week significantly reduces mortality risk and maintains muscle mass. Three sessions is slightly better for building new muscle, but two is a strong foundation for longevity."
+        answer: "Yes. Two sessions per week can maintain muscle mass, and observational studies link the habit with lower mortality. Three sessions is slightly better for building new muscle, but two is a strong foundation for longevity."
       },
       {
         question: "How many sets per workout should I do?",
@@ -120,7 +120,7 @@ export const strengthPosts: BlogPost[] = [
     description: "Grip strength is one of the strongest predictors of all-cause mortality. Low grip strength correlates with higher cardiovascular risk and shorter lifespan.",
     category: "strength",
     publishedAt: "2024-10-17",
-    updatedAt: "2024-10-17",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "grip strength longevity",
@@ -131,7 +131,7 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>Grip strength is one of the most reliable predictors of all-cause mortality. A landmark study in <em>The Lancet</em> involving nearly 140,000 adults across 17 countries found that every 5 kg decrease in grip strength was associated with a 17 percent increase in cardiovascular death and a 16 percent increase in all-cause mortality.</p>
 
-<p>That makes a simple handgrip test more predictive of your future health than blood pressure in many populations. Peter Attia calls grip strength a "window into your entire system." He is right.</p>
+<p>In that study, grip strength predicted death more strongly than systolic blood pressure did. Read it as a marker of overall health. The study does not show that training your grip alone makes you live longer.</p>
 
 <h2>Why Is Grip Strength So Predictive?</h2>
 
@@ -183,7 +183,7 @@ export const strengthPosts: BlogPost[] = [
     description: "Strength training after 40 is essential to combat sarcopenia. Here is how to program training for muscle retention, bone health, and longevity.",
     category: "strength",
     publishedAt: "2024-11-07",
-    updatedAt: "2024-11-07",
+    updatedAt: "2026-12-25",
     readTime: 4,
     keywords: [
       "strength training after 40",
@@ -192,9 +192,9 @@ export const strengthPosts: BlogPost[] = [
       "weightlifting middle age",
       "muscle building over 40"
     ],
-    body: `<p>Strength training after 40 is not optional. It is the most important thing you can do for your health. Sarcopenia, the progressive loss of muscle mass, begins in your 30s and accelerates every decade. Without intervention, you will lose 30 to 50 percent of your muscle mass between age 30 and 80.</p>
+    body: `<p>Strength training after 40 is not optional. It is one of the best things you can do for your health. Sarcopenia, the progressive loss of muscle mass, begins in your 30s and accelerates every decade. Without training, many adults lose a large share of their muscle by age 80.</p>
 
-<p>A 2021 review in <em>Ageing Research Reviews</em> concluded that resistance training is the single most effective intervention for sarcopenia, outperforming nutrition, hormones, and pharmaceutical approaches when used alone.</p>
+<p>Resistance training is one of the best-supported ways to slow that loss. It works best alongside adequate protein and any care your doctor recommends.</p>
 
 <h2>How Should Training Change After 40?</h2>
 
@@ -234,7 +234,7 @@ export const strengthPosts: BlogPost[] = [
       },
       {
         question: "Do I need to take more supplements after 40?",
-        answer: "Creatine monohydrate and adequate protein (1.2 to 1.6 grams per kilogram of body weight daily) are the two most evidence-backed interventions. Vitamin D is also worth testing and supplementing if you are deficient."
+        answer: "Not necessarily. Start with adequate protein (1.2 to 1.6 grams per kilogram of body weight daily) from food. Creatine monohydrate is the best-studied training supplement. A blood test can show whether you are low in vitamin D. Check with your doctor before adding supplements, especially if you take medication."
       }
     ]
   },
@@ -320,7 +320,7 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>Training within one to two reps of failure builds nearly as much muscle as going to complete failure, with significantly less fatigue, joint stress, and injury risk. For most people training for longevity, stopping one to two reps short is the smarter approach.</p>
 
-<p>Layne Norton has reviewed this extensively. A 2022 meta-analysis in <em>Sports Medicine</em> found that training to failure produced no statistically significant advantage in hypertrophy compared to stopping one to three reps short, provided total volume was adequate. The stimulus comes from hard sets, not from grinding out that last ugly rep.</p>
+<p>A 2022 meta-analysis in <em>Sports Medicine</em> found that training to failure produced no statistically significant advantage in hypertrophy compared to stopping one to three reps short, provided total volume was adequate. The stimulus comes from hard sets, not from grinding out that last ugly rep.</p>
 
 <h2>What Does "Reps in Reserve" Mean?</h2>
 
@@ -375,7 +375,7 @@ export const strengthPosts: BlogPost[] = [
       "suitcase carry benefits",
       "grip strength exercises"
     ],
-    body: `<p>Loaded carries are among the most effective exercises for longevity. They build grip strength, core stability, postural endurance, and cardiovascular fitness simultaneously. Peter Attia considers them one of his favorite exercise categories. There is a reason.</p>
+    body: `<p>Loaded carries are among the most effective exercises for longevity. They build grip strength, core stability, postural endurance, and cardiovascular fitness simultaneously.</p>
 
 <p>A simple farmer walk trains your entire body in a way that directly transfers to real life. Carrying groceries, luggage, children, or heavy objects requires the exact same pattern. No other exercise replicates this so cleanly.</p>
 
@@ -437,7 +437,7 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>A three-day full-body strength program is the most efficient structure for busy adults training for longevity. You hit every muscle group three times per week, recover fully between sessions, and finish each workout in under 60 minutes. No wasted time. No wasted days.</p>
 
-<p>Andy Galpin and Layne Norton both advocate for full-body training at this frequency. The research supports it. A 2019 study in <em>Journal of Strength and Conditioning Research</em> found full-body routines produced equal or superior hypertrophy compared to body-part splits when volume was matched.</p>
+<p>The research supports full-body training at this frequency. A 2019 study in <em>Journal of Strength and Conditioning Research</em> found full-body routines produced equal or superior hypertrophy compared to body-part splits when volume was matched.</p>
 
 <h2>What Does the Template Look Like?</h2>
 
@@ -620,7 +620,7 @@ export const strengthPosts: BlogPost[] = [
     description: "You can build both strength and endurance simultaneously with proper programming. The key is managing volume, sequencing, and recovery.",
     category: "strength",
     publishedAt: "2025-04-03",
-    updatedAt: "2025-04-03",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "hybrid athlete training",
@@ -629,7 +629,7 @@ export const strengthPosts: BlogPost[] = [
       "interference effect exercise",
       "building muscle and endurance"
     ],
-    body: `<p>Yes, you can build strength and endurance at the same time. It requires smarter programming than pursuing either goal alone, but it is entirely achievable. Andy Galpin's research on concurrent training confirms that the "interference effect" is real but manageable.</p>
+    body: `<p>Yes, you can build strength and endurance at the same time. It requires smarter programming than pursuing either goal alone, but it is entirely achievable. Research on concurrent training shows that the "interference effect" is real but manageable.</p>
 
 <p>The interference effect describes how endurance training can blunt strength and muscle gains when combined poorly. A 2012 meta-analysis in <em>Sports Medicine</em> found that high-volume running (not cycling) had the greatest negative impact on lower body hypertrophy. But with proper management, you can minimize or eliminate this conflict.</p>
 
@@ -653,11 +653,11 @@ export const strengthPosts: BlogPost[] = [
 <li><strong>Sunday:</strong> Rest or light mobility</li>
 </ul>
 
-<p>This gives you three <a href="/blog/three-day-full-body-strength-program">strength sessions</a>, three cardio sessions, and one rest day. That is the structure Peter Attia recommends for comprehensive longevity training.</p>
+<p>This gives you three <a href="/blog/three-day-full-body-strength-program">strength sessions</a>, three cardio sessions, and one rest day. It covers strength, endurance, and recovery in a single week.</p>
 
 <h2>What Are the Priorities?</h2>
 
-<p>For longevity, you need both. Attia ranks strength and cardiovascular fitness as the two most important exercise modalities for reducing all-cause mortality. Choosing one over the other leaves a significant gap in your health profile.</p>
+<p>For longevity, you need both. Strength and cardiovascular fitness are each linked with lower all-cause mortality in observational research. Choosing one over the other leaves a significant gap in your health profile.</p>
 
 <p>If you are limited to four training days, prioritize two strength sessions and two cardio sessions. Maintain <a href="/blog/minimum-effective-dose-strength-training-longevity">minimum effective dose</a> for both rather than maximizing one at the expense of the other.</p>
 
@@ -687,7 +687,7 @@ export const strengthPosts: BlogPost[] = [
     description: "Eccentric training strengthens tendons, improves joint resilience, and prevents injuries. Slow negatives are one of the best tools for long-term joint health.",
     category: "strength",
     publishedAt: "2025-04-24",
-    updatedAt: "2025-04-24",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "eccentric training benefits",
@@ -698,11 +698,11 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>Eccentric training is one of the most effective tools for joint health and injury prevention. The eccentric phase is the lowering or lengthening portion of a lift. Think: lowering yourself into a squat, descending in a bench press, or walking downhill. Strengthening this phase builds more resilient tendons and healthier joints.</p>
 
-<p>Peter Attia emphasizes eccentric control as a cornerstone of his longevity training, especially for knees and shoulders. The reason is simple. Most injuries happen during the eccentric phase. If you cannot control a load on the way down, you should not be lifting it on the way up.</p>
+<p>Eccentric control matters most for knees and shoulders. The reason is simple. Many injuries happen while a muscle is lengthening under load. If you cannot control a load on the way down, you should not be lifting it on the way up.</p>
 
 <h2>Why Does Eccentric Training Work So Well for Joints?</h2>
 
-<p>Tendons respond preferentially to eccentric loading. A 2019 meta-analysis in the <em>British Journal of Sports Medicine</em> found that eccentric exercise was the most effective conservative treatment for tendinopathy across multiple joint sites. Slow eccentrics increase collagen synthesis, improve tendon structure, and reduce pain.</p>
+<p>Tendons respond preferentially to eccentric loading. A 2019 meta-analysis in the <em>British Journal of Sports Medicine</em> supported eccentric exercise as a conservative option for tendinopathy. Slow eccentrics increase collagen synthesis, improve tendon structure, and reduce pain.</p>
 
 <p>Muscles can produce 20 to 30 percent more force during the eccentric phase than the concentric phase. This means eccentric training gives your tendons a greater stimulus for adaptation without requiring heavier weights.</p>
 
@@ -712,7 +712,7 @@ export const strengthPosts: BlogPost[] = [
 
 <p>For specific joint issues:</p>
 <ul>
-<li><strong>Knees:</strong> Slow step-downs from a 6 to 8 inch box. 3-second lowering. This is one of Attia's go-to movements.</li>
+<li><strong>Knees:</strong> Slow step-downs from a 6 to 8 inch box. 3-second lowering.</li>
 <li><strong>Shoulders:</strong> Eccentric-focused external rotation with a light band or cable.</li>
 <li><strong>Elbows:</strong> Slow wrist curls and reverse wrist curls for tennis or golfer's elbow.</li>
 <li><strong>Achilles:</strong> Slow heel drops from a step edge. 3-second lower.</li>
@@ -740,17 +740,17 @@ export const strengthPosts: BlogPost[] = [
       },
       {
         question: "Can eccentric training help with existing tendon pain?",
-        answer: "Yes. Eccentric exercise is the most evidence-backed conservative treatment for tendinopathy. It works for Achilles tendinopathy, patellar tendinopathy, and lateral epicondylitis. Results typically take 8 to 12 weeks of consistent work."
+        answer: "Often. Eccentric exercise is one of the best-studied conservative approaches for Achilles, patellar, and elbow tendinopathy. See a physical therapist or doctor about tendon pain that persists. Results typically take 8 to 12 weeks of consistent work."
       }
     ]
   },
   {
     slug: "strength-training-women-over-40",
     title: "Strength Training for Women Over 40: Why It Matters More Than Cardio",
-    description: "Strength training is the most important exercise for women over 40. It combats bone loss, preserves muscle, and counteracts hormonal shifts of perimenopause.",
+    description: "Strength training is one of the most important habits for women over 40. It combats bone loss, preserves muscle, and counteracts hormonal shifts of perimenopause.",
     category: "strength",
     publishedAt: "2025-05-15",
-    updatedAt: "2025-05-15",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "strength training women over 40",
@@ -759,15 +759,15 @@ export const strengthPosts: BlogPost[] = [
       "bone density exercise women",
       "resistance training menopause"
     ],
-    body: `<p>Strength training is the single most important form of exercise for women over 40. More important than cardio. More important than yoga. More important than walking. The hormonal shifts of perimenopause and menopause make resistance training essential, not optional.</p>
+    body: `<p>Strength training is one of the most important forms of exercise for women over 40. It does a job that cardio, yoga, and walking do not. The hormonal shifts of perimenopause and menopause make resistance training essential, not optional.</p>
 
-<p>Stacy Sims, a leading researcher on female physiology, puts it bluntly. Women over 40 cannot afford to skip heavy lifting. The consequences of not training are accelerated bone loss, rapid muscle decline, increased metabolic dysfunction, and higher fracture risk.</p>
+<p>Women over 40 have a lot to gain from lifting. Bone and muscle loss tend to speed up around menopause, and strength training is one of the best tools for slowing both.</p>
 
 <h2>What Happens Hormonally After 40?</h2>
 
 <p>Estrogen and progesterone begin declining during perimenopause, which can start as early as the late 30s. Estrogen is protective for muscle, bone, and metabolism. As it drops, women lose muscle mass faster, gain visceral fat more easily, and experience accelerated bone density loss.</p>
 
-<p>A study in the <em>Journal of Bone and Mineral Research</em> found that women can lose up to 20 percent of their bone density in the five to seven years following menopause. Strength training is one of the few interventions proven to slow or reverse this.</p>
+<p>A study in the <em>Journal of Bone and Mineral Research</em> found that women can lose up to 20 percent of their bone density in the five to seven years following menopause. Strength training can help slow this. If you have osteoporosis or a past fracture, get guidance from your doctor or a physical therapist before lifting heavy.</p>
 
 <h2>How Should Women Over 40 Train Differently?</h2>
 
@@ -783,7 +783,7 @@ export const strengthPosts: BlogPost[] = [
 
 <p><a href="/blog/how-much-protein-do-you-actually-need">Protein intake</a> becomes even more critical. Sims recommends 1.4 to 1.8 grams per kilogram of body weight daily for women in perimenopause and menopause. This is higher than general recommendations because the anabolic response to protein is blunted during this phase.</p>
 
-<p><a href="/blog/creatine-supplement-strength-brain-health">Creatine supplementation</a> is also worth considering. Research shows benefits for both muscle performance and cognitive function in women, particularly post-menopause.</p>
+<p><a href="/blog/creatine-supplement-strength-brain-health">Creatine supplementation</a> is also worth considering. Research supports a benefit for muscle performance. The evidence on cognitive function is less certain. Ask your doctor first if you take medication or have a health condition.</p>
 
 <p>The message is clear. If you are a woman over 40, picking up heavy things regularly is the best investment you can make in your future health.</p>`,
     faqs: [
@@ -811,7 +811,7 @@ export const strengthPosts: BlogPost[] = [
     description: "It is never too late to start strength training. Adults over 60 can gain meaningful muscle and strength with a consistent, progressive program.",
     category: "strength",
     publishedAt: "2025-06-05",
-    updatedAt: "2025-06-05",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "strength training after 60",
@@ -836,7 +836,7 @@ export const strengthPosts: BlogPost[] = [
 
 <h2>What About Injury Risk?</h2>
 
-<p>The risk of injury from proper strength training is far lower than the risk of not training. Falls are one of the leading causes of death in adults over 65. Strength training is the best intervention for fall prevention. A 2017 Cochrane review found that exercise programs including resistance training reduced the rate of falls by 23 percent.</p>
+<p>The risk of injury from proper strength training is far lower than the risk of not training. Falls are one of the leading causes of death in adults over 65. Strength and balance work is one of the best-supported ways to prevent them. A 2017 Cochrane review found that exercise programs including resistance training reduced the rate of falls by 23 percent.</p>
 
 <p>Start light. Progress slowly. Focus on form. Use <a href="/blog/eccentric-training-joint-health-injury-prevention">tempo work</a> to strengthen tendons alongside muscles. Most injuries in older adults come from doing nothing and then suddenly doing too much. A gradual, consistent approach is the safest path.</p>
 
@@ -870,7 +870,7 @@ export const strengthPosts: BlogPost[] = [
     description: "Strength training does not stunt growth in children. The science shows it is safe and beneficial for kids when properly supervised and programmed.",
     category: "strength",
     publishedAt: "2025-06-26",
-    updatedAt: "2025-06-26",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "youth strength training safe",
@@ -881,7 +881,7 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>Strength training does not stunt growth. This myth has been debunked repeatedly by research over the past three decades. The American Academy of Pediatrics, the National Strength and Conditioning Association, and the British Journal of Sports Medicine all endorse youth resistance training as safe and beneficial when properly supervised.</p>
 
-<p>Andy Galpin has been vocal about this. He argues that "movement literacy" should start early, just like reading literacy. Children who learn fundamental movement patterns develop better coordination, stronger bones, and greater injury resistance throughout their lives.</p>
+<p>Movement skills can start early, just like reading. Children who learn fundamental movement patterns develop better coordination, stronger bones, and greater injury resistance throughout their lives.</p>
 
 <h2>When Can Kids Start Strength Training?</h2>
 
@@ -897,7 +897,7 @@ export const strengthPosts: BlogPost[] = [
 
 <ul>
 <li><strong>Stronger bones:</strong> Mechanical loading during growth years builds greater peak bone mass, which protects against osteoporosis later in life.</li>
-<li><strong>Injury prevention:</strong> Stronger muscles and connective tissue reduce sports injury rates by up to 50 percent in youth athletes.</li>
+<li><strong>Injury prevention:</strong> Stronger muscles and connective tissue may lower the risk of sports injuries.</li>
 <li><strong>Better coordination:</strong> Strength training improves motor control and body awareness.</li>
 <li><strong>Confidence:</strong> Measurable progress in the gym builds self-efficacy that transfers to other areas of life.</li>
 </ul>
@@ -998,7 +998,7 @@ export const strengthPosts: BlogPost[] = [
     description: "Dead hang time, leg extension strength, grip strength, and sit-to-stand speed are key benchmarks that predict how well you will age.",
     category: "strength",
     publishedAt: "2025-08-07",
-    updatedAt: "2025-08-07",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "strength benchmarks longevity",
@@ -1007,9 +1007,9 @@ export const strengthPosts: BlogPost[] = [
       "functional strength standards",
       "longevity fitness benchmarks"
     ],
-    body: `<p>The strength benchmarks that predict longevity are not about how much you can bench press. They are about functional capacity. Dead hang time, <a href="/blog/grip-strength-mortality-science">grip strength</a>, leg extension force relative to body weight, and sit-to-stand speed. These tests correlate with independence, fall risk, and mortality far more than any gym PR.</p>
+    body: `<p>The strength benchmarks that predict longevity are not about how much you can bench press. They are about functional capacity. Dead hang time, <a href="/blog/grip-strength-mortality-science">grip strength</a>, leg extension force relative to body weight, and sit-to-stand speed. These tests say more about day-to-day independence than a gym PR does.</p>
 
-<p>Peter Attia tracks these metrics obsessively. He considers them the vital signs of physical capacity. If you are not measuring them, you are guessing about your health.</p>
+<p>Think of them as vital signs for physical capacity. If you are not measuring them, you are guessing.</p>
 
 <h2>What Are the Key Benchmarks?</h2>
 
@@ -1294,11 +1294,11 @@ export const strengthPosts: BlogPost[] = [
   },
   {
     slug: "creatine-supplement-strength-brain-health",
-    title: "Creatine Monohydrate: The Most Evidence-Backed Supplement for Strength and Brain Health",
-    description: "Creatine monohydrate is the most studied supplement in sports science. It improves strength, muscle growth, and emerging research shows cognitive benefits too.",
+    title: "Creatine Monohydrate: What the Evidence Says for Strength and Brain Health",
+    description: "Creatine monohydrate is the most studied supplement in sports science. It supports strength and training performance, and early research hints at cognitive benefits.",
     category: "strength",
     publishedAt: "2025-11-20",
-    updatedAt: "2025-11-20",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "creatine monohydrate benefits",
@@ -1307,29 +1307,29 @@ export const strengthPosts: BlogPost[] = [
       "creatine longevity",
       "best creatine supplement"
     ],
-    body: `<p>Creatine monohydrate is the most evidence-backed supplement in sports science. Over 500 studies confirm its benefits for strength, muscle growth, and exercise performance. Both Rhonda Patrick and Layne Norton endorse it without reservation. Emerging research also shows meaningful cognitive benefits, particularly for older adults.</p>
+    body: `<p>Creatine monohydrate is the most evidence-backed supplement in sports science. Over 500 studies have looked at it, with consistent benefits for strength and exercise performance. Emerging research also suggests possible cognitive benefits, particularly for older adults.</p>
 
-<p>If you take one supplement for longevity training, this is the one.</p>
+<p>If you are considering one supplement for training, this is the one with the most research behind it.</p>
 
 <h2>What Does Creatine Actually Do?</h2>
 
 <p>Creatine increases your muscle stores of phosphocreatine, which your body uses to regenerate ATP during short, high-intensity efforts. More phosphocreatine means more energy for heavy sets, sprints, and explosive movements. This translates to better training performance and greater adaptations over time.</p>
 
-<p>A 2003 meta-analysis in the <em>Journal of Strength and Conditioning Research</em> found that creatine supplementation increased strength gains by an average of 8 percent and muscle mass gains by 14 percent compared to training with placebo.</p>
+<p>A 2003 review in the <em>Journal of Strength and Conditioning Research</em> looked at <a href="https://pubmed.ncbi.nlm.nih.gov/14636102/">muscle strength and weightlifting performance</a>. Lifters who trained with creatine improved more than lifters who trained with a placebo. Those are performance results, not measurements of muscle size, so be wary of anyone promising an exact amount of extra muscle.</p>
 
 <h2>What About Brain Health?</h2>
 
-<p>Your brain uses roughly 20 percent of your daily ATP. Creatine supports brain energy metabolism the same way it supports muscle energy. A 2018 review in <em>Experimental Gerontology</em> found that creatine supplementation improved short-term memory and reasoning in older adults.</p>
+<p>Your brain uses roughly 20 percent of your daily ATP. Creatine supports brain energy metabolism the same way it supports muscle energy. A 2018 review in <em>Experimental Gerontology</em> reported that creatine may improve short-term memory and reasoning, though results vary between studies.</p>
 
-<p>Rhonda Patrick highlights this as one of the most promising areas of creatine research. The brain benefits may be especially relevant for aging populations, where cognitive decline is a primary concern.</p>
+<p>This is a promising area of research, not a settled one. Creatine is not a treatment for cognitive decline, and it has not been proven to prevent it.</p>
 
-<h2>How Much Should You Take?</h2>
+<h2>How Much Do Studies Use?</h2>
 
-<p>3 to 5 grams per day of creatine monohydrate. Every day. With or without food. Timing does not matter. Loading phases (20 grams per day for a week) are unnecessary. They work faster but cause more GI discomfort. A steady 5 grams per day saturates muscle stores within three to four weeks.</p>
+<p>Most studies use 3 to 5 grams per day of creatine monohydrate, with or without food. Timing does not seem to matter much. Higher-dose loading phases work faster but cause more GI discomfort, and they are not required. Follow the product label. Talk to your doctor first if you have kidney disease, are pregnant or breastfeeding, or take medication.</p>
 
 <h2>Is Creatine Safe?</h2>
 
-<p>Yes. The International Society of Sports Nutrition published a position stand confirming creatine monohydrate is safe for long-term use in healthy adults. It does not damage your kidneys. It does not cause dehydration. These myths have been debunked repeatedly in controlled studies.</p>
+<p>For most healthy adults, yes. The International Society of Sports Nutrition published a position stand supporting its long-term use in healthy adults. Controlled studies in healthy people have not shown kidney damage or dehydration at the amounts studied. That reassurance does not extend to people with kidney disease.</p>
 
 <p>The only form you need is creatine monohydrate. Not creatine HCL. Not buffered creatine. Not creatine ethyl ester. Monohydrate is the most studied, most effective, and cheapest form available. It costs about $15 per month.</p>
 
@@ -1341,7 +1341,7 @@ export const strengthPosts: BlogPost[] = [
       },
       {
         question: "Is creatine safe for women?",
-        answer: "Yes. Creatine is safe and effective for women. Research shows benefits for strength, lean mass, and bone density in women. There is no evidence of masculinizing effects."
+        answer: "For healthy women, research supports creatine for strength and training performance. There is no evidence of masculinizing effects. Ask your doctor first if you are pregnant, breastfeeding, or managing a health condition."
       },
       {
         question: "Should you cycle creatine?",
@@ -1349,7 +1349,7 @@ export const strengthPosts: BlogPost[] = [
       },
       {
         question: "Does creatine work for older adults?",
-        answer: "Yes, and potentially even better than for younger adults. Older adults tend to have lower baseline creatine stores, meaning supplementation provides a larger relative benefit for both muscle and cognitive function."
+        answer: "Research supports a benefit for older adults, mainly when creatine is combined with strength training. The evidence for cognitive function is less certain. Check with your doctor first if you have a health condition or take medication."
       },
       {
         question: "Can vegans and vegetarians benefit more from creatine?",
@@ -1430,7 +1430,7 @@ export const strengthPosts: BlogPost[] = [
     description: "The post-workout anabolic window is overhyped. Total daily protein intake matters far more than timing. But distributing protein across meals still helps.",
     category: "strength",
     publishedAt: "2026-01-01",
-    updatedAt: "2026-01-01",
+    updatedAt: "2026-12-25",
     readTime: 3,
     keywords: [
       "anabolic window myth",
@@ -1441,7 +1441,7 @@ export const strengthPosts: BlogPost[] = [
     ],
     body: `<p>The post-workout "anabolic window" is dramatically overhyped. You do not need to chug a protein shake within 30 minutes of your last set or you will lose your gains. That is a myth. Total daily protein intake is far more important than any single meal's timing.</p>
 
-<p>Layne Norton has broken this down extensively. A 2013 meta-analysis he co-authored in the <em>Journal of the International Society of Sports Nutrition</em> found that the apparent benefits of post-workout protein timing disappeared entirely when total daily protein intake was controlled. Eat enough protein throughout the day and the timing becomes a minor detail.</p>
+<p>A 2013 <a href="https://pubmed.ncbi.nlm.nih.gov/24299050/">meta-analysis of protein timing</a> by Schoenfeld and colleagues, published in the <em>Journal of the International Society of Sports Nutrition</em>, found that the apparent benefit of post-workout protein largely disappeared once total daily protein was taken into account. Eat enough protein throughout the day and the timing becomes a minor detail.</p>
 
 <h2>Does Protein Distribution Matter at All?</h2>
 
