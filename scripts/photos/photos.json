@@ -24,6 +24,7 @@
   "farmer-carry": {"crop": [60, 20, 360], "focusY": 5, "alt": "A man walking tall with a heavy dumbbell in each hand", "exercises": ["farmer_carry"]},
   "goblet-squat": {"crop": [15, 60, 460], "focusY": 25, "alt": "A woman at the bottom of a squat, holding a dumbbell at her chest", "exercises": ["goblet_squat"]},
   "half-kneeling-press": {"crop": [40, 20, 430], "focusY": 5, "alt": "A woman kneeling on one knee, pressing one dumbbell overhead", "exercises": ["half_kneeling_db_press"]},
+  "hip-thrust": {"crop": [5, 85, 455], "focusY": 40, "alt": "A woman with her upper back on a bench, hips lifted, a barbell across them", "exercises": ["hip_thrust"]},
   "incline-bench": {"crop": [15, 90, 455], "focusY": 45, "alt": "A man on an incline bench lowering a barbell to his upper chest", "exercises": ["incline_bench"]},
   "incline-press": {"crop": [20, 110, 445], "focusY": 45, "alt": "A man on an incline bench pressing two dumbbells", "exercises": ["incline_db_press"]},
   "incline-push-up": {"crop": [10, 75, 460], "focusY": 35, "alt": "A woman doing a push-up with her hands on a bench", "exercises": ["incline_push_up"]},

@@ -50,6 +50,8 @@ import gobletSquat from "@/assets/photos/goblet-squat.webp";
 import gobletSquatThumb from "@/assets/photos/goblet-squat-thumb.webp";
 import halfKneelingPress from "@/assets/photos/half-kneeling-press.webp";
 import halfKneelingPressThumb from "@/assets/photos/half-kneeling-press-thumb.webp";
+import hipThrust from "@/assets/photos/hip-thrust.webp";
+import hipThrustThumb from "@/assets/photos/hip-thrust-thumb.webp";
 import inclineBench from "@/assets/photos/incline-bench.webp";
 import inclineBenchThumb from "@/assets/photos/incline-bench-thumb.webp";
 import inclinePress from "@/assets/photos/incline-press.webp";
@@ -135,6 +137,7 @@ export const PHOTOS = {
   "farmer-carry": { src: farmerCarry, thumb: farmerCarryThumb, alt: "A man walking tall with a heavy dumbbell in each hand", focusY: 5 },
   "goblet-squat": { src: gobletSquat, thumb: gobletSquatThumb, alt: "A woman at the bottom of a squat, holding a dumbbell at her chest", focusY: 25 },
   "half-kneeling-press": { src: halfKneelingPress, thumb: halfKneelingPressThumb, alt: "A woman kneeling on one knee, pressing one dumbbell overhead", focusY: 5 },
+  "hip-thrust": { src: hipThrust, thumb: hipThrustThumb, alt: "A woman with her upper back on a bench, hips lifted, a barbell across them", focusY: 40 },
   "incline-bench": { src: inclineBench, thumb: inclineBenchThumb, alt: "A man on an incline bench lowering a barbell to his upper chest", focusY: 45 },
   "incline-press": { src: inclinePress, thumb: inclinePressThumb, alt: "A man on an incline bench pressing two dumbbells", focusY: 45 },
   "incline-push-up": { src: inclinePushUp, thumb: inclinePushUpThumb, alt: "A woman doing a push-up with her hands on a bench", focusY: 35 },
@@ -191,6 +194,7 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   farmer_carry: "farmer-carry",
   goblet_squat: "goblet-squat",
   half_kneeling_db_press: "half-kneeling-press",
+  hip_thrust: "hip-thrust",
   incline_bench: "incline-bench",
   incline_db_press: "incline-press",
   incline_push_up: "incline-push-up",
