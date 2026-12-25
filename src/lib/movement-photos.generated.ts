@@ -10,12 +10,16 @@ import bandLateralRaise from "@/assets/photos/band-lateral-raise.webp";
 import bandLateralRaiseThumb from "@/assets/photos/band-lateral-raise-thumb.webp";
 import bandOverheadPress from "@/assets/photos/band-overhead-press.webp";
 import bandOverheadPressThumb from "@/assets/photos/band-overhead-press-thumb.webp";
+import barbellCurl from "@/assets/photos/barbell-curl.webp";
+import barbellCurlThumb from "@/assets/photos/barbell-curl-thumb.webp";
 import barbellRow from "@/assets/photos/barbell-row.webp";
 import barbellRowThumb from "@/assets/photos/barbell-row-thumb.webp";
 import benchDip from "@/assets/photos/bench-dip.webp";
 import benchDipThumb from "@/assets/photos/bench-dip-thumb.webp";
 import benchPress from "@/assets/photos/bench-press.webp";
 import benchPressThumb from "@/assets/photos/bench-press-thumb.webp";
+import bodyweightSquat from "@/assets/photos/bodyweight-squat.webp";
+import bodyweightSquatThumb from "@/assets/photos/bodyweight-squat-thumb.webp";
 import boxJump from "@/assets/photos/box-jump.webp";
 import boxJumpThumb from "@/assets/photos/box-jump-thumb.webp";
 import cableLateralRaise from "@/assets/photos/cable-lateral-raise.webp";
@@ -46,6 +50,8 @@ import dumbbellRow from "@/assets/photos/dumbbell-row.webp";
 import dumbbellRowThumb from "@/assets/photos/dumbbell-row-thumb.webp";
 import farmerCarry from "@/assets/photos/farmer-carry.webp";
 import farmerCarryThumb from "@/assets/photos/farmer-carry-thumb.webp";
+import gluteBridge from "@/assets/photos/glute-bridge.webp";
+import gluteBridgeThumb from "@/assets/photos/glute-bridge-thumb.webp";
 import gobletSquat from "@/assets/photos/goblet-squat.webp";
 import gobletSquatThumb from "@/assets/photos/goblet-squat-thumb.webp";
 import halfKneelingPress from "@/assets/photos/half-kneeling-press.webp";
@@ -117,9 +123,11 @@ export const PHOTOS = {
   "band-chest-press": { src: bandChestPress, thumb: bandChestPressThumb, alt: "A man pressing band handles forward, the band anchored behind him", focusY: 20 },
   "band-lateral-raise": { src: bandLateralRaise, thumb: bandLateralRaiseThumb, alt: "A woman standing on a band, both arms raised out to shoulder height", focusY: 5 },
   "band-overhead-press": { src: bandOverheadPress, thumb: bandOverheadPressThumb, alt: "A woman standing on a band and pressing it overhead", focusY: 0 },
+  "barbell-curl": { src: barbellCurl, thumb: barbellCurlThumb, alt: "A man curling a barbell to his chest, elbows by his sides", focusY: 0 },
   "barbell-row": { src: barbellRow, thumb: barbellRowThumb, alt: "A man hinged forward, rowing a barbell to his waist", focusY: 35 },
   "bench-dip": { src: benchDip, thumb: benchDipThumb, alt: "A woman with her hands on a bench behind her, elbows bent, hips low", focusY: 20 },
   "bench-press": { src: benchPress, thumb: benchPressThumb, alt: "A man on a flat bench lowering a barbell to his chest", focusY: 45 },
+  "bodyweight-squat": { src: bodyweightSquat, thumb: bodyweightSquatThumb, alt: "A woman in a deep squat, heels down, arms reaching forward", focusY: 35 },
   "box-jump": { src: boxJump, thumb: boxJumpThumb, alt: "A woman landing in a quarter squat on a wooden box", focusY: 15 },
   "cable-lateral-raise": { src: cableLateralRaise, thumb: cableLateralRaiseThumb, alt: "A man raising a low cable handle out to shoulder height", focusY: 5 },
   "cable-row": { src: cableRow, thumb: cableRowThumb, alt: "A woman seated upright, pulling a cable handle to her waist", focusY: 25 },
@@ -135,6 +143,7 @@ export const PHOTOS = {
   "dumbbell-overhead-press": { src: dumbbellOverheadPress, thumb: dumbbellOverheadPressThumb, alt: "A woman standing with two dumbbells pressed overhead", focusY: 0 },
   "dumbbell-row": { src: dumbbellRow, thumb: dumbbellRowThumb, alt: "A woman with one hand and knee on a bench, rowing a dumbbell to her hip", focusY: 20 },
   "farmer-carry": { src: farmerCarry, thumb: farmerCarryThumb, alt: "A man walking tall with a heavy dumbbell in each hand", focusY: 5 },
+  "glute-bridge": { src: gluteBridge, thumb: gluteBridgeThumb, alt: "A woman on her back, feet flat, hips lifted in line with her knees and shoulders", focusY: 45 },
   "goblet-squat": { src: gobletSquat, thumb: gobletSquatThumb, alt: "A woman at the bottom of a squat, holding a dumbbell at her chest", focusY: 25 },
   "half-kneeling-press": { src: halfKneelingPress, thumb: halfKneelingPressThumb, alt: "A woman kneeling on one knee, pressing one dumbbell overhead", focusY: 5 },
   "hip-thrust": { src: hipThrust, thumb: hipThrustThumb, alt: "A woman with her upper back on a bench, hips lifted, a barbell across them", focusY: 40 },
@@ -174,9 +183,11 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   band_chest_press: "band-chest-press",
   band_lateral_raise: "band-lateral-raise",
   band_overhead_press: "band-overhead-press",
+  barbell_curl: "barbell-curl",
   barbell_row: "barbell-row",
   bench_dip: "bench-dip",
   bench_press: "bench-press",
+  bodyweight_squat: "bodyweight-squat",
   box_jump: "box-jump",
   cable_lateral_raise: "cable-lateral-raise",
   cable_row: "cable-row",
@@ -192,6 +203,7 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   db_ohp: "dumbbell-overhead-press",
   db_row: "dumbbell-row",
   farmer_carry: "farmer-carry",
+  glute_bridge: "glute-bridge",
   goblet_squat: "goblet-squat",
   half_kneeling_db_press: "half-kneeling-press",
   hip_thrust: "hip-thrust",

@@ -25,6 +25,11 @@ photo gets no photo either.
    > grain, shallow depth of field, muted warm neutral palette where the orange shirt is the only
    > saturated colour. No text, no logos, no watermark.
 
+   Canva limits how many images it makes, not what is in them, so ask for four at once: "A 2x2 grid
+   of four separate photographs of equal size, divided by thin plain white lines", then one
+   sentence per movement. Export the sheet at full size (1824 x 2272) and cut it with
+   `node scripts/photos/split.mjs <sheet.jpg> <folder> <slug> <slug> <slug> <slug>`, with `-` for
+   any that got the form wrong. Six or nine to a sheet would be too small.
 2. Save it as `<slug>.jpg` in a folder, and add it to `photos.json`: `crop` is the square thumbnail
    (`[x, y, size]` on a 480 x 600 grid), `focusY` the vertical `object-position` (%) that keeps the
    movement in view when the photo is cropped, `exercises` the catalogue ids it shows.
