@@ -65,9 +65,9 @@ function ShapeEl({ s, className, children }: { s: Shape; className?: string; chi
 }
 
 /** The neutral silhouette both figures share. */
-function Silhouette() {
+function Silhouette({ className = "fill-surface-2 stroke-border" }: { className?: string }) {
   return (
-    <g className="fill-surface-2 stroke-border" strokeWidth={0.8}>
+    <g className={className} strokeWidth={0.8}>
       <circle cx={50} cy={16} r={10} />
       <rect x={45.5} y={24} width={9} height={10} rx={3} />
       <path d="M36,38 C42,33 58,33 64,38 C66,52 64,70 61,100 L39,100 C36,70 34,52 36,38 Z" />
@@ -132,5 +132,36 @@ export function BodyMap({ primary, secondary, className }: { primary: readonly M
         ) : null}
       </ul>
     </div>
+  );
+}
+
+/** Square crops of the figures (viewBox units): upper body and legs. */
+const UPPER = "4 22 92 92";
+const LOWER = "4 104 92 92";
+const TILE: Record<MuscleGroup, { side: "front" | "back"; box: string }> = {
+  chest: { side: "front", box: UPPER },
+  shoulders: { side: "front", box: UPPER },
+  biceps: { side: "front", box: UPPER },
+  forearms: { side: "front", box: UPPER },
+  core: { side: "front", box: "4 34 92 92" },
+  back: { side: "back", box: UPPER },
+  traps: { side: "back", box: UPPER },
+  triceps: { side: "back", box: UPPER },
+  quads: { side: "front", box: LOWER },
+  glutes: { side: "back", box: "4 76 92 92" },
+  hamstrings: { side: "back", box: LOWER },
+  calves: { side: "back", box: "4 134 92 92" },
+};
+
+/** The part of the body an exercise trains, as a small square: stands in where there is no photo. Decorative. */
+export function MuscleTile({ primary, className }: { primary: readonly MuscleGroup[]; className?: string }) {
+  const lead = primary[0];
+  const { side, box } = lead ? TILE[lead] : { side: "front" as const, box: UPPER };
+  const shapes = side === "front" ? FRONT : BACK;
+  return (
+    <svg viewBox={box} aria-hidden className={className}>
+      <Silhouette className="fill-[color-mix(in_srgb,var(--text-3)_30%,var(--surface-2))]" />
+      {primary.map((m) => shapes[m]?.map((s, i) => <ShapeEl key={`${m}-${i}`} s={s} className="fill-ember" />))}
+    </svg>
   );
 }

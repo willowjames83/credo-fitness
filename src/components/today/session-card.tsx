@@ -8,6 +8,9 @@ import { useUserData } from "@/data/hooks";
 import { DEFAULT_WARMUP_MINUTES, getExercise, type NextSession, type Workout } from "@/domain";
 import type { PlannedSession } from "@/lib/session-plan";
 import { BlockNote } from "@/components/workout/block-note";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
+import { cn } from "@/lib/cn";
+import { sessionPhoto } from "@/lib/movement-photos";
 import { layoffMessage } from "@/lib/programming";
 
 const START = "/app/train/session?start=next";
@@ -85,6 +88,10 @@ export function SessionCard({
   const top = ranked.slice(0, 2);
   const more = workout.exercises.length - top.length;
   const weekDone = sessionsDone >= planned;
+  const photo = sessionPhoto(
+    ranked.map(({ e }) => e),
+    custom,
+  );
 
   if (doneToday || weekDone) {
     return (
@@ -109,20 +116,22 @@ export function SessionCard({
     );
   }
 
-  return (
-    <Shell
-      eyebrow="Today's session"
-      badge={next.isDeload ? <Badge tone="neutral">Deload week</Badge> : null}
-    >
-      <h2 className="font-display display-tight text-30 text-text">{next.day.label}</h2>
-      <p className="mt-0.5 text-15 text-text-2">
+  const eyebrow = "Today's session";
+  const badge = next.isDeload ? <Badge tone="neutral">Deload week</Badge> : null;
+  /** Keeps text off the person in the photo. */
+  const clear = photo ? "max-w-[60%]" : undefined;
+  const summary = (
+    <>
+      <Eyebrow label={eyebrow} badge={badge} />
+      <h2 className={cn("font-display display-tight text-30 text-text", clear)}>{next.day.label}</h2>
+      <p className={cn("mt-0.5 text-15 text-text-2", clear)}>
         Day <span className="font-mono">{next.dayIndex + 1}</span> of{" "}
         <span className="font-mono">{next.program.days.length}</span> ·{" "}
         <span className="font-mono">~{minutes}</span> min
         {plan.structure ? <> · {plan.structure}</> : null}
       </p>
       <BlockNote status={next.deload} variant="line" className="mt-1" />
-      {layoffMessage(next.layoff) ? <p className="mt-1 text-13 text-text-2">{layoffMessage(next.layoff)}</p> : null}
+      {layoffMessage(next.layoff) ? <p className={cn("mt-1 text-13 text-text-2", clear)}>{layoffMessage(next.layoff)}</p> : null}
       {/* The whole session, without starting it: the Train tab lists every exercise and its prescription. */}
       <Link
         href={PREVIEW}
@@ -140,6 +149,10 @@ export function SessionCard({
         <span className="shrink-0 text-13 font-medium text-text-2">See workout</span>
         <ChevronRight aria-hidden className="size-4 shrink-0 text-text-3" />
       </Link>
+    </>
+  );
+  const actions = (
+    <>
       <Button variant="ember" size="lg" block href={START} leadingIcon={<Play />} className="mt-3">
         Start workout
       </Button>
@@ -152,25 +165,41 @@ export function SessionCard({
           Warm up first · {DEFAULT_WARMUP_MINUTES} min
         </Link>
       ) : null}
-    </Shell>
+    </>
+  );
+  if (!photo) {
+    return (
+      <section aria-label={eyebrow} className={cn(CARD, "p-5")}>
+        {summary}
+        {actions}
+      </section>
+    );
+  }
+  return (
+    <section aria-label={eyebrow} className={CARD}>
+      <PhotoHeader photo={photo} variant="side" className="px-5 pt-5">
+        {summary}
+      </PhotoHeader>
+      <div className="px-5 pb-5">{actions}</div>
+    </section>
   );
 }
 
-function Shell({
-  eyebrow,
-  badge,
-  children,
-}: {
-  eyebrow: string;
-  badge?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+const CARD = "overflow-hidden rounded-card border border-border bg-surface";
+
+function Eyebrow({ label, badge }: { label: string; badge?: React.ReactNode }) {
   return (
-    <section aria-label={eyebrow} className="rounded-card border border-border bg-surface p-5">
-      <div className="mb-1.5 flex min-h-5 items-center justify-between gap-3">
-        <span className="label-caps text-text-2">{eyebrow}</span>
-        {badge}
-      </div>
+    <div className="mb-1.5 flex min-h-5 items-center justify-between gap-3">
+      <span className="label-caps text-text-2">{label}</span>
+      {badge}
+    </div>
+  );
+}
+
+function Shell({ eyebrow, children }: { eyebrow: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={eyebrow} className={cn(CARD, "p-5")}>
+      <Eyebrow label={eyebrow} />
       {children}
     </section>
   );

@@ -57,7 +57,7 @@ See them all with sample values at `/app/dev/ui` (dev only).
 - **Skeleton** — div; size it with classes.
 - **Toast** — `<ToastProvider>` (mounted by the shell); `toast("Saved")` or `toast({ title, description?, type?: "info"|"success"|"error", timeout?, action?: {label,onClick} })` → id; `dismissToast(id)`.
 - **EmptyState** `{ icon?; title; body?; action?; variant?: "card"|"plain" }`
-- **ListRow** `{ title; description?; leading?; trailing?; chevron?; destructive?; href? | onClick? }` · **ListGroup** (card of rows with hairline dividers). App lists use plain rows: leave `leading` empty unless the icon carries meaning (e.g. an insight's kind).
+- **ListRow** `{ title; description?; leading?; trailing?; chevron?; destructive?; href? | onClick? }` · **ListGroup** (card of rows with hairline dividers). App lists use plain rows: leave `leading` empty unless the icon carries meaning (e.g. an insight's kind). Exercise rows use `ExerciseRow`, which leads with a picture.
 - Quiet secondary actions: `Button variant="ghost" size="sm"` (text-2, darkens on hover). One ember button per screen.
 - **SectionHeader** `{ title; description?; action?; as?: "h2"|"h3" }`
 - **PageHeader** `{ title; eyebrow?; description?; back?: string|true; backLabel?; actions?; children?; size?: "lg"|"md" }` — 44 px serif title, compact sticky bar on scroll.
@@ -89,3 +89,11 @@ respect reduced motion.
 - `Screen` — page-transition wrapper (`<ViewTransition>`), one per page.
 - `RouteStub` — temporary placeholder; replace your route's page and stop importing it.
 - `CredoMark`, `Wordmark` — the four-arc logo.
+
+## Movement photos (`@/components/exercises/movement-photo`)
+
+- **ExerciseThumb** `{ exercise; className? }`: 48 px square for a row, the exercise's photo or its muscle tile. Decorative; the name must be beside it.
+- **MovementPhoto** `{ photo; eager?; className? }`: a photo cropped to the box `className` gives it, kept on the movement.
+- **PhotoHeader** `{ photo; variant?: "cover"|"side"; className?; children }`: content over a photo. It is `data-theme="dark"`, so use the normal text tokens inside. `side` content sets the height; keep its text within the left 60% except on the last line.
+
+Get a photo from `exercisePhoto(id)` or `sessionPhoto(exercises, custom)` in `src/lib/movement-photos.ts`; both return null when nothing fits, and the screen must work without one.

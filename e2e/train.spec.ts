@@ -52,6 +52,20 @@ test.describe("Train · Strength", () => {
     await expect(title).not.toHaveText(dayBefore!);
   });
 
+  test("an exercise with a photo shows it, one without shows its muscles", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train/exercises/deadlift");
+    const photo = page.getByRole("img", { name: /loaded barbell from the floor/ });
+    await expect(photo).toBeVisible();
+    // Served from the build's static files, which the service worker keeps for offline sessions.
+    await expect(photo).toHaveAttribute("src", /^\/_next\/static\//);
+    await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(900);
+    await page.goto("/app/train/exercises/front_squat");
+    await expect(page.getByRole("heading", { level: 1, name: "Front Squat" })).toBeVisible();
+    // Row pictures have an empty alt, so an image with a name would be a wrong photo.
+    await expect(page.locator('main img:not([alt=""])')).toHaveCount(0);
+  });
+
   test("ending a session with nothing checked off saves nothing and keeps the plan on that day", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train");

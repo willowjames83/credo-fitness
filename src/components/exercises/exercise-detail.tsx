@@ -32,6 +32,8 @@ import { NextTargetCard } from "./next-target-card";
 import { CustomExerciseSheet } from "./custom-exercise-sheet";
 import { ExerciseNote } from "./exercise-note";
 import { ExerciseRow } from "./exercise-row";
+import { MovementPhoto } from "./movement-photo";
+import { exercisePhoto } from "@/lib/movement-photos";
 import { FavoriteToggle } from "./favorite-toggle";
 import { EQUIPMENT_LABEL, PATTERN_LABEL, exerciseMeta, muscleLabel } from "./labels";
 import { Disclosure } from "@/components/ui/disclosure";
@@ -79,6 +81,7 @@ function Detail({ def }: { def: ExerciseDefinition }) {
   const [editing, setEditing] = useState(false);
   const isCustom = data.customExercises.some((c) => c.id === def.id);
   const active = activeWorkoutOf(data);
+  const photo = exercisePhoto(def.id);
 
   const now = useNow();
   const trend = useMemo(
@@ -139,6 +142,7 @@ function Detail({ def }: { def: ExerciseDefinition }) {
 
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
         <div className="flex flex-col gap-6">
+          {photo ? <MovementPhoto photo={photo} eager className="aspect-square w-full rounded-card" /> : null}
           {logged ? (
             <ExerciseHistory def={def} trend={trend} records={prs} unit={unit} now={now} />
           ) : null}

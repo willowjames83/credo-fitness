@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Hero } from "@/components/marketing/hero";
+import { Movements } from "@/components/marketing/movements";
 import { Pricing } from "@/components/marketing/pricing";
 import { Proof } from "@/components/marketing/proof";
 
@@ -12,6 +13,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <Movements />
       <Proof />
       <Pricing />
     </>

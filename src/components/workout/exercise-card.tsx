@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, Ellipsis, History, Info, TrendingDown, TrendingUp, Trophy, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { ExerciseThumb } from "@/components/exercises/movement-photo";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
 import { briefRationale, isBarbellLoaded, type ExerciseDefinition, type MassUnit, type SetFlag, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
@@ -106,8 +107,15 @@ export function ExerciseCard(p: ExerciseCardProps) {
 
   return (
     <article aria-label={name} data-exercise-card className="animate-rise">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1 pt-1">
+      {/* Picture, pairing and actions, then the title. Short screens drop the picture and set the title beside the actions. */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 [@media(max-height:700px)]:grid-cols-[minmax(0,1fr)_auto] [@media(max-height:700px)]:items-start [@media(max-height:700px)]:gap-x-2">
+        {/* The title below is the named control for the same sheet; the picture is a second way to tap it. */}
+        {def ? (
+          <button type="button" tabIndex={-1} aria-hidden onClick={p.onOpenInfo} className="rounded-control [@media(max-height:700px)]:hidden">
+            <ExerciseThumb exercise={def} className="size-14" />
+          </button>
+        ) : null}
+        <div className={cn("min-w-0 [@media(max-height:700px)]:col-start-1 [@media(max-height:700px)]:pt-1", !def && "col-span-2 [@media(max-height:700px)]:col-span-1")}>
           {/* Position is on the exercise rail; the eyebrow says only the pairing and the role. */}
           {p.supersetLabel || ex.role ? (
             <p className="label-caps text-text-2">
@@ -120,23 +128,23 @@ export function ExerciseCard(p: ExerciseCardProps) {
               {ex.role ? <span>{p.supersetLabel ? " · " : ""}{ROLE_LABEL[ex.role]}</span> : null}
             </p>
           ) : null}
-          <h2 className="mt-1.5">
-            <button
-              type="button"
-              onClick={p.onOpenInfo}
-              className="group inline text-left font-display display-tight text-30 text-text text-balance"
-            >
-              {name}
-              <Info aria-hidden className="ml-1.5 inline size-4 align-[3px] text-text-3 group-active:text-text" />
-              <span className="sr-only">: cues, history and notes</span>
-            </button>
-          </h2>
         </div>
-        <div className="-mr-2 flex shrink-0 items-center">
+        <div className="-mr-2 flex items-center [@media(max-height:700px)]:col-start-2 [@media(max-height:700px)]:row-span-2 [@media(max-height:700px)]:row-start-1">
           {def ? <IconButton label={`History of ${name}`} icon={<History />} onClick={p.onOpenHistory} round /> : null}
           {def ? <FavoriteToggle exerciseId={def.id} name={name} /> : null}
           <IconButton label={`More for ${name}`} icon={<Ellipsis />} onClick={p.onOpenActions} round />
         </div>
+        <h2 className="col-span-full mt-2 [@media(max-height:700px)]:col-span-1 [@media(max-height:700px)]:col-start-1 [@media(max-height:700px)]:mt-1.5">
+          <button
+            type="button"
+            onClick={p.onOpenInfo}
+            className="group inline text-left font-display display-tight text-30 text-text text-balance"
+          >
+            {name}
+            <Info aria-hidden className="ml-1.5 inline size-4 align-[3px] text-text-3 group-active:text-text" />
+            <span className="sr-only">: cues, history and notes</span>
+          </button>
+        </h2>
       </div>
 
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-15 text-text-2">

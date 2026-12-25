@@ -10,8 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Sheet } from "@/components/ui/sheet";
 import { Screen } from "@/components/app/screen";
+import { ExerciseThumb, PhotoHeader } from "@/components/exercises/movement-photo";
 import { useUserData } from "@/data/hooks";
 import { useNow, useUnits } from "@/lib/app-hooks";
+import { sessionPhoto } from "@/lib/movement-photos";
 import {
   briefRationale,
   buildWorkout,
@@ -211,8 +213,9 @@ function NextSessionCard({
   const block = next.deload ? blockLine(next.deload) : null;
   const welcome = !!next.layoff && next.layoff.tier !== "none" && next.layoff.firstWeek;
 
-  return (
-    <section aria-labelledby="next-session-title">
+  const photo = sessionPhoto(planned.exercises, data.customExercises);
+  const heading = (
+    <>
       <h2 id="next-session-title" className="font-display display-tight text-44 text-text">
         {next.day.label}
       </h2>
@@ -252,6 +255,18 @@ function NextSessionCard({
           </>
         ) : null}
       </p>
+    </>
+  );
+
+  return (
+    <section aria-labelledby="next-session-title">
+      {photo ? (
+        <PhotoHeader photo={photo} className="-mx-gutter h-88 sm:mx-0 sm:rounded-card">
+          {heading}
+        </PhotoHeader>
+      ) : (
+        heading
+      )}
       {block?.isDeload || welcome ? <BlockNote status={next.deload} layoff={next.layoff} className="mt-4" /> : null}
       <BlockSheet block={next.deload} open={blockOpen} onOpenChange={setBlockOpen} />
       {block && !block.isDeload && block.notable ? <p className="mt-1 text-13 text-text-2">{block.detail}</p> : null}
@@ -288,13 +303,12 @@ function NextSessionCard({
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenId(open ? null : e.id)}
-                className={cn("flex w-full gap-3 px-4 py-3 text-left active:bg-surface-2", joined && "pt-1")}
+                className={cn("flex w-full items-center gap-3 px-3 py-2 text-left active:bg-surface-2", joined && "pt-0")}
               >
-                <span className={cn("w-6 shrink-0 pt-px font-mono text-13", tag ? "text-text" : "text-text-3")}>
-                  {tag ?? i + 1}
-                </span>
+                <ExerciseThumb exercise={def} />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
+                    {tag ? <span className="shrink-0 font-mono text-13 font-normal text-text-2">{tag}</span> : null}
                     <span className="truncate">{name}</span>
                     {favs.has(e.exerciseId) ? (
                       <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} />
@@ -306,7 +320,7 @@ function NextSessionCard({
                 </span>
               </button>
               {open ? (
-                <div className="-mt-1.5 pr-4 pb-3 pl-13 text-13 text-text-2" data-testid="exercise-reason">
+                <div className="pr-4 pb-3 pl-18 text-13 text-text-2" data-testid="exercise-reason">
                   {brief ? <p className="font-medium text-text">{brief}</p> : null}
                   {e.rationale && e.rationale !== brief ? <p className="mt-1">{e.rationale}</p> : null}
                   {effort ? <p className="mt-1">Effort: {effort}</p> : null}
