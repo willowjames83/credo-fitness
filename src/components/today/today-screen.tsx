@@ -34,6 +34,7 @@ import {
   type Pillar,
 } from "@/domain";
 import { useNow, useScores, useUnits } from "@/lib/app-hooks";
+import { useFeatures } from "@/lib/features";
 import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
 import { fmtLongDate, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
@@ -55,6 +56,8 @@ export function TodayScreen() {
   const fullScore = useCan("credo_score");
   const pillarScores = useCan("pillar_scores");
   const warmups = useCan("generated_warmups");
+  // No way into the coach where the server has none.
+  const { ai } = useFeatures();
 
   const model = useMemo(() => {
     if (loading || !scores) return null;
@@ -162,7 +165,7 @@ export function TodayScreen() {
         title={name ? `${greeting(now)}, ${name}` : greeting(now)}
         actions={
           <div className="flex items-center">
-            <IconButton href={coachHref()} label="Ask your coach" icon={<CredoMark size={20} />} />
+            {ai ? <IconButton href={coachHref()} label="Ask your coach" icon={<CredoMark size={20} />} /> : null}
             {fullScore && scores?.credo != null && model ? (
               <ShareButton
                 target={{ kind: "score", scores, delta: model.delta.credo }}
@@ -242,7 +245,7 @@ export function TodayScreen() {
             warmupPrompt={model.warmupPrompt && warmups}
           />
 
-          <WeekStrip week={model.weekPlan} nextMinutes={model.plan?.minutes ?? null} className="min-w-0 lg:col-span-2" />
+          <WeekStrip week={model.weekPlan} nextMinutes={model.plan?.minutes ?? null} streak={model.trainingStreak} className="min-w-0 lg:col-span-2" />
 
           <DailyCheckin enabled={scores.enabled} metrics={data.bodyMetrics} today={model.todayKey} className="lg:col-span-2" />
 
@@ -256,14 +259,12 @@ export function TodayScreen() {
           />
 
           <WeekCard
-            sessions={model.week}
-            planned={model.planned}
+            enabled={scores.enabled}
             zone2={model.zone2}
             zone2Target={model.zone2Target}
             proteinToday={model.proteinToday}
             proteinTarget={model.proteinTarget}
             todayKey={model.todayKey}
-            trainingStreak={model.trainingStreak}
           />
         </div>
       )}

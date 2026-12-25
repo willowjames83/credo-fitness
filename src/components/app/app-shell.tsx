@@ -6,12 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { Spinner } from "@/components/ui/spinner";
-import { UserDataProvider, useProfile } from "@/data/hooks";
+import { UserDataProvider, usePreferences, useProfile } from "@/data/hooks";
 import { getProfile } from "@/data/repo";
 import { cn } from "@/lib/cn";
 import { onboardingHref } from "@/lib/safe-next";
 import { Wordmark } from "./credo-mark";
-import { DESTINATIONS, isChromeless, isGateExempt } from "./nav";
+import { destinationsFor, isChromeless, isGateExempt } from "./nav";
 
 /** Client shell for everything under /app: providers, onboarding gate, tab bar and rail. */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -110,6 +110,7 @@ function OnboardingGate() {
 }
 
 function TabBar({ pathname }: { pathname: string | null }) {
+  const destinations = destinationsFor(usePreferences());
   return (
     <nav
       aria-label="Main"
@@ -117,7 +118,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
       className="fixed inset-x-0 bottom-0 z-(--z-chrome) border-t border-border bg-surface/92 pb-safe backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       <ul className="mx-auto flex h-(--tabbar-h) max-w-[560px] px-safe">
-        {DESTINATIONS.map((d) => {
+        {destinations.map((d) => {
           const active = pathname !== null && d.match(pathname);
           const Icon = d.icon;
           return (
@@ -155,6 +156,7 @@ function TabBar({ pathname }: { pathname: string | null }) {
 }
 
 function Rail({ pathname }: { pathname: string | null }) {
+  const destinations = destinationsFor(usePreferences());
   return (
     <aside
       style={{ viewTransitionName: "app-rail" }}
@@ -169,7 +171,7 @@ function Rail({ pathname }: { pathname: string | null }) {
       </Link>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-0.5">
-          {DESTINATIONS.map((d) => {
+          {destinations.map((d) => {
             const active = pathname !== null && d.match(pathname);
             const Icon = d.icon;
             return (

@@ -13,7 +13,18 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
  * one (opens the Train tab, where it can be previewed and started) and what is still to come
  * (opens the plan). Scrolls sideways when they do not fit. Nothing with no sessions to show.
  */
-export function WeekStrip({ week, nextMinutes, className }: { week: WeekSessionsPlan; nextMinutes: number | null; className?: string }) {
+export function WeekStrip({
+  week,
+  nextMinutes,
+  streak,
+  className,
+}: {
+  week: WeekSessionsPlan;
+  nextMinutes: number | null;
+  /** Weeks in a row with training; Progress owns the full consistency view. */
+  streak: number;
+  className?: string;
+}) {
   const count = week.done.length + week.upcoming.length;
   if (count === 0) return null;
   // `relative` keeps a tile's screen-reader-only text inside the strip, so tiles scrolled out of
@@ -25,8 +36,16 @@ export function WeekStrip({ week, nextMinutes, className }: { week: WeekSessions
         <h2 id="your-week" className="label-caps text-text-2">
           Your week
         </h2>
-        <p className="text-13 text-text-2" data-testid="week-strip-count">
-          <span className="font-mono text-text">{week.done.length}</span> of <span className="font-mono text-text">{Math.max(week.planned, week.done.length)}</span> done
+        <p className="text-13 text-text-2">
+          <span data-testid="week-strip-count">
+            <span className="font-mono text-text">{week.done.length}</span> of <span className="font-mono text-text">{Math.max(week.planned, week.done.length)}</span> done
+          </span>
+          {streak > 1 ? (
+            <>
+              {" "}
+              · <span className="font-mono text-text">{streak}</span>-week streak
+            </>
+          ) : null}
         </p>
       </div>
       {/* Bleeds to the screen edge so a cut-off tile shows there is more to scroll to. */}

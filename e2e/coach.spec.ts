@@ -78,5 +78,20 @@ test("build a plan with the coach and make it active", async ({ page }) => {
 
   // A 4-day program counts four sessions a week on Today, whatever onboarding said (3).
   await page.goto("/app");
-  await expect(page.getByTestId("today-strength-sessions")).toHaveText(/\/ 4$/);
+  await expect(page.getByTestId("week-strip-count")).toHaveText(/ of 4 done$/);
+});
+
+test("without a coach on the server, nothing leads to it", async ({ page }) => {
+  await page.route("**/api/features", (route) => route.fulfill({ json: { accounts: true, ai: false, billing: false } }));
+  const features = page.waitForResponse("**/api/features");
+  await seed(page, { plan: "trial" });
+  await features;
+  await expect(page.getByRole("button", { name: "Share your Credo Score" })).toBeVisible();
+  await expect(page.locator('a[href^="/app/coach"]')).toHaveCount(0);
+  await page.goto("/app/progress/cardio");
+  await expect(page.getByTestId("category-goal")).toBeVisible();
+  await expect(page.locator('a[href^="/app/coach"]')).toHaveCount(0);
+  await page.goto("/app/train/programs");
+  await expect(page.getByRole("button", { name: "Build my plan" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Generate with AI/ })).toHaveCount(0);
 });
