@@ -3,6 +3,7 @@ import { Wordmark } from "@/components/app/credo-mark";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
+  { label: "Fitness test", href: "/fitness-test" },
   { label: "Pricing", href: "/#pricing" },
   { label: "Blog", href: "/blog" },
 ];

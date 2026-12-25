@@ -29,6 +29,7 @@ import { ALL_EQUIPMENT, EQUIPMENT_PRESETS, PROGRAM_TEMPLATES, estimateDurationMi
 import { PILLAR_META } from "@/components/progress/pillar-meta";
 import { REP_RANGE_CHOICES, accessoryRange } from "@/lib/programming";
 import { cn } from "@/lib/cn";
+import { countOnce } from "@/lib/growth";
 import { ChoiceList } from "./choice-list";
 import { PillarRing } from "./pillar-ring";
 import { useKeyboardInset } from "./keyboard-inset";
@@ -37,6 +38,7 @@ import { PlanPreview } from "@/components/programs/plan-preview";
 import {
   CHOICE_STEPS,
   KNOWN_LIFTS,
+  ONBOARDING_STORAGE_KEY as STORAGE_KEY,
   answeredPatch,
   buildOnboardingRecords,
   firstInvalidStep,
@@ -63,7 +65,6 @@ import {
   type StepId,
 } from "./draft";
 
-const STORAGE_KEY = "credo.onboarding.v1";
 /** How long a tapped choice shows as selected before the next step comes in. */
 const CHOICE_BEAT_MS = 200;
 
@@ -125,6 +126,7 @@ export function OnboardingFlow() {
     if (fromUrl === (isStep(actual) ? actual : "welcome")) setPending(null);
   }
   const step: StepId = pending ?? fromUrl;
+  useEffect(() => (step === "welcome" ? undefined : countOnce("onboarding_started")), [step]);
   // The browser's Back and Forward: the address bar is the truth at once. The router's copy of
   // the URL can lag a step behind (a push it has not processed yet followed by a pop leaves it
   // where it was), and waiting for it to change would strand the screen on the old step.
@@ -318,6 +320,7 @@ export function OnboardingFlow() {
         nextDayIndex: 0,
       });
       await saveProfile(records.profile);
+      countOnce("onboarding_completed");
       writeStored(null);
       try {
         window.sessionStorage.removeItem(DEPTH_KEY);

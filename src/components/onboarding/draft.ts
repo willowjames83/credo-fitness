@@ -206,6 +206,43 @@ export const AGE_RANGE = { min: 16, max: 100 } as const;
 export const WEIGHT_RANGE_KG = { min: 30, max: 300 } as const;
 export const HEIGHT_RANGE_CM = { min: 120, max: 230 } as const;
 
+/** Where the flow keeps its draft (localStorage; the same key as `onboarding-flow.tsx`). */
+export const ONBOARDING_STORAGE_KEY = "credo.onboarding.v1";
+
+/** Answers someone already gave before onboarding (the public fitness test). */
+export interface DraftPrefill {
+  age?: number | null;
+  sex?: Sex | null;
+  massUnit: MassUnit;
+  /** Bodyweight, in `massUnit`. */
+  weight?: number | null;
+  /** Loads in `massUnit`. */
+  lifts?: Partial<Record<(typeof KNOWN_LIFTS)[number]["id"], KnownLift>>;
+}
+
+/**
+ * A fresh draft with those answers filled in. Anything onboarding would reject is left blank to be
+ * asked as usual, and no step counts as answered.
+ */
+export function prefillDraft(p: DraftPrefill, locale?: string | null): OnboardingDraft {
+  const base = defaultDraft(locale);
+  const d: OnboardingDraft = {
+    ...base,
+    ...(p.massUnit === base.massUnit ? {} : massUnitPatch(p.massUnit)),
+    age: p.age ?? null,
+    sex: p.sex ?? null,
+    weight: p.weight ?? null,
+  };
+  const errors = validateStep("about", d);
+  if (errors.age) d.age = null;
+  if (errors.weight) d.weight = null;
+  for (const { id } of KNOWN_LIFTS) {
+    const lift = p.lifts?.[id];
+    if (lift && liftE1rmKg(lift, d.massUnit) != null) d.lifts[id] = { ...lift };
+  }
+  return d;
+}
+
 export type DraftErrors = Partial<
   Record<
     "name" | "age" | "sex" | "weight" | "height" | "experience" | "track" | "equipment" | `lift:${string}`,

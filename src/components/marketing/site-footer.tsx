@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/app/credo-mark";
 
 const LINKS = [
+  { label: "Fitness test", href: "/fitness-test" },
   { label: "Pricing", href: "/#pricing" },
   { label: "Blog", href: "/blog" },
   { label: "Sign in", href: "/login" },

@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const latest = posts.reduce((max, p) => (p.updatedAt > max ? p.updatedAt : max), "2024-01-01");
   return [
     { url: `${SITE_URL}/`, changeFrequency: "monthly", priority: 1 },
+    { url: `${SITE_URL}/fitness-test`, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/blog`, lastModified: latest, changeFrequency: "weekly", priority: 0.8 },
     ...posts.map((p) => ({
       url: `${SITE_URL}/blog/${p.slug}`,
