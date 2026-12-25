@@ -9,6 +9,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { useUserData } from "@/data/hooks";
 import { useUnits } from "@/lib/app-hooks";
 import type { Workout } from "@/domain";
+import { AccountPrompt } from "./account-prompt";
+import { finishedCount, workoutFinished } from "./milestones";
 import { activeWorkoutOf, parseStartRequest, startWorkout, SESSION_PATH } from "./session-store";
 import { WorkoutLogger } from "./workout-logger";
 import { ShareButton } from "@/components/share";
@@ -30,6 +32,7 @@ export function SessionScreen() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const started = useRef(false);
+  const doneRef = useRef<HTMLButtonElement>(null);
   const { mass } = useUnits();
 
   // Decides once, after local data has loaded, what this visit is (resume / summary / start).
@@ -74,6 +77,7 @@ export function SessionScreen() {
       <WorkoutLogger
         initial={phase.workout}
         onFinished={(w) => {
+          workoutFinished(finishedCount(data.workouts, w));
           window.history.replaceState(
             null,
             "",
@@ -111,7 +115,12 @@ export function SessionScreen() {
           celebrate
           actions={
             <>
-              <Button variant="ember" size="lg" block onClick={() => router.push("/app")}>
+              <AccountPrompt
+                workoutId={w.id}
+                finished={finishedCount(data.workouts, w)}
+                onDismissed={() => doneRef.current?.focus()}
+              />
+              <Button ref={doneRef} variant="ember" size="lg" block onClick={() => router.push("/app")}>
                 Done
               </Button>
               <div className="grid grid-cols-2 gap-2">

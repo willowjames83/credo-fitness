@@ -93,7 +93,8 @@ Severity is for this app's context. Every fix has a test.
 |---|---|
 | CSP `script-src 'self' 'unsafe-inline'` | Next streams the RSC payload in per-page inline scripts and the layout has an inline theme script. Nonces require dynamic rendering of every page, which disables the static prerendering and Partial Prerendering the app is built on (`cacheComponents`); hashes cannot cover per-page payloads. Everything else is locked down (`object-src`/`frame-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `connect-src 'self'`, no third-party origins at all), there is no `'unsafe-eval'` in production, and there is no HTML sink for untrusted data (React text only; blog HTML is first-party content). Zod's JIT is disabled in the browser so it never probes `eval`. |
 | CSP `style-src 'unsafe-inline'` | Inline style attributes (animation, measured layouts). Style injection without script injection is low impact here. |
-| Sign-up reveals that an email is registered (422) | Fixing it needs email verification (a generic response and a "you already have an account" email), and Credo sends no email yet. Mitigated by the sign-up rate limit (10 per 10 minutes per IP). Sign-in errors are identical for unknown email and wrong password, with equalised timing. |
+| Sign-up reveals that an email is registered (422) | Fixing it needs email verification (a generic response and a "you already have an account" email), which is not built. Mitigated by the sign-up rate limit (10 per 10 minutes per IP). Sign-in errors are identical for unknown email and wrong password, with equalised timing. |
+| A password reset leaves connected apps (MCP grants, access tokens) connected | It ends every session, as changing the password ends the others. Connections are listed and revoked separately in You → Connect Claude. |
 | Password policy 8–128 characters, no breached-password check | NIST-aligned minimum; a breach check needs an outbound service. Sign-in is rate limited per IP. |
 | Concurrent refreshes with the same refresh token revoke the connection | Reuse detection cannot tell a racing legitimate client from a thief; revoking is the safe choice (RFC 9700 §4.14). The client reconnects. |
 | An access token stays valid for up to 1 hour after its refresh token rotates | Standard; revocation and disconnect take effect immediately (checked on every request). |
@@ -106,7 +107,7 @@ Severity is for this app's context. Every fix has a test.
 
 ### Follow-ups
 
-- Email: verification, password reset, and then a generic sign-up response (closes enumeration).
+- Email: verification, and then a generic sign-up response (closes enumeration).
 - Client (consent screen): show an explicit "Unverified app" badge next to the client name using
   `client.verified`, and the plan state from `entitlement` before the user presses Allow.
 - Revisit a nonce-based CSP if Next gains hash/nonce support for prerendered flight scripts.
@@ -115,6 +116,25 @@ Severity is for this app's context. Every fix has a test.
 - Optional: a short grace period for refresh-token reuse caused by network retries.
 - Verify the MCP OAuth flow against the hosted Claude clients (verified so far with the official
   TypeScript SDK client).
+
+## Password reset (2026-12)
+
+Better Auth's reset flow, on only when mail is configured (`passwordResetAvailable` in
+`src/server/auth.ts`; the endpoints answer 404 otherwise). Tests:
+`src/server/mail/password-reset.integration.test.ts`.
+
+- **Token**: 24 random characters, single use, 30 minutes, stored as a SHA-256 digest. Using one
+  link ends the account's other links. It travels in the URL fragment, so it reaches no server log,
+  cache or `Referer`.
+- **Enumeration**: the answer is the same for every address, and the mail is sent after the
+  response, so its timing does not give the account away.
+- **Link address**: always the configured origin. Production without one offers no reset, because a
+  forged `Host` header would otherwise put an attacker's site in the mail. `redirectTo` is ignored.
+- **After a reset**: every session of the account ends.
+- **Limits**: 10 requests and 10 attempts per minute per IP, as sign-in; 3 mails per account per 10
+  minutes from anywhere, silently.
+- **Logs**: a failed send logs the provider's status, never the address, link or token. The
+  development stand-in prints the link, and never runs in production.
 
 ## Reporting a vulnerability
 

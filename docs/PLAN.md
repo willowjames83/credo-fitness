@@ -283,8 +283,8 @@ validation and sync path as the app. Pro feature.
 ```
 src/
   app/                 Next.js App Router
-    (marketing)/       landing, blog, legal            server components, static
-    (auth)/            login, signup
+    (marketing)/       landing, blog, legal, fitness-test   server components, static
+    (auth)/            login, signup, forgot and reset password
     app/               the product (client-heavy)      /app, /app/train, /app/fuel, …
     s/[code]/          public share pages
     api/               auth, sync, coach, programs/generate, share, billing, mcp
