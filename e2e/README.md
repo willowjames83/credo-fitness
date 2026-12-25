@@ -39,6 +39,9 @@ test("…", async ({ page }) => {
   (every feature open), `free` = the trial ended weeks ago. With billing off
   (no Stripe keys, no `CREDO_BILLING_FAKE`) the plan changes nothing; with the fake on, it decides
   what is gated. Free-only assertions live in `billing.spec.ts` (skipped when billing is off).
+- **Dates**: the demo history ends now, so which session is next, and its loads, follow the
+  weekday. A spec that names one sets the day: `test.use({ today: "2026-11-30T10:00:00" })` starts
+  the browser's clock there (it keeps ticking; the server's does not change, so not for accounts).
 - **Accounts**: `signUp(page, "prefix")` creates a unique account through the form. Each test is
   its own client (a unique `X-Forwarded-For` from the fixture), so the 10-sign-ups-per-10-minutes
   limit applies per test and the suite can run back to back.

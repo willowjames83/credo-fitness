@@ -1,5 +1,10 @@
 import { expect, onboard, readLocal, seed as seedDemo, test, type Page } from "./fixtures";
 
+// A Monday morning in the demo history: "Full Body A" is next, whatever day the suite runs.
+const TODAY = "2026-11-30T10:00:00";
+const DAY = 86_400_000;
+test.use({ today: TODAY });
+
 // Plan: trial (refreshing the adaptive plan is Pro).
 async function seed(page: Page) {
   await seedDemo(page, { plan: "trial" });
@@ -386,8 +391,13 @@ test.describe("Train · the plan's intent", () => {
     expect(active?.programId ?? null).toBeNull();
 
     await page.getByRole("button", { name: /^Complete (set 1 of \d+|warm-up)$/ }).click();
-    // Wait until the set is saved as done before finishing.
-    await expect(page.getByRole("button", { name: /^Uncheck / }).first()).toBeAttached();
+    // Wait until the set is saved before finishing (a one-set opener moves straight to the next lift).
+    await expect
+      .poll(async () => {
+        const w = (await readLocal(page, "workouts")).find((x) => x.id === active!.id) as { exercises: Array<{ sets: Array<{ completedAt?: number | null }> }> };
+        return w.exercises.flatMap((e) => e.sets).filter((x) => x.completedAt).length;
+      })
+      .toBe(1);
     // No drawer from the hub is left behind on the logger (it would host the logger's dialogs).
     await expect(page.locator('[data-sheet-layer="drawer"]')).toHaveCount(0);
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
@@ -627,10 +637,10 @@ test.describe("Train · logging a session", () => {
     await expect(pastSheet).toBeVisible();
     const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     // Never in the future.
-    await pastSheet.getByLabel("Date").fill(iso(new Date(Date.now() + 86_400_000)));
+    await pastSheet.getByLabel("Date").fill(iso(new Date(Date.parse(TODAY) + DAY)));
     await expect(pastSheet.getByRole("alert")).toContainText("future");
     await expect(pastSheet.getByRole("button", { name: "Log it" })).toBeDisabled();
-    const yesterday = new Date(Date.now() - 86_400_000);
+    const yesterday = new Date(Date.parse(TODAY) - DAY);
     await pastSheet.getByLabel("Date").fill(iso(yesterday));
     await pastSheet.getByLabel("Start").fill("07:30");
     await pastSheet.getByRole("button", { name: "Log it" }).click();
@@ -675,7 +685,7 @@ test.describe("Train · logging a session", () => {
     await page.getByRole("button", { name: "Finish", exact: true }).first().click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Change date" }).click();
     const when = page.getByRole("dialog", { name: "When was it?" });
-    const d = new Date(Date.now() - 2 * 86_400_000);
+    const d = new Date(Date.parse(TODAY) - 2 * DAY);
     await when.getByLabel("Date").fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
     await when.getByLabel("Start").fill("18:00");
     await when.getByRole("button", { name: "Finish workout" }).click();
