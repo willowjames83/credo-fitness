@@ -106,6 +106,10 @@ import stepUp from "@/assets/photos/step-up.webp";
 import stepUpThumb from "@/assets/photos/step-up-thumb.webp";
 import trapBarDeadlift from "@/assets/photos/trap-bar-deadlift.webp";
 import trapBarDeadliftThumb from "@/assets/photos/trap-bar-deadlift-thumb.webp";
+import wallSit from "@/assets/photos/wall-sit.webp";
+import wallSitThumb from "@/assets/photos/wall-sit-thumb.webp";
+import dip from "@/assets/photos/dip.webp";
+import dipThumb from "@/assets/photos/dip-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -171,6 +175,8 @@ export const PHOTOS = {
   "split-squat": { src: splitSquat, thumb: splitSquatThumb, alt: "A man in a split squat, back foot raised on a bench, dumbbells at his sides", focusY: 30 },
   "step-up": { src: stepUp, thumb: stepUpThumb, alt: "A woman stepping up onto a wooden box with dumbbells", focusY: 5 },
   "trap-bar-deadlift": { src: trapBarDeadlift, thumb: trapBarDeadliftThumb, alt: "A man starting a trap bar deadlift, hips low, arms straight", focusY: 15 },
+  "wall-sit": { src: wallSit, thumb: wallSitThumb, alt: "A man sitting against a wall with his knees bent at a right angle", focusY: 40 },
+  "dip": { src: dip, thumb: dipThumb, alt: "A man lowering himself between two parallel bars, feet off the floor", focusY: 30 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -232,4 +238,6 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   bulgarian_split_squat: "split-squat",
   step_up: "step-up",
   trap_bar_deadlift: "trap-bar-deadlift",
+  wall_sit: "wall-sit",
+  dip: "dip",
 };

@@ -51,5 +51,7 @@
   "side-plank": {"crop": [15, 90, 460], "focusY": 70, "alt": "A man holding a side plank on one forearm", "exercises": ["side_plank"]},
   "split-squat": {"crop": [20, 75, 430], "focusY": 30, "alt": "A man in a split squat, back foot raised on a bench, dumbbells at his sides", "exercises": ["bulgarian_split_squat"]},
   "step-up": {"crop": [40, 20, 420], "focusY": 5, "alt": "A woman stepping up onto a wooden box with dumbbells", "exercises": ["step_up"]},
-  "trap-bar-deadlift": {"crop": [10, 45, 465], "focusY": 15, "alt": "A man starting a trap bar deadlift, hips low, arms straight", "exercises": ["trap_bar_deadlift"]}
+  "trap-bar-deadlift": {"crop": [10, 45, 465], "focusY": 15, "alt": "A man starting a trap bar deadlift, hips low, arms straight", "exercises": ["trap_bar_deadlift"]},
+  "wall-sit": { "crop": [70, 45, 400], "focusY": 40, "alt": "A man sitting against a wall with his knees bent at a right angle", "exercises": ["wall_sit"] },
+  "dip": { "crop": [55, 40, 370], "focusY": 30, "alt": "A man lowering himself between two parallel bars, feet off the floor", "exercises": ["dip"] }
 }
