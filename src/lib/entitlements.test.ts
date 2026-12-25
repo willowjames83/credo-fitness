@@ -8,6 +8,7 @@ import {
   UNLOCKED,
   can,
   canAddProgram,
+  effectiveTrialStart,
   isBillingInterval,
   isFeature,
   isGuidedProtocol,
@@ -148,6 +149,62 @@ describe("resolvePlan", () => {
   it("a lapsed subscription falls back to an active trial", () => {
     const e = resolvePlan({ billingEnabled: true, now: NOW, trialStartedAt: NOW - DAY, subscription: sub({ status: "canceled" }) });
     expect(e.plan).toBe("trial");
+  });
+});
+
+describe("trial floor at billing launch", () => {
+  const LAUNCH = NOW;
+  const at = (now: number, trialStartedAt: number | null, billingLaunchedAt?: number | null) =>
+    resolvePlan({ billingEnabled: true, now, trialStartedAt, billingLaunchedAt });
+
+  it("starts from the later of the recorded start and the launch", () => {
+    expect(effectiveTrialStart(NOW - 90 * DAY, LAUNCH)).toBe(LAUNCH);
+    expect(effectiveTrialStart(NOW + 3 * DAY, LAUNCH)).toBe(NOW + 3 * DAY);
+    expect(effectiveTrialStart(NOW - 90 * DAY, null)).toBe(NOW - 90 * DAY);
+    expect(effectiveTrialStart(null, LAUNCH)).toBeNull();
+  });
+
+  it("gives someone who onboarded long before launch the full trial from launch day", () => {
+    const e = at(LAUNCH + 2 * DAY, LAUNCH - 90 * DAY, LAUNCH);
+    expect(e).toMatchObject({
+      plan: "trial",
+      source: "trial",
+      trialDaysLeft: TRIAL_DAYS - 2,
+      trialStartedAt: LAUNCH,
+      trialEndsAt: LAUNCH + TRIAL_DAYS * DAY,
+    });
+    expect(at(LAUNCH + TRIAL_DAYS * DAY, LAUNCH - 90 * DAY, LAUNCH).plan).toBe("free");
+  });
+
+  it("leaves someone who onboards after launch alone", () => {
+    const start = LAUNCH + 30 * DAY;
+    for (const daysIn of [0, 5, 13.9, 14, 20]) {
+      expect(at(start + daysIn * DAY, start, LAUNCH)).toEqual(at(start + daysIn * DAY, start));
+    }
+  });
+
+  it("changes nothing when unset", () => {
+    for (const start of [null, NOW, NOW - 5 * DAY, NOW - 90 * DAY]) {
+      expect(at(NOW, start, null)).toEqual(at(NOW, start));
+    }
+    expect(at(NOW, NOW - 90 * DAY, null).plan).toBe("free");
+  });
+
+  it("does not invent a trial for someone who never started one", () => {
+    expect(at(LAUNCH + DAY, null, LAUNCH)).toMatchObject({ plan: "free", trialEndsAt: null });
+  });
+
+  it("the notice follows the effective start", () => {
+    const due = (daysIn: number, launch: number | null) => {
+      const now = LAUNCH + daysIn * DAY;
+      return trialNoticeDue(at(now, LAUNCH - 90 * DAY, launch), now);
+    };
+    expect(due(1, LAUNCH)).toBeNull();
+    expect(due(11.5, LAUNCH)).toBe("ending");
+    expect(due(14.2, LAUNCH)).toBe("ended");
+    expect(due(15.5, LAUNCH)).toBeNull();
+    // Without a launch time those same people got no notice at all.
+    expect(due(0, null)).toBeNull();
   });
 });
 

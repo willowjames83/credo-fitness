@@ -66,7 +66,7 @@ Missing credentials:
 
 ```http
 HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Bearer realm="credo", resource_metadata="https://credo.fit/.well-known/oauth-protected-resource/api/mcp", scope="read write"
+WWW-Authenticate: Bearer realm="credo", resource_metadata="https://credo.example/.well-known/oauth-protected-resource/api/mcp", scope="read write"
 ```
 
 A presented but bad token adds `error="invalid_token", error_description="…"`.

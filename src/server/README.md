@@ -16,11 +16,13 @@ logged by name and treated as unset). See `.env.example`.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_{MONTHLY,YEARLY,LIFETIME}` | `billing` (off ⇒ everything unlocked) |
 | `CREDO_BILLING_FAKE=1` | Development/tests only: the fake Stripe in `billing/fake.ts` (see `docs/BILLING.md`); ignored in production |
 | `CREDO_AI_FAKE=1` | Development/tests only: the deterministic AI provider in `ai/fake.ts`; ignored in production |
+| `CREDO_BILLING_LAUNCHED_AT` | When billing went live; no trial counts from earlier (`docs/BILLING.md`) |
+| `CREDO_GROWTH_TOKEN` | Bearer token for `GET /api/growth/summary` (`docs/GROWTH.md`) |
 | `CREDO_CLIENT_IP_HEADERS`, `CREDO_TRUSTED_PROXIES` | Where the client IP for rate limits comes from (`ip.ts`, `docs/DEPLOY.md`) |
 | `DATABASE_POOL_MAX` | Pool size per instance (default 5) |
 
 ```ts
-import { getEnv, getFeatures } from "@/server/env";   // server: { accounts, ai, billing }
+import { getEnv, getFeatures } from "@/server/env";   // server: { accounts, ai, billing, mail? }
 import { useFeatures } from "@/lib/features";          // client: { accounts, ai, billing, loading } via GET /api/features
 ```
 
@@ -131,8 +133,8 @@ Email + password, Drizzle adapter, database sessions (30 days, refreshed daily),
 `/api/auth/[...all]`. Cookie `credo.session_token`: httpOnly, SameSite=Lax, Secure when the app URL
 is https (or in production without one). Emails are trimmed + lowercased in a `before` hook;
 passwords 8–128 chars. Built-in rate limiting stored in Postgres: sign-in 10/min, sign-up
-10/10 min, change-password 5/min per IP, 100/min otherwise. Email flows (verification, reset,
-change email) and Better Auth's own delete-user are disabled; account deletion is
+10/10 min, change-password 5/min per IP, 100/min otherwise. Password reset by email is on only when mail is
+configured (`mail/`). Email verification, change email and Better Auth's own delete-user are disabled; account deletion is
 `DELETE /api/account { password, confirm: "DELETE" }`. `getAuth()` returns the instance (or
 `null`), e.g. `getAuth()?.api.getSession({ headers })`.
 

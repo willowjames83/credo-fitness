@@ -11,9 +11,7 @@ import {
  * server components, and anything handed to the client gets `BlogPostMeta` at most.
  */
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://credo.fit").replace(/\/$/, "");
-/** Canonical origin for posts. Always the public domain, whatever host serves the build. */
-export const CANONICAL_ORIGIN = "https://credo.fit";
+export { SITE_URL } from "./site-url";
 
 /**
  * The site-wide Open Graph image (src/app/opengraph-image.tsx). Pages that set their own

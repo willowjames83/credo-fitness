@@ -19,16 +19,19 @@ picks it up).
 
 | Variable | Required for | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_APP_URL` | production (always; automatic on Vercel) | Public origin, e.g. `https://credo.fit` — scheme + host, no path, no trailing slash. Trusted origin for auth and CSRF checks, `Secure` cookies when https, share URLs, Stripe return URLs, and the MCP resource + OAuth issuer. Without it the server falls back to the request's `Host` header, which is only acceptable locally. |
+| `NEXT_PUBLIC_APP_URL` | production (always; automatic on Vercel) | Public origin, e.g. `https://credo.example` — scheme + host, no path, no trailing slash. Trusted origin for auth and CSRF checks, `Secure` cookies when https, share URLs, Stripe return URLs, canonical links and structured data, and the MCP resource + OAuth issuer. Without it the server falls back to the request's `Host` header, which is only acceptable locally. |
 | `DATABASE_URL` | accounts, sync, coach, share links, billing, MCP | `postgres://…` (pooled URL on serverless). |
 | `BETTER_AUTH_SECRET` | accounts | ≥ 32 random characters (`openssl rand -base64 32`). Signs session cookies. Rotating it signs everyone out. |
 | `DATABASE_POOL_MAX` | — | Connections per server instance (default 5). |
 | `ANTHROPIC_API_KEY` | the coach, AI plans | Server-side only; never sent to the browser. Without it the coach explains it is unavailable and the rule-based plan builder still works. Quotas: 50 coach messages and 6 plans per user per rolling day. |
+| `RESEND_API_KEY`, `CREDO_MAIL_FROM` | password reset | A Resend key with sending access, and the sender (`hello@credo.example` or `Credo <hello@credo.example>`) on a domain verified there. Both are needed; with either missing, production shows no "Forgot password?" and its endpoints answer 404. Under `next dev` without them the mail, link included, is printed to the terminal. Also needs accounts and a known site address (`NEXT_PUBLIC_APP_URL`, automatic on Vercel). See "Mail". |
 | `STRIPE_SECRET_KEY` | billing | `sk_live_…` (or a restricted key, see `docs/BILLING.md`). |
 | `STRIPE_WEBHOOK_SECRET` | billing | `whsec_…` of the endpoint below. |
 | `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_PRO_LIFETIME` | billing | Price ids. With any of the five Stripe variables missing, billing is **off** and every Pro feature is unlocked for everyone. |
+| `CREDO_BILLING_LAUNCHED_AT` | the day billing goes live | ISO date or datetime (UTC unless it has an offset), e.g. `2027-01-10T09:00-05:00`. No trial counts from before it, so people who onboarded while everything was free get the full 14 days from launch instead of dropping to Free at once. Set it once and leave it. Unset or invalid: trials run from onboarding. See `docs/BILLING.md` → "Trial". |
 | `CREDO_CLIENT_IP_HEADERS` | — | Header(s) that carry the client IP for rate limits. Default `x-forwarded-for`. See "Client IP". |
 | `CREDO_TRUSTED_PROXIES` | — | IPs/CIDRs of your own proxies that append to `X-Forwarded-For`. See "Client IP". |
+| `CREDO_GROWTH_TOKEN` | the usage summary | ≥ 32 random characters (`openssl rand -hex 32`). Bearer token for `GET /api/growth/summary`; unset or shorter, the route answers 404. Counting itself needs only `DATABASE_URL`. See `docs/GROWTH.md`. |
 | `CREDO_AI_FAKE`, `CREDO_BILLING_FAKE` | never in production | Development and test fakes. Ignored when `NODE_ENV=production` (`next build`/`next start` set it); do not set them on a production deployment anyway. |
 
 `NODE_ENV` is set by Next (`production` for `next build`/`next start`); do not override it.
@@ -117,6 +120,15 @@ only on the production deployment.
 Create a key in the Anthropic Console for the production workspace, set a spend limit there, and
 put it in `ANTHROPIC_API_KEY`. The coach uses `claude-opus-5-5` (`src/server/ai/anthropic.ts`).
 
+## Mail
+
+The only mail Credo sends is the password reset link, through Resend's HTTP API
+(`src/server/mail`). In Resend: add the sending domain, publish the DNS records it lists (SPF, DKIM,
+and a DMARC policy), create a key limited to sending, and leave **click and open tracking off** for
+the domain: tracking rewrites the link, and the link carries a one-time token. A send that fails is
+logged as `[credo] Mail "password-reset" failed: …` without the address or the link; the person sees
+the usual answer and can ask again.
+
 ## MCP server and OAuth
 
 With accounts on, Claude and other MCP clients connect to:
@@ -155,11 +167,15 @@ you put a CDN in front, let these headers through and do not cache `/api/*` (the
 - [ ] `DATABASE_URL` points at production (pooled URL on serverless); `npm run db:migrate` ran
       against it; backups and point-in-time recovery are on.
 - [ ] `CREDO_AI_FAKE` and `CREDO_BILLING_FAKE` are **not** set; `GET /api/features` shows the
-      expected `{ accounts, ai, billing }`.
+      expected `{ accounts, ai, billing, mail }`.
 - [ ] Stripe live keys, the three live price ids and the live webhook secret are set; the webhook
       endpoint is subscribed to the events in `docs/BILLING.md`; a test purchase and refund went
       through (`/app/you/plan` shows Pro, then Free).
+- [ ] `CREDO_BILLING_LAUNCHED_AT` is set to the time billing goes live, and
+      `GET /api/billing/status` returns it as `billingLaunchedAt` (`null` means it was not read).
 - [ ] `ANTHROPIC_API_KEY` is set with a workspace spend limit; the coach answers.
+- [ ] `RESEND_API_KEY` and `CREDO_MAIL_FROM` are set and `GET /api/features` shows `mail: true`; a
+      reset mail arrives in Gmail and Outlook (not in spam) and its link works.
 - [ ] Client IP: on Vercel nothing to do; elsewhere `CREDO_CLIENT_IP_HEADERS` /
       `CREDO_TRUSTED_PROXIES` match the proxy setup: more than ten sign-in attempts in a minute
       from one network get 429 while another network is unaffected.

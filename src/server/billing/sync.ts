@@ -1,4 +1,6 @@
 import { requireDb, type Database } from "../db";
+import { billingTransitions } from "../growth/billing-transitions";
+import { recordServerEvent } from "../growth/counters";
 import type { BillingProvider, CheckoutSessionInfo, SubscriptionSnapshot } from "./provider";
 import { getAccount, lockBilling, subscriptionPatch, updateAccount } from "./store";
 
@@ -56,10 +58,10 @@ export async function reconcileUser(userId: string, options: ReconcileOptions): 
   const db = options.db ?? requireDb();
   const { provider } = options;
   const now = options.now ?? Date.now();
-  await db.transaction(async (tx) => {
+  const events = await db.transaction(async (tx) => {
     await lockBilling(tx, userId);
     const row = await getAccount(userId, tx);
-    if (!row?.stripeCustomerId) return;
+    if (!row?.stripeCustomerId) return [];
     const customerId = row.stripeCustomerId;
     const patch: Parameters<typeof updateAccount>[1] = { syncedAt: now };
 
@@ -96,5 +98,7 @@ export async function reconcileUser(userId: string, options: ReconcileOptions): 
     }
 
     await updateAccount(userId, patch, tx);
+    return billingTransitions(row, { ...row, ...patch });
   });
+  for (const event of events) await recordServerEvent(event, db);
 }

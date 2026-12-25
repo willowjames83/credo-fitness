@@ -32,6 +32,11 @@ needs a person with the accounts and the authority. Details for most of them are
 - [ ] Run a full cycle with test cards: trial → monthly → renewal → cancel → lapse to Free;
       yearly; lifetime; a failed payment (`past_due` keeps Pro with a notice); a refund.
 - [ ] Repeat the setup in live mode with live keys; make one real purchase and refund it.
+- [ ] In the same deployment that switches on the live keys, set `CREDO_BILLING_LAUNCHED_AT` to that
+      moment (e.g. `2027-01-10T09:00-05:00`). Without it, everyone who onboarded more than 14 days
+      earlier becomes Free immediately, with no notice; with it they get a full trial from launch.
+      Check that `GET /api/billing/status` returns it as `billingLaunchedAt`, and do not change it
+      afterwards (BILLING.md → "Trial").
 - [ ] Check the trial with a real device: onboard as a guest, wait a day, sign up; the account's
       trial must continue from the device's onboarding day, not restart.
 
@@ -44,6 +49,13 @@ needs a person with the accounts and the authority. Details for most of them are
       not routinely as the engine fallback, and its preview must show a sensible volume table.
       Watch latency and cost per plan.
 
+## Mail (password reset)
+- [ ] Create a Resend account, verify the sending domain (SPF, DKIM, DMARC), turn click and open
+      tracking off, and set `RESEND_API_KEY` and `CREDO_MAIL_FROM` (DEPLOY.md → "Mail"). **Nothing has
+      been sent through the real API by this build**; tests use a stand-in.
+- [ ] On production, reset the password of a test account: the mail arrives, the link opens on a
+      phone, other devices are signed out, and the same link is refused a second time.
+
 ## MCP and OAuth
 - [ ] On a Pro account, connect from claude.ai (custom connector at `https://<domain>/api/mcp`)
       and from Claude Code (`claude mcp add --transport http credo https://<domain>/api/mcp`);
@@ -51,16 +63,25 @@ needs a person with the accounts and the authority. Details for most of them are
 - [ ] Create a personal access token in the app and call a tool with it.
 - [ ] Confirm `/.well-known/oauth-authorization-server` shows the production issuer.
 
+## Usage counts
+- [ ] Set `CREDO_GROWTH_TOKEN` (`openssl rand -hex 32`) on the production deployment and check that
+      `curl -H "Authorization: Bearer …" https://<domain>/api/growth/summary` answers.
+- [ ] For the weekly snapshot, add the same value as the repository secret `CREDO_GROWTH_TOKEN` and
+      the site's https origin as the repository variable `CREDO_SITE_URL`, then run the "Growth
+      metrics" workflow once by hand. It runs only while the repository is private, and saves to the
+      `growth-data` branch. Before making the repository public, delete that branch (GROWTH.md).
+
 ## Not built (decide before launch)
-- **Email verification and password reset are not built.** A user who forgets their password
-  cannot recover the account (their data is still on their devices). Add an email provider and
-  Better Auth's verification and reset flows, or launch knowing this.
-- No transactional email of any kind (receipts come from Stripe).
+- **Email verification is not built.** Someone who mistypes their address at sign-up cannot reset the
+  password later (their data is still on their devices).
+- **Password reset is off until mail is configured** (above). Launch without it only knowing that a
+  forgotten password then cannot be recovered.
+- No other transactional email (receipts come from Stripe).
 
 ## Content and legal
 - [ ] Legal review of the Privacy Policy and Terms (`/privacy`, `/terms`): they were written for
       the product as built, not by a lawyer. Check data retention, deletion, the AI processor
-      (Anthropic) and payments (Stripe) disclosures for your jurisdictions.
+      (Anthropic), payments (Stripe), email delivery (Resend, once mail is on) and usage-count disclosures for your jurisdictions.
 - [ ] Benchmark norm tables in `src/domain/scoring/norms.ts` are marked `estimate: true` where
       they are estimates; the app says so. The **VO₂ max table is an approximate transcription**
       of the FRIEND registry (Kaminsky et al. 2015, as in ACSM's Guidelines 10th ed.): verify every
@@ -74,7 +95,7 @@ needs a person with the accounts and the authority. Details for most of them are
       and `pull_request` back under `on:`.
 
 ## On the day
-- [ ] `GET /api/features` shows the expected `{ accounts, ai, billing }` and neither fake is set.
+- [ ] `GET /api/features` shows the expected `{ accounts, ai, billing, mail }` and neither fake is set.
 - [ ] Sign up on a phone, onboard, log a workout, open it on a second device (sync), share a
       workout link and open it signed out (the preview image renders), install the PWA and reload
       it offline in airplane mode.

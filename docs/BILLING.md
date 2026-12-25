@@ -48,7 +48,7 @@ Rules the gates follow:
 `src/lib/entitlements.ts` is pure and shared by server and client:
 
 ```ts
-resolvePlan({ billingEnabled, subscription, lifetime, trialStartedAt, now }) → Entitlement
+resolvePlan({ billingEnabled, subscription, lifetime, trialStartedAt, billingLaunchedAt, now }) → Entitlement
 can(feature, entitlementOrPlan) → boolean
 ```
 
@@ -74,6 +74,19 @@ its period end (`RENEWAL_GRACE_MS`) so a late renewal webhook never locks a payi
     the device's onboarding;
   - a hint can never extend a trial (a later or future `onboardedAt` changes nothing), and
     reinstalling or a new device does not restart it.
+- **Billing launch** (`CREDO_BILLING_LAUNCHED_AT`, optional): while billing is off everyone has
+  everything, so on the day Stripe is switched on anyone who onboarded more than 14 days earlier
+  would drop to Free with no notice. With this set to the launch time, a trial counts from the
+  **later** of its recorded start and the launch: existing users get the full 14 days from launch,
+  including the end-of-trial notice, and people who onboard afterwards are unaffected.
+  - An ISO date (`2027-01-10`, midnight UTC) or datetime (`2027-01-10T09:00-05:00`; UTC without an
+    offset). An invalid value is logged by name and ignored. Unset, trials run from the recorded
+    start alone.
+  - It is applied in `resolvePlan`, on the server and on the client (`billingLaunchedAt` in
+    `GET /api/billing/status`, cached with the rest, so it holds offline and for guests). The stored
+    `trial_started_at` is never changed.
+  - Set it once, together with the live Stripe variables, and leave it: a later date restarts
+    everyone's trial, and removing it ends the trials it was holding open.
 - Shown honestly: "Pro trial · 9 days left" on the You hub and the plan page. One calm, dismissible
   notice on Today in the last 3 days and on the day it ends (`trialNoticeDue`). It then ends quietly
   into Free. No modals.
@@ -113,8 +126,8 @@ Migration `drizzle/0001_billing.sql`:
 
 | Route | |
 |---|---|
-| `GET /api/billing/status[?onboardedAt=&refresh=1]` | Billing mode, trial length; for accounts the stored state. `refresh=1` re-reads Stripe first (rate limited) — the plan page's "Restore purchases". |
-| `POST /api/billing/checkout { interval }` | Signed in. Creates/reuses the Stripe customer and a Checkout Session (subscription mode for `month`/`year`, payment mode for `lifetime`) → `{ url }`. Double taps get the same open session (stored, plus a Stripe idempotency key). 409 `already_subscribed` for a lifetime owner or an active renewing subscription; a cancelling subscription can only buy lifetime (resume it otherwise). State is re-read from Stripe first, so a webhook that has not arrived cannot let a second subscription through. |
+| `GET /api/billing/status[?onboardedAt=&refresh=1]` | Billing mode, trial length, billing launch time; for accounts the stored state. `refresh=1` re-reads Stripe first (rate limited) — the plan page's "Restore purchases". |
+| `POST /api/billing/checkout { interval }` | Signed in. Creates/reuses the Stripe customer and a Checkout Session (subscription mode for `month`/`year`, payment mode for `lifetime`) → `{ url }`. Double taps get the same open session (a per-user lock and the stored session); switching interval expires it and opens a new one, each with its own Stripe idempotency key. 409 `already_subscribed` for a lifetime owner or an active renewing subscription; a cancelling subscription can only buy lifetime (resume it otherwise). State is re-read from Stripe first, so a webhook that has not arrived cannot let a second subscription through. |
 | `POST /api/billing/portal` | Customer portal session → `{ url }`. |
 | `POST /api/billing/webhook` | Stripe webhook (raw body, signature verified). |
 
@@ -169,6 +182,8 @@ invoices are handled by Stripe's own subscription state (cancel in the dashboard
    Billing portal sessions and Subscriptions, and read access to Payment Intents, Charges and
    Disputes).
 5. Accounts must be on (`DATABASE_URL`, `BETTER_AUTH_SECRET`); run `npm run db:migrate`.
+6. If people used Credo before billing was on, set `CREDO_BILLING_LAUNCHED_AT` to the moment you
+   switch it on (see "Trial").
 
 With any of the five Stripe variables missing, `features.billing` is false and — unless the fake
 is on — billing is off: every feature unlocked, no upgrade UI.
