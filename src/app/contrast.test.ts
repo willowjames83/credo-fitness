@@ -78,6 +78,13 @@ describe.each([
   });
 });
 
+it("text on a movement photo passes AA where the shade is 80% or more, even over the orange shirt", () => {
+  // Photo areas are `data-theme="dark"` in both themes; `bg` is the shade (see PhotoHeader).
+  const c = (k: string) => hex(dark[k]!);
+  const under = mix(c("bg"), 0.8, hex(light["ember"]!));
+  for (const k of ["text", "text-2", "text-3"]) expect(ratio(c(k), under), k).toBeGreaterThanOrEqual(4.5);
+});
+
 it("the system dark theme matches the explicit dark theme", () => {
   const sys = block(":root:not([data-theme]) {");
   for (const k of ["bg", "surface", "text", "text-2", "text-3", "ember", "danger", "on-danger"]) expect(sys[k], k).toBe(dark[k]);

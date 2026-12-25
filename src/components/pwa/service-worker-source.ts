@@ -209,7 +209,8 @@ self.addEventListener("fetch", (event) => {
   // fail offline the router falls back to a full navigation, which the handler above serves.
   if (req.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) return;
 
-  if (url.pathname.startsWith("/_next/static/")) {
+  // Demo files are versioned by folder, so a demo seen once also plays offline.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/demos/v")) {
     event.respondWith(cacheFirst(req));
     return;
   }

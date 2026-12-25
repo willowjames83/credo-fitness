@@ -428,9 +428,29 @@ others when they conflict:
 How the rules are built: detail on demand is always the `Disclosure` primitive (a row, a card
 or a quiet text trigger; never `<details>` or a hand-built toggle) or a Sheet. Lists are plain
 rows (`ListRow` in a `ListGroup`) without icon tiles, a name plus one short line, the value at the
-right. Quiet actions are `Button variant="ghost" size="sm"` (text-2). No hover-only information:
+right. Exercise rows are the exception: they lead with a picture of the movement (below). Quiet actions are `Button variant="ghost" size="sm"` (text-2). No hover-only information:
 anything in a tooltip is also one tap away (a button, a key under a chart, or the screen that
 owns it).
+
+**Photography** (2026-12-25). One photo set of people doing the actual movements: a dark warm studio,
+one soft side light, a plain ember shirt and black kit, adults of mixed ages. Photos do a job, they
+are not decoration: a photo appears only for the exercise it shows, with that equipment, in correct
+form (`src/lib/movement-photos.ts`). An exercise without one shows a muscle tile, never a
+lookalike. Where they are: the next session on Train (full width, title over it) and Today (fading
+in beside the text, so Start stays where it was), led by the session's first main lift; exercise
+rows; the logger header, small, with the full photo in the info sheet; the exercise page; four on
+the landing page. Text on a photo sits on its shaded part and uses the dark theme's tokens in both
+themes. The people are AI-generated, so never present one as a member or a result. How the set was
+made and how to add to it: `scripts/photos/README.md`.
+
+**3D demos** (2026-12-25). 172 exercises have a 3D figure that does the movement, on the exercise page
+and in the logger's info sheet, opened by "Watch demo" in the photo's place. It turns with a sideways
+drag, shows the working muscles in ember, and can act out each common mistake against correct form.
+The photo rule applies: a demo is listed only when it is that movement, with that equipment, and
+agrees with our cues; the rest have none. The clips and the player are TalktoFit's (MIT, vendored in
+`src/vendor/talktofit-player`, licences in `public/demos`). Nothing loads until it is opened: about
+2 MB the first time, a few hundred KB after that, and the service worker keeps what was seen for
+offline use. How to add one: `scripts/demos/README.md`. The few YouTube links stay as "Watch a video".
 
 **Colour.** Neutral dominant. Ember is the only brand colour and is spent sparingly: the score,
 strength data, and the single primary action of a screen. Pillar colours are data colours and
