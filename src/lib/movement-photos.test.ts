@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getExercise } from "@/domain";
+import manifest from "../../scripts/photos/photos.json";
 import { EXERCISE_PHOTO, PHOTOS, exercisePhoto, sessionPhoto } from "./movement-photos";
 
 const DIR = join(__dirname, "../assets/photos");
@@ -18,6 +19,13 @@ describe("movement photos", () => {
     expect(readdirSync(DIR)).toHaveLength(slugs.length * 2);
   });
 
+  it("is generated from photos.json, with each exercise on one photo only", () => {
+    const listed = Object.entries(manifest).flatMap(([slug, p]) => p.exercises.map((id) => [id, slug]));
+    expect(new Set(listed.map(([id]) => id)).size).toBe(listed.length);
+    expect(EXERCISE_PHOTO).toEqual(Object.fromEntries(listed));
+    expect(Object.keys(PHOTOS)).toEqual(Object.keys(manifest));
+  });
+
   it("describes every photo and keeps its focus in range", () => {
     for (const p of Object.values(PHOTOS)) {
       expect(p.alt.length).toBeGreaterThan(10);
@@ -27,14 +35,14 @@ describe("movement photos", () => {
   });
 
   it("returns null for an exercise without its own photo", () => {
-    expect(exercisePhoto("front_squat")).toBeNull();
+    expect(exercisePhoto("custom_lift")).toBeNull();
     expect(exercisePhoto("constructor")).toBeNull();
   });
 
   it("leads a session with its first compound lift that has a photo", () => {
-    expect(sessionPhoto(ex("side_plank", "front_squat", "goblet_squat", "deadlift"))).toBe(PHOTOS["goblet-squat"]);
+    expect(sessionPhoto(ex("side_plank", "custom_lift", "goblet_squat", "deadlift"))).toBe(PHOTOS["goblet-squat"]);
     expect(sessionPhoto(ex("side_plank"))).toBe(PHOTOS["side-plank"]);
-    expect(sessionPhoto(ex("front_squat"))).toBeNull();
+    expect(sessionPhoto(ex("custom_lift"))).toBeNull();
     expect(sessionPhoto([])).toBeNull();
   });
 });

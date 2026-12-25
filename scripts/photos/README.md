@@ -2,8 +2,8 @@
 
 `src/assets/photos/<slug>.webp` (900 x 1125) and `<slug>-thumb.webp` (144 x 144) are Credo's own
 photo set. **They are AI-generated (Canva, December 2026): nobody pictured is a real person**, so
-never caption one as a member, a coach or a result. `src/lib/movement-photos.ts` maps exercises to
-them.
+never caption one as a member, a coach or a result. `photos.json` is the one list of photos and the
+exercises each one shows.
 
 **The look.** One studio (dark warm concrete), one soft side light, one outfit: plain
 burnt-orange shirt in the ember colour, black shorts or leggings, no logos. Adults of mixed ages,
@@ -25,7 +25,9 @@ photo gets no photo either.
    > grain, shallow depth of field, muted warm neutral palette where the orange shirt is the only
    > saturated colour. No text, no logos, no watermark.
 
-2. Save it as `<slug>.jpg` in a folder, and add its square thumbnail crop to `crops.json`
-   (`[x, y, size]` on a 480 x 600 grid).
-3. `node scripts/photos/build.mjs <that folder>` (slugs without an original there are skipped).
-4. Add it to `src/lib/movement-photos.ts`.
+2. Save it as `<slug>.jpg` in a folder, and add it to `photos.json`: `crop` is the square thumbnail
+   (`[x, y, size]` on a 480 x 600 grid), `focusY` the vertical `object-position` (%) that keeps the
+   movement in view when the photo is cropped, `exercises` the catalogue ids it shows.
+3. `node scripts/photos/build.mjs <that folder>` writes the two files and regenerates
+   `src/lib/movement-photos.generated.ts`. Slugs without an original in the folder keep their files;
+   run it without a folder after changing only `photos.json` text.
