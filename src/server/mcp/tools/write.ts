@@ -11,6 +11,7 @@ import {
   currentProteinTargetG,
   epley,
   estimateDurationMin,
+  getExercise,
   getProgramTemplate,
   instantiateProgram,
   isLive,
@@ -56,6 +57,8 @@ import {
 import { benchmarkDisplay, benchmarkPercentileFor } from "./pillars";
 import { prJson, prText } from "./training";
 import { DELETE_WINDOW_MS } from "../context";
+import { requireDb } from "../../db";
+import { RecordValidationError, readRefs, validateChangeSet, type ChangeSet, type RecordRef } from "../../records";
 
 const WRITE = { destructiveHint: false, idempotentHint: false } as const;
 
@@ -664,6 +667,86 @@ export const createProgram = defineTool({
   },
 });
 
+// ───────────────────────────── import_history ─────────────────────────────
+
+/** Records per `import_history` call; larger histories go in several calls. */
+export const IMPORT_MAX_RECORDS = 100;
+const IMPORTABLE = ["customExercises", "workouts", "cardioSessions"] as const satisfies readonly CollectionName[];
+
+const recordsInput = (what: string) =>
+  z.array(z.record(z.string(), z.unknown())).max(IMPORT_MAX_RECORDS).optional().describe(what);
+
+export const importHistory = defineTool({
+  name: "import_history",
+  title: "Import past training",
+  description:
+    "Add past training from another app: completed workouts, cardio sessions and the custom exercises they use, as records in Credo's " +
+    `export format (SI units, times in epoch ms). At most ${IMPORT_MAX_RECORDS} records per call; send custom exercises before or with the ` +
+    "workouts that use them. Only adds: a record whose id is already in the account, even a deleted one, is left as it is, so a call can " +
+    "be repeated safely. If any record is invalid, nothing is saved. For a single new session use log_workout or log_cardio_session. " +
+    "Confirm with the user first.",
+  kind: "write",
+  annotations: { destructiveHint: false, idempotentHint: true },
+  input: {
+    custom_exercises: recordsInput("CustomExercise records: { id, createdAt, updatedAt, definition }."),
+    workouts: recordsInput("Workout records with status \"completed\"."),
+    cardio_sessions: recordsInput("CardioSession records."),
+  },
+  output: { added: z.record(z.string(), z.number()), alreadyThere: z.number() },
+  async run(args, ctx) {
+    let incoming: ChangeSet;
+    try {
+      incoming = validateChangeSet(
+        { customExercises: args.custom_exercises ?? [], workouts: args.workouts ?? [], cardioSessions: args.cardio_sessions ?? [] },
+        IMPORT_MAX_RECORDS,
+      );
+    } catch (error) {
+      if (error instanceof RecordValidationError) {
+        const { collection, index, path, message } = error.issue;
+        throw new ToolFailure(`Nothing was saved. ${collection}[${index}] is not valid (${path.join(".") || "record"}: ${message}).`);
+      }
+      throw new ToolFailure(`Nothing was saved. ${error instanceof Error ? error.message : "The records could not be read."}`);
+    }
+    const customs = incoming.customExercises ?? [];
+    const workouts = incoming.workouts ?? [];
+    const cardio = incoming.cardioSessions ?? [];
+    if (customs.length + workouts.length + cardio.length === 0) throw new ToolFailure("Give at least one record to import.");
+
+    if ([...customs, ...workouts, ...cardio].some((r) => !isLive(r))) throw new ToolFailure("Nothing was saved. Deleted records can't be imported.");
+    for (const c of customs) {
+      if (c.definition.id !== c.id) throw new ToolFailure(`Nothing was saved. ${c.definition.name}: the record and its definition need the same id.`);
+      if (getExercise(c.id)) throw new ToolFailure(`Nothing was saved. "${c.id}" is one of Credo's own exercises.`);
+    }
+    if (workouts.some((w) => w.status !== "completed")) throw new ToolFailure("Nothing was saved. Only completed workouts can be imported.");
+    if ([...workouts, ...cardio].some((r) => r.startedAt > ctx.now)) throw new ToolFailure("Nothing was saved. A session starts in the future.");
+    const known = [...(await ctx.data()).customExercises, ...customs];
+    for (const w of workouts) for (const e of w.exercises) requireExercise(e.exerciseId, known);
+
+    const refs: RecordRef[] = IMPORTABLE.flatMap((collection) =>
+      (incoming[collection] ?? []).map((r) => ({ collection, id: r.id, updatedAt: r.updatedAt })),
+    );
+    const stored = await readRefs(requireDb(), ctx.userId, refs);
+    const taken = new Set(IMPORTABLE.flatMap((c) => (stored[c] ?? []).map((r) => `${c}/${r.id}`)));
+    const fresh = <T extends { id: string }>(collection: CollectionName, list: T[]) => list.filter((r) => !taken.has(`${collection}/${r.id}`));
+    const add = {
+      customExercises: fresh("customExercises", customs),
+      workouts: fresh("workouts", workouts),
+      cardioSessions: fresh("cardioSessions", cardio),
+    };
+    const created = refs.filter((r) => !taken.has(`${r.collection}/${r.id}`)).map(({ collection, id }) => ({ collection, id }));
+    if (created.length > 0) await ctx.write(add, "import_history", created);
+
+    const added = { customExercises: add.customExercises.length, workouts: add.workouts.length, cardioSessions: add.cardioSessions.length };
+    const alreadyThere = refs.length - created.length;
+    return {
+      structured: { added, alreadyThere },
+      text:
+        `Added ${added.workouts} workouts, ${added.cardioSessions} cardio sessions and ${added.customExercises} custom exercises` +
+        `${alreadyThere ? `; ${alreadyThere} were already there` : ""}. They reach the user's devices on their next sync.`,
+    };
+  },
+});
+
 // ───────────────────────────── delete_record ─────────────────────────────
 
 const DELETABLE = ["workouts", "cardioSessions", "proteinEntries", "benchmarkResults", "bodyMetrics", "programs"] as const satisfies readonly CollectionName[];
@@ -713,5 +796,6 @@ export const WRITE_TOOLS = [
   setExercisePreference,
   setActiveProgram,
   createProgram,
+  importHistory,
   deleteRecord,
 ];
