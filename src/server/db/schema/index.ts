@@ -9,6 +9,7 @@
  *   mcp.ts       — MCP tokens, OAuth clients/grants/codes, MCP write markers     → wave 3 · J (done)
  *   shares.ts    — public share links (`/s/[code]`)                              → wave 2 · G
  *   coach.ts     — coach usage counters for rate limiting / quotas
+ *   growth.ts    — daily usage totals (no user reference, on purpose)
  *
  * Reference users with `text("user_id").notNull().references(() => user.id, { onDelete: "cascade" })`
  * so deleting an account removes everything (see `deleteAllUserData`).
@@ -19,3 +20,4 @@ export * from "./sync";
 export * from "./mcp";
 export * from "./coach";
 export * from "./shares";
+export * from "./growth";

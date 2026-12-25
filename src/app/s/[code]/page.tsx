@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 import { Wordmark } from "@/components/app/credo-mark";
 import { PublicProgram, PublicWorkout, StartFreeCard } from "@/components/share/public-share";
+import { CountOnce } from "@/components/growth/count-once";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { getFeatures } from "@/server/env";
@@ -73,6 +74,7 @@ async function ShareContent({ params }: { params: PageProps<"/s/[code]">["params
 export default function SharePage({ params }: PageProps<"/s/[code]">) {
   return (
     <div className="min-h-dvh bg-bg px-safe text-text">
+      <CountOnce event="landing_viewed" />
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-10 px-gutter pt-[calc(var(--safe-top)+20px)] pb-[calc(var(--safe-bottom)+48px)]">
         <nav className="flex h-12 items-center justify-between" aria-label="Credo">
           <Link href="/" className="rounded-control" aria-label="Credo home">
