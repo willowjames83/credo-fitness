@@ -154,6 +154,20 @@ import farmerMarch from "@/assets/photos/farmer-march.webp";
 import farmerMarchThumb from "@/assets/photos/farmer-march-thumb.webp";
 import renegadeRow from "@/assets/photos/renegade-row.webp";
 import renegadeRowThumb from "@/assets/photos/renegade-row-thumb.webp";
+import singleLegBoxSquat from "@/assets/photos/single-leg-box-squat.webp";
+import singleLegBoxSquatThumb from "@/assets/photos/single-leg-box-squat-thumb.webp";
+import curtsyLunge from "@/assets/photos/curtsy-lunge.webp";
+import curtsyLungeThumb from "@/assets/photos/curtsy-lunge-thumb.webp";
+import frontRaise from "@/assets/photos/front-raise.webp";
+import frontRaiseThumb from "@/assets/photos/front-raise-thumb.webp";
+import lateralStepUp from "@/assets/photos/lateral-step-up.webp";
+import lateralStepUpThumb from "@/assets/photos/lateral-step-up-thumb.webp";
+import dbSqueezePress from "@/assets/photos/db-squeeze-press.webp";
+import dbSqueezePressThumb from "@/assets/photos/db-squeeze-press-thumb.webp";
+import towelWring from "@/assets/photos/towel-wring.webp";
+import towelWringThumb from "@/assets/photos/towel-wring-thumb.webp";
+import bandStraightArmPulldown from "@/assets/photos/band-straight-arm-pulldown.webp";
+import bandStraightArmPulldownThumb from "@/assets/photos/band-straight-arm-pulldown-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -243,6 +257,13 @@ export const PHOTOS = {
   "suitcase-deadlift": { src: suitcaseDeadlift, thumb: suitcaseDeadliftThumb, alt: "A woman standing tall with one dumbbell at her side, shoulders level", focusY: 15 },
   "farmer-march": { src: farmerMarch, thumb: farmerMarchThumb, alt: "A man holding two dumbbells at his sides, one knee lifted to hip height", focusY: 15 },
   "renegade-row": { src: renegadeRow, thumb: renegadeRowThumb, alt: "A man in a plank on two dumbbells, rowing one up to his ribs", focusY: 40 },
+  "single-leg-box-squat": { src: singleLegBoxSquat, thumb: singleLegBoxSquatThumb, alt: "A woman sitting back to a bench on one leg, the other leg and both arms held out in front", focusY: 45 },
+  "curtsy-lunge": { src: curtsyLunge, thumb: curtsyLungeThumb, alt: "A woman in a curtsy lunge, one foot stepped back and across behind the other", focusY: 35 },
+  "front-raise": { src: frontRaise, thumb: frontRaiseThumb, alt: "A woman holding dumbbells straight out at shoulder height, thumbs up", focusY: 10 },
+  "lateral-step-up": { src: lateralStepUp, thumb: lateralStepUpThumb, alt: "A woman standing tall on one leg on a low box, the other foot off to the side", focusY: 30 },
+  "db-squeeze-press": { src: dbSqueezePress, thumb: dbSqueezePressThumb, alt: "A man on a flat bench pressing two dumbbells held tightly together, palms facing in", focusY: 45 },
+  "towel-wring": { src: towelWring, thumb: towelWringThumb, alt: "A woman twisting a rolled towel hard between both hands", focusY: 10 },
+  "band-straight-arm-pulldown": { src: bandStraightArmPulldown, thumb: bandStraightArmPulldownThumb, alt: "A man pulling a high-anchored band down to his thighs with straight arms", focusY: 15 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -328,4 +349,12 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   suitcase_deadlift: "suitcase-deadlift",
   farmer_march: "farmer-march",
   renegade_row: "renegade-row",
+  single_leg_box_squat: "single-leg-box-squat",
+  curtsy_lunge: "curtsy-lunge",
+  front_raise: "front-raise",
+  lateral_step_up: "lateral-step-up",
+  db_squeeze_press: "db-squeeze-press",
+  close_grip_db_press: "db-squeeze-press",
+  towel_wring: "towel-wring",
+  band_straight_arm_pulldown: "band-straight-arm-pulldown",
 };

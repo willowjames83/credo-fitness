@@ -75,5 +75,12 @@
   "kb-deadlift": { "crop": [8, 45, 465], "focusY": 35, "alt": "A man hinged at the hips, back flat, both hands on the handle of one kettlebell", "exercises": ["kb_deadlift"] },
   "suitcase-deadlift": { "crop": [40, 10, 380], "focusY": 15, "alt": "A woman standing tall with one dumbbell at her side, shoulders level", "exercises": ["suitcase_deadlift"] },
   "farmer-march": { "crop": [15, 5, 435], "focusY": 15, "alt": "A man holding two dumbbells at his sides, one knee lifted to hip height", "exercises": ["farmer_march"] },
-  "renegade-row": { "crop": [5, 60, 470], "focusY": 40, "alt": "A man in a plank on two dumbbells, rowing one up to his ribs", "exercises": ["renegade_row"] }
+  "renegade-row": { "crop": [5, 60, 470], "focusY": 40, "alt": "A man in a plank on two dumbbells, rowing one up to his ribs", "exercises": ["renegade_row"] },
+  "single-leg-box-squat": { "crop": [85, 80, 395], "focusY": 45, "alt": "A woman sitting back to a bench on one leg, the other leg and both arms held out in front", "exercises": ["single_leg_box_squat"] },
+  "curtsy-lunge": { "crop": [0, 50, 480], "focusY": 35, "alt": "A woman in a curtsy lunge, one foot stepped back and across behind the other", "exercises": ["curtsy_lunge"] },
+  "front-raise": { "crop": [85, 20, 340], "focusY": 10, "alt": "A woman holding dumbbells straight out at shoulder height, thumbs up", "exercises": ["front_raise"] },
+  "lateral-step-up": { "crop": [0, 20, 480], "focusY": 30, "alt": "A woman standing tall on one leg on a low box, the other foot off to the side", "exercises": ["lateral_step_up"] },
+  "db-squeeze-press": { "crop": [5, 65, 470], "focusY": 45, "alt": "A man on a flat bench pressing two dumbbells held tightly together, palms facing in", "exercises": ["db_squeeze_press", "close_grip_db_press"] },
+  "towel-wring": { "crop": [75, 15, 330], "focusY": 10, "alt": "A woman twisting a rolled towel hard between both hands", "exercises": ["towel_wring"] },
+  "band-straight-arm-pulldown": { "crop": [15, 5, 430], "focusY": 15, "alt": "A man pulling a high-anchored band down to his thighs with straight arms", "exercises": ["band_straight_arm_pulldown"] }
 }
