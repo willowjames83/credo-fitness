@@ -509,6 +509,7 @@ export type BodyMetricKind =
   | "resting_hr" // bpm
   | "hrv" // ms
   | "sleep" // hours
+  | "sleep_quality" // how the night felt: 1 poor, 2 fair, 3 good, 4 great
   | "steps" // count
   | "alcohol" // drinks that day (0 is a logged dry day)
   | "meditation" // minutes that day

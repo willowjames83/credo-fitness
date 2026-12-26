@@ -348,7 +348,9 @@ These settle the places where the old copies disagreed or were unfinished.
   What counts links to the log.
 - **Daily check-in categories** (`scoring/daily.ts`), each one number a day stored as a body
   metric and scored over the last 7 days (ending today once today is logged, else yesterday):
-  *Sleep* (hours; each night against 7–9, duration 70% + logging 30%), *Mind* (days with a
+  *Sleep* (hours, each night against 7–9, and an optional rating of how it felt, poor 25, fair 60,
+  good 85, great 100: duration 45% + quality 25% + logging 30%; with no night rated, duration 70% +
+  logging 30%), *Mind* (days with a
   meditation, in minutes, or a one-tap journal mark, against 5 days a week), *Steps* (average of
   logged days against 8,000, 70% + logging 30%) and *Alcohol* (the logged days' rate as a week's
   drinks against a limit of 7: 100 for none, 70 at the limit, 0 at twice it; a dry day is logged

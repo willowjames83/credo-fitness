@@ -3,7 +3,7 @@
  * are their own categories; meditation and journaling make up Mind.
  */
 import type { BodyMetric, BodyMetricKind, DayKey, ExtraCategory, ScoreCategory } from "@/domain";
-import { dailyValues } from "@/domain";
+import { dailyValues, sleepQualityLabel } from "@/domain";
 
 export type CheckinKind = Extract<BodyMetricKind, "sleep" | "meditation" | "journal" | "steps" | "alcohol">;
 
@@ -118,4 +118,17 @@ export function checkinValue(metrics: readonly BodyMetric[], kind: CheckinKind, 
   const v = dailyValues(metrics, kind).get(day);
   if (v == null) return null;
   return kind === "alcohol" || v > 0 ? v : null;
+}
+
+/** How a night felt (1–4), or null when it was not rated. */
+export function sleepQualityOf(metrics: readonly BodyMetric[], day: DayKey): number | null {
+  const v = dailyValues(metrics, "sleep_quality").get(day);
+  return sleepQualityLabel(v) ? v! : null;
+}
+
+/** A logged check-in as shown and as read out: "7.5 h · Good" and "7.5 h, good". */
+export function checkinText(metrics: readonly BodyMetric[], kind: CheckinKind, day: DayKey, value: number): { shown: string; spoken: string } {
+  const text = CHECKINS[kind].format(value);
+  const quality = kind === "sleep" ? sleepQualityLabel(sleepQualityOf(metrics, day)) : null;
+  return quality ? { shown: `${text} · ${quality}`, spoken: `${text}, ${quality.toLowerCase()}` } : { shown: text, spoken: text };
 }

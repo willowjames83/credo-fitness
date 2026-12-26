@@ -29,9 +29,11 @@ test("switch a daily category on, log it from Today, and see it count", async ({
   await checkin.getByRole("button", { name: "Log sleep" }).click();
   const sheet = page.getByRole("dialog", { name: "Sleep" });
   await sheet.getByRole("button", { name: "8 h" }).click();
+  await sheet.getByRole("button", { name: "Good" }).click();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sleep-sheet.png` });
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(checkin.getByRole("button", { name: /^Sleep: 8 h today/ })).toBeVisible();
+  await expect(checkin.getByRole("button", { name: /^Sleep: 8 h, good today/ })).toBeVisible();
   // It has a score, a cell and an arc now.
   await expect(page.getByRole("link", { name: /^Sleep \d+, / })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Credo Score: \d+.*Sleep \d+/ })).toBeVisible();
@@ -46,12 +48,21 @@ test("switch a daily category on, log it from Today, and see it count", async ({
   await expect(page).toHaveURL(/\/app\/progress\/sleep$/);
   await expect(page.getByTestId("category-share")).toContainText("% of your Credo Score");
   const days = page.getByTestId("category-days");
-  await expect(days.getByRole("listitem").first()).toContainText("8 h");
+  await expect(days.getByRole("listitem").first()).toContainText("8 h · Good");
+  await expect(page.getByText("1 of 1 rated night good or great")).toBeVisible();
   await days.getByRole("button", { name: "Log sleep for yesterday" }).click();
   const edit = page.getByRole("dialog", { name: "Sleep" });
   await edit.getByLabel("Sleep", { exact: true }).fill("6.5");
   await edit.getByRole("button", { name: "Save" }).click();
-  await expect(days.getByRole("listitem").nth(1)).toContainText("6.5 h");
+  await expect(days.getByRole("listitem").nth(1)).toHaveText(/6\.5 h$/);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sleep-page.png`, fullPage: true });
+
+  // Removing a night removes its rating too; Undo brings both back.
+  await days.getByRole("button", { name: /^Sleep today: 8 h, good/ }).click();
+  await edit.getByRole("button", { name: "Remove this entry" }).click();
+  await expect(days.getByRole("listitem").first()).not.toContainText("Good");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(days.getByRole("listitem").first()).toContainText("8 h · Good");
 
   const metrics = (await readLocal(page, "bodyMetrics")).filter((m) => !m.deletedAt && m.kind === "sleep");
   expect(metrics.map((m) => m.value).sort()).toEqual(expect.arrayContaining([6.5, 8]));

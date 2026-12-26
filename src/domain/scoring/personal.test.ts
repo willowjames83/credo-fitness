@@ -90,6 +90,19 @@ describe("sleepScore", () => {
     expect(sleepScore(withMetrics([metric("sleep", 0, 8)]), ASOF).score).toBe(76);
   });
 
+  it("adds quality once a night is rated, and ignores a rating with no hours", () => {
+    const week = Array.from({ length: 7 }, (_, i) => metric("sleep", i, 8));
+    // Duration 100 × 0.45 + quality × 0.25 + logging 100 × 0.3.
+    const poor = sleepScore(withMetrics([...week, metric("sleep_quality", 0, 1)]), ASOF);
+    expect(poor.score).toBe(81);
+    expect(poor.components.map((c) => [c.key, c.weight])).toEqual([["duration", 0.45], ["quality", 0.25], ["logging", 0.3]]);
+    const mixed = sleepScore(withMetrics([...week, metric("sleep_quality", 0, 4), metric("sleep_quality", 1, 2)]), ASOF);
+    expect(mixed.score).toBe(95);
+    expect(mixed.components[1]).toMatchObject({ score: 80, detail: "1 of 2 rated nights good or great" });
+    expect(sleepScore(withMetrics([metric("sleep", 0, 8), metric("sleep_quality", 1, 1)]), ASOF).score).toBe(76);
+    expect(sleepScore(withMetrics([metric("sleep_quality", 0, 4)]), ASOF).score).toBeNull();
+  });
+
   it("does not drop in the morning before today is logged", () => {
     const yesterdayBack = Array.from({ length: 7 }, (_, i) => metric("sleep", i + 1, 7.5));
     expect(sleepScore(withMetrics(yesterdayBack), ASOF).score).toBe(100);

@@ -6,7 +6,7 @@ import { Button, SectionHeader, toast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { addDaysToKey, parseDayKey, type BodyMetric, type DayKey, type ExtraCategory } from "@/domain";
 import { CheckinSheet } from "./checkin-sheet";
-import { CHECKINS, checkinValue, checkinsOf, type CheckinKind } from "./kinds";
+import { CHECKINS, checkinText, checkinValue, checkinsOf, type CheckinKind } from "./kinds";
 import { clearCheckin, setCheckin } from "./store";
 
 const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -63,7 +63,7 @@ export function CategoryLog({ category, metrics, today }: { category: ExtraCateg
                   key={kind}
                   type="button"
                   aria-pressed={kind === "journal" ? done : undefined}
-                  aria-label={kind === "journal" ? `Journal, ${when}` : done ? `${spec.title} ${when}: ${spec.format(value)}. Change` : `Log ${spec.title.toLowerCase()} for ${when}`}
+                  aria-label={kind === "journal" ? `Journal, ${when}` : done ? `${spec.title} ${when}: ${checkinText(metrics, kind, day, value).spoken}. Change` : `Log ${spec.title.toLowerCase()} for ${when}`}
                   onClick={() => (kind === "journal" ? toggleJournal(day, done) : setSheet({ kind, day, open: true }))}
                   className={cn(
                     "flex min-h-11 min-w-16 items-center justify-center gap-1.5 rounded-control px-3 font-mono text-15 transition-colors active:bg-surface-2",
@@ -77,7 +77,7 @@ export function CategoryLog({ category, metrics, today }: { category: ExtraCateg
                         <span className="font-sans text-13 text-text-2">Journal</span>
                       </>
                     ) : (
-                      spec.format(value)
+                      checkinText(metrics, kind, day, value).shown
                     )
                   ) : (
                     <>

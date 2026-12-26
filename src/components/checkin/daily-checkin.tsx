@@ -7,7 +7,7 @@ import { PILLAR_META } from "@/components/progress/pillar-meta";
 import { cn } from "@/lib/cn";
 import type { BodyMetric, DayKey, ScoreCategory } from "@/domain";
 import { CheckinSheet } from "./checkin-sheet";
-import { CHECKINS, checkinValue, checkinsFor, type CheckinKind } from "./kinds";
+import { CHECKINS, checkinText, checkinValue, checkinsFor, type CheckinKind } from "./kinds";
 import { clearCheckin, setCheckin } from "./store";
 
 /**
@@ -43,7 +43,7 @@ export function DailyCheckin({
                 type="button"
                 aria-haspopup={kind === "journal" ? undefined : "dialog"}
                 aria-pressed={kind === "journal" ? done : undefined}
-                aria-label={kind === "journal" ? "Journal" : done ? `${spec.label}: ${spec.format(value)} today. Change` : `Log ${spec.label.toLowerCase()}`}
+                aria-label={kind === "journal" ? "Journal" : done ? `${spec.label}: ${checkinText(metrics, kind, today, value).spoken} today. Change` : `Log ${spec.label.toLowerCase()}`}
                 onClick={() => {
                   if (kind !== "journal") return setSheet({ kind, open: true });
                   if (done) void clearCheckin(metrics, "journal", today);
@@ -60,7 +60,7 @@ export function DailyCheckin({
                   kind === "journal" ? (
                     <Check aria-hidden className="size-4 text-success-ink" strokeWidth={3} />
                   ) : (
-                    <span className="font-mono text-13 text-text-2">{spec.format(value)}</span>
+                    <span className="font-mono text-13 text-text-2">{checkinText(metrics, kind, today, value).shown}</span>
                   )
                 ) : (
                   <Plus aria-hidden className="size-4 text-text-3" />

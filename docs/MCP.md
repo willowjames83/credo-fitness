@@ -174,7 +174,7 @@ next sync.
 | `log_cardio_session` | `type`, `duration_min`, `protocol?`, `started_at?`, `distance?`, `avg_hr?`, `max_hr?`, `rpe?`, `avg_watts?`, `calories?`, `notes?`, `distance_unit?` | Returns this week's Zone 2+ minutes |
 | `log_protein` | `grams`, `label?`, `day?`, `timezone?` | Returns the day's total vs target |
 | `log_benchmark` | `benchmark_id`, `value?`, `weight?`, `reps?`, `tested_at?`, `notes?`, `unit?` | Lifts: weight × reps → Epley e1RM; farmer carry: weight per hand; others: `value` in the benchmark's unit. Returns the percentile |
-| `log_body_metric` | `kind`, `value`, `day?`, `timezone?`, `unit?` | weight, body_fat, waist, resting_hr, hrv, sleep, steps, with range checks |
+| `log_body_metric` | `kind`, `value`, `day?`, `timezone?`, `unit?` | weight, body_fat, waist, resting_hr, hrv, sleep, sleep_quality (1–4), steps, with range checks |
 | `set_exercise_preference` | `exercise_id`, `favorite?`, `avoid?`, `note?` (null clears) | Favourite and avoid are mutually exclusive |
 | `set_active_program` | `program_id` | A user program or a library template id (copied into the user's programs); starts at week 1 |
 | `create_program` | `name`, `days[{label, exercises[{exercise_id, sets, rep_min, rep_max, rest_s?, superset_group?, notes?}]}]`, `summary?`, `goal?`, `difficulty?`, `progression?`, `block_weeks?`, `activate?` | Unknown exercise ids rejected with suggestions |
