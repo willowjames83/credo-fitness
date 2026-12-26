@@ -408,11 +408,11 @@ export const logBodyMetric = defineTool({
   title: "Log a body metric",
   description:
     "Save a body measurement for a day: weight (in the weight unit), body_fat (%), waist (cm, or inches when `unit` is lb), " +
-    "resting_hr (bpm), hrv (ms), sleep (hours), steps. The latest weight becomes the user's current bodyweight for scoring.",
+    "resting_hr (bpm), hrv (ms), sleep (hours), sleep_quality (1 poor, 2 fair, 3 good, 4 great; needs that day's sleep hours to count), steps. The latest weight becomes the user's current bodyweight for scoring.",
   kind: "write",
   annotations: WRITE,
   input: {
-    kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "steps"]),
+    kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "sleep_quality", "steps"]),
     value: z.number().min(0).max(1_000_000),
     day: dayInput.optional().describe("Day measured (YYYY-MM-DD, user's local date). Default: today in `timezone`."),
     timezone: timezoneInput,
@@ -454,6 +454,11 @@ export const logBodyMetric = defineTool({
       case "sleep":
         storedUnit = "h";
         range(0, 24, "Sleep hours");
+        break;
+      case "sleep_quality":
+        storedUnit = "of 4";
+        value = Math.round(value);
+        range(1, 4, "Sleep quality");
         break;
       case "steps":
         storedUnit = "steps";

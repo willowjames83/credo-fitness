@@ -192,6 +192,7 @@ const METRIC_LABEL: Record<BodyMetricKind, string> = {
   resting_hr: "Resting heart rate",
   hrv: "HRV",
   sleep: "Sleep",
+  sleep_quality: "Sleep quality",
   steps: "Steps",
   alcohol: "Alcohol",
   meditation: "Meditation",
@@ -219,6 +220,8 @@ export function bodyMetricDisplay(
       return { value: Math.round(value), unit: "ms" };
     case "sleep":
       return { value: roundTo(value, 2), unit: "h" };
+    case "sleep_quality":
+      return { value: Math.round(value), unit: "of 4" };
     case "steps":
       return { value: Math.round(value), unit: "steps" };
     case "alcohol":

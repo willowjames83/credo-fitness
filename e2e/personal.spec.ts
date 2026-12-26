@@ -29,9 +29,11 @@ test("switch a daily category on, log it from Today, and see it count", async ({
   await checkin.getByRole("button", { name: "Log sleep" }).click();
   const sheet = page.getByRole("dialog", { name: "Sleep" });
   await sheet.getByRole("button", { name: "8 h" }).click();
+  await sheet.getByRole("button", { name: "Good" }).click();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sleep-sheet.png` });
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(checkin.getByRole("button", { name: /^Sleep: 8 h today/ })).toBeVisible();
+  await expect(checkin.getByRole("button", { name: /^Sleep: 8 h, good today/ })).toBeVisible();
   // It has a score, a cell and an arc now.
   await expect(page.getByRole("link", { name: /^Sleep \d+, / })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Credo Score: \d+.*Sleep \d+/ })).toBeVisible();
@@ -46,12 +48,21 @@ test("switch a daily category on, log it from Today, and see it count", async ({
   await expect(page).toHaveURL(/\/app\/progress\/sleep$/);
   await expect(page.getByTestId("category-share")).toContainText("% of your Credo Score");
   const days = page.getByTestId("category-days");
-  await expect(days.getByRole("listitem").first()).toContainText("8 h");
+  await expect(days.getByRole("listitem").first()).toContainText("8 h · Good");
+  await expect(page.getByText("1 of 1 rated night good or great")).toBeVisible();
   await days.getByRole("button", { name: "Log sleep for yesterday" }).click();
   const edit = page.getByRole("dialog", { name: "Sleep" });
   await edit.getByLabel("Sleep", { exact: true }).fill("6.5");
   await edit.getByRole("button", { name: "Save" }).click();
-  await expect(days.getByRole("listitem").nth(1)).toContainText("6.5 h");
+  await expect(days.getByRole("listitem").nth(1)).toHaveText(/6\.5 h$/);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sleep-page.png`, fullPage: true });
+
+  // Removing a night removes its rating too; Undo brings both back.
+  await days.getByRole("button", { name: /^Sleep today: 8 h, good/ }).click();
+  await edit.getByRole("button", { name: "Remove this entry" }).click();
+  await expect(days.getByRole("listitem").first()).not.toContainText("Good");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(days.getByRole("listitem").first()).toContainText("8 h · Good");
 
   const metrics = (await readLocal(page, "bodyMetrics")).filter((m) => !m.deletedAt && m.kind === "sleep");
   expect(metrics.map((m) => m.value).sort()).toEqual(expect.arrayContaining([6.5, 8]));
@@ -173,4 +184,29 @@ test("a category that is off leaves Today and the tabs; its page and its data st
   await page.goto("/app");
   await expect(page.getByTestId("week-strip-count")).toBeVisible();
   await expect(page.getByRole("heading", { name: "This week" })).toHaveCount(0);
+});
+
+test("five or six categories fill two rows, with no blank cells", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/you/score" });
+  for (const [name, rows] of [["Sleep", [3, 2]], ["Mind", [3, 3]]] as const) {
+    await page.goto("/app/you/score");
+    await page.getByRole("switch", { name: new RegExp(`^${name}`) }).click();
+    await page.goto("/app");
+    const cards = page.getByTestId("pillar-cards");
+    await expect(cards.getByRole("listitem")).toHaveCount(rows[0] + rows[1]);
+    const right = (await cards.boundingBox())!;
+    const boxes = await cards.getByRole("listitem").evaluateAll((cells) =>
+      cells.map((c) => c.getBoundingClientRect()).map(({ top, right }) => ({ top, right })));
+    const tops = [...new Set(boxes.map((b) => b.top))];
+    expect(tops.map((t) => boxes.filter((b) => b.top === t).length)).toEqual([...rows]);
+    // The last cell of each row reaches the edge (inside the 1 px border).
+    for (const t of tops) {
+      const edge = Math.max(...boxes.filter((b) => b.top === t).map((b) => b.right));
+      expect(Math.abs(edge - (right.x + right.width))).toBeLessThanOrEqual(2);
+    }
+    if (process.env.SHOTS) for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({ path: `${process.env.SHOTS}/cat-${name}-${colorScheme}.png` });
+    }
+  }
 });

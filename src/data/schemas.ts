@@ -362,7 +362,7 @@ export const proteinPresetSchema = z.strictObject({
 export const bodyMetricSchema = z.strictObject({
   ...syncMeta,
   day: dayKey,
-  kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "steps", "alcohol", "meditation", "journal"]),
+  kind: z.enum(["weight", "body_fat", "waist", "resting_hr", "hrv", "sleep", "sleep_quality", "steps", "alcohol", "meditation", "journal"]),
   value: z.number().min(0).max(10_000_000),
   source: z.enum(["manual", "import"]),
 });

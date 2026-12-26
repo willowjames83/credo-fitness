@@ -1,7 +1,7 @@
 /**
  * The daily check-in categories: sleep, mind (meditation and journaling), steps and alcohol.
- * Each is one number a day, stored as a body metric (`sleep` hours, `meditation` minutes,
- * `journal` 1, `steps` count, `alcohol` drinks). Scores look at the last 7 days, ending today
+ * Each is one number a day, stored as a body metric (`sleep` hours, `sleep_quality` 1–4 (optional,
+ * beside the hours), `meditation` minutes, `journal` 1, `steps` count, `alcohol` drinks). Scores look at the last 7 days, ending today
  * when today is logged and yesterday otherwise (so a score does not drop every morning), and are
  * null when nothing was logged in that window.
  */
@@ -60,16 +60,35 @@ export function sleepNightScore(hours: number, goal: number = DEFAULT_SLEEP_GOAL
   return Math.max(0, Math.round(100 - ((lo - hours) / 3) * 100));
 }
 
-/** Sleep: duration 70% (each logged night against the goal), logging 30%. */
+/** How a night felt, worst first: stored as 1–4 (`sleep_quality`), scored 0–100. */
+export const SLEEP_QUALITY = [
+  { value: 1, label: "Poor", score: 25 },
+  { value: 2, label: "Fair", score: 60 },
+  { value: 3, label: "Good", score: 85 },
+  { value: 4, label: "Great", score: 100 },
+] as const;
+
+/** "Good" for 3; null for no rating (or one out of range). */
+export function sleepQualityLabel(value: number | null | undefined): string | null {
+  return SLEEP_QUALITY.find((q) => q.value === value)?.label ?? null;
+}
+
+/**
+ * Sleep: duration 45% (each logged night against the goal), quality 25% (the nights that were
+ * rated), logging 30%. Rating is optional: with no rated night, duration carries its 25% too.
+ */
 export function sleepScore(data: DailyData, asOf: Timestamp): CategoryScore {
   const byDay = dailyValues(data.bodyMetrics, "sleep", dayKey(asOf));
-  const nights = windowDays(asOf, (byDay.get(dayKey(asOf)) ?? 0) > 0)
-    .map((d) => byDay.get(d) ?? 0)
-    .filter((h) => h > 0);
+  const logged = windowDays(asOf, (byDay.get(dayKey(asOf)) ?? 0) > 0).filter((d) => (byDay.get(d) ?? 0) > 0);
+  const nights = logged.map((d) => byDay.get(d)!);
   if (nights.length === 0) return unscored("sleep");
   const goal = sleepGoalH(data.preferences);
+  const ratings = dailyValues(data.bodyMetrics, "sleep_quality", dayKey(asOf));
+  const rated = logged.flatMap((d) => SLEEP_QUALITY.find((q) => q.value === ratings.get(d)) ?? []);
+  const good = rated.filter((q) => q.value >= 3).length;
   const components: CategoryScore["components"] = [
-    { key: "duration", label: "Duration", score: Math.round(mean(nights.map((h) => sleepNightScore(h, goal)))), weight: 0.7, detail: `${oneDecimal(mean(nights))} h a night on logged nights (goal ${oneDecimal(goal)} h)` },
+    { key: "duration", label: "Duration", score: Math.round(mean(nights.map((h) => sleepNightScore(h, goal)))), weight: rated.length ? 0.45 : 0.7, detail: `${oneDecimal(mean(nights))} h a night on logged nights (goal ${oneDecimal(goal)} h)` },
+    ...(rated.length ? [{ key: "quality", label: "Quality", score: Math.round(mean(rated.map((q) => q.score))), weight: 0.25, detail: `${good} of ${rated.length} rated ${rated.length === 1 ? "night" : "nights"} good or great` }] : []),
     { key: "logging", label: "Logging", score: loggingScore(nights.length), weight: 0.3, detail: `${nights.length} of the last 7 nights logged` },
   ];
   const score = weightedScore(components);

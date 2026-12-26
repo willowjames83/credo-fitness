@@ -72,6 +72,17 @@ export const METRICS: Record<BodyMetricKind, MetricSpec> = {
     goodWhen: "up",
     hint: "Hours asleep last night.",
   },
+  sleep_quality: {
+    kind: "sleep_quality",
+    label: "Sleep quality",
+    unit: () => "of 4",
+    toDisplay: id,
+    fromDisplay: id,
+    decimals: 0,
+    range: () => [1, 4],
+    goodWhen: "up",
+    hint: "How the night felt, from 1 (poor) to 4 (great).",
+  },
   steps: {
     kind: "steps",
     label: "Steps",
