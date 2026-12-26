@@ -65,5 +65,10 @@
   "concentration-curl": { "crop": [50, 80, 400], "focusY": 35, "alt": "A woman seated on a bench, elbow braced against her thigh, curling a dumbbell", "exercises": ["concentration_curl"] },
   "hanging-knee-raise": { "crop": [25, 0, 430], "focusY": 5, "alt": "A man hanging from a bar with both knees pulled up to hip height", "exercises": ["hanging_knee_raise"] },
   "bodyweight-split-squat": { "crop": [45, 90, 435], "focusY": 70, "alt": "A man low in a split squat, back knee just off the floor", "exercises": ["split_squat"] },
-  "bear-crawl": { "crop": [10, 70, 465], "focusY": 40, "alt": "A man on his hands and toes, back flat, knees hovering just off the floor", "exercises": ["bear_crawl"] }
+  "bear-crawl": { "crop": [10, 70, 465], "focusY": 40, "alt": "A man on his hands and toes, back flat, knees hovering just off the floor", "exercises": ["bear_crawl"] },
+  "push-press": { "crop": [5, 5, 470], "focusY": 10, "alt": "A man standing tall with a barbell locked out overhead", "exercises": ["push_press"] },
+  "band-pull-apart": { "crop": [20, 30, 440], "focusY": 20, "alt": "A woman pulling a band apart at chest height, arms straight out to the sides", "exercises": ["band_pull_apart"] },
+  "med-ball-slam": { "crop": [65, 0, 350], "focusY": 0, "alt": "A man holding a heavy ball overhead, about to slam it down", "exercises": ["med_ball_slam"] },
+  "kb-overhead-carry": { "crop": [75, 5, 330], "focusY": 5, "alt": "A woman walking with a kettlebell locked out overhead in one hand", "exercises": ["kb_overhead_carry"] },
+  "bear-plank": { "crop": [5, 70, 470], "focusY": 45, "alt": "A man on his hands and toes, knees bent and hovering under his hips, back flat", "exercises": ["bear_plank"] }
 }
