@@ -53,5 +53,13 @@
   "step-up": {"crop": [40, 20, 420], "focusY": 5, "alt": "A woman stepping up onto a wooden box with dumbbells", "exercises": ["step_up"]},
   "trap-bar-deadlift": {"crop": [10, 45, 465], "focusY": 15, "alt": "A man starting a trap bar deadlift, hips low, arms straight", "exercises": ["trap_bar_deadlift"]},
   "wall-sit": { "crop": [70, 45, 400], "focusY": 40, "alt": "A man sitting against a wall with his knees bent at a right angle", "exercises": ["wall_sit"] },
-  "dip": { "crop": [55, 40, 370], "focusY": 30, "alt": "A man lowering himself between two parallel bars, feet off the floor", "exercises": ["dip"] }
+  "dip": { "crop": [55, 40, 370], "focusY": 30, "alt": "A man lowering himself between two parallel bars, feet off the floor", "exercises": ["dip"] },
+  "dead-hang": { "crop": [60, 40, 360], "focusY": 20, "alt": "A man hanging from a pull-up bar with straight arms", "exercises": ["dead_hang"] },
+  "jump-squat": { "crop": [10, 0, 470], "focusY": 10, "alt": "A man in mid-air at the top of a jump squat", "exercises": ["jump_squat"] },
+  "kb-farmer-carry": { "crop": [50, 5, 380], "focusY": 15, "alt": "A woman walking with a kettlebell in each hand", "exercises": ["kb_farmer_carry"] },
+  "lateral-lunge": { "crop": [20, 70, 440], "focusY": 50, "alt": "A woman in a deep side lunge, one leg straight out to the side", "exercises": ["lateral_lunge"] },
+  "mountain-climber": { "crop": [10, 90, 460], "focusY": 70, "alt": "A man in a high plank driving one knee toward his chest", "exercises": ["mountain_climber"] },
+  "overhead-tricep-ext": { "crop": [45, 15, 390], "focusY": 25, "alt": "A man seated on a bench holding one dumbbell overhead with both hands", "exercises": ["overhead_tricep_ext"] },
+  "single-leg-glute-bridge": { "crop": [10, 130, 465], "focusY": 85, "alt": "A woman lying on her back, hips raised on one foot, the other leg straight", "exercises": ["single_leg_glute_bridge"] },
+  "superman": { "crop": [0, 120, 480], "focusY": 95, "alt": "A woman lying face down on a mat, arms and legs lifted off the floor", "exercises": ["superman"] }
 }
