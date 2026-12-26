@@ -7,7 +7,8 @@ exercises each one shows.
 
 **The look.** One studio (dark warm concrete), one soft side light, one outfit: plain
 burnt-orange shirt in the ember colour, black shorts or leggings, no logos. Adults of mixed ages,
-40s to 60s as often as 20s and 30s. The shirt is the only saturated colour in the frame.
+40s to 60s as often as 20s and 30s, who look like the faces of a premium sportswear campaign: lean,
+toned, photogenic, well groomed. The shirt is the only saturated colour in the frame.
 
 **The rule.** A photo teaches the movement, so it must show it correctly: the right equipment, the
 right position, feet on the floor, hands on the bar. If a generated image gets the form wrong, leave
@@ -18,7 +19,7 @@ photo gets no photo either.
 
 1. Make a 4:5 image, at least 900 x 1125, with this prompt and look at it at full size:
 
-   > Editorial documentary photograph, side view, of a fit [age, person] performing [movement, with
+   > Editorial documentary photograph, side view, of a strikingly good-looking, lean, toned [age, person] performing [movement, with
    > the exact position of hands, feet, bar and joints]. Plain burnt-orange (#E8501A) t-shirt and
    > black shorts, flat black shoes. Full body visible, anatomically correct form. Dark warm
    > charcoal studio-gym with concrete wall, single soft side light, gentle rim light, subtle film
