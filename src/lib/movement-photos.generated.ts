@@ -110,6 +110,30 @@ import wallSit from "@/assets/photos/wall-sit.webp";
 import wallSitThumb from "@/assets/photos/wall-sit-thumb.webp";
 import dip from "@/assets/photos/dip.webp";
 import dipThumb from "@/assets/photos/dip-thumb.webp";
+import deadHang from "@/assets/photos/dead-hang.webp";
+import deadHangThumb from "@/assets/photos/dead-hang-thumb.webp";
+import jumpSquat from "@/assets/photos/jump-squat.webp";
+import jumpSquatThumb from "@/assets/photos/jump-squat-thumb.webp";
+import kbFarmerCarry from "@/assets/photos/kb-farmer-carry.webp";
+import kbFarmerCarryThumb from "@/assets/photos/kb-farmer-carry-thumb.webp";
+import lateralLunge from "@/assets/photos/lateral-lunge.webp";
+import lateralLungeThumb from "@/assets/photos/lateral-lunge-thumb.webp";
+import mountainClimber from "@/assets/photos/mountain-climber.webp";
+import mountainClimberThumb from "@/assets/photos/mountain-climber-thumb.webp";
+import overheadTricepExt from "@/assets/photos/overhead-tricep-ext.webp";
+import overheadTricepExtThumb from "@/assets/photos/overhead-tricep-ext-thumb.webp";
+import singleLegGluteBridge from "@/assets/photos/single-leg-glute-bridge.webp";
+import singleLegGluteBridgeThumb from "@/assets/photos/single-leg-glute-bridge-thumb.webp";
+import superman from "@/assets/photos/superman.webp";
+import supermanThumb from "@/assets/photos/superman-thumb.webp";
+import concentrationCurl from "@/assets/photos/concentration-curl.webp";
+import concentrationCurlThumb from "@/assets/photos/concentration-curl-thumb.webp";
+import hangingKneeRaise from "@/assets/photos/hanging-knee-raise.webp";
+import hangingKneeRaiseThumb from "@/assets/photos/hanging-knee-raise-thumb.webp";
+import bodyweightSplitSquat from "@/assets/photos/bodyweight-split-squat.webp";
+import bodyweightSplitSquatThumb from "@/assets/photos/bodyweight-split-squat-thumb.webp";
+import bearCrawl from "@/assets/photos/bear-crawl.webp";
+import bearCrawlThumb from "@/assets/photos/bear-crawl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -177,6 +201,18 @@ export const PHOTOS = {
   "trap-bar-deadlift": { src: trapBarDeadlift, thumb: trapBarDeadliftThumb, alt: "A man starting a trap bar deadlift, hips low, arms straight", focusY: 15 },
   "wall-sit": { src: wallSit, thumb: wallSitThumb, alt: "A man sitting against a wall with his knees bent at a right angle", focusY: 40 },
   "dip": { src: dip, thumb: dipThumb, alt: "A man lowering himself between two parallel bars, feet off the floor", focusY: 30 },
+  "dead-hang": { src: deadHang, thumb: deadHangThumb, alt: "A man hanging from a pull-up bar with straight arms", focusY: 20 },
+  "jump-squat": { src: jumpSquat, thumb: jumpSquatThumb, alt: "A man in mid-air at the top of a jump squat", focusY: 10 },
+  "kb-farmer-carry": { src: kbFarmerCarry, thumb: kbFarmerCarryThumb, alt: "A woman walking with a kettlebell in each hand", focusY: 15 },
+  "lateral-lunge": { src: lateralLunge, thumb: lateralLungeThumb, alt: "A woman in a deep side lunge, one leg straight out to the side", focusY: 50 },
+  "mountain-climber": { src: mountainClimber, thumb: mountainClimberThumb, alt: "A man in a high plank driving one knee toward his chest", focusY: 70 },
+  "overhead-tricep-ext": { src: overheadTricepExt, thumb: overheadTricepExtThumb, alt: "A man seated on a bench holding one dumbbell overhead with both hands", focusY: 25 },
+  "single-leg-glute-bridge": { src: singleLegGluteBridge, thumb: singleLegGluteBridgeThumb, alt: "A woman lying on her back, hips raised on one foot, the other leg straight", focusY: 85 },
+  "superman": { src: superman, thumb: supermanThumb, alt: "A woman lying face down on a mat, arms and legs lifted off the floor", focusY: 95 },
+  "concentration-curl": { src: concentrationCurl, thumb: concentrationCurlThumb, alt: "A woman seated on a bench, elbow braced against her thigh, curling a dumbbell", focusY: 35 },
+  "hanging-knee-raise": { src: hangingKneeRaise, thumb: hangingKneeRaiseThumb, alt: "A man hanging from a bar with both knees pulled up to hip height", focusY: 5 },
+  "bodyweight-split-squat": { src: bodyweightSplitSquat, thumb: bodyweightSplitSquatThumb, alt: "A man low in a split squat, back knee just off the floor", focusY: 70 },
+  "bear-crawl": { src: bearCrawl, thumb: bearCrawlThumb, alt: "A man on his hands and toes, back flat, knees hovering just off the floor", focusY: 40 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -240,4 +276,16 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   trap_bar_deadlift: "trap-bar-deadlift",
   wall_sit: "wall-sit",
   dip: "dip",
+  dead_hang: "dead-hang",
+  jump_squat: "jump-squat",
+  kb_farmer_carry: "kb-farmer-carry",
+  lateral_lunge: "lateral-lunge",
+  mountain_climber: "mountain-climber",
+  overhead_tricep_ext: "overhead-tricep-ext",
+  single_leg_glute_bridge: "single-leg-glute-bridge",
+  superman: "superman",
+  concentration_curl: "concentration-curl",
+  hanging_knee_raise: "hanging-knee-raise",
+  split_squat: "bodyweight-split-squat",
+  bear_crawl: "bear-crawl",
 };
