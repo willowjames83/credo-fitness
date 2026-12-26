@@ -2,7 +2,7 @@
 
 import type { Pillar, ScoreCategory } from "@/domain";
 import { CARD_DIMENSIONS, type CardModel, type CardSize, type PrCardModel, type ScoreCardModel, type WorkoutCardModel } from "./card-model";
-import type { CardPalette } from "./palette";
+import { alpha, type CardPalette } from "./palette";
 
 /**
  * Share cards, drawn straight onto a 2D canvas at 1080 px wide (square 1080×1080, story
@@ -214,6 +214,42 @@ function drawPr(ctx: Ctx, m: PrCardModel, size: CardSize, p: CardPalette) {
 
 // ───────────────────────────── workout ─────────────────────────────
 
+const prTone = (s: { label: string; value: string }, p: CardPalette) => (s.label.startsWith("PR") && s.value !== "0" ? p.emberInk : p.text);
+
+/** The photo across the top of the card, shaded under the header and faded into the background where the text starts. */
+function photoBackdrop(ctx: Ctx, photo: HTMLImageElement, size: CardSize, p: CardPalette) {
+  const h = (1080 * photo.naturalHeight) / photo.naturalWidth;
+  const end = size === "story" ? 1260 : 760;
+  ctx.drawImage(photo, 0, size === "story" ? 60 : 0, 1080, h);
+  const shade = (y0: number, y1: number, from: number, to: number) => {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      g.addColorStop(t, alpha(p.bg, from + (to - from) * t * t * (3 - 2 * t)));
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y0, 1080, y1 - y0);
+  };
+  shade(0, size === "story" ? 420 : 260, 0.95, 0);
+  shade(end * 0.45, end, 0, 1);
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, end - 1, 1080, CARD_DIMENSIONS[size].height - end + 1);
+}
+
+/** With a photo: the same card, its text moved to the lower part. */
+function drawWorkoutOnPhoto(ctx: Ctx, m: WorkoutCardModel, size: CardSize, p: CardPalette, photo: HTMLImageElement) {
+  const story = size === "story";
+  photoBackdrop(ctx, photo, size, p);
+  header(ctx, p, m.date, story ? 168 : 124);
+  let y = story ? 1120 : 660;
+  const nameOpts: TextOpts = { size: story ? 124 : 96, family: "serif", color: p.text, tracking: -2 };
+  const fitted = { ...nameOpts, size: fit(ctx, m.name, 1080 - 2 * M, nameOpts, story ? 76 : 64) };
+  draw(ctx, wrap(ctx, m.name, 1080 - 2 * M, fitted, 1)[0] ?? "", M, y, fitted);
+  y = workoutStats(ctx, m, p, y + (story ? 170 : 146));
+  workoutSets(ctx, m, p, y, story, story ? 1700 : 1080 - M + 40);
+  if (story) tagline(ctx, p, 1800);
+}
+
 function drawWorkout(ctx: Ctx, m: WorkoutCardModel, size: CardSize, p: CardPalette) {
   const story = size === "story";
   header(ctx, p, m.date, story ? 168 : 124);
@@ -233,7 +269,6 @@ function drawWorkout(ctx: Ctx, m: WorkoutCardModel, size: CardSize, p: CardPalet
   // Stats: volume leads; sets and PRs (minutes are in the eyebrow).
   const volume = m.stats.find((s) => s.label === "Volume");
   const rest = m.stats.filter((s) => s.label !== "Volume" && s.label !== "Minutes");
-  const prTone = (s: { label: string; value: string }) => (s.label.startsWith("PR") && s.value !== "0" ? p.emberInk : p.text);
   if (story) {
     let sy = y + 250;
     if (volume) {
@@ -245,30 +280,39 @@ function drawWorkout(ctx: Ctx, m: WorkoutCardModel, size: CardSize, p: CardPalet
     const colW = (1080 - 2 * M) / Math.max(1, rest.length);
     rest.forEach((s, i) => {
       const cx = M + i * colW;
-      draw(ctx, s.value, cx, sy, { size: 150, family: "serif", color: prTone(s), tracking: -4 });
+      draw(ctx, s.value, cx, sy, { size: 150, family: "serif", color: prTone(s, p), tracking: -4 });
       draw(ctx, s.label, cx, sy + 60, { size: 26, family: "sans", weight: 600, color: p.text3, tracking: 3, caps: true });
     });
     y = sy + 150;
   } else {
-    const statTop = y + 150;
-    const cols = [volume, ...rest].filter((s): s is NonNullable<typeof s> => !!s);
-    // The volume column gets the room its number needs.
-    const widths = cols.map((s) => (s.label === "Volume" ? 0.46 : 0.54 / Math.max(1, cols.length - 1)) * (1080 - 2 * M));
-    let cx = M;
-    cols.forEach((s, i) => {
-      const valOpts: TextOpts = { size: 120, family: "serif", color: prTone(s), tracking: -3 };
-      const vs = fit(ctx, s.value, widths[i]! - (s.unit ? 80 : 24), valOpts, 72);
-      const w = draw(ctx, s.value, cx, statTop, { ...valOpts, size: vs });
-      if (s.unit) draw(ctx, s.unit, cx + w + 10, statTop, { size: 30, family: "mono", weight: 500, color: p.text2 });
-      draw(ctx, s.label, cx, statTop + 50, { size: 22, family: "sans", weight: 600, color: p.text3, tracking: 2.6, caps: true });
-      cx += widths[i]!;
-    });
-    y = statTop + 100;
+    y = workoutStats(ctx, m, p, y + 150);
   }
 
-  // Top sets.
+  workoutSets(ctx, m, p, y, story, story ? 1660 : 1080 - M + 10);
+  if (story) tagline(ctx, p, 1800);
+}
+
+/** One row: volume, sets and PRs. Returns where the next block starts. */
+function workoutStats(ctx: Ctx, m: WorkoutCardModel, p: CardPalette, statTop: number): number {
+  const cols = m.stats.filter((s) => s.label !== "Minutes");
+  // The volume column gets the room its number needs.
+  const widths = cols.map((s) => (s.label === "Volume" ? 0.46 : 0.54 / Math.max(1, cols.length - 1)) * (1080 - 2 * M));
+  let cx = M;
+  cols.forEach((s, i) => {
+    const valOpts: TextOpts = { size: 120, family: "serif", color: prTone(s, p), tracking: -3 };
+    const vs = fit(ctx, s.value, widths[i]! - (s.unit ? 80 : 24), valOpts, 72);
+    const w = draw(ctx, s.value, cx, statTop, { ...valOpts, size: vs });
+    if (s.unit) draw(ctx, s.unit, cx + w + 10, statTop, { size: 30, family: "mono", weight: 500, color: p.text2 });
+    draw(ctx, s.label, cx, statTop + 50, { size: 22, family: "sans", weight: 600, color: p.text3, tracking: 2.6, caps: true });
+    cx += widths[i]!;
+  });
+  return statTop + 100;
+}
+
+/** The top sets that fit between `y` and `bottom`, then how many more there were. */
+function workoutSets(ctx: Ctx, m: WorkoutCardModel, p: CardPalette, y: number, story: boolean, bottom: number) {
   const rowH = story ? 84 : 62;
-  const room = Math.floor(((story ? 1660 : 1080 - M + 10) - (y + 30)) / rowH);
+  const room = Math.floor((bottom - (y + 30)) / rowH);
   const rows = m.topSets.slice(0, Math.max(0, room));
   hairline(ctx, y, p);
   y += story ? 70 : 54;
@@ -293,8 +337,6 @@ function drawWorkout(ctx: Ctx, m: WorkoutCardModel, size: CardSize, p: CardPalet
   if (more > 0) {
     draw(ctx, `+ ${more} more`, M, y, { size: story ? 32 : 26, family: "sans", weight: 500, color: p.text3 });
   }
-
-  if (story) tagline(ctx, p, 1800);
 }
 
 // ───────────────────────────── score ─────────────────────────────
@@ -363,12 +405,13 @@ function drawScore(ctx: Ctx, m: ScoreCardModel, size: CardSize, p: CardPalette) 
 }
 
 /** Paint one card onto a canvas already sized to `CARD_DIMENSIONS[size]`. */
-export function drawCard(ctx: Ctx, model: CardModel, size: CardSize, palette: CardPalette): void {
+export function drawCard(ctx: Ctx, model: CardModel, size: CardSize, palette: CardPalette, photo?: HTMLImageElement | null): void {
   const { width, height } = CARD_DIMENSIONS[size];
   ctx.save();
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, width, height);
   if (model.kind === "pr") drawPr(ctx, model, size, palette);
+  else if (model.kind === "workout" && photo) drawWorkoutOnPhoto(ctx, model, size, palette, photo);
   else if (model.kind === "workout") drawWorkout(ctx, model, size, palette);
   else drawScore(ctx, model, size, palette);
   ctx.restore();

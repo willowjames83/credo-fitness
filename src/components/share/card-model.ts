@@ -18,7 +18,8 @@ import {
 } from "@/domain";
 import { formatShortDistance, type WorkoutShareSnapshot } from "@/domain/coach";
 
-export type CardVariant = "paper" | "ink";
+/** `photo` is the ink card with a movement photo behind it (workouts only). */
+export type CardVariant = "paper" | "ink" | "photo";
 export type CardSize = "square" | "story";
 
 export const CARD_DIMENSIONS: Record<CardSize, { width: number; height: number }> = {

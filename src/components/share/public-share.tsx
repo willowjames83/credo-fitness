@@ -1,6 +1,8 @@
 import { displayMassValue, formatDuration, type TrainingGoal } from "@/domain";
 import { formatShortDistance, type ProgramShareSnapshot, type WorkoutShareSnapshot } from "@/domain/coach";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
 import { Button } from "@/components/ui/button";
+import { programPhoto } from "@/lib/movement-photos";
 import { formatCardDate } from "./card-model";
 import { UseProgramButton } from "./use-program-button";
 
@@ -114,13 +116,23 @@ export function PublicWorkout({ snapshot }: { snapshot: WorkoutShareSnapshot }) 
 const TRACK_UNIT: Record<string, string> = { duration: " s", carry: " m" };
 
 export function PublicProgram({ code, snapshot }: { code: string; snapshot: ProgramShareSnapshot }) {
+  const photo = programPhoto(snapshot);
+  const heading = (
+    <>
+      <Eyebrow>Shared program · {snapshot.days.length} days a week</Eyebrow>
+      <h1 className="mt-2 font-display display-tight text-44 text-balance text-text sm:text-72">{snapshot.name}</h1>
+    </>
+  );
   return (
     <article className="flex flex-col gap-8">
       <header>
-        <Eyebrow>
-          Shared program · {snapshot.days.length} days a week
-        </Eyebrow>
-        <h1 className="mt-2 font-display display-tight text-44 text-balance text-text sm:text-72">{snapshot.name}</h1>
+        {photo ? (
+          <PhotoHeader photo={photo} className="-mx-gutter h-88 sm:mx-0 sm:h-[440px] sm:rounded-card">
+            {heading}
+          </PhotoHeader>
+        ) : (
+          heading
+        )}
         {snapshot.summary ? <p className="mt-3 max-w-prose text-17 text-text-2">{snapshot.summary}</p> : null}
         <ul className="mt-4 flex flex-wrap gap-2 text-13 text-text-2">
           <li className="rounded-full border border-border px-3 py-1">{GOAL[snapshot.goal]}</li>

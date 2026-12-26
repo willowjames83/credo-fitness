@@ -443,7 +443,11 @@ form (`src/lib/movement-photos.ts`). An exercise without one shows a muscle tile
 lookalike. Where they are: the next session on Train (full width, title over it) and Today (fading
 in beside the text, so Start stays where it was), led by the session's first main lift; exercise
 rows; the logger header, small, with the full photo in the info sheet; the exercise page; four on
-the landing page. Text on a photo sits on its shaded part and uses the dark theme's tokens in both
+the landing page; behind a program's name (its page, the active plan, a shared program: the first
+day's lead lift); "Session done" and the workout share card's Photo style (the main lift that was
+done). Four screens have one fixed photo of their kind of training: the welcome step, sign-in and
+sign-up, Cardio and Stability. None on scores, Progress, Protein, Coach or settings: those are for
+reading and doing. Text on a photo sits on its shaded part and uses the dark theme's tokens in both
 themes. The people are AI-generated, so never present one as a member or a result. How the set was
 made and how to add to it: `scripts/photos/README.md`.
 

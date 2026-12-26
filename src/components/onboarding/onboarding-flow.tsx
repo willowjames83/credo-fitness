@@ -30,7 +30,9 @@ import { PILLAR_META } from "@/components/progress/pillar-meta";
 import { REP_RANGE_CHOICES, accessoryRange } from "@/lib/programming";
 import { cn } from "@/lib/cn";
 import { ChoiceList } from "./choice-list";
-import { PillarRing } from "./pillar-ring";
+import { MovementPhoto } from "@/components/exercises/movement-photo";
+import { PHOTOS } from "@/lib/movement-photos";
+import { PillarNames } from "./pillar-names";
 import { useKeyboardInset } from "./keyboard-inset";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
 import { PlanPreview } from "@/components/programs/plan-preview";
@@ -494,18 +496,22 @@ type StepProps = {
 
 function Welcome({ onStart }: { onStart: () => void }) {
   return (
-    <div className="flex flex-1 flex-col pt-safe lg:justify-center">
-      {/* On a phone the action sits at the thumb; on a desktop it follows the headline. */}
-      <div className="flex flex-1 flex-col items-center justify-center pt-6 lg:flex-none [@media(min-height:700px)]:pt-10 text-center">
-        <PillarRing />
-        <h1
-          tabIndex={-1}
-          className="mt-8 max-w-sm [@media(min-height:700px)]:mt-10 font-display display-tight text-balance text-30 min-[360px]:text-44 text-text outline-none"
-        >
-          Train for the body you want today, and need at 80.
-        </h1>
+    <div
+      data-theme="dark"
+      className="relative isolate -mx-gutter flex flex-1 flex-col justify-end overflow-hidden bg-bg px-gutter text-center text-text lg:mx-0 lg:my-10 lg:max-h-[800px] lg:rounded-card"
+    >
+      <MovementPhoto photo={PHOTOS["suitcase-carry"]} eager className="absolute inset-x-0 top-0 -z-10 h-4/5 w-full" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-t from-bg from-22% via-bg/75 via-42% to-transparent to-65%" />
+      <h1
+        tabIndex={-1}
+        className="mx-auto max-w-sm font-display display-tight text-balance text-30 text-text outline-none min-[360px]:text-44"
+      >
+        Train for the body you want today, and need at 80.
+      </h1>
+      <div className="mt-4">
+        <PillarNames />
       </div>
-      <div className="flex w-full flex-col items-center gap-2 pt-8 [@media(min-height:700px)]:pt-10 pb-[max(20px,var(--safe-bottom))]">
+      <div className="flex w-full flex-col items-center gap-2 pt-6 pb-[max(20px,var(--safe-bottom))]">
         <Button variant="ember" size="lg" block onClick={onStart}>
           Get started
         </Button>

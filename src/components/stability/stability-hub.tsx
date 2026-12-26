@@ -156,6 +156,9 @@ function StabilityHubContent() {
   );
 }
 
+/** The crop is wide and low, so it is set higher than the photo's own focus to keep the face in. */
+const HEADER_PHOTO = { ...PHOTOS["side-plank"], focusY: 45 };
+
 function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine) => void }) {
   const { data } = useUserData();
   const minutes = warmupLength.useValue() ?? 6;
@@ -196,19 +199,19 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
         className={cn("flex flex-col gap-4 transition-shadow duration-500", highlight && "ring-2 ring-stability")}
         data-testid="warmup-card"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <PhotoHeader photo={HEADER_PHOTO} className="-mx-4 -mt-4 h-56 rounded-t-card">
+          <div className="flex items-center justify-between gap-3">
             <p className="label-caps text-text-2">Today&apos;s warm-up</p>
-            <h2 id="warmup-title" className="mt-1 font-display display-tight text-30 text-balance">
-              {next ? `Before ${next.day.label}` : "General warm-up"}
-            </h2>
+            {doneToday ? (
+              <Badge tone="stability" className="shrink-0">
+                <Check className="size-3.5" aria-hidden /> Done today
+              </Badge>
+            ) : null}
           </div>
-          {doneToday ? (
-            <Badge tone="stability" className="shrink-0">
-              <Check className="size-3.5" aria-hidden /> Done today
-            </Badge>
-          ) : null}
-        </div>
+          <h2 id="warmup-title" className="mt-1 font-display display-tight text-30 text-balance text-text">
+            {next ? `Before ${next.day.label}` : "General warm-up"}
+          </h2>
+        </PhotoHeader>
 
         <SegmentedControl
           label="Warm-up length: short 4, standard 6 or thorough 10 minutes"

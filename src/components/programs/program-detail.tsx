@@ -32,6 +32,7 @@ import { BlockNote } from "@/components/workout/block-note";
 import { Disclosure } from "@/components/ui/disclosure";
 import { BLOCKS_EXPLAINER } from "@/lib/programming";
 import { useNow } from "@/lib/app-hooks";
+import { programPhoto } from "@/lib/movement-photos";
 import { ActionSheet } from "@/components/workout/logger-sheets";
 import { ProgramDays } from "./program-days";
 import { ProgramEditor } from "./program-editor";
@@ -169,6 +170,7 @@ function Detail({
         eyebrow={`${template ? "Library" : SOURCE_LABEL[program.source]} · ${LEVEL_LABEL[program.difficulty]} · ${program.days.length} days a week`}
         back="/app/train/programs"
         size="md"
+        photo={programPhoto(program, data.customExercises)}
         actions={
           !template ? (
             <>

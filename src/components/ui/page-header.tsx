@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
+import type { MovementPhoto } from "@/lib/movement-photos";
 import { IconButton } from "./icon-button";
 
 export interface PageHeaderProps {
@@ -21,6 +23,8 @@ export interface PageHeaderProps {
   children?: ReactNode;
   /** Title size: `lg` 44 px (default, top-level screens) or `md` 30 px (detail screens). */
   size?: "lg" | "md";
+  /** A movement photo behind the eyebrow and title. */
+  photo?: MovementPhoto | null;
   className?: string;
 }
 
@@ -45,6 +49,7 @@ export function PageHeader({
   actions,
   children,
   size = "lg",
+  photo,
   className,
 }: PageHeaderProps) {
   const router = useRouter();
@@ -104,6 +109,18 @@ export function PageHeader({
     </div>
   );
 
+  const heading = (
+    <>
+      {eyebrow ? <p className="mb-2 label-caps text-text-2">{eyebrow}</p> : null}
+      <h1
+        ref={titleRef}
+        className={cn("font-display display-tight text-balance text-text", size === "lg" ? "text-44" : "text-30")}
+      >
+        {title}
+      </h1>
+    </>
+  );
+
   return (
     <>
       {hasBar ? (
@@ -123,16 +140,13 @@ export function PageHeader({
           className,
         )}
       >
-        {eyebrow ? <p className="mb-2 label-caps text-text-2">{eyebrow}</p> : null}
-        <h1
-          ref={titleRef}
-          className={cn(
-            "font-display display-tight text-balance text-text",
-            size === "lg" ? "text-44" : "text-30",
-          )}
-        >
-          {title}
-        </h1>
+        {photo ? (
+          <PhotoHeader photo={photo} className="-mx-gutter h-64 sm:mx-0 sm:h-80 sm:rounded-card">
+            {heading}
+          </PhotoHeader>
+        ) : (
+          heading
+        )}
         {description ? <p className="mt-2 max-w-prose text-15 text-text-2">{description}</p> : null}
         {children ? <div className="mt-5">{children}</div> : null}
       </header>

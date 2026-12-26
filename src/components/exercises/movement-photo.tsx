@@ -46,16 +46,19 @@ export function MovementPhoto({ photo, eager, className }: { photo: Photo; eager
  *
  * - `cover`: the photo fills the area (give it a height); content sits on its shaded lower edge.
  * - `side`: the photo fades in on the right behind content that sets the height. Keep text that is
- *   not on the last line within the left 60%.
+ *   not on the last line within the left 60%. `mirror` turns the photo round when the person would
+ *   otherwise sit under the text.
  */
 export function PhotoHeader({
   photo,
   variant = "cover",
+  mirror,
   className,
   children,
 }: {
   photo: Photo;
   variant?: "cover" | "side";
+  mirror?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -63,8 +66,8 @@ export function PhotoHeader({
     return (
       <div data-theme="dark" className={cn("relative isolate overflow-hidden bg-bg text-text", className)}>
         <div className="absolute inset-y-0 right-0 -z-10 w-3/5">
-          <MovementPhoto photo={photo} eager className="size-full" />
-          <div className="absolute inset-0 bg-linear-to-r from-bg via-bg/80 via-33% to-transparent to-55%" />
+          <MovementPhoto photo={photo} eager className={cn("size-full", mirror && "-scale-x-100")} />
+          <div className="absolute -inset-x-px inset-y-0 bg-linear-to-r from-bg via-bg/80 via-33% to-transparent to-55%" />
           <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-bg via-bg/80 via-60% to-transparent" />
         </div>
         {children}

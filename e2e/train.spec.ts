@@ -71,6 +71,21 @@ test.describe("Train · Strength", () => {
     await expect(page.locator('main img:not([alt=""])')).toHaveCount(0);
   });
 
+  test("a finished session leads with the lift that was done, and so does its share card", async ({ page }) => {
+    await seed(page);
+    const workouts = await readLocal(page, "workouts");
+    const last = workouts.filter((w) => w.status === "completed").sort((a, b) => Number(b.startedAt) - Number(a.startedAt))[0]!;
+    await page.goto(`/app/train/session?summary=${encodeURIComponent(String(last.id))}`);
+    await expect(page.getByRole("heading", { name: "Session done" })).toBeVisible();
+    await expect(page.locator("header img")).toHaveAttribute("src", /^\/_next\/static\//);
+
+    await page.getByRole("button", { name: "Share workout" }).click();
+    const share = page.getByRole("dialog", { name: "Share this workout" });
+    await expect(share.getByRole("radio", { name: "Photo" })).toBeChecked();
+    await share.getByRole("radio", { name: "Ink" }).click();
+    await expect(share.getByRole("radio", { name: "Ink" })).toBeChecked();
+  });
+
   test("a demo opens in place of the photo, plays, and shows a mistake", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train/exercises/deadlift");

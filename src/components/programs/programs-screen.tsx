@@ -16,6 +16,8 @@ import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { blockLine } from "@/lib/programming";
+import { programPhoto } from "@/lib/movement-photos";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
 import { newId, now, put } from "@/data/repo";
 import { PROGRAM_TEMPLATES, isLive, nextSession, type Program } from "@/domain";
 import { BuildPlanSheet } from "./build-plan-sheet";
@@ -46,6 +48,7 @@ export function ProgramsScreen() {
   // The block position from the log (the same "Week 2 of 6" as the Train hub); `next.week` counts
   // program cycles for accessory rotation and is not what a lifter means by "week".
   const block = next ? blockLine(next.deload) : null;
+  const photo = active ? programPhoto(active, data.customExercises) : null;
   const adaptive = useCan("adaptive_plans");
   const aiPlans = useCan("ai_plans");
   const { ai } = useFeatures();
@@ -74,6 +77,30 @@ export function ProgramsScreen() {
     router.push(`/app/train/programs/${encodeURIComponent(p.id)}?edit=1`);
   }
 
+  const activeHeading = active ? (
+    <>
+      <div className="flex items-center gap-2">
+        <Badge tone="ember">Active</Badge>
+        <span className="label-caps text-text-3">{SOURCE_LABEL[active.source]}</span>
+      </div>
+      <Link
+        href={`/app/train/programs/${encodeURIComponent(active.id)}`}
+        className="group mt-3 flex items-center gap-2"
+      >
+        <h2 className="font-display display-tight text-30 text-text">{active.name}</h2>
+        <ChevronRight
+          aria-hidden
+          className="size-5 text-text-3 transition-transform group-active:translate-x-0.5"
+        />
+      </Link>
+      {next ? (
+        <p className="mt-1 text-15 text-text-2" data-testid="active-program-position">
+          {block ? `${block.title} · ` : ""}next: {next.day.label} (day {next.dayIndex + 1} of {active.days.length})
+        </p>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <Screen>
       <PageHeader
@@ -92,27 +119,15 @@ export function ProgramsScreen() {
           {active ? (
             <section
               aria-label="Active program"
-              className="rounded-card border border-border bg-surface p-4"
+              className="overflow-hidden rounded-card border border-border bg-surface p-4"
             >
-              <div className="flex items-center gap-2">
-                <Badge tone="ember">Active</Badge>
-                <span className="label-caps text-text-3">{SOURCE_LABEL[active.source]}</span>
-              </div>
-              <Link
-                href={`/app/train/programs/${encodeURIComponent(active.id)}`}
-                className="group mt-3 flex items-center gap-2"
-              >
-                <h2 className="font-display display-tight text-30 text-text">{active.name}</h2>
-                <ChevronRight
-                  aria-hidden
-                  className="size-5 text-text-3 transition-transform group-active:translate-x-0.5"
-                />
-              </Link>
-              {next ? (
-                <p className="mt-1 text-15 text-text-2" data-testid="active-program-position">
-                  {block ? `${block.title} · ` : ""}next: {next.day.label} (day {next.dayIndex + 1} of {active.days.length})
-                </p>
-              ) : null}
+              {photo ? (
+                <PhotoHeader photo={photo} className="-mx-4 -mt-4 h-60 last:-mb-4">
+                  {activeHeading}
+                </PhotoHeader>
+              ) : (
+                activeHeading
+              )}
               {isPlanStale(active, data) && !adaptive ? (
                 <UpgradePrompt
                   feature="adaptive_plans"
