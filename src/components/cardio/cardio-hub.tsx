@@ -5,8 +5,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight, Play, Plus } from "lucide-react";
 import { Screen } from "@/components/app/screen";
-import { Badge, Button, Card, Sheet, Skeleton } from "@/components/ui";
-import { Ring, ZoneBar } from "@/components/charts";
+import { Badge, Button, ProgressBar, Sheet, Skeleton } from "@/components/ui";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
+import { PHOTOS } from "@/lib/movement-photos";
+import { ZoneBar } from "@/components/charts";
 import { useUserData } from "@/data/hooks";
 import { CARDIO_PROTOCOL_LIST, CARDIO_PROTOCOLS } from "@/domain/cardio/protocols";
 import { activeElapsedS } from "@/domain/cardio/run-clock";
@@ -81,38 +83,30 @@ function CardioHubContent() {
         <ResumeBanner />
 
         <section aria-labelledby="cardio-week" className="flex flex-col gap-3">
-          <Card padding="md" className="flex flex-col gap-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h2 id="cardio-week" className="label-caps text-text-2">
-                  Zone 2 · this week
-                </h2>
-                <p className="mt-2 flex items-baseline gap-2">
-                  <span className="font-mono text-72 leading-none font-medium tracking-[-0.04em]" data-testid="zone2-minutes">
-                    {plan.zone2Minutes}
-                  </span>
-                  <span className="font-mono text-15 text-text-2">/ {plan.targetMinutes} min</span>
-                </p>
-                <p className="mt-2 text-15 text-text-2">
-                  {plan.status === "done"
-                    ? "Target reached"
-                    : `${plan.remainingMinutes} min to go · ${plan.daysLeft === 1 ? "last day" : `${plan.daysLeft} days left`}`}
-                </p>
-              </div>
-              <Ring
-                value={plan.zone2Minutes}
-                max={plan.targetMinutes}
-                size={80}
-                tone="cardio"
-                label={`Zone 2: ${plan.zone2Minutes} of ${plan.targetMinutes} minutes this week`}
-              >
-                <span className="font-mono text-15 font-medium">
-                  {Math.min(999, Math.round((plan.zone2Minutes / plan.targetMinutes) * 100))}%
-                </span>
-              </Ring>
-            </div>
-
-          </Card>
+          <PhotoHeader photo={PHOTOS.rowing} variant="side" mirror className="rounded-card border border-border p-4">
+            <h2 id="cardio-week" className="label-caps text-text-2">
+              Zone 2 · this week
+            </h2>
+            <p className="mt-2 flex items-baseline gap-2">
+              <span className="font-mono text-72 leading-none font-medium tracking-[-0.04em]" data-testid="zone2-minutes">
+                {plan.zone2Minutes}
+              </span>
+              <span className="font-mono text-15 text-text-2">/ {plan.targetMinutes} min</span>
+            </p>
+            <p className="mt-2 text-15 text-text-2">
+              {plan.status === "done"
+                ? "Target reached"
+                : `${plan.remainingMinutes} min to go · ${plan.daysLeft === 1 ? "last day" : `${plan.daysLeft} days left`}`}
+            </p>
+            <ProgressBar
+              value={plan.zone2Minutes}
+              max={plan.targetMinutes}
+              tone="cardio"
+              hideLabel
+              label={`Zone 2: ${plan.zone2Minutes} of ${plan.targetMinutes} minutes this week`}
+              className="mt-4"
+            />
+          </PhotoHeader>
 
           {/* Logging is the job here: what it was, then how long. */}
           <div role="group" aria-label="Log cardio" className="grid grid-cols-3 gap-2" data-testid="quick-cardio">

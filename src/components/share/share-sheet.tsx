@@ -19,6 +19,7 @@ import {
 } from "@/domain";
 import { programShareSnapshot, workoutShareSnapshot, type ShareSnapshot } from "@/domain/coach";
 import { cn } from "@/lib/cn";
+import { workoutPhoto, type MovementPhoto } from "@/lib/movement-photos";
 import { createShareLink } from "./api";
 import {
   CARD_DIMENSIONS,
@@ -109,18 +110,23 @@ function ShareContent(props: ShareSheetProps) {
     return null;
   }, [kind, source, snapshot, mass, delta, data.customExercises]);
 
-  return <ShareBody model={model} snapshot={snapshot} />;
+  const photo = kind === "workout" ? workoutPhoto(source as Workout, data.customExercises) : null;
+
+  return <ShareBody model={model} snapshot={snapshot} photo={photo} />;
 }
 
 function ShareBody({
   model,
   snapshot,
+  photo,
 }: {
   model: CardModel | null;
   snapshot: ShareSnapshot | null;
+  /** The lift the workout was led by; adds the Photo card and starts on it. */
+  photo: MovementPhoto | null;
 }) {
   const { resolved } = useTheme();
-  const [variant, setVariant] = useState<CardVariant>(resolved === "dark" ? "ink" : "paper");
+  const [variant, setVariant] = useState<CardVariant>(photo ? "photo" : resolved === "dark" ? "ink" : "paper");
   const [size, setSize] = useState<CardSize>("square");
   const [rendering, setRendering] = useState(true);
   const [busy, setBusy] = useState<"share" | "download" | "link" | null>(null);
@@ -135,17 +141,17 @@ function ShareBody({
   useEffect(() => {
     if (!model || !canvas.current) return;
     let live = true;
-    void renderCard(model, { variant, size, canvas: canvas.current })
+    void renderCard(model, { variant, size, photo, canvas: canvas.current, isCurrent: () => live })
       .catch(() => toast({ title: "Couldn't draw the card", type: "error" }))
       .finally(() => live && setRendering(false));
     return () => {
       live = false;
     };
-  }, [model, variant, size]);
+  }, [model, variant, size, photo]);
 
   async function pngFile(): Promise<File | null> {
     if (!model || !canvas.current) return null;
-    await renderCard(model, { variant, size, canvas: canvas.current });
+    await renderCard(model, { variant, size, photo, canvas: canvas.current });
     const blob = await canvasToPng(canvas.current);
     return new File([blob], cardFileName(model, size), { type: "image/png" });
   }
@@ -239,13 +245,14 @@ function ShareBody({
               style={{ aspectRatio: `${width} / ${height}` }}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className={cn("grid gap-3", photo ? "grid-cols-1 min-[480px]:grid-cols-2" : "grid-cols-2")}>
             <SegmentedControl
-              label="Card colours"
+              label="Card style"
               size="sm"
               value={variant}
               onValueChange={setVariant}
               options={[
+                ...(photo ? [{ value: "photo" as const, label: "Photo" }] : []),
                 { value: "paper", label: "Paper" },
                 { value: "ink", label: "Ink" },
               ]}

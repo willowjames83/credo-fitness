@@ -5,7 +5,7 @@ import type { CardVariant } from "./card-model";
 
 /**
  * Card colours come from the design tokens in `globals.css`: a probe element carrying
- * `data-theme="light"` (Paper) or `"dark"` (Ink) is measured, so a card always matches the app's
+ * `data-theme="light"` (Paper) or `"dark"` (Ink, Photo) is measured, so a card always matches the app's
  * palette and no colour is hard-coded here. Tracks are mixed like `--*-track` in the CSS.
  */
 
@@ -51,6 +51,12 @@ export function mix(a: string, b: string, p: number): string {
   if (!x || !y) return a;
   const c = x.map((v, i) => Math.round(v * p + y[i]! * (1 - p)));
   return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+/** The colour at an opacity, for shading over a photo. */
+export function alpha(color: string, a: number): string {
+  const c = parseColor(color);
+  return c ? `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})` : color;
 }
 
 const cache = new Map<CardVariant, CardPalette>();

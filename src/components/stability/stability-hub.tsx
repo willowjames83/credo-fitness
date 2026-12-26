@@ -4,7 +4,7 @@ import { useNow } from "@/lib/app-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, ChevronRight, Footprints, Play, Timer } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Footprints, Play, Plus, Timer } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import {
   Badge,
@@ -36,6 +36,9 @@ import type { BenchmarkId, MobilitySession } from "@/domain/types";
 import { ageFrom, dayKey } from "@/domain/units";
 
 import { cn } from "@/lib/cn";
+import { PHOTOS } from "@/lib/movement-photos";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
+import { ClassSheet } from "./class-sheet";
 import { KIND_LABEL, PLAYER_PATH, doseText, playerStore, startRoutine } from "./player-state";
 import { ProGate, UpgradePrompt } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
@@ -74,6 +77,7 @@ function StabilityHubContent() {
   const router = useRouter();
   const [routine, setRoutine] = useState<MobilityRoutine | null>(null);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [classOpen, setClassOpen] = useState(false);
   const routineSheet = useRef<Leave | null>(null);
 
   const play = (r: MobilityRoutine, source: "warmup" | "routine") => {
@@ -92,7 +96,19 @@ function StabilityHubContent() {
         >
           <WarmupCard now={now} onPlay={(r) => play(r, "warmup")} />
         </ProGate>
-        <ScoreRow now={now} />
+        <div className="flex flex-col gap-2">
+          <ScoreRow now={now} />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setClassOpen(true)}
+            className="flex min-h-13 w-full items-center gap-3 rounded-card border border-border bg-surface px-4 text-left active:bg-surface-2"
+          >
+            <Plus aria-hidden className="size-[18px] shrink-0 text-text-2" />
+            <span className="flex-1 text-15 font-medium text-text">Yoga or Pilates class</span>
+            <span className="text-13 font-medium text-stability-ink">Log</span>
+          </button>
+        </div>
 
         <section aria-labelledby="routines">
           <SectionHeader
@@ -128,6 +144,7 @@ function StabilityHubContent() {
         <MarkersCard now={now} />
         <RecentStability sessions={data.mobilitySessions} now={now} />
       </div>
+      <ClassSheet open={classOpen} onOpenChange={setClassOpen} />
       <RoutineSheet
         routine={routine}
         open={routineOpen}
@@ -138,6 +155,9 @@ function StabilityHubContent() {
     </Screen>
   );
 }
+
+/** The crop is wide and low, so it is set higher than the photo's own focus to keep the face in. */
+const HEADER_PHOTO = { ...PHOTOS["side-plank"], focusY: 45 };
 
 function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine) => void }) {
   const { data } = useUserData();
@@ -179,19 +199,19 @@ function WarmupCard({ now, onPlay }: { now: number; onPlay: (r: MobilityRoutine)
         className={cn("flex flex-col gap-4 transition-shadow duration-500", highlight && "ring-2 ring-stability")}
         data-testid="warmup-card"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+        <PhotoHeader photo={HEADER_PHOTO} className="-mx-4 -mt-4 h-56 rounded-t-card">
+          <div className="flex items-center justify-between gap-3">
             <p className="label-caps text-text-2">Today&apos;s warm-up</p>
-            <h2 id="warmup-title" className="mt-1 font-display display-tight text-30 text-balance">
-              {next ? `Before ${next.day.label}` : "General warm-up"}
-            </h2>
+            {doneToday ? (
+              <Badge tone="stability" className="shrink-0">
+                <Check className="size-3.5" aria-hidden /> Done today
+              </Badge>
+            ) : null}
           </div>
-          {doneToday ? (
-            <Badge tone="stability" className="shrink-0">
-              <Check className="size-3.5" aria-hidden /> Done today
-            </Badge>
-          ) : null}
-        </div>
+          <h2 id="warmup-title" className="mt-1 font-display display-tight text-30 text-balance text-text">
+            {next ? `Before ${next.day.label}` : "General warm-up"}
+          </h2>
+        </PhotoHeader>
 
         <SegmentedControl
           label="Warm-up length: short 4, standard 6 or thorough 10 minutes"

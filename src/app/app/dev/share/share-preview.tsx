@@ -19,14 +19,15 @@ import { useUserData } from "@/data/hooks";
 import { computeScores, getExercise, personalRecords, weekOverWeekDelta } from "@/domain";
 import { workoutShareSnapshot } from "@/domain/coach";
 import { useNow } from "@/lib/app-hooks";
+import { workoutPhoto, type MovementPhoto } from "@/lib/movement-photos";
 
-function Card({ model, variant, size }: { model: CardModel; variant: CardVariant; size: CardSize }) {
+function Card({ model, variant, size, photo }: { model: CardModel; variant: CardVariant; size: CardSize; photo?: MovementPhoto | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!ref.current) return;
-    void renderCard(model, { variant, size, canvas: ref.current }).then(() => setDone(true));
-  }, [model, variant, size]);
+    void renderCard(model, { variant, size, photo, canvas: ref.current }).then(() => setDone(true));
+  }, [model, variant, size, photo]);
   const { width, height } = CARD_DIMENSIONS[size];
   return (
     <figure className="flex flex-col gap-1.5">
@@ -59,6 +60,7 @@ export function SharePreview() {
     return {
       pr,
       workout,
+      photo: workout ? workoutPhoto(workout, data.customExercises) : null,
       scores,
       delta: weekOverWeekDelta(data, now).credo,
       program: data.programs[0] ?? null,
@@ -96,6 +98,12 @@ export function SharePreview() {
             <Card model={model} variant="ink" size="square" />
             <Card model={model} variant="paper" size="story" />
             <Card model={model} variant="ink" size="story" />
+            {model.kind === "workout" && content.photo ? (
+              <>
+                <Card model={model} variant="photo" size="square" photo={content.photo} />
+                <Card model={model} variant="photo" size="story" photo={content.photo} />
+              </>
+            ) : null}
           </div>
         </section>
       ))}

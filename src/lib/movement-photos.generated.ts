@@ -192,6 +192,18 @@ import inclineDbCurl from "@/assets/photos/incline-db-curl.webp";
 import inclineDbCurlThumb from "@/assets/photos/incline-db-curl-thumb.webp";
 import dbKickback from "@/assets/photos/db-kickback.webp";
 import dbKickbackThumb from "@/assets/photos/db-kickback-thumb.webp";
+import broadJump from "@/assets/photos/broad-jump.webp";
+import broadJumpThumb from "@/assets/photos/broad-jump-thumb.webp";
+import pistolSquat from "@/assets/photos/pistol-squat.webp";
+import pistolSquatThumb from "@/assets/photos/pistol-squat-thumb.webp";
+import skaterJump from "@/assets/photos/skater-jump.webp";
+import skaterJumpThumb from "@/assets/photos/skater-jump-thumb.webp";
+import singleLegBalanceReach from "@/assets/photos/single-leg-balance-reach.webp";
+import singleLegBalanceReachThumb from "@/assets/photos/single-leg-balance-reach-thumb.webp";
+import barbellRomanianDeadlift from "@/assets/photos/barbell-romanian-deadlift.webp";
+import barbellRomanianDeadliftThumb from "@/assets/photos/barbell-romanian-deadlift-thumb.webp";
+import dumbbellBentOverRow from "@/assets/photos/dumbbell-bent-over-row.webp";
+import dumbbellBentOverRowThumb from "@/assets/photos/dumbbell-bent-over-row-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -237,10 +249,10 @@ export const PHOTOS = {
   "incline-press": { src: inclinePress, thumb: inclinePressThumb, alt: "A man on an incline bench pressing two dumbbells", focusY: 45 },
   "incline-push-up": { src: inclinePushUp, thumb: inclinePushUpThumb, alt: "A woman doing a push-up with her hands on a bench", focusY: 35 },
   "kettlebell-swing": { src: kettlebellSwing, thumb: kettlebellSwingThumb, alt: "A woman at the top of a kettlebell swing, arms level, hips locked out", focusY: 5 },
-  "lat-pulldown": { src: latPulldown, thumb: latPulldownThumb, alt: "A man seated, pulling a wide bar down to his upper chest", focusY: 20 },
+  "lat-pulldown": { src: latPulldown, thumb: latPulldownThumb, alt: "A woman seated, pulling a wide bar down to his upper chest", focusY: 20 },
   "lateral-raise": { src: lateralRaise, thumb: lateralRaiseThumb, alt: "A woman holding two dumbbells out to the sides at shoulder height", focusY: 5 },
   "leg-press": { src: legPress, thumb: legPressThumb, alt: "A man in a leg press, knees bent, feet on the platform", focusY: 45 },
-  "lunge": { src: lunge, thumb: lungeThumb, alt: "A woman in a deep lunge with a dumbbell in each hand", focusY: 25 },
+  "lunge": { src: lunge, thumb: lungeThumb, alt: "A man in a deep lunge with a dumbbell in each hand", focusY: 25 },
   "machine-shoulder-press": { src: machineShoulderPress, thumb: machineShoulderPressThumb, alt: "A man seated in a shoulder press machine, pushing the handles up", focusY: 5 },
   "med-ball-chest-pass": { src: medBallChestPass, thumb: medBallChestPassThumb, alt: "A woman throwing a medicine ball from her chest at a wall", focusY: 20 },
   "overhead-press": { src: overheadPress, thumb: overheadPressThumb, alt: "A man standing with a barbell locked out overhead", focusY: 0 },
@@ -300,6 +312,12 @@ export const PHOTOS = {
   "kb-row": { src: kbRow, thumb: kbRowThumb, alt: "A man leaning forward with one hand on his front knee, pulling a kettlebell to his hip", focusY: 35 },
   "incline-db-curl": { src: inclineDbCurl, thumb: inclineDbCurlThumb, alt: "A woman sitting back on an incline bench, arms hanging straight down with a dumbbell in each hand", focusY: 50 },
   "db-kickback": { src: dbKickback, thumb: dbKickbackThumb, alt: "A woman bent forward with her arms straight back behind her, a dumbbell in each hand", focusY: 45 },
+  "broad-jump": { src: broadJump, thumb: broadJumpThumb, alt: "A man loading for a broad jump, hips back, arms swung behind him", focusY: 10 },
+  "pistol-squat": { src: pistolSquat, thumb: pistolSquatThumb, alt: "A woman low in a one-leg squat, the other leg and both arms straight out in front", focusY: 20 },
+  "skater-jump": { src: skaterJump, thumb: skaterJumpThumb, alt: "A man landing a sideways jump on one leg, the other leg behind him", focusY: 5 },
+  "single-leg-balance-reach": { src: singleLegBalanceReach, thumb: singleLegBalanceReachThumb, alt: "A woman balancing on one leg, reaching the other foot forward", focusY: 5 },
+  "barbell-romanian-deadlift": { src: barbellRomanianDeadlift, thumb: barbellRomanianDeadliftThumb, alt: "A man hinging at the hips, barbell close to his legs", focusY: 10 },
+  "dumbbell-bent-over-row": { src: dumbbellBentOverRow, thumb: dumbbellBentOverRowThumb, alt: "A man hinged forward, rowing two dumbbells to his ribs", focusY: 15 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -405,4 +423,10 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   kb_row: "kb-row",
   incline_db_curl: "incline-db-curl",
   db_kickback: "db-kickback",
+  broad_jump: "broad-jump",
+  pistol_squat: "pistol-squat",
+  skater_jump: "skater-jump",
+  single_leg_balance_reach: "single-leg-balance-reach",
+  rdl: "barbell-romanian-deadlift",
+  db_bent_over_row: "dumbbell-bent-over-row",
 };

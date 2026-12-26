@@ -1,9 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getExercise } from "@/domain";
+import { getExercise, type WorkoutExercise } from "@/domain";
 import manifest from "../../scripts/photos/photos.json";
-import { EXERCISE_PHOTO, PHOTOS, exercisePhoto, sessionPhoto } from "./movement-photos";
+import { EXERCISE_PHOTO, PHOTOS, exercisePhoto, programPhoto, sessionPhoto, workoutPhoto } from "./movement-photos";
 
 const DIR = join(__dirname, "../assets/photos");
 const ex = (...ids: string[]) => ids.map((exerciseId) => ({ exerciseId }));
@@ -44,5 +44,19 @@ describe("movement photos", () => {
     expect(sessionPhoto(ex("side_plank"))).toBe(PHOTOS["side-plank"]);
     expect(sessionPhoto(ex("custom_lift"))).toBeNull();
     expect(sessionPhoto([])).toBeNull();
+  });
+
+  it("leads a program with its first day's lift, and moves on when a day has no photo", () => {
+    expect(programPhoto({ days: [{ exercises: ex("deadlift") }, { exercises: ex("goblet_squat") }] })).toBe(PHOTOS.deadlift);
+    expect(programPhoto({ days: [{ exercises: ex("custom_lift") }, { exercises: ex("goblet_squat") }] })).toBe(PHOTOS["goblet-squat"]);
+    expect(programPhoto({ days: [] })).toBeNull();
+  });
+
+  it("shows only a lift that was done after a workout", () => {
+    const done = (exerciseId: string, completed: boolean, skipped = false) =>
+      ({ exerciseId, skipped, sets: [{ kind: "working", completedAt: completed ? 1 : null, reps: 5, massKg: 50 }] }) as unknown as WorkoutExercise;
+    const exercises = [done("deadlift", false), done("goblet_squat", true, true), done("bench_press", true)];
+    expect(workoutPhoto({ exercises })).toBe(PHOTOS["bench-press"]);
+    expect(workoutPhoto({ exercises: [done("deadlift", false)] })).toBeNull();
   });
 });

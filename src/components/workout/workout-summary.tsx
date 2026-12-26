@@ -17,6 +17,8 @@ import {
 } from "@/domain";
 import { cn } from "@/lib/cn";
 import { blockLine } from "@/lib/programming";
+import { workoutPhoto } from "@/lib/movement-photos";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
 import { SessionVolumeCard } from "@/components/volume/session-volume";
 import { durationText, nextStepText, setText, summaryHeadline, volumeText, weekHardSetsText } from "./format";
 import { SessionRecords } from "./session-records";
@@ -74,19 +76,36 @@ export function WorkoutSummary({ workout, data, unit, celebrate = false, actions
     celebrate && !reduced ? { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.12 + i * 0.05, duration: 0.3, ease: [0.22, 1, 0.36, 1] as const } } : {};
 
   const facts = o
-    ? [durationText(o.durationS), `${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`, o.volumeKg > 0 ? volumeText(o.volumeKg, unit) : null].filter(Boolean).join(" · ")
+    ? [durationText(o.durationS), `${o.workingSets} working ${o.workingSets === 1 ? "set" : "sets"}`, o.volumeKg > 0 ? volumeText(o.volumeKg, unit) : null]
+        .filter((f) => f !== null)
+        // Each fact stays whole when the line wraps.
+        .map((f) => f.replaceAll(" ", "\u00a0"))
+        .join(" · ")
     : null;
+
+  const photo = celebrate ? workoutPhoto(workout, custom) : null;
+  const heading = (
+    <>
+      <p className="label-caps text-text-2">{dateFmt.format(workout.startedAt)}</p>
+      <h1 className="mt-2 font-display display-tight text-44 text-text text-balance">{celebrate ? "Session done" : workout.name}</h1>
+      <p className="mt-1 text-15 text-text-2">
+        {celebrate ? <span className="text-text">{workout.name}</span> : null}
+        {celebrate && facts ? " · " : null}
+        {facts ? <span className="font-mono text-13">{facts}</span> : null}
+      </p>
+    </>
+  );
 
   return (
     <div className={cn("flex flex-col gap-6", className)}>
       <header>
-        <p className="label-caps text-text-2">{dateFmt.format(workout.startedAt)}</p>
-        <h1 className="mt-2 font-display display-tight text-44 text-text text-balance">{celebrate ? "Session done" : workout.name}</h1>
-        <p className="mt-1 text-15 text-text-2">
-          {celebrate ? <span className="text-text">{workout.name}</span> : null}
-          {celebrate && facts ? " · " : null}
-          {facts ? <span className="font-mono text-13">{facts}</span> : null}
-        </p>
+        {photo ? (
+          <PhotoHeader photo={photo} className="-mx-gutter h-72 sm:mx-0 sm:rounded-card">
+            {heading}
+          </PhotoHeader>
+        ) : (
+          heading
+        )}
       </header>
 
       {o ? (

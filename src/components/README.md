@@ -60,7 +60,7 @@ See them all with sample values at `/app/dev/ui` (dev only).
 - **ListRow** `{ title; description?; leading?; trailing?; chevron?; destructive?; href? | onClick? }` · **ListGroup** (card of rows with hairline dividers). App lists use plain rows: leave `leading` empty unless the icon carries meaning (e.g. an insight's kind). Exercise rows use `ExerciseRow`, which leads with a picture.
 - Quiet secondary actions: `Button variant="ghost" size="sm"` (text-2, darkens on hover). One ember button per screen.
 - **SectionHeader** `{ title; description?; action?; as?: "h2"|"h3" }`
-- **PageHeader** `{ title; eyebrow?; description?; back?: string|true; backLabel?; actions?; children?; size?: "lg"|"md" }` — 44 px serif title, compact sticky bar on scroll.
+- **PageHeader** `{ title; eyebrow?; description?; back?: string|true; backLabel?; actions?; children?; size?: "lg"|"md"; photo? }` — 44 px serif title, compact sticky bar on scroll. `photo` puts a movement photo behind the title.
 - **Stat** `{ label; value: number|string|null; unit?; delta?: {value,label?,goodWhen?: "up"|"down"|"neutral",context?}; size?: "sm"|"md"|"lg" }`
 - **Disclosure** `{ title; value?; variant?: "row"|"card"|"quiet"; defaultOpen?; open?; onOpenChange?; contentClassName? }` — the one detail-on-demand pattern: a real button with `aria-expanded`/`aria-controls`, a chevron that turns (no motion under reduced motion), content rendered only while open. `row` is a 52 px list row (inside a ListGroup or card), `card` the same row in its own bordered card, `quiet` a small text-2 trigger under a paragraph or form ("Details", "How blocks and deloads work"). Use it instead of `<details>` or a hand-built toggle.
 - **Divider** `{ label?; vertical? }` · **Spinner** `{ size?; label?: string|null }`
@@ -94,8 +94,8 @@ respect reduced motion.
 
 - **ExerciseThumb** `{ exercise; className? }`: 48 px square for a row, the exercise's photo or its muscle tile. Decorative; the name must be beside it.
 - **MovementPhoto** `{ photo; eager?; className? }`: a photo cropped to the box `className` gives it, kept on the movement.
-- **PhotoHeader** `{ photo; variant?: "cover"|"side"; className?; children }`: content over a photo. It is `data-theme="dark"`, so use the normal text tokens inside. `side` content sets the height; keep its text within the left 60% except on the last line.
+- **PhotoHeader** `{ photo; variant?: "cover"|"side"; mirror?; className?; children }`: content over a photo. It is `data-theme="dark"`, so use the normal text tokens inside. `side` content sets the height; keep its text within the left 60% except on the last line.
 
 - **ExerciseDemo** (`@/components/exercises/exercise-demo`) `{ exercise }`: the picture at the top of an exercise. Its photo, with "Watch demo" opening the 3D demo in the same place; only the button without a photo; nothing without either. Use this, not `MovementPhoto`, wherever someone is looking up how to do the movement.
 
-Get a photo from `exercisePhoto(id)` or `sessionPhoto(exercises, custom)` in `src/lib/movement-photos.ts`; both return null when nothing fits, and the screen must work without one.
+Get a photo from `exercisePhoto(id)`, `sessionPhoto(exercises, custom)`, `programPhoto(program, custom)` or `workoutPhoto(workout, custom)` (what was done) in `src/lib/movement-photos.ts`; all return null when nothing fits, and the screen must work without one.
