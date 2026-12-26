@@ -203,7 +203,9 @@ tempo, free); heart-rate zones (with the week's time in zones) from age or measu
 entry and estimate with age/sex norms; history. The Cardio score lives on Progress.
 
 **Train · Stability** — warm-up generated from today's session; McGill Big 3; mobility, stretch
-and balance routines with a guided player; balance and grip tests; session history.
+and balance routines with a guided player; a yoga or Pilates class logged in two taps, counting as
+one session (Pilates is stored as `mobility` with its name, so the data model is unchanged);
+balance and grip tests; session history.
 
 **Protein** — nutrition is one number: daily protein. No food diary, no calories, no macros.
 One-tap quick adds (10–50 g), a custom amount, saved presets ("Morning shake · 30 g"), a lookup of

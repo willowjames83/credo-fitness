@@ -4,7 +4,7 @@ import { useNow } from "@/lib/app-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookOpen, Check, ChevronRight, Footprints, Play, Timer } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Footprints, Play, Plus, Timer } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import {
   Badge,
@@ -36,6 +36,9 @@ import type { BenchmarkId, MobilitySession } from "@/domain/types";
 import { ageFrom, dayKey } from "@/domain/units";
 
 import { cn } from "@/lib/cn";
+import { PHOTOS } from "@/lib/movement-photos";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
+import { ClassSheet } from "./class-sheet";
 import { KIND_LABEL, PLAYER_PATH, doseText, playerStore, startRoutine } from "./player-state";
 import { ProGate, UpgradePrompt } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
@@ -74,6 +77,7 @@ function StabilityHubContent() {
   const router = useRouter();
   const [routine, setRoutine] = useState<MobilityRoutine | null>(null);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [classOpen, setClassOpen] = useState(false);
   const routineSheet = useRef<Leave | null>(null);
 
   const play = (r: MobilityRoutine, source: "warmup" | "routine") => {
@@ -92,7 +96,19 @@ function StabilityHubContent() {
         >
           <WarmupCard now={now} onPlay={(r) => play(r, "warmup")} />
         </ProGate>
-        <ScoreRow now={now} />
+        <div className="flex flex-col gap-2">
+          <ScoreRow now={now} />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setClassOpen(true)}
+            className="flex min-h-13 w-full items-center gap-3 rounded-card border border-border bg-surface px-4 text-left active:bg-surface-2"
+          >
+            <Plus aria-hidden className="size-[18px] shrink-0 text-text-2" />
+            <span className="flex-1 text-15 font-medium text-text">Yoga or Pilates class</span>
+            <span className="text-13 font-medium text-stability-ink">Log</span>
+          </button>
+        </div>
 
         <section aria-labelledby="routines">
           <SectionHeader
@@ -128,6 +144,7 @@ function StabilityHubContent() {
         <MarkersCard now={now} />
         <RecentStability sessions={data.mobilitySessions} now={now} />
       </div>
+      <ClassSheet open={classOpen} onOpenChange={setClassOpen} />
       <RoutineSheet
         routine={routine}
         open={routineOpen}

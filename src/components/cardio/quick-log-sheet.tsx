@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Chip, ChipGroup, Sheet, TextField, toast } from "@/components/ui";
+import { Button, Sheet, toast } from "@/components/ui";
 import { create } from "@/data/repo";
 import { useNow } from "@/lib/app-hooks";
-import { addDays } from "@/domain";
 import type { CardioProtocol, CardioSession } from "@/domain/types";
+import { DurationAndDay, useQuickLog } from "./quick-log-fields";
 import type { SessionDraft } from "./session-sheet";
 import { useOpenKey } from "./use-open-key";
 
@@ -17,7 +17,6 @@ export const QUICK_CARDIO: ReadonlyArray<{ protocol: CardioProtocol; label: stri
 ];
 
 const PRESETS = [15, 20, 30, 45, 60] as const;
-const MAX_MIN = 600;
 
 /**
  * Log cardio in two taps: how long (a preset or a number) and save. It counts as finishing now,
@@ -46,21 +45,13 @@ function QuickLogForm({
 }) {
   const now = useNow();
   const kind = QUICK_CARDIO.find((q) => q.protocol === protocol) ?? QUICK_CARDIO[0]!;
-  const [minutes, setMinutes] = useState<number | null>(null);
-  const [day, setDay] = useState<"today" | "yesterday">("today");
-  const [tried, setTried] = useState(false);
+  const log = useQuickLog(now);
+  const { minutes, startedAt, durationS } = log;
   const [saving, setSaving] = useState(false);
-
-  const valid = minutes != null && minutes >= 1 && minutes <= MAX_MIN;
-  const error = tried && !valid ? (minutes != null && minutes > MAX_MIN ? `Up to ${MAX_MIN} minutes` : "How many minutes?") : undefined;
-  const durationS = (minutes ?? 0) * 60;
-  // Finished now (or at this time yesterday): it started that long before.
-  const startedAt = (day === "today" ? now : addDays(now, -1)) - durationS * 1000;
   const draft = (): SessionDraft => ({ type: "other", protocol, startedAt, durationS });
 
   const save = async () => {
-    setTried(true);
-    if (!valid) return;
+    if (!log.check()) return;
     setSaving(true);
     try {
       const saved: CardioSession | undefined = await create("cardioSessions", {
@@ -112,44 +103,7 @@ function QuickLogForm({
       }
     >
       <div className="flex flex-col gap-5 pb-2">
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-15 font-medium text-text">How long?</legend>
-          <ChipGroup
-            label="Quick picks"
-            value={minutes != null && (PRESETS as readonly number[]).includes(minutes) ? String(minutes) : null}
-            onValueChange={(v) => v && setMinutes(Number(v))}
-          >
-            {PRESETS.map((m) => (
-              <Chip key={m} value={String(m)}>
-                <span className="font-mono">{m}</span> min
-              </Chip>
-            ))}
-          </ChipGroup>
-          <TextField
-            label="Minutes"
-            hideLabel
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={MAX_MIN}
-            placeholder="Or type minutes"
-            value={minutes ?? ""}
-            onChange={(e) => setMinutes(e.target.value === "" ? null : Math.round(Number(e.target.value)))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void save();
-            }}
-            trailing={<span className="text-15 text-text-2">min</span>}
-            error={error}
-            inputClassName="font-mono text-17"
-          />
-        </fieldset>
-        <fieldset className="flex flex-col">
-          <legend className="mb-3 text-15 font-medium text-text">When?</legend>
-          <ChipGroup label="When" value={day} onValueChange={(v) => v && setDay(v as "today" | "yesterday")}>
-            <Chip value="today">Today</Chip>
-            <Chip value="yesterday">Yesterday</Chip>
-          </ChipGroup>
-        </fieldset>
+        <DurationAndDay log={log} presets={PRESETS} onEnter={() => void save()} />
       </div>
     </Sheet>
   );

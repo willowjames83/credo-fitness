@@ -47,6 +47,24 @@ test("?warmup=next brings the warm-up into view", async ({ page }) => {
   await expect(page.getByTestId("warmup-card")).toBeInViewport();
 });
 
+test("a Pilates or yoga class counts as a stability session", async ({ page }) => {
+  await seed(page);
+  const count = async () => Number(/This week: (\d+)/.exec((await page.getByTestId("stability-week").textContent()) ?? "")?.[1]);
+  const before = await count();
+  await page.getByRole("button", { name: /Yoga or Pilates class/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Log a class" });
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toContainText("How many minutes?");
+  await sheet.getByText("Pilates", { exact: true }).click();
+  await sheet.getByLabel("Minutes").fill("1");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByTestId("recent-stability").locator("li").first()).toContainText("Pilates");
+  await expect.poll(count).toBe(before + 1);
+  const saved = (await readLocal(page, "mobilitySessions")).filter((m) => m.routineName === "Pilates");
+  expect(saved).toMatchObject([{ kind: "mobility", durationS: 60 }]);
+});
+
 test("play a routine from its detail sheet", async ({ page }) => {
   await page.clock.install();
   await seed(page);
