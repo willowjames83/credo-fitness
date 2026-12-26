@@ -70,5 +70,10 @@
   "band-pull-apart": { "crop": [20, 30, 440], "focusY": 20, "alt": "A woman pulling a band apart at chest height, arms straight out to the sides", "exercises": ["band_pull_apart"] },
   "med-ball-slam": { "crop": [65, 0, 350], "focusY": 0, "alt": "A man holding a heavy ball overhead, about to slam it down", "exercises": ["med_ball_slam"] },
   "kb-overhead-carry": { "crop": [75, 5, 330], "focusY": 5, "alt": "A woman walking with a kettlebell locked out overhead in one hand", "exercises": ["kb_overhead_carry"] },
-  "bear-plank": { "crop": [5, 70, 470], "focusY": 45, "alt": "A man on his hands and toes, knees bent and hovering under his hips, back flat", "exercises": ["bear_plank"] }
+  "bear-plank": { "crop": [5, 70, 470], "focusY": 45, "alt": "A man on his hands and toes, knees bent and hovering under his hips, back flat", "exercises": ["bear_plank"] },
+  "goblet-carry": { "crop": [70, 5, 330], "focusY": 10, "alt": "A man walking with a kettlebell held against his chest by the sides of its handle", "exercises": ["goblet_carry"] },
+  "kb-deadlift": { "crop": [8, 45, 465], "focusY": 35, "alt": "A man hinged at the hips, back flat, both hands on the handle of one kettlebell", "exercises": ["kb_deadlift"] },
+  "suitcase-deadlift": { "crop": [40, 10, 380], "focusY": 15, "alt": "A woman standing tall with one dumbbell at her side, shoulders level", "exercises": ["suitcase_deadlift"] },
+  "farmer-march": { "crop": [15, 5, 435], "focusY": 15, "alt": "A man holding two dumbbells at his sides, one knee lifted to hip height", "exercises": ["farmer_march"] },
+  "renegade-row": { "crop": [5, 60, 470], "focusY": 40, "alt": "A man in a plank on two dumbbells, rowing one up to his ribs", "exercises": ["renegade_row"] }
 }

@@ -144,6 +144,16 @@ import kbOverheadCarry from "@/assets/photos/kb-overhead-carry.webp";
 import kbOverheadCarryThumb from "@/assets/photos/kb-overhead-carry-thumb.webp";
 import bearPlank from "@/assets/photos/bear-plank.webp";
 import bearPlankThumb from "@/assets/photos/bear-plank-thumb.webp";
+import gobletCarry from "@/assets/photos/goblet-carry.webp";
+import gobletCarryThumb from "@/assets/photos/goblet-carry-thumb.webp";
+import kbDeadlift from "@/assets/photos/kb-deadlift.webp";
+import kbDeadliftThumb from "@/assets/photos/kb-deadlift-thumb.webp";
+import suitcaseDeadlift from "@/assets/photos/suitcase-deadlift.webp";
+import suitcaseDeadliftThumb from "@/assets/photos/suitcase-deadlift-thumb.webp";
+import farmerMarch from "@/assets/photos/farmer-march.webp";
+import farmerMarchThumb from "@/assets/photos/farmer-march-thumb.webp";
+import renegadeRow from "@/assets/photos/renegade-row.webp";
+import renegadeRowThumb from "@/assets/photos/renegade-row-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -228,6 +238,11 @@ export const PHOTOS = {
   "med-ball-slam": { src: medBallSlam, thumb: medBallSlamThumb, alt: "A man holding a heavy ball overhead, about to slam it down", focusY: 0 },
   "kb-overhead-carry": { src: kbOverheadCarry, thumb: kbOverheadCarryThumb, alt: "A woman walking with a kettlebell locked out overhead in one hand", focusY: 5 },
   "bear-plank": { src: bearPlank, thumb: bearPlankThumb, alt: "A man on his hands and toes, knees bent and hovering under his hips, back flat", focusY: 45 },
+  "goblet-carry": { src: gobletCarry, thumb: gobletCarryThumb, alt: "A man walking with a kettlebell held against his chest by the sides of its handle", focusY: 10 },
+  "kb-deadlift": { src: kbDeadlift, thumb: kbDeadliftThumb, alt: "A man hinged at the hips, back flat, both hands on the handle of one kettlebell", focusY: 35 },
+  "suitcase-deadlift": { src: suitcaseDeadlift, thumb: suitcaseDeadliftThumb, alt: "A woman standing tall with one dumbbell at her side, shoulders level", focusY: 15 },
+  "farmer-march": { src: farmerMarch, thumb: farmerMarchThumb, alt: "A man holding two dumbbells at his sides, one knee lifted to hip height", focusY: 15 },
+  "renegade-row": { src: renegadeRow, thumb: renegadeRowThumb, alt: "A man in a plank on two dumbbells, rowing one up to his ribs", focusY: 40 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -308,4 +323,9 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   med_ball_slam: "med-ball-slam",
   kb_overhead_carry: "kb-overhead-carry",
   bear_plank: "bear-plank",
+  goblet_carry: "goblet-carry",
+  kb_deadlift: "kb-deadlift",
+  suitcase_deadlift: "suitcase-deadlift",
+  farmer_march: "farmer-march",
+  renegade_row: "renegade-row",
 };
