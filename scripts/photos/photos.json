@@ -61,5 +61,9 @@
   "mountain-climber": { "crop": [10, 90, 460], "focusY": 70, "alt": "A man in a high plank driving one knee toward his chest", "exercises": ["mountain_climber"] },
   "overhead-tricep-ext": { "crop": [45, 15, 390], "focusY": 25, "alt": "A man seated on a bench holding one dumbbell overhead with both hands", "exercises": ["overhead_tricep_ext"] },
   "single-leg-glute-bridge": { "crop": [10, 130, 465], "focusY": 85, "alt": "A woman lying on her back, hips raised on one foot, the other leg straight", "exercises": ["single_leg_glute_bridge"] },
-  "superman": { "crop": [0, 120, 480], "focusY": 95, "alt": "A woman lying face down on a mat, arms and legs lifted off the floor", "exercises": ["superman"] }
+  "superman": { "crop": [0, 120, 480], "focusY": 95, "alt": "A woman lying face down on a mat, arms and legs lifted off the floor", "exercises": ["superman"] },
+  "concentration-curl": { "crop": [50, 80, 400], "focusY": 35, "alt": "A woman seated on a bench, elbow braced against her thigh, curling a dumbbell", "exercises": ["concentration_curl"] },
+  "hanging-knee-raise": { "crop": [25, 0, 430], "focusY": 5, "alt": "A man hanging from a bar with both knees pulled up to hip height", "exercises": ["hanging_knee_raise"] },
+  "bodyweight-split-squat": { "crop": [45, 90, 435], "focusY": 70, "alt": "A man low in a split squat, back knee just off the floor", "exercises": ["split_squat"] },
+  "bear-crawl": { "crop": [10, 70, 465], "focusY": 40, "alt": "A man on his hands and toes, back flat, knees hovering just off the floor", "exercises": ["bear_crawl"] }
 }

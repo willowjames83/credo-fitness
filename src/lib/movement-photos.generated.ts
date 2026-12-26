@@ -126,6 +126,14 @@ import singleLegGluteBridge from "@/assets/photos/single-leg-glute-bridge.webp";
 import singleLegGluteBridgeThumb from "@/assets/photos/single-leg-glute-bridge-thumb.webp";
 import superman from "@/assets/photos/superman.webp";
 import supermanThumb from "@/assets/photos/superman-thumb.webp";
+import concentrationCurl from "@/assets/photos/concentration-curl.webp";
+import concentrationCurlThumb from "@/assets/photos/concentration-curl-thumb.webp";
+import hangingKneeRaise from "@/assets/photos/hanging-knee-raise.webp";
+import hangingKneeRaiseThumb from "@/assets/photos/hanging-knee-raise-thumb.webp";
+import bodyweightSplitSquat from "@/assets/photos/bodyweight-split-squat.webp";
+import bodyweightSplitSquatThumb from "@/assets/photos/bodyweight-split-squat-thumb.webp";
+import bearCrawl from "@/assets/photos/bear-crawl.webp";
+import bearCrawlThumb from "@/assets/photos/bear-crawl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -201,6 +209,10 @@ export const PHOTOS = {
   "overhead-tricep-ext": { src: overheadTricepExt, thumb: overheadTricepExtThumb, alt: "A man seated on a bench holding one dumbbell overhead with both hands", focusY: 25 },
   "single-leg-glute-bridge": { src: singleLegGluteBridge, thumb: singleLegGluteBridgeThumb, alt: "A woman lying on her back, hips raised on one foot, the other leg straight", focusY: 85 },
   "superman": { src: superman, thumb: supermanThumb, alt: "A woman lying face down on a mat, arms and legs lifted off the floor", focusY: 95 },
+  "concentration-curl": { src: concentrationCurl, thumb: concentrationCurlThumb, alt: "A woman seated on a bench, elbow braced against her thigh, curling a dumbbell", focusY: 35 },
+  "hanging-knee-raise": { src: hangingKneeRaise, thumb: hangingKneeRaiseThumb, alt: "A man hanging from a bar with both knees pulled up to hip height", focusY: 5 },
+  "bodyweight-split-squat": { src: bodyweightSplitSquat, thumb: bodyweightSplitSquatThumb, alt: "A man low in a split squat, back knee just off the floor", focusY: 70 },
+  "bear-crawl": { src: bearCrawl, thumb: bearCrawlThumb, alt: "A man on his hands and toes, back flat, knees hovering just off the floor", focusY: 40 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -272,4 +284,8 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   overhead_tricep_ext: "overhead-tricep-ext",
   single_leg_glute_bridge: "single-leg-glute-bridge",
   superman: "superman",
+  concentration_curl: "concentration-curl",
+  hanging_knee_raise: "hanging-knee-raise",
+  split_squat: "bodyweight-split-squat",
+  bear_crawl: "bear-crawl",
 };
