@@ -134,6 +134,16 @@ import bodyweightSplitSquat from "@/assets/photos/bodyweight-split-squat.webp";
 import bodyweightSplitSquatThumb from "@/assets/photos/bodyweight-split-squat-thumb.webp";
 import bearCrawl from "@/assets/photos/bear-crawl.webp";
 import bearCrawlThumb from "@/assets/photos/bear-crawl-thumb.webp";
+import pushPress from "@/assets/photos/push-press.webp";
+import pushPressThumb from "@/assets/photos/push-press-thumb.webp";
+import bandPullApart from "@/assets/photos/band-pull-apart.webp";
+import bandPullApartThumb from "@/assets/photos/band-pull-apart-thumb.webp";
+import medBallSlam from "@/assets/photos/med-ball-slam.webp";
+import medBallSlamThumb from "@/assets/photos/med-ball-slam-thumb.webp";
+import kbOverheadCarry from "@/assets/photos/kb-overhead-carry.webp";
+import kbOverheadCarryThumb from "@/assets/photos/kb-overhead-carry-thumb.webp";
+import bearPlank from "@/assets/photos/bear-plank.webp";
+import bearPlankThumb from "@/assets/photos/bear-plank-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -213,6 +223,11 @@ export const PHOTOS = {
   "hanging-knee-raise": { src: hangingKneeRaise, thumb: hangingKneeRaiseThumb, alt: "A man hanging from a bar with both knees pulled up to hip height", focusY: 5 },
   "bodyweight-split-squat": { src: bodyweightSplitSquat, thumb: bodyweightSplitSquatThumb, alt: "A man low in a split squat, back knee just off the floor", focusY: 70 },
   "bear-crawl": { src: bearCrawl, thumb: bearCrawlThumb, alt: "A man on his hands and toes, back flat, knees hovering just off the floor", focusY: 40 },
+  "push-press": { src: pushPress, thumb: pushPressThumb, alt: "A man standing tall with a barbell locked out overhead", focusY: 10 },
+  "band-pull-apart": { src: bandPullApart, thumb: bandPullApartThumb, alt: "A woman pulling a band apart at chest height, arms straight out to the sides", focusY: 20 },
+  "med-ball-slam": { src: medBallSlam, thumb: medBallSlamThumb, alt: "A man holding a heavy ball overhead, about to slam it down", focusY: 0 },
+  "kb-overhead-carry": { src: kbOverheadCarry, thumb: kbOverheadCarryThumb, alt: "A woman walking with a kettlebell locked out overhead in one hand", focusY: 5 },
+  "bear-plank": { src: bearPlank, thumb: bearPlankThumb, alt: "A man on his hands and toes, knees bent and hovering under his hips, back flat", focusY: 45 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -288,4 +303,9 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   hanging_knee_raise: "hanging-knee-raise",
   split_squat: "bodyweight-split-squat",
   bear_crawl: "bear-crawl",
+  push_press: "push-press",
+  band_pull_apart: "band-pull-apart",
+  med_ball_slam: "med-ball-slam",
+  kb_overhead_carry: "kb-overhead-carry",
+  bear_plank: "bear-plank",
 };
