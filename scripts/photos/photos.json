@@ -85,5 +85,14 @@
   "band-straight-arm-pulldown": { "crop": [15, 5, 430], "focusY": 15, "alt": "A man pulling a high-anchored band down to his thighs with straight arms", "exercises": ["band_straight_arm_pulldown"] },
   "kb-single-leg-deadlift": { "crop": [0, 60, 430], "focusY": 40, "alt": "A woman hinged forward on one leg, the other reaching straight back, a kettlebell hanging from one hand", "exercises": ["kb_single_leg_deadlift"] },
   "landmine-squat": { "crop": [50, 75, 430], "focusY": 45, "alt": "A man in a deep squat holding the end of an anchored barbell at his chest", "exercises": ["landmine_squat"] },
-  "half-kneeling-cable-lift": { "crop": [0, 95, 440], "focusY": 40, "alt": "A woman kneeling on one knee, pulling a cable from low on one side up past the opposite shoulder", "exercises": ["half_kneeling_cable_lift"] }
+  "half-kneeling-cable-lift": { "crop": [0, 95, 440], "focusY": 40, "alt": "A woman kneeling on one knee, pulling a cable from low on one side up past the opposite shoulder", "exercises": ["half_kneeling_cable_lift"] },
+  "kb-goblet-squat": { "crop": [10, 97, 440], "focusY": 50, "alt": "A woman in a deep squat holding a kettlebell by its handle close to her chest", "exercises": ["kb_goblet_squat"] },
+  "suitcase-carry": { "crop": [60, 5, 350], "focusY": 25, "alt": "A man walking tall with one dumbbell at his side, the other hand empty", "exercises": ["suitcase_carry"] },
+  "push-up-plus": { "crop": [0, 80, 480], "focusY": 55, "alt": "A woman in a high plank on straight arms, hands under her shoulders", "exercises": ["push_up_plus"] },
+  "kb-suitcase-carry": { "crop": [40, 10, 385], "focusY": 25, "alt": "A woman walking tall with one kettlebell at her side, the other hand empty", "exercises": ["kb_suitcase_carry"] },
+  "db-front-squat": { "crop": [5, 72, 470], "focusY": 50, "alt": "A man in a deep squat with a dumbbell resting on each shoulder, elbows in front", "exercises": ["db_front_squat"] },
+  "cossack-squat": { "crop": [15, 65, 455], "focusY": 50, "alt": "A woman sitting deep onto one leg, the other leg straight out to the side with toes up", "exercises": ["cossack_squat"] },
+  "kb-row": { "crop": [0, 35, 480], "focusY": 35, "alt": "A man leaning forward with one hand on his front knee, pulling a kettlebell to his hip", "exercises": ["kb_row"] },
+  "incline-db-curl": { "crop": [0, 85, 480], "focusY": 50, "alt": "A woman sitting back on an incline bench, arms hanging straight down with a dumbbell in each hand", "exercises": ["incline_db_curl"] },
+  "db-kickback": { "crop": [10, 54, 470], "focusY": 45, "alt": "A woman bent forward with her arms straight back behind her, a dumbbell in each hand", "exercises": ["db_kickback"] }
 }
