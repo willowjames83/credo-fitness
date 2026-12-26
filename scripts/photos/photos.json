@@ -82,5 +82,8 @@
   "lateral-step-up": { "crop": [0, 20, 480], "focusY": 30, "alt": "A woman standing tall on one leg on a low box, the other foot off to the side", "exercises": ["lateral_step_up"] },
   "db-squeeze-press": { "crop": [5, 65, 470], "focusY": 45, "alt": "A man on a flat bench pressing two dumbbells held tightly together, palms facing in", "exercises": ["db_squeeze_press", "close_grip_db_press"] },
   "towel-wring": { "crop": [75, 15, 330], "focusY": 10, "alt": "A woman twisting a rolled towel hard between both hands", "exercises": ["towel_wring"] },
-  "band-straight-arm-pulldown": { "crop": [15, 5, 430], "focusY": 15, "alt": "A man pulling a high-anchored band down to his thighs with straight arms", "exercises": ["band_straight_arm_pulldown"] }
+  "band-straight-arm-pulldown": { "crop": [15, 5, 430], "focusY": 15, "alt": "A man pulling a high-anchored band down to his thighs with straight arms", "exercises": ["band_straight_arm_pulldown"] },
+  "kb-single-leg-deadlift": { "crop": [0, 60, 430], "focusY": 40, "alt": "A woman hinged forward on one leg, the other reaching straight back, a kettlebell hanging from one hand", "exercises": ["kb_single_leg_deadlift"] },
+  "landmine-squat": { "crop": [50, 75, 430], "focusY": 45, "alt": "A man in a deep squat holding the end of an anchored barbell at his chest", "exercises": ["landmine_squat"] },
+  "half-kneeling-cable-lift": { "crop": [0, 95, 440], "focusY": 40, "alt": "A woman kneeling on one knee, pulling a cable from low on one side up past the opposite shoulder", "exercises": ["half_kneeling_cable_lift"] }
 }

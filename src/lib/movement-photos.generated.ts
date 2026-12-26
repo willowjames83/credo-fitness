@@ -168,6 +168,12 @@ import towelWring from "@/assets/photos/towel-wring.webp";
 import towelWringThumb from "@/assets/photos/towel-wring-thumb.webp";
 import bandStraightArmPulldown from "@/assets/photos/band-straight-arm-pulldown.webp";
 import bandStraightArmPulldownThumb from "@/assets/photos/band-straight-arm-pulldown-thumb.webp";
+import kbSingleLegDeadlift from "@/assets/photos/kb-single-leg-deadlift.webp";
+import kbSingleLegDeadliftThumb from "@/assets/photos/kb-single-leg-deadlift-thumb.webp";
+import landmineSquat from "@/assets/photos/landmine-squat.webp";
+import landmineSquatThumb from "@/assets/photos/landmine-squat-thumb.webp";
+import halfKneelingCableLift from "@/assets/photos/half-kneeling-cable-lift.webp";
+import halfKneelingCableLiftThumb from "@/assets/photos/half-kneeling-cable-lift-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -264,6 +270,9 @@ export const PHOTOS = {
   "db-squeeze-press": { src: dbSqueezePress, thumb: dbSqueezePressThumb, alt: "A man on a flat bench pressing two dumbbells held tightly together, palms facing in", focusY: 45 },
   "towel-wring": { src: towelWring, thumb: towelWringThumb, alt: "A woman twisting a rolled towel hard between both hands", focusY: 10 },
   "band-straight-arm-pulldown": { src: bandStraightArmPulldown, thumb: bandStraightArmPulldownThumb, alt: "A man pulling a high-anchored band down to his thighs with straight arms", focusY: 15 },
+  "kb-single-leg-deadlift": { src: kbSingleLegDeadlift, thumb: kbSingleLegDeadliftThumb, alt: "A woman hinged forward on one leg, the other reaching straight back, a kettlebell hanging from one hand", focusY: 40 },
+  "landmine-squat": { src: landmineSquat, thumb: landmineSquatThumb, alt: "A man in a deep squat holding the end of an anchored barbell at his chest", focusY: 45 },
+  "half-kneeling-cable-lift": { src: halfKneelingCableLift, thumb: halfKneelingCableLiftThumb, alt: "A woman kneeling on one knee, pulling a cable from low on one side up past the opposite shoulder", focusY: 40 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -357,4 +366,7 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   close_grip_db_press: "db-squeeze-press",
   towel_wring: "towel-wring",
   band_straight_arm_pulldown: "band-straight-arm-pulldown",
+  kb_single_leg_deadlift: "kb-single-leg-deadlift",
+  landmine_squat: "landmine-squat",
+  half_kneeling_cable_lift: "half-kneeling-cable-lift",
 };
