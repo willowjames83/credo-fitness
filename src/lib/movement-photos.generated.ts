@@ -174,6 +174,24 @@ import landmineSquat from "@/assets/photos/landmine-squat.webp";
 import landmineSquatThumb from "@/assets/photos/landmine-squat-thumb.webp";
 import halfKneelingCableLift from "@/assets/photos/half-kneeling-cable-lift.webp";
 import halfKneelingCableLiftThumb from "@/assets/photos/half-kneeling-cable-lift-thumb.webp";
+import kbGobletSquat from "@/assets/photos/kb-goblet-squat.webp";
+import kbGobletSquatThumb from "@/assets/photos/kb-goblet-squat-thumb.webp";
+import suitcaseCarry from "@/assets/photos/suitcase-carry.webp";
+import suitcaseCarryThumb from "@/assets/photos/suitcase-carry-thumb.webp";
+import pushUpPlus from "@/assets/photos/push-up-plus.webp";
+import pushUpPlusThumb from "@/assets/photos/push-up-plus-thumb.webp";
+import kbSuitcaseCarry from "@/assets/photos/kb-suitcase-carry.webp";
+import kbSuitcaseCarryThumb from "@/assets/photos/kb-suitcase-carry-thumb.webp";
+import dbFrontSquat from "@/assets/photos/db-front-squat.webp";
+import dbFrontSquatThumb from "@/assets/photos/db-front-squat-thumb.webp";
+import cossackSquat from "@/assets/photos/cossack-squat.webp";
+import cossackSquatThumb from "@/assets/photos/cossack-squat-thumb.webp";
+import kbRow from "@/assets/photos/kb-row.webp";
+import kbRowThumb from "@/assets/photos/kb-row-thumb.webp";
+import inclineDbCurl from "@/assets/photos/incline-db-curl.webp";
+import inclineDbCurlThumb from "@/assets/photos/incline-db-curl-thumb.webp";
+import dbKickback from "@/assets/photos/db-kickback.webp";
+import dbKickbackThumb from "@/assets/photos/db-kickback-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -273,6 +291,15 @@ export const PHOTOS = {
   "kb-single-leg-deadlift": { src: kbSingleLegDeadlift, thumb: kbSingleLegDeadliftThumb, alt: "A woman hinged forward on one leg, the other reaching straight back, a kettlebell hanging from one hand", focusY: 40 },
   "landmine-squat": { src: landmineSquat, thumb: landmineSquatThumb, alt: "A man in a deep squat holding the end of an anchored barbell at his chest", focusY: 45 },
   "half-kneeling-cable-lift": { src: halfKneelingCableLift, thumb: halfKneelingCableLiftThumb, alt: "A woman kneeling on one knee, pulling a cable from low on one side up past the opposite shoulder", focusY: 40 },
+  "kb-goblet-squat": { src: kbGobletSquat, thumb: kbGobletSquatThumb, alt: "A woman in a deep squat holding a kettlebell by its handle close to her chest", focusY: 50 },
+  "suitcase-carry": { src: suitcaseCarry, thumb: suitcaseCarryThumb, alt: "A man walking tall with one dumbbell at his side, the other hand empty", focusY: 25 },
+  "push-up-plus": { src: pushUpPlus, thumb: pushUpPlusThumb, alt: "A woman in a high plank on straight arms, hands under her shoulders", focusY: 55 },
+  "kb-suitcase-carry": { src: kbSuitcaseCarry, thumb: kbSuitcaseCarryThumb, alt: "A woman walking tall with one kettlebell at her side, the other hand empty", focusY: 25 },
+  "db-front-squat": { src: dbFrontSquat, thumb: dbFrontSquatThumb, alt: "A man in a deep squat with a dumbbell resting on each shoulder, elbows in front", focusY: 50 },
+  "cossack-squat": { src: cossackSquat, thumb: cossackSquatThumb, alt: "A woman sitting deep onto one leg, the other leg straight out to the side with toes up", focusY: 50 },
+  "kb-row": { src: kbRow, thumb: kbRowThumb, alt: "A man leaning forward with one hand on his front knee, pulling a kettlebell to his hip", focusY: 35 },
+  "incline-db-curl": { src: inclineDbCurl, thumb: inclineDbCurlThumb, alt: "A woman sitting back on an incline bench, arms hanging straight down with a dumbbell in each hand", focusY: 50 },
+  "db-kickback": { src: dbKickback, thumb: dbKickbackThumb, alt: "A woman bent forward with her arms straight back behind her, a dumbbell in each hand", focusY: 45 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -369,4 +396,13 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   kb_single_leg_deadlift: "kb-single-leg-deadlift",
   landmine_squat: "landmine-squat",
   half_kneeling_cable_lift: "half-kneeling-cable-lift",
+  kb_goblet_squat: "kb-goblet-squat",
+  suitcase_carry: "suitcase-carry",
+  push_up_plus: "push-up-plus",
+  kb_suitcase_carry: "kb-suitcase-carry",
+  db_front_squat: "db-front-squat",
+  cossack_squat: "cossack-squat",
+  kb_row: "kb-row",
+  incline_db_curl: "incline-db-curl",
+  db_kickback: "db-kickback",
 };
