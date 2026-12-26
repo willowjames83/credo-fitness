@@ -174,3 +174,28 @@ test("a category that is off leaves Today and the tabs; its page and its data st
   await expect(page.getByTestId("week-strip-count")).toBeVisible();
   await expect(page.getByRole("heading", { name: "This week" })).toHaveCount(0);
 });
+
+test("five or six categories fill two rows, with no blank cells", async ({ page }) => {
+  await seed(page, { plan: "trial", next: "/app/you/score" });
+  for (const [name, rows] of [["Sleep", [3, 2]], ["Mind", [3, 3]]] as const) {
+    await page.goto("/app/you/score");
+    await page.getByRole("switch", { name: new RegExp(`^${name}`) }).click();
+    await page.goto("/app");
+    const cards = page.getByTestId("pillar-cards");
+    await expect(cards.getByRole("listitem")).toHaveCount(rows[0] + rows[1]);
+    const right = (await cards.boundingBox())!;
+    const boxes = await cards.getByRole("listitem").evaluateAll((cells) =>
+      cells.map((c) => c.getBoundingClientRect()).map(({ top, right }) => ({ top, right })));
+    const tops = [...new Set(boxes.map((b) => b.top))];
+    expect(tops.map((t) => boxes.filter((b) => b.top === t).length)).toEqual([...rows]);
+    // The last cell of each row reaches the edge (inside the 1 px border).
+    for (const t of tops) {
+      const edge = Math.max(...boxes.filter((b) => b.top === t).map((b) => b.right));
+      expect(Math.abs(edge - (right.x + right.width))).toBeLessThanOrEqual(2);
+    }
+    if (process.env.SHOTS) for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({ path: `${process.env.SHOTS}/cat-${name}-${colorScheme}.png` });
+    }
+  }
+});

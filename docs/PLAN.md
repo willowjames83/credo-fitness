@@ -69,7 +69,7 @@ sync across devices. No feature runs on mock data.
   the browser's Back goes one step back, and a link past unanswered steps starts at the first gap.
 
 **Today** — Credo Score ring and a cell per category that counts (each with its week-over-week
-delta; more than four wrap to a second row) with the weakest pillar flagged and one nudge;
+delta; more than four split over two full rows) with the weakest pillar flagged and one nudge;
 today's session with a single Start action; *Your week*, the week's strength sessions side by
 side (done ones open their session, the next opens Train, later ones the plan; it scrolls
 sideways; `weekSessionsPlan`) with the one count of them ("2 of 3 done") and the training streak; a check-in chip per daily category that is on (two taps to log,

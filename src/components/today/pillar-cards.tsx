@@ -18,25 +18,31 @@ export interface PillarCardData {
 
 /**
  * The scores of the categories that count, as one surface: name, score, one-word level. Up to
- * four sit in a row; more wrap to a second row of four. Each cell links to its breakdown.
+ * four sit in a row; more split over two full rows, the longer first (five are three and two).
+ * Each cell links to its breakdown.
  * `locked` categories (Free) show "Pro" in place of the score.
  */
 export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; locked?: ScoreCategory[] }) {
-  const cols = Math.min(4, Math.max(1, pillars.length));
+  const count = pillars.length;
+  const top = count > 4 ? Math.ceil(count / 2) : Math.max(1, count);
+  const bottom = count - top;
+  // Columns that both rows divide evenly, so each row fills the width.
+  const cols = top * (bottom || 1);
   return (
     <ul
+      data-testid="pillar-cards"
       // 1 px gaps over the border colour draw the dividers, whatever the number of cells.
       className="grid gap-px overflow-hidden rounded-card border border-border bg-border"
       style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
     >
-      {pillars.map((p) => {
+      {pillars.map((p, i) => {
         const meta = PILLAR_META[p.pillar];
         const isLocked = locked?.includes(p.pillar);
         const label = isLocked
           ? `${meta.name}: score with Pro`
           : `${meta.name} ${p.score ?? "not scored yet"}${p.score != null ? `, ${p.tier}` : ""}${p.delta ? `, ${fmtSigned(p.delta)} this week` : ""}${p.weakest ? ", weakest pillar" : ""}`;
         return (
-          <li key={p.pillar} className="bg-surface">
+          <li key={p.pillar} className="bg-surface" style={{ gridColumn: `span ${cols / (i < top ? top : bottom)}` }}>
             <Link
               href={`/app/progress/${p.pillar}`}
               aria-label={label}
@@ -75,10 +81,6 @@ export function PillarCards({ pillars, locked }: { pillars: PillarCardData[]; lo
           </li>
         );
       })}
-      {/* Blank cells finish a part-filled last row, so the dividers' colour never shows as a block. */}
-      {Array.from({ length: (cols - (pillars.length % cols)) % cols }, (_, i) => (
-        <li key={`blank-${i}`} aria-hidden className="bg-surface" />
-      ))}
     </ul>
   );
 }
