@@ -224,5 +224,10 @@
   "hanging-windshield-wiper": { "crop": [2, 2, 475], "focusY": 5, "alt": "A man hanging from a bar with straight legs raised and swung over to one side", "exercises": ["hanging_windshield_wiper"] },
   "med-ball-rotational-throw": { "crop": [2, 70, 475], "focusY": 10, "alt": "A woman side-on to a wall, medicine ball loaded at her back hip ready to throw", "exercises": ["med_ball_rotational_throw"] },
   "glute-ham-raise": { "crop": [2, 12, 475], "focusY": 4, "alt": "A man on a glute-ham raise machine, knees behind the pad and body in one line leaning forward", "exercises": ["glute_ham_raise"] },
-  "mcgill-curlup": { "crop": [2, 112, 475], "focusY": 75, "alt": "A woman lying on a mat, one knee bent, hands under her lower back, head and shoulders just lifted", "exercises": ["mcgill_curlup"] }
+  "mcgill-curlup": { "crop": [2, 112, 475], "focusY": 75, "alt": "A woman lying on a mat, one knee bent, hands under her lower back, head and shoulders just lifted", "exercises": ["mcgill_curlup"] },
+  "towel-hang": { "crop": [2, 2, 475], "focusY": 3, "alt": "A woman hanging from a bar by two towels, one gripped in each fist", "exercises": ["towel_hang"] },
+  "hand-release-push-up": { "crop": [45, 115, 390], "focusY": 45, "alt": "A woman at the bottom of a push-up, chest on the mat and both hands lifted off the floor", "exercises": ["hand_release_push_up"] },
+  "reverse-wrist-curl": { "crop": [2, 65, 475], "focusY": 35, "alt": "A man kneeling behind a bench, forearm flat along it, palm down, holding a dumbbell past the edge", "exercises": ["reverse_wrist_curl"] },
+  "wrist-curl": { "crop": [2, 65, 475], "focusY": 35, "alt": "A woman kneeling behind a bench, forearm flat along it, palm up, curling a dumbbell past the edge", "exercises": ["wrist_curl"] },
+  "heel-elevated-goblet-squat": { "crop": [2, 30, 475], "focusY": 7, "alt": "A man in a squat with his heels raised on wedges, holding a dumbbell upright at his chest", "exercises": ["heel_elevated_goblet_squat"] }
 }

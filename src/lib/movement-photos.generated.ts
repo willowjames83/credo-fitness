@@ -452,6 +452,16 @@ import gluteHamRaise from "@/assets/photos/glute-ham-raise.webp";
 import gluteHamRaiseThumb from "@/assets/photos/glute-ham-raise-thumb.webp";
 import mcgillCurlup from "@/assets/photos/mcgill-curlup.webp";
 import mcgillCurlupThumb from "@/assets/photos/mcgill-curlup-thumb.webp";
+import towelHang from "@/assets/photos/towel-hang.webp";
+import towelHangThumb from "@/assets/photos/towel-hang-thumb.webp";
+import handReleasePushUp from "@/assets/photos/hand-release-push-up.webp";
+import handReleasePushUpThumb from "@/assets/photos/hand-release-push-up-thumb.webp";
+import reverseWristCurl from "@/assets/photos/reverse-wrist-curl.webp";
+import reverseWristCurlThumb from "@/assets/photos/reverse-wrist-curl-thumb.webp";
+import wristCurl from "@/assets/photos/wrist-curl.webp";
+import wristCurlThumb from "@/assets/photos/wrist-curl-thumb.webp";
+import heelElevatedGobletSquat from "@/assets/photos/heel-elevated-goblet-squat.webp";
+import heelElevatedGobletSquatThumb from "@/assets/photos/heel-elevated-goblet-squat-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -690,6 +700,11 @@ export const PHOTOS = {
   "med-ball-rotational-throw": { src: medBallRotationalThrow, thumb: medBallRotationalThrowThumb, alt: "A woman side-on to a wall, medicine ball loaded at her back hip ready to throw", focusY: 10 },
   "glute-ham-raise": { src: gluteHamRaise, thumb: gluteHamRaiseThumb, alt: "A man on a glute-ham raise machine, knees behind the pad and body in one line leaning forward", focusY: 4 },
   "mcgill-curlup": { src: mcgillCurlup, thumb: mcgillCurlupThumb, alt: "A woman lying on a mat, one knee bent, hands under her lower back, head and shoulders just lifted", focusY: 75 },
+  "towel-hang": { src: towelHang, thumb: towelHangThumb, alt: "A woman hanging from a bar by two towels, one gripped in each fist", focusY: 3 },
+  "hand-release-push-up": { src: handReleasePushUp, thumb: handReleasePushUpThumb, alt: "A woman at the bottom of a push-up, chest on the mat and both hands lifted off the floor", focusY: 45 },
+  "reverse-wrist-curl": { src: reverseWristCurl, thumb: reverseWristCurlThumb, alt: "A man kneeling behind a bench, forearm flat along it, palm down, holding a dumbbell past the edge", focusY: 35 },
+  "wrist-curl": { src: wristCurl, thumb: wristCurlThumb, alt: "A woman kneeling behind a bench, forearm flat along it, palm up, curling a dumbbell past the edge", focusY: 35 },
+  "heel-elevated-goblet-squat": { src: heelElevatedGobletSquat, thumb: heelElevatedGobletSquatThumb, alt: "A man in a squat with his heels raised on wedges, holding a dumbbell upright at his chest", focusY: 7 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -925,4 +940,9 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   med_ball_rotational_throw: "med-ball-rotational-throw",
   glute_ham_raise: "glute-ham-raise",
   mcgill_curlup: "mcgill-curlup",
+  towel_hang: "towel-hang",
+  hand_release_push_up: "hand-release-push-up",
+  reverse_wrist_curl: "reverse-wrist-curl",
+  wrist_curl: "wrist-curl",
+  heel_elevated_goblet_squat: "heel-elevated-goblet-squat",
 };
