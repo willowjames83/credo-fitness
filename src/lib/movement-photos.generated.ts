@@ -420,6 +420,10 @@ import bandLegCurl from "@/assets/photos/band-leg-curl.webp";
 import bandLegCurlThumb from "@/assets/photos/band-leg-curl-thumb.webp";
 import bandPushUp from "@/assets/photos/band-push-up.webp";
 import bandPushUpThumb from "@/assets/photos/band-push-up-thumb.webp";
+import plankShoulderTap from "@/assets/photos/plank-shoulder-tap.webp";
+import plankShoulderTapThumb from "@/assets/photos/plank-shoulder-tap-thumb.webp";
+import barbellRollout from "@/assets/photos/barbell-rollout.webp";
+import barbellRolloutThumb from "@/assets/photos/barbell-rollout-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -642,6 +646,8 @@ export const PHOTOS = {
   "band-tricep-extension": { src: bandTricepExtension, thumb: bandTricepExtensionThumb, alt: "A man pressing a band down to straight arms from a post anchored above his head", focusY: 12 },
   "band-leg-curl": { src: bandLegCurl, thumb: bandLegCurlThumb, alt: "A man lying face down, curling one heel toward him against a band", focusY: 60 },
   "band-push-up": { src: bandPushUp, thumb: bandPushUpThumb, alt: "A woman at the top of a push-up with a band across her upper back and under her hands", focusY: 50 },
+  "plank-shoulder-tap": { src: plankShoulderTap, thumb: plankShoulderTapThumb, alt: "A woman in a high plank with feet wide, one hand touching the opposite shoulder", focusY: 45 },
+  "barbell-rollout": { src: barbellRollout, thumb: barbellRolloutThumb, alt: "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", focusY: 65 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -861,4 +867,6 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   band_tricep_extension: "band-tricep-extension",
   band_leg_curl: "band-leg-curl",
   band_push_up: "band-push-up",
+  plank_shoulder_tap: "plank-shoulder-tap",
+  barbell_rollout: "barbell-rollout",
 };
