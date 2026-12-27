@@ -210,5 +210,7 @@
   "band-leg-curl": { "crop": [2, 90, 475], "focusY": 60, "alt": "A man lying face down, curling one heel toward him against a band", "exercises": ["band_leg_curl"] },
   "band-push-up": { "crop": [2, 60, 475], "focusY": 50, "alt": "A woman at the top of a push-up with a band across her upper back and under her hands", "exercises": ["band_push_up"] },
   "plank-shoulder-tap": { "crop": [2, 60, 475], "focusY": 45, "alt": "A woman in a high plank with feet wide, one hand touching the opposite shoulder", "exercises": ["plank_shoulder_tap"] },
-  "barbell-rollout": { "crop": [2, 85, 475], "focusY": 65, "alt": "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", "exercises": ["barbell_rollout"] }
+  "barbell-rollout": { "crop": [2, 85, 475], "focusY": 65, "alt": "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", "exercises": ["barbell_rollout"] },
+  "plate-pinch": { "crop": [2, 2, 475], "focusY": 2, "alt": "A man standing tall, pinching two smooth weight plates together at his side with fingers and thumb", "exercises": ["plate_pinch"] },
+  "machine-calf-raise": { "crop": [2, 2, 475], "focusY": 2, "alt": "A woman on a standing calf raise machine, pads on her shoulders and heels lifted high", "exercises": ["calf_raise"] }
 }

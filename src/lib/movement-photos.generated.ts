@@ -424,6 +424,10 @@ import plankShoulderTap from "@/assets/photos/plank-shoulder-tap.webp";
 import plankShoulderTapThumb from "@/assets/photos/plank-shoulder-tap-thumb.webp";
 import barbellRollout from "@/assets/photos/barbell-rollout.webp";
 import barbellRolloutThumb from "@/assets/photos/barbell-rollout-thumb.webp";
+import platePinch from "@/assets/photos/plate-pinch.webp";
+import platePinchThumb from "@/assets/photos/plate-pinch-thumb.webp";
+import machineCalfRaise from "@/assets/photos/machine-calf-raise.webp";
+import machineCalfRaiseThumb from "@/assets/photos/machine-calf-raise-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -648,6 +652,8 @@ export const PHOTOS = {
   "band-push-up": { src: bandPushUp, thumb: bandPushUpThumb, alt: "A woman at the top of a push-up with a band across her upper back and under her hands", focusY: 50 },
   "plank-shoulder-tap": { src: plankShoulderTap, thumb: plankShoulderTapThumb, alt: "A woman in a high plank with feet wide, one hand touching the opposite shoulder", focusY: 45 },
   "barbell-rollout": { src: barbellRollout, thumb: barbellRolloutThumb, alt: "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", focusY: 65 },
+  "plate-pinch": { src: platePinch, thumb: platePinchThumb, alt: "A man standing tall, pinching two smooth weight plates together at his side with fingers and thumb", focusY: 2 },
+  "machine-calf-raise": { src: machineCalfRaise, thumb: machineCalfRaiseThumb, alt: "A woman on a standing calf raise machine, pads on her shoulders and heels lifted high", focusY: 2 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -869,4 +875,6 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   band_push_up: "band-push-up",
   plank_shoulder_tap: "plank-shoulder-tap",
   barbell_rollout: "barbell-rollout",
+  plate_pinch: "plate-pinch",
+  calf_raise: "machine-calf-raise",
 };
