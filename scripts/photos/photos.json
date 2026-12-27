@@ -117,5 +117,20 @@
   "close-grip-bench": { "crop": [0, 85, 475], "focusY": 35, "alt": "A man on a flat bench holding a barbell above his chest with his hands close together", "exercises": ["close_grip_bench"] },
   "machine-chest-press": { "crop": [2, 20, 475], "focusY": 5, "alt": "A woman seated at a chest press machine, pressing the handles forward", "exercises": ["machine_chest_press"] },
   "seated-calf-raise": { "crop": [2, 30, 475], "focusY": 10, "alt": "A man at a seated calf raise machine, pad above his knees, heels raised high", "exercises": ["seated_calf_raise"] },
-  "hammer-curl": { "crop": [0, 30, 475], "focusY": 2, "alt": "A woman curling two dumbbells with her palms facing each other", "exercises": ["hammer_curl"] }
+  "hammer-curl": { "crop": [0, 30, 475], "focusY": 2, "alt": "A woman curling two dumbbells with her palms facing each other", "exercises": ["hammer_curl"] },
+  "box-squat": { "crop": [2, 95, 475], "focusY": 50, "alt": "A man sitting back onto a box with a barbell across his upper back", "exercises": ["box_squat"] },
+  "back-extension": { "crop": [0, 40, 475], "focusY": 5, "alt": "A woman on a back extension bench, body in a straight line, fingertips at her head", "exercises": ["back_extension"] },
+  "hanging-leg-raise": { "crop": [2, 15, 475], "focusY": 3, "alt": "A man hanging from a bar with both legs raised straight to hip height", "exercises": ["hanging_leg_raise"] },
+  "hack-squat": { "crop": [2, 75, 475], "focusY": 60, "alt": "A man low in a hack squat machine, back flat against the pad", "exercises": ["hack_squat"] },
+  "straight-arm-pulldown": { "crop": [2, 60, 475], "focusY": 60, "alt": "A woman sweeping a cable bar down to her thighs with straight arms", "exercises": ["straight_arm_pulldown"] },
+  "slider-leg-curl": { "crop": [2, 60, 475], "focusY": 45, "alt": "A woman on her back with hips raised and heels on two sliders", "exercises": ["slider_leg_curl"] },
+  "landmine-press": { "crop": [2, 45, 475], "focusY": 5, "alt": "A man in a staggered stance pressing the end of an anchored barbell up with one hand", "exercises": ["landmine_press"] },
+  "machine-row": { "crop": [0, 60, 475], "focusY": 3, "alt": "A woman at a row machine, chest on the pad, elbows pulled back", "exercises": ["machine_row"] },
+  "skull-crusher": { "crop": [2, 90, 475], "focusY": 55, "alt": "A man on a flat bench lowering a barbell behind his forehead, elbows bent", "exercises": ["skull_crusher"] },
+  "nordic-curl": { "crop": [0, 75, 475], "focusY": 60, "alt": "A man kneeling with his ankles anchored, leaning forward from the knees in a straight line", "exercises": ["nordic_curl"] },
+  "pec-deck": { "crop": [2, 85, 475], "focusY": 55, "alt": "A woman seated at a pec deck, bringing both handles together in front of her chest", "exercises": ["pec_deck"] },
+  "diamond-push-up": { "crop": [2, 100, 475], "focusY": 45, "alt": "A woman low in a push-up with her hands close together under her chest", "exercises": ["diamond_push_up"] },
+  "assisted-pull-up": { "crop": [2, 30, 475], "focusY": 3, "alt": "A man kneeling on an assisted pull-up machine, chest pulled up to the bar", "exercises": ["assisted_pullup"] },
+  "reverse-curl": { "crop": [2, 25, 475], "focusY": 3, "alt": "A man curling a barbell with an overhand grip, elbows at his sides", "exercises": ["reverse_curl"] },
+  "hollow-hold": { "crop": [2, 75, 475], "focusY": 45, "alt": "A woman on her back with shoulders and straight legs lifted and arms reaching overhead", "exercises": ["hollow_hold"] }
 }
