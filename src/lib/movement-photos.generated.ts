@@ -216,6 +216,14 @@ import chestSupportedRow from "@/assets/photos/chest-supported-row.webp";
 import chestSupportedRowThumb from "@/assets/photos/chest-supported-row-thumb.webp";
 import bottomsUpCarry from "@/assets/photos/bottoms-up-carry.webp";
 import bottomsUpCarryThumb from "@/assets/photos/bottoms-up-carry-thumb.webp";
+import frontSquat from "@/assets/photos/front-squat.webp";
+import frontSquatThumb from "@/assets/photos/front-squat-thumb.webp";
+import chinUp from "@/assets/photos/chin-up.webp";
+import chinUpThumb from "@/assets/photos/chin-up-thumb.webp";
+import legExtension from "@/assets/photos/leg-extension.webp";
+import legExtensionThumb from "@/assets/photos/leg-extension-thumb.webp";
+import legCurl from "@/assets/photos/leg-curl.webp";
+import legCurlThumb from "@/assets/photos/leg-curl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -336,6 +344,10 @@ export const PHOTOS = {
   "cable-curl": { src: cableCurl, thumb: cableCurlThumb, alt: "A woman curling a bar up from a low cable, elbows at her sides", focusY: 4 },
   "chest-supported-row": { src: chestSupportedRow, thumb: chestSupportedRowThumb, alt: "A man lying face down on an incline bench, rowing a dumbbell back to his waist", focusY: 20 },
   "bottoms-up-carry": { src: bottomsUpCarry, thumb: bottomsUpCarryThumb, alt: "A man walking with an upside-down kettlebell balanced above his fist at shoulder height", focusY: 4 },
+  "front-squat": { src: frontSquat, thumb: frontSquatThumb, alt: "A woman at the bottom of a front squat, barbell across the front of her shoulders, elbows high", focusY: 42 },
+  "chin-up": { src: chinUp, thumb: chinUpThumb, alt: "A man at the top of a chin-up, palms facing him, chin above the bar", focusY: 0 },
+  "leg-extension": { src: legExtension, thumb: legExtensionThumb, alt: "A man on a leg extension machine, knees straight, the roller on top of his shins", focusY: 25 },
+  "leg-curl": { src: legCurl, thumb: legCurlThumb, alt: "A woman lying face down on a leg curl machine, pulling the roller up with her heels", focusY: 45 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -453,4 +465,8 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   cable_curl: "cable-curl",
   chest_supported_row: "chest-supported-row",
   bottoms_up_carry: "bottoms-up-carry",
+  front_squat: "front-squat",
+  chin_up: "chin-up",
+  leg_extension: "leg-extension",
+  leg_curl: "leg-curl",
 };
