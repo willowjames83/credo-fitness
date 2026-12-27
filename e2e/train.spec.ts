@@ -65,8 +65,17 @@ test.describe("Train · Strength", () => {
     // Served from the build's static files, which the service worker keeps for offline sessions.
     await expect(photo).toHaveAttribute("src", /^\/_next\/static\//);
     await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(900);
-    await page.goto("/app/train/exercises/heel_elevated_goblet_squat");
-    await expect(page.getByRole("heading", { level: 1, name: "Heel-Elevated Goblet Squat" })).toBeVisible();
+    // Every built-in exercise has a photo; one you add yourself has none.
+    await page.goto("/app/train/exercises");
+    await page.getByRole("button", { name: "New custom exercise" }).click();
+    const sheet = page.getByRole("dialog", { name: "New exercise" });
+    await sheet.getByLabel("Name").fill("Sandbag Shouldering");
+    await sheet.getByRole("group", { name: "Main muscles" }).last().getByRole("button", { name: "Glutes" }).click();
+    await sheet.getByRole("button", { name: "Create exercise" }).click();
+    await expect(sheet).toBeHidden();
+    const [custom] = await readLocal(page, "customExercises");
+    await page.goto(`/app/train/exercises/${String(custom!.id)}`);
+    await expect(page.getByRole("heading", { level: 1, name: "Sandbag Shouldering" })).toBeVisible();
     // Row pictures have an empty alt, so an image with a name would be a wrong photo.
     await expect(page.locator('main img:not([alt=""])')).toHaveCount(0);
   });
