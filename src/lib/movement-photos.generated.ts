@@ -356,6 +356,34 @@ import cableCrunch from "@/assets/photos/cable-crunch.webp";
 import cableCrunchThumb from "@/assets/photos/cable-crunch-thumb.webp";
 import monsterWalk from "@/assets/photos/monster-walk.webp";
 import monsterWalkThumb from "@/assets/photos/monster-walk-thumb.webp";
+import bandPullThrough from "@/assets/photos/band-pull-through.webp";
+import bandPullThroughThumb from "@/assets/photos/band-pull-through-thumb.webp";
+import powerClean from "@/assets/photos/power-clean.webp";
+import powerCleanThumb from "@/assets/photos/power-clean-thumb.webp";
+import singleLegCalfRaise from "@/assets/photos/single-leg-calf-raise.webp";
+import singleLegCalfRaiseThumb from "@/assets/photos/single-leg-calf-raise-thumb.webp";
+import weightedPullUp from "@/assets/photos/weighted-pull-up.webp";
+import weightedPullUpThumb from "@/assets/photos/weighted-pull-up-thumb.webp";
+import bandLatPulldown from "@/assets/photos/band-lat-pulldown.webp";
+import bandLatPulldownThumb from "@/assets/photos/band-lat-pulldown-thumb.webp";
+import scapularPullUp from "@/assets/photos/scapular-pull-up.webp";
+import scapularPullUpThumb from "@/assets/photos/scapular-pull-up-thumb.webp";
+import bandFacePull from "@/assets/photos/band-face-pull.webp";
+import bandFacePullThumb from "@/assets/photos/band-face-pull-thumb.webp";
+import dbShrug from "@/assets/photos/db-shrug.webp";
+import dbShrugThumb from "@/assets/photos/db-shrug-thumb.webp";
+import bandCurl from "@/assets/photos/band-curl.webp";
+import bandCurlThumb from "@/assets/photos/band-curl-thumb.webp";
+import towelCurlIso from "@/assets/photos/towel-curl-iso.webp";
+import towelCurlIsoThumb from "@/assets/photos/towel-curl-iso-thumb.webp";
+import cableFly from "@/assets/photos/cable-fly.webp";
+import cableFlyThumb from "@/assets/photos/cable-fly-thumb.webp";
+import birdDog from "@/assets/photos/bird-dog.webp";
+import birdDogThumb from "@/assets/photos/bird-dog-thumb.webp";
+import kbClean from "@/assets/photos/kb-clean.webp";
+import kbCleanThumb from "@/assets/photos/kb-clean-thumb.webp";
+import kbSnatch from "@/assets/photos/kb-snatch.webp";
+import kbSnatchThumb from "@/assets/photos/kb-snatch-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -546,6 +574,20 @@ export const PHOTOS = {
   "band-woodchop": { src: bandWoodchop, thumb: bandWoodchopThumb, alt: "A man standing side-on to a post, holding a band anchored high with both hands", focusY: 15 },
   "cable-crunch": { src: cableCrunch, thumb: cableCrunchThumb, alt: "A woman kneeling under a high pulley, rope by her head, curling her ribs down", focusY: 50 },
   "monster-walk": { src: monsterWalk, thumb: monsterWalkThumb, alt: "A man in a quarter squat stepping out against a band above his knees", focusY: 5 },
+  "band-pull-through": { src: bandPullThrough, thumb: bandPullThroughThumb, alt: "A man facing away from a post, hips pushed back, holding a low band between his legs", focusY: 25 },
+  "power-clean": { src: powerClean, thumb: powerCleanThumb, alt: "A man catching a barbell on his shoulders in a quarter squat, elbows forward", focusY: 5 },
+  "single-leg-calf-raise": { src: singleLegCalfRaise, thumb: singleLegCalfRaiseThumb, alt: "A woman high on the toes of one foot on a step, fingertips on a wall", focusY: 5 },
+  "weighted-pull-up": { src: weightedPullUp, thumb: weightedPullUpThumb, alt: "A man with his chin over a pull-up bar, a weight plate hanging from his belt", focusY: 2 },
+  "band-lat-pulldown": { src: bandLatPulldown, thumb: bandLatPulldownThumb, alt: "A woman kneeling and pulling two high bands down, elbows by her ribs", focusY: 55 },
+  "scapular-pull-up": { src: scapularPullUp, thumb: scapularPullUpThumb, alt: "A man hanging from a bar with straight arms, shoulder blades pulled down", focusY: 3 },
+  "band-face-pull": { src: bandFacePull, thumb: bandFacePullThumb, alt: "A woman pulling a band toward her eyes, elbows high and wide", focusY: 10 },
+  "db-shrug": { src: dbShrug, thumb: dbShrugThumb, alt: "A man standing with a dumbbell in each hand, shoulders lifted toward his ears", focusY: 3 },
+  "band-curl": { src: bandCurl, thumb: bandCurlThumb, alt: "A man standing on a band and curling both ends, elbows at his sides", focusY: 3 },
+  "towel-curl-iso": { src: towelCurlIso, thumb: towelCurlIsoThumb, alt: "A woman standing on a towel and pulling up on it with elbows bent at a right angle", focusY: 5 },
+  "cable-fly": { src: cableFly, thumb: cableFlyThumb, alt: "A man in a split stance between two cable machines, hands sweeping together in front of his chest", focusY: 35 },
+  "bird-dog": { src: birdDog, thumb: birdDogThumb, alt: "A woman on one hand and one knee, the opposite arm and leg reaching out level with her back", focusY: 60 },
+  "kb-clean": { src: kbClean, thumb: kbCleanThumb, alt: "A man standing tall with one kettlebell in the rack position, elbow close to his ribs", focusY: 3 },
+  "kb-snatch": { src: kbSnatch, thumb: kbSnatchThumb, alt: "A woman standing tall with one kettlebell locked out overhead", focusY: 2 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -733,4 +775,18 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   band_woodchop: "band-woodchop",
   cable_crunch: "cable-crunch",
   monster_walk: "monster-walk",
+  band_pull_through: "band-pull-through",
+  power_clean: "power-clean",
+  single_leg_calf_raise: "single-leg-calf-raise",
+  weighted_pullup: "weighted-pull-up",
+  band_lat_pulldown: "band-lat-pulldown",
+  scapular_pull_up: "scapular-pull-up",
+  band_face_pull: "band-face-pull",
+  db_shrug: "db-shrug",
+  band_curl: "band-curl",
+  towel_curl_iso: "towel-curl-iso",
+  cable_fly: "cable-fly",
+  bird_dog: "bird-dog",
+  kb_clean: "kb-clean",
+  kb_snatch: "kb-snatch",
 };
