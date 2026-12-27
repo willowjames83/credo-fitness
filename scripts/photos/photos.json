@@ -215,5 +215,8 @@
   "machine-calf-raise": { "crop": [2, 2, 475], "focusY": 2, "alt": "A woman on a standing calf raise machine, pads on her shoulders and heels lifted high", "exercises": ["calf_raise"] },
   "pallof-press": { "crop": [2, 66, 475], "focusY": 25, "alt": "A man side-on to a cable machine, pressing the handle straight out from his chest", "exercises": ["pallof_press"] },
   "band-pallof-press": { "crop": [2, 59, 475], "focusY": 25, "alt": "A woman side-on to a post, pressing a band straight out from her chest", "exercises": ["band_pallof_press"] },
-  "cable-rear-delt-fly": { "crop": [2, 48, 475], "focusY": 20, "alt": "A woman between two cable towers, arms swept wide at shoulder height with the cables crossed", "exercises": ["cable_rear_delt_fly"] }
+  "cable-rear-delt-fly": { "crop": [2, 48, 475], "focusY": 20, "alt": "A woman between two cable towers, arms swept wide at shoulder height with the cables crossed", "exercises": ["cable_rear_delt_fly"] },
+  "cable-pull-through": { "crop": [2, 60, 475], "focusY": 20, "alt": "A woman facing away from a low pulley, hinged at the hips with the rope between her legs", "exercises": ["cable_pull_through"] },
+  "zottman-curl": { "crop": [2, 4, 475], "focusY": 3, "alt": "A woman at the top of a Zottman curl, dumbbells at shoulder height with palms turned down", "exercises": ["zottman_curl"] },
+  "doorway-curl": { "crop": [2, 8, 475], "focusY": 3, "alt": "A man gripping a door frame with one hand and leaning back, elbow bent", "exercises": ["doorway_curl"] }
 }
