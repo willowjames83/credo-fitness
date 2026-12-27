@@ -224,6 +224,20 @@ import legExtension from "@/assets/photos/leg-extension.webp";
 import legExtensionThumb from "@/assets/photos/leg-extension-thumb.webp";
 import legCurl from "@/assets/photos/leg-curl.webp";
 import legCurlThumb from "@/assets/photos/leg-curl-thumb.webp";
+import goodMorning from "@/assets/photos/good-morning.webp";
+import goodMorningThumb from "@/assets/photos/good-morning-thumb.webp";
+import invertedRow from "@/assets/photos/inverted-row.webp";
+import invertedRowThumb from "@/assets/photos/inverted-row-thumb.webp";
+import facePull from "@/assets/photos/face-pull.webp";
+import facePullThumb from "@/assets/photos/face-pull-thumb.webp";
+import closeGripBench from "@/assets/photos/close-grip-bench.webp";
+import closeGripBenchThumb from "@/assets/photos/close-grip-bench-thumb.webp";
+import machineChestPress from "@/assets/photos/machine-chest-press.webp";
+import machineChestPressThumb from "@/assets/photos/machine-chest-press-thumb.webp";
+import seatedCalfRaise from "@/assets/photos/seated-calf-raise.webp";
+import seatedCalfRaiseThumb from "@/assets/photos/seated-calf-raise-thumb.webp";
+import hammerCurl from "@/assets/photos/hammer-curl.webp";
+import hammerCurlThumb from "@/assets/photos/hammer-curl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -348,6 +362,13 @@ export const PHOTOS = {
   "chin-up": { src: chinUp, thumb: chinUpThumb, alt: "A man at the top of a chin-up, palms facing him, chin above the bar", focusY: 0 },
   "leg-extension": { src: legExtension, thumb: legExtensionThumb, alt: "A man on a leg extension machine, knees straight, the roller on top of his shins", focusY: 25 },
   "leg-curl": { src: legCurl, thumb: legCurlThumb, alt: "A woman lying face down on a leg curl machine, pulling the roller up with her heels", focusY: 45 },
+  "good-morning": { src: goodMorning, thumb: goodMorningThumb, alt: "A man hinged forward with a flat back, barbell across his upper back, knees soft", focusY: 30 },
+  "inverted-row": { src: invertedRow, thumb: invertedRowThumb, alt: "A woman under a waist-high bar, heels on the floor, body straight, chest pulled up to the bar", focusY: 45 },
+  "face-pull": { src: facePull, thumb: facePullThumb, alt: "A woman pulling a cable rope to her face, elbows high and wide", focusY: 15 },
+  "close-grip-bench": { src: closeGripBench, thumb: closeGripBenchThumb, alt: "A man on a flat bench holding a barbell above his chest with his hands close together", focusY: 35 },
+  "machine-chest-press": { src: machineChestPress, thumb: machineChestPressThumb, alt: "A woman seated at a chest press machine, pressing the handles forward", focusY: 5 },
+  "seated-calf-raise": { src: seatedCalfRaise, thumb: seatedCalfRaiseThumb, alt: "A man at a seated calf raise machine, pad above his knees, heels raised high", focusY: 10 },
+  "hammer-curl": { src: hammerCurl, thumb: hammerCurlThumb, alt: "A woman curling two dumbbells with her palms facing each other", focusY: 2 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -469,4 +490,11 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   chin_up: "chin-up",
   leg_extension: "leg-extension",
   leg_curl: "leg-curl",
+  good_morning: "good-morning",
+  inverted_row: "inverted-row",
+  face_pull: "face-pull",
+  close_grip_bench: "close-grip-bench",
+  machine_chest_press: "machine-chest-press",
+  seated_calf_raise: "seated-calf-raise",
+  hammer_curl: "hammer-curl",
 };
