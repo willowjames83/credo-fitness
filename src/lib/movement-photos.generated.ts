@@ -208,6 +208,14 @@ import sumoDeadlift from "@/assets/photos/sumo-deadlift.webp";
 import sumoDeadliftThumb from "@/assets/photos/sumo-deadlift-thumb.webp";
 import singleLegRdl from "@/assets/photos/single-leg-rdl.webp";
 import singleLegRdlThumb from "@/assets/photos/single-leg-rdl-thumb.webp";
+import shrug from "@/assets/photos/shrug.webp";
+import shrugThumb from "@/assets/photos/shrug-thumb.webp";
+import cableCurl from "@/assets/photos/cable-curl.webp";
+import cableCurlThumb from "@/assets/photos/cable-curl-thumb.webp";
+import chestSupportedRow from "@/assets/photos/chest-supported-row.webp";
+import chestSupportedRowThumb from "@/assets/photos/chest-supported-row-thumb.webp";
+import bottomsUpCarry from "@/assets/photos/bottoms-up-carry.webp";
+import bottomsUpCarryThumb from "@/assets/photos/bottoms-up-carry-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -324,6 +332,10 @@ export const PHOTOS = {
   "dumbbell-bent-over-row": { src: dumbbellBentOverRow, thumb: dumbbellBentOverRowThumb, alt: "A man hinged forward, rowing two dumbbells to his ribs", focusY: 15 },
   "sumo-deadlift": { src: sumoDeadlift, thumb: sumoDeadliftThumb, alt: "A man at the start of a wide-stance deadlift, toes turned out, hands gripping the barbell inside his knees", focusY: 16 },
   "single-leg-rdl": { src: singleLegRdl, thumb: singleLegRdlThumb, alt: "A man hinged forward on one leg, the other reaching straight back, a dumbbell hanging from each hand", focusY: 28 },
+  "shrug": { src: shrug, thumb: shrugThumb, alt: "A man standing tall with a loaded barbell at arm’s length in front of his thighs", focusY: 4 },
+  "cable-curl": { src: cableCurl, thumb: cableCurlThumb, alt: "A woman curling a bar up from a low cable, elbows at her sides", focusY: 4 },
+  "chest-supported-row": { src: chestSupportedRow, thumb: chestSupportedRowThumb, alt: "A man lying face down on an incline bench, rowing a dumbbell back to his waist", focusY: 20 },
+  "bottoms-up-carry": { src: bottomsUpCarry, thumb: bottomsUpCarryThumb, alt: "A man walking with an upside-down kettlebell balanced above his fist at shoulder height", focusY: 4 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -437,4 +449,8 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   db_bent_over_row: "dumbbell-bent-over-row",
   sumo_deadlift: "sumo-deadlift",
   single_leg_rdl: "single-leg-rdl",
+  shrug: "shrug",
+  cable_curl: "cable-curl",
+  chest_supported_row: "chest-supported-row",
+  bottoms_up_carry: "bottoms-up-carry",
 };
