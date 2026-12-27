@@ -110,5 +110,12 @@
   "front-squat": { "crop": [0, 112, 475], "focusY": 42, "alt": "A woman at the bottom of a front squat, barbell across the front of her shoulders, elbows high", "exercises": ["front_squat"] },
   "chin-up": { "crop": [0, 10, 475], "focusY": 0, "alt": "A man at the top of a chin-up, palms facing him, chin above the bar", "exercises": ["chin_up"] },
   "leg-extension": { "crop": [0, 52, 475], "focusY": 25, "alt": "A man on a leg extension machine, knees straight, the roller on top of his shins", "exercises": ["leg_extension"] },
-  "leg-curl": { "crop": [2, 78, 475], "focusY": 45, "alt": "A woman lying face down on a leg curl machine, pulling the roller up with her heels", "exercises": ["leg_curl"] }
+  "leg-curl": { "crop": [2, 78, 475], "focusY": 45, "alt": "A woman lying face down on a leg curl machine, pulling the roller up with her heels", "exercises": ["leg_curl"] },
+  "good-morning": { "crop": [0, 68, 475], "focusY": 30, "alt": "A man hinged forward with a flat back, barbell across his upper back, knees soft", "exercises": ["good_morning"] },
+  "inverted-row": { "crop": [2, 65, 475], "focusY": 45, "alt": "A woman under a waist-high bar, heels on the floor, body straight, chest pulled up to the bar", "exercises": ["inverted_row"] },
+  "face-pull": { "crop": [0, 45, 475], "focusY": 15, "alt": "A woman pulling a cable rope to her face, elbows high and wide", "exercises": ["face_pull"] },
+  "close-grip-bench": { "crop": [0, 85, 475], "focusY": 35, "alt": "A man on a flat bench holding a barbell above his chest with his hands close together", "exercises": ["close_grip_bench"] },
+  "machine-chest-press": { "crop": [2, 20, 475], "focusY": 5, "alt": "A woman seated at a chest press machine, pressing the handles forward", "exercises": ["machine_chest_press"] },
+  "seated-calf-raise": { "crop": [2, 30, 475], "focusY": 10, "alt": "A man at a seated calf raise machine, pad above his knees, heels raised high", "exercises": ["seated_calf_raise"] },
+  "hammer-curl": { "crop": [0, 30, 475], "focusY": 2, "alt": "A woman curling two dumbbells with her palms facing each other", "exercises": ["hammer_curl"] }
 }
