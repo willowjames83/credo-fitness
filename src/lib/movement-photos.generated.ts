@@ -204,6 +204,10 @@ import barbellRomanianDeadlift from "@/assets/photos/barbell-romanian-deadlift.w
 import barbellRomanianDeadliftThumb from "@/assets/photos/barbell-romanian-deadlift-thumb.webp";
 import dumbbellBentOverRow from "@/assets/photos/dumbbell-bent-over-row.webp";
 import dumbbellBentOverRowThumb from "@/assets/photos/dumbbell-bent-over-row-thumb.webp";
+import sumoDeadlift from "@/assets/photos/sumo-deadlift.webp";
+import sumoDeadliftThumb from "@/assets/photos/sumo-deadlift-thumb.webp";
+import singleLegRdl from "@/assets/photos/single-leg-rdl.webp";
+import singleLegRdlThumb from "@/assets/photos/single-leg-rdl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -318,6 +322,8 @@ export const PHOTOS = {
   "single-leg-balance-reach": { src: singleLegBalanceReach, thumb: singleLegBalanceReachThumb, alt: "A woman balancing on one leg, reaching the other foot forward", focusY: 5 },
   "barbell-romanian-deadlift": { src: barbellRomanianDeadlift, thumb: barbellRomanianDeadliftThumb, alt: "A man hinging at the hips, barbell close to his legs", focusY: 10 },
   "dumbbell-bent-over-row": { src: dumbbellBentOverRow, thumb: dumbbellBentOverRowThumb, alt: "A man hinged forward, rowing two dumbbells to his ribs", focusY: 15 },
+  "sumo-deadlift": { src: sumoDeadlift, thumb: sumoDeadliftThumb, alt: "A man at the start of a wide-stance deadlift, toes turned out, hands gripping the barbell inside his knees", focusY: 16 },
+  "single-leg-rdl": { src: singleLegRdl, thumb: singleLegRdlThumb, alt: "A man hinged forward on one leg, the other reaching straight back, a dumbbell hanging from each hand", focusY: 28 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -429,4 +435,6 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   single_leg_balance_reach: "single-leg-balance-reach",
   rdl: "barbell-romanian-deadlift",
   db_bent_over_row: "dumbbell-bent-over-row",
+  sumo_deadlift: "sumo-deadlift",
+  single_leg_rdl: "single-leg-rdl",
 };
