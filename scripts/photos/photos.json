@@ -208,5 +208,7 @@
   "band-row": { "crop": [2, 62, 475], "focusY": 15, "alt": "A woman pulling band handles to her lower ribs from a post at chest height", "exercises": ["band_row"] },
   "band-tricep-extension": { "crop": [2, 53, 475], "focusY": 12, "alt": "A man pressing a band down to straight arms from a post anchored above his head", "exercises": ["band_tricep_extension"] },
   "band-leg-curl": { "crop": [2, 90, 475], "focusY": 60, "alt": "A man lying face down, curling one heel toward him against a band", "exercises": ["band_leg_curl"] },
-  "band-push-up": { "crop": [2, 60, 475], "focusY": 50, "alt": "A woman at the top of a push-up with a band across her upper back and under her hands", "exercises": ["band_push_up"] }
+  "band-push-up": { "crop": [2, 60, 475], "focusY": 50, "alt": "A woman at the top of a push-up with a band across her upper back and under her hands", "exercises": ["band_push_up"] },
+  "plank-shoulder-tap": { "crop": [2, 60, 475], "focusY": 45, "alt": "A woman in a high plank with feet wide, one hand touching the opposite shoulder", "exercises": ["plank_shoulder_tap"] },
+  "barbell-rollout": { "crop": [2, 85, 475], "focusY": 65, "alt": "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", "exercises": ["barbell_rollout"] }
 }
