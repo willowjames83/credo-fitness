@@ -212,5 +212,8 @@
   "plank-shoulder-tap": { "crop": [2, 60, 475], "focusY": 45, "alt": "A woman in a high plank with feet wide, one hand touching the opposite shoulder", "exercises": ["plank_shoulder_tap"] },
   "barbell-rollout": { "crop": [2, 85, 475], "focusY": 65, "alt": "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", "exercises": ["barbell_rollout"] },
   "plate-pinch": { "crop": [2, 2, 475], "focusY": 2, "alt": "A man standing tall, pinching two smooth weight plates together at his side with fingers and thumb", "exercises": ["plate_pinch"] },
-  "machine-calf-raise": { "crop": [2, 2, 475], "focusY": 2, "alt": "A woman on a standing calf raise machine, pads on her shoulders and heels lifted high", "exercises": ["calf_raise"] }
+  "machine-calf-raise": { "crop": [2, 2, 475], "focusY": 2, "alt": "A woman on a standing calf raise machine, pads on her shoulders and heels lifted high", "exercises": ["calf_raise"] },
+  "pallof-press": { "crop": [2, 66, 475], "focusY": 25, "alt": "A man side-on to a cable machine, pressing the handle straight out from his chest", "exercises": ["pallof_press"] },
+  "band-pallof-press": { "crop": [2, 59, 475], "focusY": 25, "alt": "A woman side-on to a post, pressing a band straight out from her chest", "exercises": ["band_pallof_press"] },
+  "cable-rear-delt-fly": { "crop": [2, 48, 475], "focusY": 20, "alt": "A woman between two cable towers, arms swept wide at shoulder height with the cables crossed", "exercises": ["cable_rear_delt_fly"] }
 }
