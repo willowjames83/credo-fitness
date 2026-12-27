@@ -326,6 +326,36 @@ import bandAssistedPullUp from "@/assets/photos/band-assisted-pull-up.webp";
 import bandAssistedPullUpThumb from "@/assets/photos/band-assisted-pull-up-thumb.webp";
 import cableHammerCurl from "@/assets/photos/cable-hammer-curl.webp";
 import cableHammerCurlThumb from "@/assets/photos/cable-hammer-curl-thumb.webp";
+import preacherCurl from "@/assets/photos/preacher-curl.webp";
+import preacherCurlThumb from "@/assets/photos/preacher-curl-thumb.webp";
+import zercherSquat from "@/assets/photos/zercher-squat.webp";
+import zercherSquatThumb from "@/assets/photos/zercher-squat-thumb.webp";
+import barbellLunge from "@/assets/photos/barbell-lunge.webp";
+import barbellLungeThumb from "@/assets/photos/barbell-lunge-thumb.webp";
+import ffeSplitSquat from "@/assets/photos/ffe-split-squat.webp";
+import ffeSplitSquatThumb from "@/assets/photos/ffe-split-squat-thumb.webp";
+import bStanceRdl from "@/assets/photos/b-stance-rdl.webp";
+import bStanceRdlThumb from "@/assets/photos/b-stance-rdl-thumb.webp";
+import deficitDeadlift from "@/assets/photos/deficit-deadlift.webp";
+import deficitDeadliftThumb from "@/assets/photos/deficit-deadlift-thumb.webp";
+import singleLegHipThrust from "@/assets/photos/single-leg-hip-thrust.webp";
+import singleLegHipThrustThumb from "@/assets/photos/single-leg-hip-thrust-thumb.webp";
+import frogPump from "@/assets/photos/frog-pump.webp";
+import frogPumpThumb from "@/assets/photos/frog-pump-thumb.webp";
+import legPressCalfRaise from "@/assets/photos/leg-press-calf-raise.webp";
+import legPressCalfRaiseThumb from "@/assets/photos/leg-press-calf-raise-thumb.webp";
+import hangPowerClean from "@/assets/photos/hang-power-clean.webp";
+import hangPowerCleanThumb from "@/assets/photos/hang-power-clean-thumb.webp";
+import dbSnatch from "@/assets/photos/db-snatch.webp";
+import dbSnatchThumb from "@/assets/photos/db-snatch-thumb.webp";
+import tuckJump from "@/assets/photos/tuck-jump.webp";
+import tuckJumpThumb from "@/assets/photos/tuck-jump-thumb.webp";
+import bandWoodchop from "@/assets/photos/band-woodchop.webp";
+import bandWoodchopThumb from "@/assets/photos/band-woodchop-thumb.webp";
+import cableCrunch from "@/assets/photos/cable-crunch.webp";
+import cableCrunchThumb from "@/assets/photos/cable-crunch-thumb.webp";
+import monsterWalk from "@/assets/photos/monster-walk.webp";
+import monsterWalkThumb from "@/assets/photos/monster-walk-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -501,6 +531,21 @@ export const PHOTOS = {
   "low-to-high-cable-fly": { src: lowToHighCableFly, thumb: lowToHighCableFlyThumb, alt: "A man between two low pulleys, sweeping the handles up and together at eye level", focusY: 50 },
   "band-assisted-pull-up": { src: bandAssistedPullUp, thumb: bandAssistedPullUpThumb, alt: "A woman at the top of a pull-up with one foot in a band looped over the bar", focusY: 5 },
   "cable-hammer-curl": { src: cableHammerCurl, thumb: cableHammerCurlThumb, alt: "A man curling a rope from a low pulley, palms facing each other", focusY: 30 },
+  "preacher-curl": { src: preacherCurl, thumb: preacherCurlThumb, alt: "A man curling a barbell with his upper arms resting on a preacher pad", focusY: 5 },
+  "zercher-squat": { src: zercherSquat, thumb: zercherSquatThumb, alt: "A woman low in a squat with a barbell held in the crooks of her elbows", focusY: 40 },
+  "barbell-lunge": { src: barbellLunge, thumb: barbellLungeThumb, alt: "A man low in a reverse lunge with a barbell across his upper back", focusY: 20 },
+  "ffe-split-squat": { src: ffeSplitSquat, thumb: ffeSplitSquatThumb, alt: "A woman low in a split squat, her front foot on a low step and a dumbbell in each hand", focusY: 8 },
+  "b-stance-rdl": { src: bStanceRdl, thumb: bStanceRdlThumb, alt: "A woman hinged over her front leg, back toes beside her front heel, with two dumbbells", focusY: 5 },
+  "deficit-deadlift": { src: deficitDeadlift, thumb: deficitDeadliftThumb, alt: "A man standing on a low platform, set to pull a barbell from the floor", focusY: 30 },
+  "single-leg-hip-thrust": { src: singleLegHipThrust, thumb: singleLegHipThrustThumb, alt: "A man with his upper back on a bench, hips level on one planted foot and the other leg straight", focusY: 70 },
+  "frog-pump": { src: frogPump, thumb: frogPumpThumb, alt: "A woman on her back with soles together and knees apart, lifting her hips", focusY: 75 },
+  "leg-press-calf-raise": { src: legPressCalfRaise, thumb: legPressCalfRaiseThumb, alt: "A man on a leg press with nearly straight legs, pressing through the balls of his feet", focusY: 45 },
+  "hang-power-clean": { src: hangPowerClean, thumb: hangPowerCleanThumb, alt: "A woman catching a barbell on her shoulders in a shallow squat, elbows high", focusY: 5 },
+  "db-snatch": { src: dbSnatch, thumb: dbSnatchThumb, alt: "A man standing tall with one dumbbell locked out overhead", focusY: 2 },
+  "tuck-jump": { src: tuckJump, thumb: tuckJumpThumb, alt: "A woman in mid-air with both knees pulled up toward her chest", focusY: 8 },
+  "band-woodchop": { src: bandWoodchop, thumb: bandWoodchopThumb, alt: "A man standing side-on to a post, holding a band anchored high with both hands", focusY: 15 },
+  "cable-crunch": { src: cableCrunch, thumb: cableCrunchThumb, alt: "A woman kneeling under a high pulley, rope by her head, curling her ribs down", focusY: 50 },
+  "monster-walk": { src: monsterWalk, thumb: monsterWalkThumb, alt: "A man in a quarter squat stepping out against a band above his knees", focusY: 5 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -673,4 +718,19 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   low_to_high_cable_fly: "low-to-high-cable-fly",
   band_assisted_pullup: "band-assisted-pull-up",
   cable_hammer_curl: "cable-hammer-curl",
+  preacher_curl: "preacher-curl",
+  zercher_squat: "zercher-squat",
+  barbell_lunge: "barbell-lunge",
+  ffe_split_squat: "ffe-split-squat",
+  b_stance_rdl: "b-stance-rdl",
+  deficit_deadlift: "deficit-deadlift",
+  single_leg_hip_thrust: "single-leg-hip-thrust",
+  frog_pump: "frog-pump",
+  leg_press_calf_raise: "leg-press-calf-raise",
+  hang_power_clean: "hang-power-clean",
+  db_snatch: "db-snatch",
+  tuck_jump: "tuck-jump",
+  band_woodchop: "band-woodchop",
+  cable_crunch: "cable-crunch",
+  monster_walk: "monster-walk",
 };
