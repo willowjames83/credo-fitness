@@ -428,6 +428,12 @@ import platePinch from "@/assets/photos/plate-pinch.webp";
 import platePinchThumb from "@/assets/photos/plate-pinch-thumb.webp";
 import machineCalfRaise from "@/assets/photos/machine-calf-raise.webp";
 import machineCalfRaiseThumb from "@/assets/photos/machine-calf-raise-thumb.webp";
+import pallofPress from "@/assets/photos/pallof-press.webp";
+import pallofPressThumb from "@/assets/photos/pallof-press-thumb.webp";
+import bandPallofPress from "@/assets/photos/band-pallof-press.webp";
+import bandPallofPressThumb from "@/assets/photos/band-pallof-press-thumb.webp";
+import cableRearDeltFly from "@/assets/photos/cable-rear-delt-fly.webp";
+import cableRearDeltFlyThumb from "@/assets/photos/cable-rear-delt-fly-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -654,6 +660,9 @@ export const PHOTOS = {
   "barbell-rollout": { src: barbellRollout, thumb: barbellRolloutThumb, alt: "A man kneeling and rolling a loaded barbell forward with straight arms and a braced body", focusY: 65 },
   "plate-pinch": { src: platePinch, thumb: platePinchThumb, alt: "A man standing tall, pinching two smooth weight plates together at his side with fingers and thumb", focusY: 2 },
   "machine-calf-raise": { src: machineCalfRaise, thumb: machineCalfRaiseThumb, alt: "A woman on a standing calf raise machine, pads on her shoulders and heels lifted high", focusY: 2 },
+  "pallof-press": { src: pallofPress, thumb: pallofPressThumb, alt: "A man side-on to a cable machine, pressing the handle straight out from his chest", focusY: 25 },
+  "band-pallof-press": { src: bandPallofPress, thumb: bandPallofPressThumb, alt: "A woman side-on to a post, pressing a band straight out from her chest", focusY: 25 },
+  "cable-rear-delt-fly": { src: cableRearDeltFly, thumb: cableRearDeltFlyThumb, alt: "A woman between two cable towers, arms swept wide at shoulder height with the cables crossed", focusY: 20 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -877,4 +886,7 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   barbell_rollout: "barbell-rollout",
   plate_pinch: "plate-pinch",
   calf_raise: "machine-calf-raise",
+  pallof_press: "pallof-press",
+  band_pallof_press: "band-pallof-press",
+  cable_rear_delt_fly: "cable-rear-delt-fly",
 };
