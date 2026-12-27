@@ -161,5 +161,20 @@
   "trap-bar-shrug": { "crop": [2, 35, 475], "focusY": 3, "alt": "A woman standing in a trap bar, shoulders lifted toward her ears", "exercises": ["trap_bar_shrug"] },
   "low-to-high-cable-fly": { "crop": [2, 60, 475], "focusY": 50, "alt": "A man between two low pulleys, sweeping the handles up and together at eye level", "exercises": ["low_to_high_cable_fly"] },
   "band-assisted-pull-up": { "crop": [2, 15, 475], "focusY": 5, "alt": "A woman at the top of a pull-up with one foot in a band looped over the bar", "exercises": ["band_assisted_pullup"] },
-  "cable-hammer-curl": { "crop": [2, 65, 475], "focusY": 30, "alt": "A man curling a rope from a low pulley, palms facing each other", "exercises": ["cable_hammer_curl"] }
+  "cable-hammer-curl": { "crop": [2, 65, 475], "focusY": 30, "alt": "A man curling a rope from a low pulley, palms facing each other", "exercises": ["cable_hammer_curl"] },
+  "preacher-curl": { "crop": [2, 42, 475], "focusY": 5, "alt": "A man curling a barbell with his upper arms resting on a preacher pad", "exercises": ["preacher_curl"] },
+  "zercher-squat": { "crop": [2, 85, 475], "focusY": 40, "alt": "A woman low in a squat with a barbell held in the crooks of her elbows", "exercises": ["zercher_squat"] },
+  "barbell-lunge": { "crop": [2, 60, 475], "focusY": 20, "alt": "A man low in a reverse lunge with a barbell across his upper back", "exercises": ["barbell_lunge"] },
+  "ffe-split-squat": { "crop": [2, 64, 475], "focusY": 8, "alt": "A woman low in a split squat, her front foot on a low step and a dumbbell in each hand", "exercises": ["ffe_split_squat"] },
+  "b-stance-rdl": { "crop": [2, 68, 475], "focusY": 5, "alt": "A woman hinged over her front leg, back toes beside her front heel, with two dumbbells", "exercises": ["b_stance_rdl"] },
+  "deficit-deadlift": { "crop": [2, 85, 475], "focusY": 30, "alt": "A man standing on a low platform, set to pull a barbell from the floor", "exercises": ["deficit_deadlift"] },
+  "single-leg-hip-thrust": { "crop": [2, 75, 475], "focusY": 70, "alt": "A man with his upper back on a bench, hips level on one planted foot and the other leg straight", "exercises": ["single_leg_hip_thrust"] },
+  "frog-pump": { "crop": [2, 100, 475], "focusY": 75, "alt": "A woman on her back with soles together and knees apart, lifting her hips", "exercises": ["frog_pump"] },
+  "leg-press-calf-raise": { "crop": [0, 50, 475], "focusY": 45, "alt": "A man on a leg press with nearly straight legs, pressing through the balls of his feet", "exercises": ["leg_press_calf_raise"] },
+  "hang-power-clean": { "crop": [2, 64, 475], "focusY": 5, "alt": "A woman catching a barbell on her shoulders in a shallow squat, elbows high", "exercises": ["hang_power_clean"] },
+  "db-snatch": { "crop": [2, 17, 475], "focusY": 2, "alt": "A man standing tall with one dumbbell locked out overhead", "exercises": ["db_snatch"] },
+  "tuck-jump": { "crop": [2, 32, 475], "focusY": 8, "alt": "A woman in mid-air with both knees pulled up toward her chest", "exercises": ["tuck_jump"] },
+  "band-woodchop": { "crop": [2, 55, 475], "focusY": 15, "alt": "A man standing side-on to a post, holding a band anchored high with both hands", "exercises": ["band_woodchop"] },
+  "cable-crunch": { "crop": [2, 45, 475], "focusY": 50, "alt": "A woman kneeling under a high pulley, rope by her head, curling her ribs down", "exercises": ["cable_crunch"] },
+  "monster-walk": { "crop": [2, 32, 475], "focusY": 5, "alt": "A man in a quarter squat stepping out against a band above his knees", "exercises": ["monster_walk"] }
 }
