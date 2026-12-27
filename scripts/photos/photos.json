@@ -100,5 +100,7 @@
   "skater-jump": {"crop": [22, 12, 455], "focusY": 5, "alt": "A man landing a sideways jump on one leg, the other leg behind him", "exercises": ["skater_jump"]},
   "single-leg-balance-reach": {"crop": [15, 5, 465], "focusY": 5, "alt": "A woman balancing on one leg, reaching the other foot forward", "exercises": ["single_leg_balance_reach"]},
   "barbell-romanian-deadlift": {"crop": [25, 35, 400], "focusY": 10, "alt": "A man hinging at the hips, barbell close to his legs", "exercises": ["rdl"]},
-  "dumbbell-bent-over-row": {"crop": [15, 40, 460], "focusY": 15, "alt": "A man hinged forward, rowing two dumbbells to his ribs", "exercises": ["db_bent_over_row"]}
+  "dumbbell-bent-over-row": {"crop": [15, 40, 460], "focusY": 15, "alt": "A man hinged forward, rowing two dumbbells to his ribs", "exercises": ["db_bent_over_row"]},
+  "sumo-deadlift": { "crop": [0, 45, 475], "focusY": 16, "alt": "A man at the start of a wide-stance deadlift, toes turned out, hands gripping the barbell inside his knees", "exercises": ["sumo_deadlift"] },
+  "single-leg-rdl": { "crop": [5, 55, 465], "focusY": 28, "alt": "A man hinged forward on one leg, the other reaching straight back, a dumbbell hanging from each hand", "exercises": ["single_leg_rdl"] }
 }
