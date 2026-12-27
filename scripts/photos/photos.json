@@ -102,5 +102,9 @@
   "barbell-romanian-deadlift": {"crop": [25, 35, 400], "focusY": 10, "alt": "A man hinging at the hips, barbell close to his legs", "exercises": ["rdl"]},
   "dumbbell-bent-over-row": {"crop": [15, 40, 460], "focusY": 15, "alt": "A man hinged forward, rowing two dumbbells to his ribs", "exercises": ["db_bent_over_row"]},
   "sumo-deadlift": { "crop": [0, 45, 475], "focusY": 16, "alt": "A man at the start of a wide-stance deadlift, toes turned out, hands gripping the barbell inside his knees", "exercises": ["sumo_deadlift"] },
-  "single-leg-rdl": { "crop": [5, 55, 465], "focusY": 28, "alt": "A man hinged forward on one leg, the other reaching straight back, a dumbbell hanging from each hand", "exercises": ["single_leg_rdl"] }
+  "single-leg-rdl": { "crop": [5, 55, 465], "focusY": 28, "alt": "A man hinged forward on one leg, the other reaching straight back, a dumbbell hanging from each hand", "exercises": ["single_leg_rdl"] },
+  "shrug": { "crop": [2, 15, 475], "focusY": 4, "alt": "A man standing tall with a loaded barbell at arm’s length in front of his thighs", "exercises": ["shrug"] },
+  "cable-curl": { "crop": [0, 28, 475], "focusY": 4, "alt": "A woman curling a bar up from a low cable, elbows at her sides", "exercises": ["cable_curl"] },
+  "chest-supported-row": { "crop": [2, 45, 470], "focusY": 20, "alt": "A man lying face down on an incline bench, rowing a dumbbell back to his waist", "exercises": ["chest_supported_row"] },
+  "bottoms-up-carry": { "crop": [0, 15, 478], "focusY": 4, "alt": "A man walking with an upside-down kettlebell balanced above his fist at shoulder height", "exercises": ["bottoms_up_carry"] }
 }
