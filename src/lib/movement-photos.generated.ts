@@ -406,6 +406,20 @@ import deficitReverseLunge from "@/assets/photos/deficit-reverse-lunge.webp";
 import deficitReverseLungeThumb from "@/assets/photos/deficit-reverse-lunge-thumb.webp";
 import overheadCarry from "@/assets/photos/overhead-carry.webp";
 import overheadCarryThumb from "@/assets/photos/overhead-carry-thumb.webp";
+import tableRow from "@/assets/photos/table-row.webp";
+import tableRowThumb from "@/assets/photos/table-row-thumb.webp";
+import doorwayRow from "@/assets/photos/doorway-row.webp";
+import doorwayRowThumb from "@/assets/photos/doorway-row-thumb.webp";
+import spanishSquat from "@/assets/photos/spanish-squat.webp";
+import spanishSquatThumb from "@/assets/photos/spanish-squat-thumb.webp";
+import bandRow from "@/assets/photos/band-row.webp";
+import bandRowThumb from "@/assets/photos/band-row-thumb.webp";
+import bandTricepExtension from "@/assets/photos/band-tricep-extension.webp";
+import bandTricepExtensionThumb from "@/assets/photos/band-tricep-extension-thumb.webp";
+import bandLegCurl from "@/assets/photos/band-leg-curl.webp";
+import bandLegCurlThumb from "@/assets/photos/band-leg-curl-thumb.webp";
+import bandPushUp from "@/assets/photos/band-push-up.webp";
+import bandPushUpThumb from "@/assets/photos/band-push-up-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -621,6 +635,13 @@ export const PHOTOS = {
   "hip-airplane": { src: hipAirplane, thumb: hipAirplaneThumb, alt: "A woman hinged on one leg with her arms spread, hips turning open", focusY: 20 },
   "deficit-reverse-lunge": { src: deficitReverseLunge, thumb: deficitReverseLungeThumb, alt: "A man low in a reverse lunge, front foot on a low platform and a dumbbell in each hand", focusY: 25 },
   "overhead-carry": { src: overheadCarry, thumb: overheadCarryThumb, alt: "A man walking with two dumbbells locked out overhead", focusY: 3 },
+  "table-row": { src: tableRow, thumb: tableRowThumb, alt: "A man lying under a sturdy table with a straight body, pulling his chest up to its edge", focusY: 45 },
+  "doorway-row": { src: doorwayRow, thumb: doorwayRowThumb, alt: "A woman holding a doorframe with one straight arm, leaning back with her body straight", focusY: 20 },
+  "spanish-squat": { src: spanishSquat, thumb: spanishSquatThumb, alt: "A woman sitting back in a squat with upright shins, a band behind her knees fixed to a post in front", focusY: 30 },
+  "band-row": { src: bandRow, thumb: bandRowThumb, alt: "A woman pulling band handles to her lower ribs from a post at chest height", focusY: 15 },
+  "band-tricep-extension": { src: bandTricepExtension, thumb: bandTricepExtensionThumb, alt: "A man pressing a band down to straight arms from a post anchored above his head", focusY: 12 },
+  "band-leg-curl": { src: bandLegCurl, thumb: bandLegCurlThumb, alt: "A man lying face down, curling one heel toward him against a band", focusY: 60 },
+  "band-push-up": { src: bandPushUp, thumb: bandPushUpThumb, alt: "A woman at the top of a push-up with a band across her upper back and under her hands", focusY: 50 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -833,4 +854,11 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   hip_airplane: "hip-airplane",
   deficit_reverse_lunge: "deficit-reverse-lunge",
   overhead_carry: "overhead-carry",
+  table_row: "table-row",
+  doorway_row: "doorway-row",
+  spanish_squat: "spanish-squat",
+  band_row: "band-row",
+  band_tricep_extension: "band-tricep-extension",
+  band_leg_curl: "band-leg-curl",
+  band_push_up: "band-push-up",
 };

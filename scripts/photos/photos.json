@@ -201,5 +201,12 @@
   "reverse-snow-angel": { "crop": [2, 100, 475], "focusY": 75, "alt": "A woman lying face down with both arms lifted and spread wide, palms down", "exercises": ["reverse_snow_angel"] },
   "hip-airplane": { "crop": [2, 70, 475], "focusY": 20, "alt": "A woman hinged on one leg with her arms spread, hips turning open", "exercises": ["hip_airplane"] },
   "deficit-reverse-lunge": { "crop": [2, 55, 475], "focusY": 25, "alt": "A man low in a reverse lunge, front foot on a low platform and a dumbbell in each hand", "exercises": ["deficit_reverse_lunge"] },
-  "overhead-carry": { "crop": [2, 5, 475], "focusY": 3, "alt": "A man walking with two dumbbells locked out overhead", "exercises": ["overhead_carry"] }
+  "overhead-carry": { "crop": [2, 5, 475], "focusY": 3, "alt": "A man walking with two dumbbells locked out overhead", "exercises": ["overhead_carry"] },
+  "table-row": { "crop": [2, 80, 475], "focusY": 45, "alt": "A man lying under a sturdy table with a straight body, pulling his chest up to its edge", "exercises": ["table_row"] },
+  "doorway-row": { "crop": [2, 50, 475], "focusY": 20, "alt": "A woman holding a doorframe with one straight arm, leaning back with her body straight", "exercises": ["doorway_row"] },
+  "spanish-squat": { "crop": [2, 55, 475], "focusY": 30, "alt": "A woman sitting back in a squat with upright shins, a band behind her knees fixed to a post in front", "exercises": ["spanish_squat"] },
+  "band-row": { "crop": [2, 62, 475], "focusY": 15, "alt": "A woman pulling band handles to her lower ribs from a post at chest height", "exercises": ["band_row"] },
+  "band-tricep-extension": { "crop": [2, 53, 475], "focusY": 12, "alt": "A man pressing a band down to straight arms from a post anchored above his head", "exercises": ["band_tricep_extension"] },
+  "band-leg-curl": { "crop": [2, 90, 475], "focusY": 60, "alt": "A man lying face down, curling one heel toward him against a band", "exercises": ["band_leg_curl"] },
+  "band-push-up": { "crop": [2, 60, 475], "focusY": 50, "alt": "A woman at the top of a push-up with a band across her upper back and under her hands", "exercises": ["band_push_up"] }
 }
