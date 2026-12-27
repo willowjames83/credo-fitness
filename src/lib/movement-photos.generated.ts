@@ -434,6 +434,12 @@ import bandPallofPress from "@/assets/photos/band-pallof-press.webp";
 import bandPallofPressThumb from "@/assets/photos/band-pallof-press-thumb.webp";
 import cableRearDeltFly from "@/assets/photos/cable-rear-delt-fly.webp";
 import cableRearDeltFlyThumb from "@/assets/photos/cable-rear-delt-fly-thumb.webp";
+import cablePullThrough from "@/assets/photos/cable-pull-through.webp";
+import cablePullThroughThumb from "@/assets/photos/cable-pull-through-thumb.webp";
+import zottmanCurl from "@/assets/photos/zottman-curl.webp";
+import zottmanCurlThumb from "@/assets/photos/zottman-curl-thumb.webp";
+import doorwayCurl from "@/assets/photos/doorway-curl.webp";
+import doorwayCurlThumb from "@/assets/photos/doorway-curl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -663,6 +669,9 @@ export const PHOTOS = {
   "pallof-press": { src: pallofPress, thumb: pallofPressThumb, alt: "A man side-on to a cable machine, pressing the handle straight out from his chest", focusY: 25 },
   "band-pallof-press": { src: bandPallofPress, thumb: bandPallofPressThumb, alt: "A woman side-on to a post, pressing a band straight out from her chest", focusY: 25 },
   "cable-rear-delt-fly": { src: cableRearDeltFly, thumb: cableRearDeltFlyThumb, alt: "A woman between two cable towers, arms swept wide at shoulder height with the cables crossed", focusY: 20 },
+  "cable-pull-through": { src: cablePullThrough, thumb: cablePullThroughThumb, alt: "A woman facing away from a low pulley, hinged at the hips with the rope between her legs", focusY: 20 },
+  "zottman-curl": { src: zottmanCurl, thumb: zottmanCurlThumb, alt: "A woman at the top of a Zottman curl, dumbbells at shoulder height with palms turned down", focusY: 3 },
+  "doorway-curl": { src: doorwayCurl, thumb: doorwayCurlThumb, alt: "A man gripping a door frame with one hand and leaning back, elbow bent", focusY: 3 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -889,4 +898,7 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   pallof_press: "pallof-press",
   band_pallof_press: "band-pallof-press",
   cable_rear_delt_fly: "cable-rear-delt-fly",
+  cable_pull_through: "cable-pull-through",
+  zottman_curl: "zottman-curl",
+  doorway_curl: "doorway-curl",
 };
