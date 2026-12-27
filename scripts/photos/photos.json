@@ -218,5 +218,7 @@
   "cable-rear-delt-fly": { "crop": [2, 48, 475], "focusY": 20, "alt": "A woman between two cable towers, arms swept wide at shoulder height with the cables crossed", "exercises": ["cable_rear_delt_fly"] },
   "cable-pull-through": { "crop": [2, 60, 475], "focusY": 20, "alt": "A woman facing away from a low pulley, hinged at the hips with the rope between her legs", "exercises": ["cable_pull_through"] },
   "zottman-curl": { "crop": [2, 4, 475], "focusY": 3, "alt": "A woman at the top of a Zottman curl, dumbbells at shoulder height with palms turned down", "exercises": ["zottman_curl"] },
-  "doorway-curl": { "crop": [2, 8, 475], "focusY": 3, "alt": "A man gripping a door frame with one hand and leaning back, elbow bent", "exercises": ["doorway_curl"] }
+  "doorway-curl": { "crop": [2, 8, 475], "focusY": 3, "alt": "A man gripping a door frame with one hand and leaning back, elbow bent", "exercises": ["doorway_curl"] },
+  "landmine-rotation": { "crop": [2, 25, 475], "focusY": 10, "alt": "A man sweeping the end of a landmine bar down to one hip, arms long and chest turned", "exercises": ["landmine_rotation"] },
+  "neutral-grip-pullup": { "crop": [2, 2, 475], "focusY": 3, "alt": "A man at the top of a pull-up on two parallel handles, palms facing each other", "exercises": ["neutral_grip_pullup"] }
 }

@@ -440,6 +440,10 @@ import zottmanCurl from "@/assets/photos/zottman-curl.webp";
 import zottmanCurlThumb from "@/assets/photos/zottman-curl-thumb.webp";
 import doorwayCurl from "@/assets/photos/doorway-curl.webp";
 import doorwayCurlThumb from "@/assets/photos/doorway-curl-thumb.webp";
+import landmineRotation from "@/assets/photos/landmine-rotation.webp";
+import landmineRotationThumb from "@/assets/photos/landmine-rotation-thumb.webp";
+import neutralGripPullup from "@/assets/photos/neutral-grip-pullup.webp";
+import neutralGripPullupThumb from "@/assets/photos/neutral-grip-pullup-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -672,6 +676,8 @@ export const PHOTOS = {
   "cable-pull-through": { src: cablePullThrough, thumb: cablePullThroughThumb, alt: "A woman facing away from a low pulley, hinged at the hips with the rope between her legs", focusY: 20 },
   "zottman-curl": { src: zottmanCurl, thumb: zottmanCurlThumb, alt: "A woman at the top of a Zottman curl, dumbbells at shoulder height with palms turned down", focusY: 3 },
   "doorway-curl": { src: doorwayCurl, thumb: doorwayCurlThumb, alt: "A man gripping a door frame with one hand and leaning back, elbow bent", focusY: 3 },
+  "landmine-rotation": { src: landmineRotation, thumb: landmineRotationThumb, alt: "A man sweeping the end of a landmine bar down to one hip, arms long and chest turned", focusY: 10 },
+  "neutral-grip-pullup": { src: neutralGripPullup, thumb: neutralGripPullupThumb, alt: "A man at the top of a pull-up on two parallel handles, palms facing each other", focusY: 3 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -901,4 +907,6 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   cable_pull_through: "cable-pull-through",
   zottman_curl: "zottman-curl",
   doorway_curl: "doorway-curl",
+  landmine_rotation: "landmine-rotation",
+  neutral_grip_pullup: "neutral-grip-pullup",
 };
