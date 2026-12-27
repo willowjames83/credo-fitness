@@ -268,6 +268,38 @@ import reverseCurl from "@/assets/photos/reverse-curl.webp";
 import reverseCurlThumb from "@/assets/photos/reverse-curl-thumb.webp";
 import hollowHold from "@/assets/photos/hollow-hold.webp";
 import hollowHoldThumb from "@/assets/photos/hollow-hold-thumb.webp";
+import singleArmDbBench from "@/assets/photos/single-arm-db-bench.webp";
+import singleArmDbBenchThumb from "@/assets/photos/single-arm-db-bench-thumb.webp";
+import kbPress from "@/assets/photos/kb-press.webp";
+import kbPressThumb from "@/assets/photos/kb-press-thumb.webp";
+import hipAbduction from "@/assets/photos/hip-abduction.webp";
+import hipAbductionThumb from "@/assets/photos/hip-abduction-thumb.webp";
+import pendlayRow from "@/assets/photos/pendlay-row.webp";
+import pendlayRowThumb from "@/assets/photos/pendlay-row-thumb.webp";
+import tBarRow from "@/assets/photos/t-bar-row.webp";
+import tBarRowThumb from "@/assets/photos/t-bar-row-thumb.webp";
+import dbPushPress from "@/assets/photos/db-push-press.webp";
+import dbPushPressThumb from "@/assets/photos/db-push-press-thumb.webp";
+import trapBarCarry from "@/assets/photos/trap-bar-carry.webp";
+import trapBarCarryThumb from "@/assets/photos/trap-bar-carry-thumb.webp";
+import declineBench from "@/assets/photos/decline-bench.webp";
+import declineBenchThumb from "@/assets/photos/decline-bench-thumb.webp";
+import cableOverheadTricepExt from "@/assets/photos/cable-overhead-tricep-ext.webp";
+import cableOverheadTricepExtThumb from "@/assets/photos/cable-overhead-tricep-ext-thumb.webp";
+import cableWoodchop from "@/assets/photos/cable-woodchop.webp";
+import cableWoodchopThumb from "@/assets/photos/cable-woodchop-thumb.webp";
+import dbSkullCrusher from "@/assets/photos/db-skull-crusher.webp";
+import dbSkullCrusherThumb from "@/assets/photos/db-skull-crusher-thumb.webp";
+import turkishGetUp from "@/assets/photos/turkish-get-up.webp";
+import turkishGetUpThumb from "@/assets/photos/turkish-get-up-thumb.webp";
+import singleArmCableRow from "@/assets/photos/single-arm-cable-row.webp";
+import singleArmCableRowThumb from "@/assets/photos/single-arm-cable-row-thumb.webp";
+import meadowsRow from "@/assets/photos/meadows-row.webp";
+import meadowsRowThumb from "@/assets/photos/meadows-row-thumb.webp";
+import zPress from "@/assets/photos/z-press.webp";
+import zPressThumb from "@/assets/photos/z-press-thumb.webp";
+import copenhagenPlank from "@/assets/photos/copenhagen-plank.webp";
+import copenhagenPlankThumb from "@/assets/photos/copenhagen-plank-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -414,6 +446,22 @@ export const PHOTOS = {
   "assisted-pull-up": { src: assistedPullUp, thumb: assistedPullUpThumb, alt: "A man kneeling on an assisted pull-up machine, chest pulled up to the bar", focusY: 3 },
   "reverse-curl": { src: reverseCurl, thumb: reverseCurlThumb, alt: "A man curling a barbell with an overhand grip, elbows at his sides", focusY: 3 },
   "hollow-hold": { src: hollowHold, thumb: hollowHoldThumb, alt: "A woman on her back with shoulders and straight legs lifted and arms reaching overhead", focusY: 45 },
+  "single-arm-db-bench": { src: singleArmDbBench, thumb: singleArmDbBenchThumb, alt: "A man on a flat bench pressing one dumbbell, his free hand on his stomach", focusY: 25 },
+  "kb-press": { src: kbPress, thumb: kbPressThumb, alt: "A woman standing tall with a kettlebell pressed overhead in one hand", focusY: 3 },
+  "hip-abduction": { src: hipAbduction, thumb: hipAbductionThumb, alt: "A woman seated at a hip abduction machine, pushing her knees apart against the pads", focusY: 5 },
+  "pendlay-row": { src: pendlayRow, thumb: pendlayRowThumb, alt: "A man bent over with a flat back, rowing a barbell from the floor", focusY: 45 },
+  "t-bar-row": { src: tBarRow, thumb: tBarRowThumb, alt: "A man straddling an anchored barbell, rowing the handle to his stomach", focusY: 18 },
+  "db-push-press": { src: dbPushPress, thumb: dbPushPressThumb, alt: "A woman standing with two dumbbells locked out overhead", focusY: 3 },
+  "trap-bar-carry": { src: trapBarCarry, thumb: trapBarCarryThumb, alt: "A man walking tall inside a loaded trap bar", focusY: 3 },
+  "decline-bench": { src: declineBench, thumb: declineBenchThumb, alt: "A woman on a decline bench, legs locked under the pads, pressing a barbell", focusY: 45 },
+  "cable-overhead-tricep-ext": { src: cableOverheadTricepExt, thumb: cableOverheadTricepExtThumb, alt: "A woman facing away from a cable machine, extending a rope overhead", focusY: 30 },
+  "cable-woodchop": { src: cableWoodchop, thumb: cableWoodchopThumb, alt: "A man side-on to a high pulley, pulling the cable down across his body", focusY: 5 },
+  "db-skull-crusher": { src: dbSkullCrusher, thumb: dbSkullCrusherThumb, alt: "A man on a flat bench lowering two dumbbells beside his head, elbows bent", focusY: 60 },
+  "turkish-get-up": { src: turkishGetUp, thumb: turkishGetUpThumb, alt: "A woman half-kneeling in a get-up, eyes on the kettlebell held overhead", focusY: 3 },
+  "single-arm-cable-row": { src: singleArmCableRow, thumb: singleArmCableRowThumb, alt: "A man in a staggered stance rowing a cable handle to his hip with one hand", focusY: 15 },
+  "meadows-row": { src: meadowsRow, thumb: meadowsRowThumb, alt: "A man side-on to an anchored barbell, rowing its end to his hip with one hand", focusY: 38 },
+  "z-press": { src: zPress, thumb: zPressThumb, alt: "A woman sitting on the floor with straight legs, pressing a barbell overhead", focusY: 28 },
+  "copenhagen-plank": { src: copenhagenPlank, thumb: copenhagenPlankThumb, alt: "A woman in a side plank with her top leg resting on a bench", focusY: 42 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -557,4 +605,20 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   assisted_pullup: "assisted-pull-up",
   reverse_curl: "reverse-curl",
   hollow_hold: "hollow-hold",
+  single_arm_db_bench: "single-arm-db-bench",
+  kb_press: "kb-press",
+  hip_abduction: "hip-abduction",
+  pendlay_row: "pendlay-row",
+  t_bar_row: "t-bar-row",
+  db_push_press: "db-push-press",
+  trap_bar_carry: "trap-bar-carry",
+  decline_bench: "decline-bench",
+  cable_overhead_tricep_ext: "cable-overhead-tricep-ext",
+  cable_woodchop: "cable-woodchop",
+  db_skull_crusher: "db-skull-crusher",
+  turkish_getup: "turkish-get-up",
+  single_arm_cable_row: "single-arm-cable-row",
+  meadows_row: "meadows-row",
+  z_press: "z-press",
+  copenhagen_plank: "copenhagen-plank",
 };

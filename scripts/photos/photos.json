@@ -132,5 +132,21 @@
   "diamond-push-up": { "crop": [2, 100, 475], "focusY": 45, "alt": "A woman low in a push-up with her hands close together under her chest", "exercises": ["diamond_push_up"] },
   "assisted-pull-up": { "crop": [2, 30, 475], "focusY": 3, "alt": "A man kneeling on an assisted pull-up machine, chest pulled up to the bar", "exercises": ["assisted_pullup"] },
   "reverse-curl": { "crop": [2, 25, 475], "focusY": 3, "alt": "A man curling a barbell with an overhand grip, elbows at his sides", "exercises": ["reverse_curl"] },
-  "hollow-hold": { "crop": [2, 75, 475], "focusY": 45, "alt": "A woman on her back with shoulders and straight legs lifted and arms reaching overhead", "exercises": ["hollow_hold"] }
+  "hollow-hold": { "crop": [2, 75, 475], "focusY": 45, "alt": "A woman on her back with shoulders and straight legs lifted and arms reaching overhead", "exercises": ["hollow_hold"] },
+  "single-arm-db-bench": { "crop": [2, 75, 475], "focusY": 25, "alt": "A man on a flat bench pressing one dumbbell, his free hand on his stomach", "exercises": ["single_arm_db_bench"] },
+  "kb-press": { "crop": [2, 25, 475], "focusY": 3, "alt": "A woman standing tall with a kettlebell pressed overhead in one hand", "exercises": ["kb_press"] },
+  "hip-abduction": { "crop": [2, 80, 475], "focusY": 5, "alt": "A woman seated at a hip abduction machine, pushing her knees apart against the pads", "exercises": ["hip_abduction"] },
+  "pendlay-row": { "crop": [2, 75, 475], "focusY": 45, "alt": "A man bent over with a flat back, rowing a barbell from the floor", "exercises": ["pendlay_row"] },
+  "t-bar-row": { "crop": [2, 75, 475], "focusY": 18, "alt": "A man straddling an anchored barbell, rowing the handle to his stomach", "exercises": ["t_bar_row"] },
+  "db-push-press": { "crop": [2, 18, 475], "focusY": 3, "alt": "A woman standing with two dumbbells locked out overhead", "exercises": ["db_push_press"] },
+  "trap-bar-carry": { "crop": [2, 12, 475], "focusY": 3, "alt": "A man walking tall inside a loaded trap bar", "exercises": ["trap_bar_carry"] },
+  "decline-bench": { "crop": [2, 65, 475], "focusY": 45, "alt": "A woman on a decline bench, legs locked under the pads, pressing a barbell", "exercises": ["decline_bench"] },
+  "cable-overhead-tricep-ext": { "crop": [2, 90, 475], "focusY": 30, "alt": "A woman facing away from a cable machine, extending a rope overhead", "exercises": ["cable_overhead_tricep_ext"] },
+  "cable-woodchop": { "crop": [2, 60, 475], "focusY": 5, "alt": "A man side-on to a high pulley, pulling the cable down across his body", "exercises": ["cable_woodchop"] },
+  "db-skull-crusher": { "crop": [0, 100, 475], "focusY": 60, "alt": "A man on a flat bench lowering two dumbbells beside his head, elbows bent", "exercises": ["db_skull_crusher"] },
+  "turkish-get-up": { "crop": [2, 30, 475], "focusY": 3, "alt": "A woman half-kneeling in a get-up, eyes on the kettlebell held overhead", "exercises": ["turkish_getup"] },
+  "single-arm-cable-row": { "crop": [2, 55, 475], "focusY": 15, "alt": "A man in a staggered stance rowing a cable handle to his hip with one hand", "exercises": ["single_arm_cable_row"] },
+  "meadows-row": { "crop": [2, 75, 475], "focusY": 38, "alt": "A man side-on to an anchored barbell, rowing its end to his hip with one hand", "exercises": ["meadows_row"] },
+  "z-press": { "crop": [2, 50, 475], "focusY": 28, "alt": "A woman sitting on the floor with straight legs, pressing a barbell overhead", "exercises": ["z_press"] },
+  "copenhagen-plank": { "crop": [2, 60, 475], "focusY": 42, "alt": "A woman in a side plank with her top leg resting on a bench", "exercises": ["copenhagen_plank"] }
 }
