@@ -148,5 +148,18 @@
   "single-arm-cable-row": { "crop": [2, 55, 475], "focusY": 15, "alt": "A man in a staggered stance rowing a cable handle to his hip with one hand", "exercises": ["single_arm_cable_row"] },
   "meadows-row": { "crop": [2, 75, 475], "focusY": 38, "alt": "A man side-on to an anchored barbell, rowing its end to his hip with one hand", "exercises": ["meadows_row"] },
   "z-press": { "crop": [2, 50, 475], "focusY": 28, "alt": "A woman sitting on the floor with straight legs, pressing a barbell overhead", "exercises": ["z_press"] },
-  "copenhagen-plank": { "crop": [2, 60, 475], "focusY": 42, "alt": "A woman in a side plank with her top leg resting on a bench", "exercises": ["copenhagen_plank"] }
+  "copenhagen-plank": { "crop": [2, 60, 475], "focusY": 42, "alt": "A woman in a side plank with her top leg resting on a bench", "exercises": ["copenhagen_plank"] },
+  "kb-windmill": { "crop": [2, 28, 475], "focusY": 3, "alt": "A man hinged sideways with a kettlebell held overhead, his free hand reaching down his leg", "exercises": ["kb_windmill"] },
+  "archer-push-up": { "crop": [2, 100, 475], "focusY": 60, "alt": "A man low in a wide push-up, one arm bent and the other straight out to the side", "exercises": ["archer_push_up"] },
+  "reverse-crunch": { "crop": [0, 85, 475], "focusY": 35, "alt": "A woman on her back curling her bent knees and hips toward her chest", "exercises": ["reverse_crunch"] },
+  "incline-machine-press": { "crop": [2, 65, 475], "focusY": 35, "alt": "A man seated at an incline press machine, pressing both handles away", "exercises": ["incline_machine_press"] },
+  "cable-chest-press": { "crop": [2, 75, 475], "focusY": 35, "alt": "A woman in a split stance facing away from a cable machine, pressing both handles forward", "exercises": ["cable_chest_press"] },
+  "kb-floor-press": { "crop": [2, 75, 475], "focusY": 45, "alt": "A woman lying on a mat with knees bent, pressing two kettlebells", "exercises": ["kb_floor_press"] },
+  "kb-gorilla-row": { "crop": [2, 60, 475], "focusY": 15, "alt": "A man hinged over two kettlebells, rowing one while pressing the other into the floor", "exercises": ["kb_gorilla_row"] },
+  "single-arm-lat-pulldown": { "crop": [2, 60, 475], "focusY": 40, "alt": "A man seated under a high pulley, pulling one handle down with his elbow to his side", "exercises": ["single_arm_lat_pulldown"] },
+  "rack-pull": { "crop": [0, 62, 475], "focusY": 18, "alt": "A man set to pull a barbell that rests on blocks just below his knees", "exercises": ["rack_pull"] },
+  "trap-bar-shrug": { "crop": [2, 35, 475], "focusY": 3, "alt": "A woman standing in a trap bar, shoulders lifted toward her ears", "exercises": ["trap_bar_shrug"] },
+  "low-to-high-cable-fly": { "crop": [2, 60, 475], "focusY": 50, "alt": "A man between two low pulleys, sweeping the handles up and together at eye level", "exercises": ["low_to_high_cable_fly"] },
+  "band-assisted-pull-up": { "crop": [2, 15, 475], "focusY": 5, "alt": "A woman at the top of a pull-up with one foot in a band looped over the bar", "exercises": ["band_assisted_pullup"] },
+  "cable-hammer-curl": { "crop": [2, 65, 475], "focusY": 30, "alt": "A man curling a rope from a low pulley, palms facing each other", "exercises": ["cable_hammer_curl"] }
 }
