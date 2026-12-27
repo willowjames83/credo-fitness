@@ -106,5 +106,9 @@
   "shrug": { "crop": [2, 15, 475], "focusY": 4, "alt": "A man standing tall with a loaded barbell at arm’s length in front of his thighs", "exercises": ["shrug"] },
   "cable-curl": { "crop": [0, 28, 475], "focusY": 4, "alt": "A woman curling a bar up from a low cable, elbows at her sides", "exercises": ["cable_curl"] },
   "chest-supported-row": { "crop": [2, 45, 470], "focusY": 20, "alt": "A man lying face down on an incline bench, rowing a dumbbell back to his waist", "exercises": ["chest_supported_row"] },
-  "bottoms-up-carry": { "crop": [0, 15, 478], "focusY": 4, "alt": "A man walking with an upside-down kettlebell balanced above his fist at shoulder height", "exercises": ["bottoms_up_carry"] }
+  "bottoms-up-carry": { "crop": [0, 15, 478], "focusY": 4, "alt": "A man walking with an upside-down kettlebell balanced above his fist at shoulder height", "exercises": ["bottoms_up_carry"] },
+  "front-squat": { "crop": [0, 112, 475], "focusY": 42, "alt": "A woman at the bottom of a front squat, barbell across the front of her shoulders, elbows high", "exercises": ["front_squat"] },
+  "chin-up": { "crop": [0, 10, 475], "focusY": 0, "alt": "A man at the top of a chin-up, palms facing him, chin above the bar", "exercises": ["chin_up"] },
+  "leg-extension": { "crop": [0, 52, 475], "focusY": 25, "alt": "A man on a leg extension machine, knees straight, the roller on top of his shins", "exercises": ["leg_extension"] },
+  "leg-curl": { "crop": [2, 78, 475], "focusY": 45, "alt": "A woman lying face down on a leg curl machine, pulling the roller up with her heels", "exercises": ["leg_curl"] }
 }
