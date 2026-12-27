@@ -300,6 +300,32 @@ import zPress from "@/assets/photos/z-press.webp";
 import zPressThumb from "@/assets/photos/z-press-thumb.webp";
 import copenhagenPlank from "@/assets/photos/copenhagen-plank.webp";
 import copenhagenPlankThumb from "@/assets/photos/copenhagen-plank-thumb.webp";
+import kbWindmill from "@/assets/photos/kb-windmill.webp";
+import kbWindmillThumb from "@/assets/photos/kb-windmill-thumb.webp";
+import archerPushUp from "@/assets/photos/archer-push-up.webp";
+import archerPushUpThumb from "@/assets/photos/archer-push-up-thumb.webp";
+import reverseCrunch from "@/assets/photos/reverse-crunch.webp";
+import reverseCrunchThumb from "@/assets/photos/reverse-crunch-thumb.webp";
+import inclineMachinePress from "@/assets/photos/incline-machine-press.webp";
+import inclineMachinePressThumb from "@/assets/photos/incline-machine-press-thumb.webp";
+import cableChestPress from "@/assets/photos/cable-chest-press.webp";
+import cableChestPressThumb from "@/assets/photos/cable-chest-press-thumb.webp";
+import kbFloorPress from "@/assets/photos/kb-floor-press.webp";
+import kbFloorPressThumb from "@/assets/photos/kb-floor-press-thumb.webp";
+import kbGorillaRow from "@/assets/photos/kb-gorilla-row.webp";
+import kbGorillaRowThumb from "@/assets/photos/kb-gorilla-row-thumb.webp";
+import singleArmLatPulldown from "@/assets/photos/single-arm-lat-pulldown.webp";
+import singleArmLatPulldownThumb from "@/assets/photos/single-arm-lat-pulldown-thumb.webp";
+import rackPull from "@/assets/photos/rack-pull.webp";
+import rackPullThumb from "@/assets/photos/rack-pull-thumb.webp";
+import trapBarShrug from "@/assets/photos/trap-bar-shrug.webp";
+import trapBarShrugThumb from "@/assets/photos/trap-bar-shrug-thumb.webp";
+import lowToHighCableFly from "@/assets/photos/low-to-high-cable-fly.webp";
+import lowToHighCableFlyThumb from "@/assets/photos/low-to-high-cable-fly-thumb.webp";
+import bandAssistedPullUp from "@/assets/photos/band-assisted-pull-up.webp";
+import bandAssistedPullUpThumb from "@/assets/photos/band-assisted-pull-up-thumb.webp";
+import cableHammerCurl from "@/assets/photos/cable-hammer-curl.webp";
+import cableHammerCurlThumb from "@/assets/photos/cable-hammer-curl-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -462,6 +488,19 @@ export const PHOTOS = {
   "meadows-row": { src: meadowsRow, thumb: meadowsRowThumb, alt: "A man side-on to an anchored barbell, rowing its end to his hip with one hand", focusY: 38 },
   "z-press": { src: zPress, thumb: zPressThumb, alt: "A woman sitting on the floor with straight legs, pressing a barbell overhead", focusY: 28 },
   "copenhagen-plank": { src: copenhagenPlank, thumb: copenhagenPlankThumb, alt: "A woman in a side plank with her top leg resting on a bench", focusY: 42 },
+  "kb-windmill": { src: kbWindmill, thumb: kbWindmillThumb, alt: "A man hinged sideways with a kettlebell held overhead, his free hand reaching down his leg", focusY: 3 },
+  "archer-push-up": { src: archerPushUp, thumb: archerPushUpThumb, alt: "A man low in a wide push-up, one arm bent and the other straight out to the side", focusY: 60 },
+  "reverse-crunch": { src: reverseCrunch, thumb: reverseCrunchThumb, alt: "A woman on her back curling her bent knees and hips toward her chest", focusY: 35 },
+  "incline-machine-press": { src: inclineMachinePress, thumb: inclineMachinePressThumb, alt: "A man seated at an incline press machine, pressing both handles away", focusY: 35 },
+  "cable-chest-press": { src: cableChestPress, thumb: cableChestPressThumb, alt: "A woman in a split stance facing away from a cable machine, pressing both handles forward", focusY: 35 },
+  "kb-floor-press": { src: kbFloorPress, thumb: kbFloorPressThumb, alt: "A woman lying on a mat with knees bent, pressing two kettlebells", focusY: 45 },
+  "kb-gorilla-row": { src: kbGorillaRow, thumb: kbGorillaRowThumb, alt: "A man hinged over two kettlebells, rowing one while pressing the other into the floor", focusY: 15 },
+  "single-arm-lat-pulldown": { src: singleArmLatPulldown, thumb: singleArmLatPulldownThumb, alt: "A man seated under a high pulley, pulling one handle down with his elbow to his side", focusY: 40 },
+  "rack-pull": { src: rackPull, thumb: rackPullThumb, alt: "A man set to pull a barbell that rests on blocks just below his knees", focusY: 18 },
+  "trap-bar-shrug": { src: trapBarShrug, thumb: trapBarShrugThumb, alt: "A woman standing in a trap bar, shoulders lifted toward her ears", focusY: 3 },
+  "low-to-high-cable-fly": { src: lowToHighCableFly, thumb: lowToHighCableFlyThumb, alt: "A man between two low pulleys, sweeping the handles up and together at eye level", focusY: 50 },
+  "band-assisted-pull-up": { src: bandAssistedPullUp, thumb: bandAssistedPullUpThumb, alt: "A woman at the top of a pull-up with one foot in a band looped over the bar", focusY: 5 },
+  "cable-hammer-curl": { src: cableHammerCurl, thumb: cableHammerCurlThumb, alt: "A man curling a rope from a low pulley, palms facing each other", focusY: 30 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -621,4 +660,17 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   meadows_row: "meadows-row",
   z_press: "z-press",
   copenhagen_plank: "copenhagen-plank",
+  kb_windmill: "kb-windmill",
+  archer_push_up: "archer-push-up",
+  reverse_crunch: "reverse-crunch",
+  incline_machine_press: "incline-machine-press",
+  cable_chest_press: "cable-chest-press",
+  kb_floor_press: "kb-floor-press",
+  kb_gorilla_row: "kb-gorilla-row",
+  single_arm_lat_pulldown: "single-arm-lat-pulldown",
+  rack_pull: "rack-pull",
+  trap_bar_shrug: "trap-bar-shrug",
+  low_to_high_cable_fly: "low-to-high-cable-fly",
+  band_assisted_pullup: "band-assisted-pull-up",
+  cable_hammer_curl: "cable-hammer-curl",
 };
