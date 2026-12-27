@@ -238,6 +238,36 @@ import seatedCalfRaise from "@/assets/photos/seated-calf-raise.webp";
 import seatedCalfRaiseThumb from "@/assets/photos/seated-calf-raise-thumb.webp";
 import hammerCurl from "@/assets/photos/hammer-curl.webp";
 import hammerCurlThumb from "@/assets/photos/hammer-curl-thumb.webp";
+import boxSquat from "@/assets/photos/box-squat.webp";
+import boxSquatThumb from "@/assets/photos/box-squat-thumb.webp";
+import backExtension from "@/assets/photos/back-extension.webp";
+import backExtensionThumb from "@/assets/photos/back-extension-thumb.webp";
+import hangingLegRaise from "@/assets/photos/hanging-leg-raise.webp";
+import hangingLegRaiseThumb from "@/assets/photos/hanging-leg-raise-thumb.webp";
+import hackSquat from "@/assets/photos/hack-squat.webp";
+import hackSquatThumb from "@/assets/photos/hack-squat-thumb.webp";
+import straightArmPulldown from "@/assets/photos/straight-arm-pulldown.webp";
+import straightArmPulldownThumb from "@/assets/photos/straight-arm-pulldown-thumb.webp";
+import sliderLegCurl from "@/assets/photos/slider-leg-curl.webp";
+import sliderLegCurlThumb from "@/assets/photos/slider-leg-curl-thumb.webp";
+import landminePress from "@/assets/photos/landmine-press.webp";
+import landminePressThumb from "@/assets/photos/landmine-press-thumb.webp";
+import machineRow from "@/assets/photos/machine-row.webp";
+import machineRowThumb from "@/assets/photos/machine-row-thumb.webp";
+import skullCrusher from "@/assets/photos/skull-crusher.webp";
+import skullCrusherThumb from "@/assets/photos/skull-crusher-thumb.webp";
+import nordicCurl from "@/assets/photos/nordic-curl.webp";
+import nordicCurlThumb from "@/assets/photos/nordic-curl-thumb.webp";
+import pecDeck from "@/assets/photos/pec-deck.webp";
+import pecDeckThumb from "@/assets/photos/pec-deck-thumb.webp";
+import diamondPushUp from "@/assets/photos/diamond-push-up.webp";
+import diamondPushUpThumb from "@/assets/photos/diamond-push-up-thumb.webp";
+import assistedPullUp from "@/assets/photos/assisted-pull-up.webp";
+import assistedPullUpThumb from "@/assets/photos/assisted-pull-up-thumb.webp";
+import reverseCurl from "@/assets/photos/reverse-curl.webp";
+import reverseCurlThumb from "@/assets/photos/reverse-curl-thumb.webp";
+import hollowHold from "@/assets/photos/hollow-hold.webp";
+import hollowHoldThumb from "@/assets/photos/hollow-hold-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -369,6 +399,21 @@ export const PHOTOS = {
   "machine-chest-press": { src: machineChestPress, thumb: machineChestPressThumb, alt: "A woman seated at a chest press machine, pressing the handles forward", focusY: 5 },
   "seated-calf-raise": { src: seatedCalfRaise, thumb: seatedCalfRaiseThumb, alt: "A man at a seated calf raise machine, pad above his knees, heels raised high", focusY: 10 },
   "hammer-curl": { src: hammerCurl, thumb: hammerCurlThumb, alt: "A woman curling two dumbbells with her palms facing each other", focusY: 2 },
+  "box-squat": { src: boxSquat, thumb: boxSquatThumb, alt: "A man sitting back onto a box with a barbell across his upper back", focusY: 50 },
+  "back-extension": { src: backExtension, thumb: backExtensionThumb, alt: "A woman on a back extension bench, body in a straight line, fingertips at her head", focusY: 5 },
+  "hanging-leg-raise": { src: hangingLegRaise, thumb: hangingLegRaiseThumb, alt: "A man hanging from a bar with both legs raised straight to hip height", focusY: 3 },
+  "hack-squat": { src: hackSquat, thumb: hackSquatThumb, alt: "A man low in a hack squat machine, back flat against the pad", focusY: 60 },
+  "straight-arm-pulldown": { src: straightArmPulldown, thumb: straightArmPulldownThumb, alt: "A woman sweeping a cable bar down to her thighs with straight arms", focusY: 60 },
+  "slider-leg-curl": { src: sliderLegCurl, thumb: sliderLegCurlThumb, alt: "A woman on her back with hips raised and heels on two sliders", focusY: 45 },
+  "landmine-press": { src: landminePress, thumb: landminePressThumb, alt: "A man in a staggered stance pressing the end of an anchored barbell up with one hand", focusY: 5 },
+  "machine-row": { src: machineRow, thumb: machineRowThumb, alt: "A woman at a row machine, chest on the pad, elbows pulled back", focusY: 3 },
+  "skull-crusher": { src: skullCrusher, thumb: skullCrusherThumb, alt: "A man on a flat bench lowering a barbell behind his forehead, elbows bent", focusY: 55 },
+  "nordic-curl": { src: nordicCurl, thumb: nordicCurlThumb, alt: "A man kneeling with his ankles anchored, leaning forward from the knees in a straight line", focusY: 60 },
+  "pec-deck": { src: pecDeck, thumb: pecDeckThumb, alt: "A woman seated at a pec deck, bringing both handles together in front of her chest", focusY: 55 },
+  "diamond-push-up": { src: diamondPushUp, thumb: diamondPushUpThumb, alt: "A woman low in a push-up with her hands close together under her chest", focusY: 45 },
+  "assisted-pull-up": { src: assistedPullUp, thumb: assistedPullUpThumb, alt: "A man kneeling on an assisted pull-up machine, chest pulled up to the bar", focusY: 3 },
+  "reverse-curl": { src: reverseCurl, thumb: reverseCurlThumb, alt: "A man curling a barbell with an overhand grip, elbows at his sides", focusY: 3 },
+  "hollow-hold": { src: hollowHold, thumb: hollowHoldThumb, alt: "A woman on her back with shoulders and straight legs lifted and arms reaching overhead", focusY: 45 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -497,4 +542,19 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   machine_chest_press: "machine-chest-press",
   seated_calf_raise: "seated-calf-raise",
   hammer_curl: "hammer-curl",
+  box_squat: "box-squat",
+  back_extension: "back-extension",
+  hanging_leg_raise: "hanging-leg-raise",
+  hack_squat: "hack-squat",
+  straight_arm_pulldown: "straight-arm-pulldown",
+  slider_leg_curl: "slider-leg-curl",
+  landmine_press: "landmine-press",
+  machine_row: "machine-row",
+  skull_crusher: "skull-crusher",
+  nordic_curl: "nordic-curl",
+  pec_deck: "pec-deck",
+  diamond_push_up: "diamond-push-up",
+  assisted_pullup: "assisted-pull-up",
+  reverse_curl: "reverse-curl",
+  hollow_hold: "hollow-hold",
 };
