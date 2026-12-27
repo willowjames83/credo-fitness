@@ -220,5 +220,9 @@
   "zottman-curl": { "crop": [2, 4, 475], "focusY": 3, "alt": "A woman at the top of a Zottman curl, dumbbells at shoulder height with palms turned down", "exercises": ["zottman_curl"] },
   "doorway-curl": { "crop": [2, 8, 475], "focusY": 3, "alt": "A man gripping a door frame with one hand and leaning back, elbow bent", "exercises": ["doorway_curl"] },
   "landmine-rotation": { "crop": [2, 25, 475], "focusY": 10, "alt": "A man sweeping the end of a landmine bar down to one hip, arms long and chest turned", "exercises": ["landmine_rotation"] },
-  "neutral-grip-pullup": { "crop": [2, 2, 475], "focusY": 3, "alt": "A man at the top of a pull-up on two parallel handles, palms facing each other", "exercises": ["neutral_grip_pullup"] }
+  "neutral-grip-pullup": { "crop": [2, 2, 475], "focusY": 3, "alt": "A man at the top of a pull-up on two parallel handles, palms facing each other", "exercises": ["neutral_grip_pullup"] },
+  "hanging-windshield-wiper": { "crop": [2, 2, 475], "focusY": 5, "alt": "A man hanging from a bar with straight legs raised and swung over to one side", "exercises": ["hanging_windshield_wiper"] },
+  "med-ball-rotational-throw": { "crop": [2, 70, 475], "focusY": 10, "alt": "A woman side-on to a wall, medicine ball loaded at her back hip ready to throw", "exercises": ["med_ball_rotational_throw"] },
+  "glute-ham-raise": { "crop": [2, 12, 475], "focusY": 4, "alt": "A man on a glute-ham raise machine, knees behind the pad and body in one line leaning forward", "exercises": ["glute_ham_raise"] },
+  "mcgill-curlup": { "crop": [2, 112, 475], "focusY": 75, "alt": "A woman lying on a mat, one knee bent, hands under her lower back, head and shoulders just lifted", "exercises": ["mcgill_curlup"] }
 }

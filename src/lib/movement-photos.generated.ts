@@ -444,6 +444,14 @@ import landmineRotation from "@/assets/photos/landmine-rotation.webp";
 import landmineRotationThumb from "@/assets/photos/landmine-rotation-thumb.webp";
 import neutralGripPullup from "@/assets/photos/neutral-grip-pullup.webp";
 import neutralGripPullupThumb from "@/assets/photos/neutral-grip-pullup-thumb.webp";
+import hangingWindshieldWiper from "@/assets/photos/hanging-windshield-wiper.webp";
+import hangingWindshieldWiperThumb from "@/assets/photos/hanging-windshield-wiper-thumb.webp";
+import medBallRotationalThrow from "@/assets/photos/med-ball-rotational-throw.webp";
+import medBallRotationalThrowThumb from "@/assets/photos/med-ball-rotational-throw-thumb.webp";
+import gluteHamRaise from "@/assets/photos/glute-ham-raise.webp";
+import gluteHamRaiseThumb from "@/assets/photos/glute-ham-raise-thumb.webp";
+import mcgillCurlup from "@/assets/photos/mcgill-curlup.webp";
+import mcgillCurlupThumb from "@/assets/photos/mcgill-curlup-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -678,6 +686,10 @@ export const PHOTOS = {
   "doorway-curl": { src: doorwayCurl, thumb: doorwayCurlThumb, alt: "A man gripping a door frame with one hand and leaning back, elbow bent", focusY: 3 },
   "landmine-rotation": { src: landmineRotation, thumb: landmineRotationThumb, alt: "A man sweeping the end of a landmine bar down to one hip, arms long and chest turned", focusY: 10 },
   "neutral-grip-pullup": { src: neutralGripPullup, thumb: neutralGripPullupThumb, alt: "A man at the top of a pull-up on two parallel handles, palms facing each other", focusY: 3 },
+  "hanging-windshield-wiper": { src: hangingWindshieldWiper, thumb: hangingWindshieldWiperThumb, alt: "A man hanging from a bar with straight legs raised and swung over to one side", focusY: 5 },
+  "med-ball-rotational-throw": { src: medBallRotationalThrow, thumb: medBallRotationalThrowThumb, alt: "A woman side-on to a wall, medicine ball loaded at her back hip ready to throw", focusY: 10 },
+  "glute-ham-raise": { src: gluteHamRaise, thumb: gluteHamRaiseThumb, alt: "A man on a glute-ham raise machine, knees behind the pad and body in one line leaning forward", focusY: 4 },
+  "mcgill-curlup": { src: mcgillCurlup, thumb: mcgillCurlupThumb, alt: "A woman lying on a mat, one knee bent, hands under her lower back, head and shoulders just lifted", focusY: 75 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -909,4 +921,8 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   doorway_curl: "doorway-curl",
   landmine_rotation: "landmine-rotation",
   neutral_grip_pullup: "neutral-grip-pullup",
+  hanging_windshield_wiper: "hanging-windshield-wiper",
+  med_ball_rotational_throw: "med-ball-rotational-throw",
+  glute_ham_raise: "glute-ham-raise",
+  mcgill_curlup: "mcgill-curlup",
 };
