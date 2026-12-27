@@ -25,6 +25,8 @@ export interface PageHeaderProps {
   size?: "lg" | "md";
   /** A movement photo behind the eyebrow and title. */
   photo?: MovementPhoto | null;
+  /** What tapping the photo opens, named in its corner. */
+  photoLink?: { href: string; label: string };
   className?: string;
 }
 
@@ -50,6 +52,7 @@ export function PageHeader({
   children,
   size = "lg",
   photo,
+  photoLink,
   className,
 }: PageHeaderProps) {
   const router = useRouter();
@@ -141,7 +144,7 @@ export function PageHeader({
         )}
       >
         {photo ? (
-          <PhotoHeader photo={photo} className="-mx-gutter h-64 sm:mx-0 sm:h-80 sm:rounded-card">
+          <PhotoHeader photo={photo} link={photoLink} className="-mx-gutter h-64 sm:mx-0 sm:h-80 sm:rounded-card">
             {heading}
           </PhotoHeader>
         ) : (

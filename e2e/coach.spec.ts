@@ -78,7 +78,7 @@ test("build a plan with the coach and make it active", async ({ page }) => {
 
   // A 4-day program counts four sessions a week on Today, whatever onboarding said (3).
   await page.goto("/app");
-  await expect(page.getByTestId("week-strip-count")).toHaveText(/ of 4 done$/);
+  await expect(page.getByTestId("week-strip-count")).toHaveText(/ of 4 this week$/);
 });
 
 test("without a coach on the server, nothing leads to it", async ({ page }) => {

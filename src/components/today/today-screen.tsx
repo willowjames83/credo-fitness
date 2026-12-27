@@ -35,12 +35,12 @@ import {
 } from "@/domain";
 import { useNow, useScores, useUnits } from "@/lib/app-hooks";
 import { useFeatures } from "@/lib/features";
-import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
+import { plannedSessionsPerWeek, upcomingSessions } from "@/lib/session-plan";
 import { fmtLongDate, greeting } from "@/components/progress/format";
 import { pillarLever } from "@/components/progress/levers";
 import { PillarCards, type PillarCardData } from "./pillar-cards";
 import { DailyCheckin } from "@/components/checkin/daily-checkin";
-import { WeekStrip } from "./week-strip";
+import { WeekStrip } from "@/components/train/week-strip";
 import { isPillar } from "@/components/progress/pillar-meta";
 import { SessionCard } from "./session-card";
 import { WeekCard } from "./week-card";
@@ -77,8 +77,9 @@ export function TodayScreen() {
     const week = sessionsThisWeek(data, now);
     const next = nextSession(data, now);
     const planned = plannedSessionsPerWeek(data, next);
-    // The same built session (rotation, favourites, loads) and estimate as the Train hub.
-    const plan = next ? plannedSession(data, next, Math.floor(now / 60_000) * 60_000) : null;
+    // The same built sessions (rotation, favourites, loads) and estimates as the Train hub.
+    const weekPlan = weekSessionsPlan(data, now);
+    const sessions = next ? upcomingSessions(data, next, weekPlan, Math.floor(now / 60_000) * 60_000) : [];
     const weakest = weakestPillar(scores);
     const allScored = scores.enabled.every((c) => scores.categories[c].score != null);
     const flagged: Pillar | null = weakest;
@@ -132,7 +133,8 @@ export function TodayScreen() {
             : null
           : (pillars.find((x) => x.score == null && x.lever)?.lever ?? null),
       next,
-      plan,
+      plan: sessions[0] ?? null,
+      sessions,
       active,
       doneToday,
       warmupPrompt:
@@ -142,7 +144,7 @@ export function TodayScreen() {
         !warmedToday &&
         !active?.warmupDone,
       week,
-      weekPlan: weekSessionsPlan(data, now),
+      weekPlan,
       planned,
       zone2,
       zone2Target,
@@ -245,7 +247,16 @@ export function TodayScreen() {
             warmupPrompt={model.warmupPrompt && warmups}
           />
 
-          <WeekStrip week={model.weekPlan} nextMinutes={model.plan?.minutes ?? null} streak={model.trainingStreak} className="min-w-0 lg:col-span-2" />
+          <WeekStrip
+            week={model.weekPlan}
+            upcoming={model.sessions}
+            workouts={data.workouts}
+            custom={data.customExercises}
+            hideNext={model.active ? model.active.programDayId === model.next?.day.id : !model.doneToday && model.week.strength < model.planned}
+            from="/app"
+            streak={model.trainingStreak}
+            className="min-w-0 lg:col-span-2"
+          />
 
           <DailyCheckin enabled={scores.enabled} metrics={data.bodyMetrics} today={model.todayKey} className="lg:col-span-2" />
 

@@ -81,18 +81,32 @@ test.describe("a new user", () => {
     expect(box.y + box.height).toBeLessThan(page.viewportSize()!.height - 80);
   });
 
-  test("the week's sessions sit side by side: the next one, then what is still to come", async ({ page }) => {
-    const strip = page.getByRole("region", { name: "Your week" });
-    await expect(strip.getByTestId("week-strip-count")).toHaveText("0 of 3 done");
-    const tiles = strip.getByRole("list", { name: "This week's sessions" }).getByRole("link");
-    // A 3-day plan on a fresh week: the next session and the two after it (fewer late in the week).
-    await expect(tiles.first()).toContainText("Next");
-    await expect(tiles.first()).toContainText(/~\d+ min/);
-    const n = await tiles.count();
-    expect(n).toBeGreaterThanOrEqual(1);
-    for (let i = 1; i < n; i++) await expect(tiles.nth(i)).toContainText("Later this week");
-    // The next one opens the Train tab, where it is previewed in full.
+  test("the other upcoming workouts sit side by side as photos, and open in full", async ({ page }) => {
+    const strip = page.getByRole("region", { name: "Your workouts" });
+    await expect(strip.getByTestId("week-strip-count")).toHaveText("0 of 3 this week");
+    const tiles = strip.getByRole("list", { name: "Workouts" }).getByRole("link");
+    // A 3-day plan: today's session has its own card, so the strip holds the two after it.
+    await expect(tiles).toHaveCount(2);
+    for (const tile of await tiles.all()) {
+      await expect(tile).toContainText(/(Later this week|Next week).*~\d+ min · \d+ exercises/s);
+      await expect(tile.getByRole("img")).toBeVisible();
+    }
+    const [name, minutes] = (await tiles.first().innerText()).match(/(Full Body \w)[\s\S]*?(~\d+ min)/)!.slice(1);
     await tiles.first().click();
+    await expect(page).toHaveURL(/\/app\/train\/workout\?day=/);
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await expect(page.getByText(minutes!, { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/\/app$/);
+  });
+
+  test("tapping the photo on today's session opens it", async ({ page }) => {
+    const card = page.getByRole("region", { name: "Today's session" });
+    const box = (await card.getByRole("img").boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 3];
+    // Onboarding is still fading out over Today at first, and a tap during a transition is ignored.
+    await expect.poll(() => page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.tagName, [x, y])).toBe("A");
+    await page.touchscreen.tap(x, y);
     await expect(page).toHaveURL(/\/app\/train$/);
     await expect(page.locator("#next-session-title")).toBeVisible();
   });
@@ -134,12 +148,16 @@ test("the score has a share card", async ({ page }) => {
 });
 
 test("the seeded week shows each finished session, and they open", async ({ page }) => {
-  const strip = page.getByRole("region", { name: "Your week" });
+  const strip = page.getByRole("region", { name: "Your workouts" });
   const count = (await strip.getByTestId("week-strip-count").textContent())!;
   const done = Number(count.match(/^(\d+) of/)![1]);
   expect(done).toBeGreaterThan(0);
-  const tiles = strip.getByRole("list", { name: "This week's sessions" }).getByRole("link");
+  const tiles = strip.getByRole("list", { name: "Workouts" }).getByRole("link");
   await expect(tiles.filter({ hasText: /^Done/ })).toHaveCount(done);
+  // It opens on what is coming; what is done is one swipe back.
+  const coming = (await tiles.nth(done).boundingBox())!;
+  expect(coming.x).toBeGreaterThanOrEqual(0);
+  expect(coming.x + coming.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   // The strip scrolls sideways on its own; the page never does.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await tiles.first().click();

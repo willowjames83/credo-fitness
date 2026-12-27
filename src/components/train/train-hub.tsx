@@ -3,45 +3,39 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Heart, LayoutList, Play } from "lucide-react";
+import { ChevronRight, LayoutList, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SectionHeader } from "@/components/ui/section-header";
 import { Sheet } from "@/components/ui/sheet";
 import { Screen } from "@/components/app/screen";
-import { ExerciseThumb, PhotoHeader } from "@/components/exercises/movement-photo";
+import { PhotoHeader } from "@/components/exercises/movement-photo";
 import { useUserData } from "@/data/hooks";
-import { useNow, useUnits } from "@/lib/app-hooks";
-import { sessionPhoto } from "@/lib/movement-photos";
+import { useNow } from "@/lib/app-hooks";
 import {
-  briefRationale,
   buildWorkout,
-  favoriteIds,
   getExercise,
-  isCompletedSession,
   nextSession,
   regionRecovery,
-  startOfIsoWeek,
-  throughMinute,
+  weekSessionsPlan,
   weekVolumeSummary,
-  workoutsAsOf,
   type UserData,
   type Workout,
 } from "@/domain";
-import { elapsedSeconds, supersetLabels } from "@/domain/engine/logging";
+import { elapsedSeconds } from "@/domain/engine/logging";
 import { formatClock } from "@/domain/engine/rest-timer";
 import { activeWorkoutOf, SESSION_PATH } from "@/components/workout/session-store";
 import { muscleLabel } from "@/components/exercises/labels";
-import { cn } from "@/lib/cn";
-import { plannedSession, plannedSessionsPerWeek } from "@/lib/session-plan";
+import { exerciseHref, upcomingSessions, type UpcomingSession } from "@/lib/session-plan";
 import { SessionPreviewSheet } from "./session-preview-sheet";
 import { ChangeSessionSheet } from "./change-session-sheet";
 import { RecoverySummary } from "./recovery-summary";
+import { SessionExercises } from "./session-exercises";
+import { WeekStrip } from "./week-strip";
 import { ThisWeekVolume } from "@/components/volume/week-volume";
 import { BlockNote } from "@/components/workout/block-note";
 import { BlockSheet } from "@/components/workout/block-strip";
-import { blockLine, prescriptionEffort, prescriptionLine, setsNumber, supersetStructure } from "@/lib/programming";
+import { blockLine, setsNumber } from "@/lib/programming";
 
 /** `/app/train` (Strength): "What is my session today? Start it." Then the week, recovery, links. */
 export function TrainHub() {
@@ -56,6 +50,8 @@ function HubContent() {
   const minute = Math.floor(t / 60_000) * 60_000;
   const active = activeWorkoutOf(data);
   const next = useMemo(() => nextSession(data, minute), [data, minute]);
+  const week = useMemo(() => weekSessionsPlan(data, minute), [data, minute]);
+  const upcoming = useMemo(() => (next ? upcomingSessions(data, next, week, minute) : []), [data, next, week, minute]);
   const recovery = useMemo(
     () => regionRecovery(data.workouts.filter((w) => w.status === "completed"), minute, { custom: data.customExercises }),
     [data.workouts, data.customExercises, minute],
@@ -66,8 +62,8 @@ function HubContent() {
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
           {active ? <ResumeCard workout={active} now={t} /> : null}
-          {next ? <NextSessionCard data={data} next={next} now={minute} hasActive={!!active} /> : <NoPlan data={data} hasActive={!!active} />}
-          {next ? <WeekStrip data={data} now={minute} /> : null}
+          {next && upcoming[0] ? <NextSessionCard data={data} next={next} session={upcoming[0]} hasActive={!!active} /> : <NoPlan data={data} hasActive={!!active} />}
+          {next ? <WeekStrip week={week} upcoming={upcoming} workouts={data.workouts} custom={data.customExercises} hideNext from="/app/train" className="min-w-0" /> : null}
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <RecoverySummary recovery={recovery} now={minute} />
@@ -191,29 +187,24 @@ function ResumeCard({ workout, now }: { workout: Workout; now: number }) {
 function NextSessionCard({
   data,
   next,
-  now,
+  session,
   hasActive,
 }: {
   data: UserData;
   next: NonNullable<ReturnType<typeof nextSession>>;
-  now: number;
+  /** The next session as Start builds it. */
+  session: UpcomingSession;
   hasActive: boolean;
 }) {
   const router = useRouter();
-  const { mass: unit } = useUnits();
   const [preview, setPreview] = useState<Workout | null>(null);
   const [changing, setChanging] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
   const [blockOpen, setBlockOpen] = useState(false);
-  const { workout: planned, minutes } = useMemo(() => plannedSession(data, next, now), [data, next, now]);
-  const favs = useMemo(() => new Set(favoriteIds(data)), [data]);
-  const labels = supersetLabels(planned.exercises);
-  const structure = supersetStructure(planned.exercises);
+  const { workout: planned, minutes, structure, lead } = session;
   const requested = data.preferences?.sessionMinutes ?? null;
   const block = next.deload ? blockLine(next.deload) : null;
   const welcome = !!next.layoff && next.layoff.tier !== "none" && next.layoff.firstWeek;
 
-  const photo = sessionPhoto(planned.exercises, data.customExercises);
   const heading = (
     <>
       <h2 id="next-session-title" className="font-display display-tight text-44 text-text">
@@ -260,8 +251,12 @@ function NextSessionCard({
 
   return (
     <section aria-labelledby="next-session-title">
-      {photo ? (
-        <PhotoHeader photo={photo} className="-mx-gutter h-88 sm:mx-0 sm:rounded-card">
+      {lead ? (
+        <PhotoHeader
+          photo={lead.photo}
+          link={{ href: exerciseHref(lead.exerciseId, "/app/train"), label: getExercise(lead.exerciseId, data.customExercises)?.name ?? lead.exerciseId }}
+          className="-mx-gutter h-88 sm:mx-0 sm:rounded-card"
+        >
           {heading}
         </PhotoHeader>
       ) : (
@@ -288,49 +283,7 @@ function NextSessionCard({
         </div>
       </div>
 
-      <ol className="mt-3 overflow-hidden rounded-card border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border">
-        {planned.exercises.map((e, i) => {
-          const def = getExercise(e.exerciseId, data.customExercises);
-          const effort = prescriptionEffort(e);
-          const tag = labels.get(e.id);
-          const joined = !!tag && i > 0 && planned.exercises[i - 1]!.supersetGroup === e.supersetGroup;
-          const name = def?.name ?? e.exerciseId;
-          const open = openId === e.id;
-          const brief = briefRationale(e);
-          return (
-            <li key={e.id} className={cn(joined && "!border-t-0")}>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenId(open ? null : e.id)}
-                className={cn("flex w-full items-center gap-3 px-3 py-2 text-left active:bg-surface-2", joined && "pt-0")}
-              >
-                <ExerciseThumb exercise={def} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 items-center gap-1.5 text-15 font-medium text-text">
-                    {tag ? <span className="shrink-0 font-mono text-13 font-normal text-text-2">{tag}</span> : null}
-                    <span className="truncate">{name}</span>
-                    {favs.has(e.exerciseId) ? (
-                      <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} />
-                    ) : null}
-                  </span>
-                  <span className="mt-0.5 block font-mono text-13 text-text-2" data-testid="prescription">
-                    {prescriptionLine(e, unit, def)}
-                  </span>
-                </span>
-              </button>
-              {open ? (
-                <div className="pr-4 pb-3 pl-18 text-13 text-text-2" data-testid="exercise-reason">
-                  {brief ? <p className="font-medium text-text">{brief}</p> : null}
-                  {e.rationale && e.rationale !== brief ? <p className="mt-1">{e.rationale}</p> : null}
-                  {effort ? <p className="mt-1">Effort: {effort}</p> : null}
-                  {!brief && !e.rationale && !effort ? <p>As planned.</p> : null}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
+      <SessionExercises workout={planned} data={data} from="/app/train" className="mt-3" />
 
       <SessionPreviewSheet open={preview !== null} onOpenChange={(o) => !o && setPreview(null)} initial={preview} />
       <ChangeSessionSheet open={changing} onOpenChange={setChanging} data={data} next={next} onEdit={setPreview} />
@@ -354,63 +307,6 @@ function QuietAction({ label, onClick, disabled }: { label: string; onClick: () 
     <Button variant="ghost" size="sm" onClick={onClick} disabled={disabled}>
       {label}
     </Button>
-  );
-}
-
-/** This week's sessions of the active program: done, next, upcoming. */
-function WeekStrip({ data, now }: { data: UserData; now: number }) {
-  const next = nextSession(data, now);
-  if (!next) return null;
-  const weekStart = startOfIsoWeek(now);
-  // Every completed session this week, whichever program it came from — the same count as Today.
-  const done = workoutsAsOf(data.workouts, throughMinute(now) - 1)
-    .filter((w) => isCompletedSession(w) && w.startedAt >= weekStart)
-    .sort((a, b) => a.startedAt - b.startedAt);
-  const perWeek = plannedSessionsPerWeek(data, next);
-  const remaining = Math.max(0, perWeek - done.length);
-  const days = next.program.days;
-  const cells = [
-    ...done.map((w) => ({ key: w.id, label: w.name.replace(/ · Deload$/, ""), state: "done" as const, when: w.startedAt })),
-    ...Array.from({ length: remaining }, (_, k) => ({
-      key: `u${k}`,
-      label: days[(next.dayIndex + k) % days.length]!.label,
-      state: k === 0 ? ("next" as const) : ("upcoming" as const),
-      when: null as number | null,
-    })),
-  ];
-  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short" });
-  return (
-    <section aria-label="This week">
-      <SectionHeader
-        title="This week"
-        action={
-          <span className="font-mono text-13 text-text-2">
-            {done.length} of {perWeek}
-          </span>
-        }
-      />
-      <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(cells.length, 6)}, minmax(0, 1fr))` }}>
-        {cells.map((c) => (
-          <li
-            key={c.key}
-            className={cn(
-              "flex min-h-13 flex-col justify-center gap-0.5 rounded-control border px-2.5 py-1.5",
-              c.state === "done" && "border-border bg-surface-2",
-              c.state === "next" && "border-text bg-surface",
-              c.state === "upcoming" && "border-dashed border-border",
-            )}
-          >
-            <span className={cn("label-caps", c.state === "next" ? "text-ember-ink" : "text-text-3")}>
-              {c.state === "done" && c.when ? weekday.format(c.when) : c.state === "next" ? "Next" : "Later"}
-            </span>
-            <span className={cn("truncate text-13 leading-tight font-medium", c.state === "upcoming" ? "text-text-2" : "text-text")}>
-              {c.state === "done" ? <span className="sr-only">Done: </span> : null}
-              {c.label}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 

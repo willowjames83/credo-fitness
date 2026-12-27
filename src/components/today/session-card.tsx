@@ -6,11 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUserData } from "@/data/hooks";
 import { DEFAULT_WARMUP_MINUTES, getExercise, type NextSession, type Workout } from "@/domain";
-import type { PlannedSession } from "@/lib/session-plan";
+import type { UpcomingSession } from "@/lib/session-plan";
 import { BlockNote } from "@/components/workout/block-note";
 import { PhotoHeader } from "@/components/exercises/movement-photo";
 import { cn } from "@/lib/cn";
-import { sessionPhoto } from "@/lib/movement-photos";
 import { layoffMessage } from "@/lib/programming";
 
 const START = "/app/train/session?start=next";
@@ -28,7 +27,7 @@ export function SessionCard({
 }: {
   next: NextSession | null;
   /** The next session as Start builds it (shared with the Train hub). */
-  plan: PlannedSession | null;
+  plan: UpcomingSession | null;
   active: Workout | null;
   doneToday: boolean;
   sessionsDone: number;
@@ -88,10 +87,7 @@ export function SessionCard({
   const top = ranked.slice(0, 2);
   const more = workout.exercises.length - top.length;
   const weekDone = sessionsDone >= planned;
-  const photo = sessionPhoto(
-    ranked.map(({ e }) => e),
-    custom,
-  );
+  const photo = plan.lead?.photo;
 
   if (doneToday || weekDone) {
     return (
@@ -132,10 +128,14 @@ export function SessionCard({
       </p>
       <BlockNote status={next.deload} variant="line" className="mt-1" />
       {layoffMessage(next.layoff) ? <p className={cn("mt-1 text-13 text-text-2", clear)}>{layoffMessage(next.layoff)}</p> : null}
-      {/* The whole session, without starting it: the Train tab lists every exercise and its prescription. */}
+      {/* The whole session, without starting it: the Train tab lists every exercise and its
+          prescription. With a photo, the link covers it, so tapping the picture opens it too. */}
       <Link
         href={PREVIEW}
-        className="-mx-2 mt-1 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors hover:bg-surface-2/60 active:bg-surface-2"
+        className={cn(
+          "-mx-2 mt-1 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors hover:bg-surface-2/60 active:bg-surface-2",
+          photo && "after:absolute after:inset-0",
+        )}
       >
         <ul aria-label="Main lifts" className="flex min-w-0 flex-1 flex-wrap gap-x-1.5 text-13 text-text-2">
           {top.map(({ e, i, def }, n) => (

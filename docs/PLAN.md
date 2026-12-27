@@ -70,9 +70,13 @@ sync across devices. No feature runs on mock data.
 
 **Today** — Credo Score ring and a cell per category that counts (each with its week-over-week
 delta; more than four split over two full rows) with the weakest pillar flagged and one nudge;
-today's session with a single Start action; *Your week*, the week's strength sessions side by
-side (done ones open their session, the next opens Train, later ones the plan; it scrolls
-sideways; `weekSessionsPlan`) with the one count of them ("2 of 3 done") and the training streak; a check-in chip per daily category that is on (two taps to log,
+today's session with a single Start action (its photo opens the workout on Train); *Your
+workouts*, the strength sessions around it side by side as photos (`WeekStrip`, shared with
+Train): this week's done ones open their session, the coming ones, this week and next, open the
+workout in full at `/app/train/workout?day=` (every exercise with its loads, and Start). It opens
+on the first coming one, leaves out the session that already has the card above it, and holds the
+one count of the week ("2 of 3 this week") and the training streak (`weekSessionsPlan`,
+`upcomingSessions`); a check-in chip per daily category that is on (two taps to log,
 one for Journal); under it, one row for
 the last strength session (the records it set, or its size; opens the session) and one for what
 goes up next time — the last session's steps in its summary's own words ("3 lifts go up · Bench
@@ -82,6 +86,8 @@ while its category counts (no card when neither does). A brand-new user sees onl
 the unscored ring, one line and the first session. Muscle recovery lives on Train.
 
 **Train · Strength**
+- The hub is the next session in full with Start, then *Your workouts* (as on Today). A photo
+  opens the movement it shows (photo, demo), and Back returns to the workout.
 - One program system: library programs, adaptive plans from the rule engine, AI-generated plans
   and custom plans are all the same `Program` type, and the active one drives Today.
 - The lifter chooses how they train, in onboarding and any time in "Build my plan":

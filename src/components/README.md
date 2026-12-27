@@ -95,8 +95,8 @@ respect reduced motion.
 
 - **ExerciseThumb** `{ exercise; className? }`: 48 px square for a row, the exercise's photo or its muscle tile. Decorative; the name must be beside it.
 - **MovementPhoto** `{ photo; eager?; className? }`: a photo cropped to the box `className` gives it, kept on the movement.
-- **PhotoHeader** `{ photo; variant?: "cover"|"side"; mirror?; className?; children }`: content over a photo. It is `data-theme="dark"`, so use the normal text tokens inside. `side` content sets the height; keep its text within the left 60% except on the last line.
+- **PhotoHeader** `{ photo; variant?: "cover"|"side"; mirror?; link?; className?; children }`: content over a photo. `link` `{href, label}` (cover) makes the whole photo open something, named in its corner; `PageHeader` takes it as `photoLink`. It is `data-theme="dark"`, so use the normal text tokens inside. `side` content sets the height; keep its text within the left 60% except on the last line.
 
 - **ExerciseDemo** (`@/components/exercises/exercise-demo`) `{ exercise }`: the picture at the top of an exercise. Its photo, with "Watch demo" opening the 3D demo in the same place; only the button without a photo; nothing without either. Use this, not `MovementPhoto`, wherever someone is looking up how to do the movement.
 
-Get a photo from `exercisePhoto(id)`, `sessionPhoto(exercises, custom)`, `programPhoto(program, custom)` or `workoutPhoto(workout, custom)` (what was done) in `src/lib/movement-photos.ts`; all return null when nothing fits, and the screen must work without one.
+Get a photo from `exercisePhoto(id)`, `sessionPhoto(exercises, custom)` (`sessionLead` also names the lift, and avoids photos already on screen), `programPhoto(program, custom)` or `workoutPhoto(workout, custom)` (what was done) in `src/lib/movement-photos.ts`; all return null when nothing fits, and the screen must work without one.

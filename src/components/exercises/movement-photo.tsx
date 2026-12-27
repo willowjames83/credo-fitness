@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ExerciseDefinition } from "@/domain";
 import { cn } from "@/lib/cn";
@@ -48,17 +50,22 @@ export function MovementPhoto({ photo, eager, className }: { photo: Photo; eager
  * - `side`: the photo fades in on the right behind content that sets the height. Keep text that is
  *   not on the last line within the left 60%. `mirror` turns the photo round when the person would
  *   otherwise sit under the text.
+ *
+ * `link` (cover only) makes the whole photo open something and names it in the corner; buttons and
+ * links in the content stay tappable.
  */
 export function PhotoHeader({
   photo,
   variant = "cover",
   mirror,
+  link,
   className,
   children,
 }: {
   photo: Photo;
   variant?: "cover" | "side";
   mirror?: boolean;
+  link?: { href: string; label: string };
   className?: string;
   children: ReactNode;
 }) {
@@ -77,7 +84,23 @@ export function PhotoHeader({
   return (
     <div data-theme="dark" className={cn("relative isolate flex flex-col justify-end overflow-hidden bg-bg text-text", className)}>
       <MovementPhoto photo={photo} eager className="absolute inset-0 -z-10 size-full" />
-      <div className="bg-linear-to-t from-bg/95 via-bg/80 via-70% to-transparent px-5 pt-14 pb-4">{children}</div>
+      {link ? (
+        <Link
+          href={link.href}
+          className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-bg/60 py-1.5 pr-2 pl-3 text-13 font-medium text-text after:absolute after:-top-3 after:-right-3 after:h-[100vh] after:w-[100vw]"
+        >
+          {link.label}
+          <ChevronRight aria-hidden className="size-3.5" />
+        </Link>
+      ) : null}
+      <div
+        className={cn(
+          "bg-linear-to-t from-bg/95 via-bg/80 via-70% to-transparent px-5 pt-14 pb-4",
+          link && "pointer-events-none relative [&_a]:pointer-events-auto [&_button]:pointer-events-auto",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }

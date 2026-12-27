@@ -14,6 +14,7 @@ const PUBLIC = ["/", "/blog", "/login", "/signup", "/privacy", "/terms"];
 const APP = [
   "/app",
   "/app/train",
+  "/app/train/workout?day=demo-plan%3Ad2",
   "/app/train/programs",
   "/app/train/exercises",
   "/app/train/cardio",

@@ -369,7 +369,50 @@ test.describe("Train · the plan's intent", () => {
     const today = (await page.getByTestId("week-strip-count").textContent())!.match(/^(\d+) of/)![1];
     expect(Number(today)).toBeGreaterThan(0);
     await page.goto("/app/train");
-    await expect(page.getByRole("region", { name: "This week", exact: true })).toContainText(new RegExp(`${today} of \\d`));
+    await expect(page.getByTestId("week-strip-count")).toHaveText(new RegExp(`^${today} of \\d`));
+  });
+
+  test("an upcoming workout can be started from its page, exactly as shown", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    const nextUp = (await page.locator("#next-session-title").textContent())!.trim();
+    const tile = page.getByRole("region", { name: "Your workouts" }).locator('a[href*="/train/workout"]').first();
+    await tile.click();
+    await expect(page).toHaveURL(/\/app\/train\/workout/);
+    const title = (await page.getByRole("heading", { level: 1 }).textContent())!.trim();
+    expect(title).not.toBe(nextUp);
+    await expect(page.getByText(`${nextUp} is next.`)).toBeVisible();
+    const exercises = await page.getByRole("link", { name: /^Open / }).evaluateAll((a) => a.map((x) => x.getAttribute("aria-label")!.slice(5)));
+
+    await page.getByRole("button", { name: "Start this workout" }).click();
+    await expect(page).toHaveURL(/\/app\/train\/session$/);
+    await page.getByRole("button", { name: "Skip readiness check" }).click();
+    const started = (await readLocal(page, "workouts")).filter((w) => w.status === "active") as { name: string; exercises: unknown[] }[];
+    expect(started).toHaveLength(1);
+    expect(started[0]!.name).toContain(title);
+    expect(started[0]!.exercises).toHaveLength(exercises.length);
+    // One workout at a time: the page now says so.
+    await page.goto("/app/train");
+    await page.getByRole("region", { name: "Your workouts" }).locator('a[href*="/train/workout"]').first().click();
+    await expect(page.getByRole("button", { name: "Finish your current workout first" })).toBeDisabled();
+  });
+
+  test("the photos on Train open the movement, and Back returns", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    const card = page.locator("section[aria-labelledby=next-session-title]");
+    const hero = (await card.getByRole("img").first().boundingBox())!;
+    await page.touchscreen.tap(hero.x + hero.width / 3, hero.y + hero.height / 3);
+    await expect(page).toHaveURL(/\/app\/train\/exercises\/.+/);
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/train$/);
+
+    const thumb = card.getByRole("link", { name: /^Open / }).first();
+    const name = (await thumb.getAttribute("aria-label"))!.slice(5);
+    await thumb.click();
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/train$/);
   });
 
   test("the hub shows the block position and planned vs logged volume that updates after a session", async ({ page }) => {
