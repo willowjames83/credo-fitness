@@ -452,6 +452,10 @@ import gluteHamRaise from "@/assets/photos/glute-ham-raise.webp";
 import gluteHamRaiseThumb from "@/assets/photos/glute-ham-raise-thumb.webp";
 import mcgillCurlup from "@/assets/photos/mcgill-curlup.webp";
 import mcgillCurlupThumb from "@/assets/photos/mcgill-curlup-thumb.webp";
+import towelHang from "@/assets/photos/towel-hang.webp";
+import towelHangThumb from "@/assets/photos/towel-hang-thumb.webp";
+import handReleasePushUp from "@/assets/photos/hand-release-push-up.webp";
+import handReleasePushUpThumb from "@/assets/photos/hand-release-push-up-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -690,6 +694,8 @@ export const PHOTOS = {
   "med-ball-rotational-throw": { src: medBallRotationalThrow, thumb: medBallRotationalThrowThumb, alt: "A woman side-on to a wall, medicine ball loaded at her back hip ready to throw", focusY: 10 },
   "glute-ham-raise": { src: gluteHamRaise, thumb: gluteHamRaiseThumb, alt: "A man on a glute-ham raise machine, knees behind the pad and body in one line leaning forward", focusY: 4 },
   "mcgill-curlup": { src: mcgillCurlup, thumb: mcgillCurlupThumb, alt: "A woman lying on a mat, one knee bent, hands under her lower back, head and shoulders just lifted", focusY: 75 },
+  "towel-hang": { src: towelHang, thumb: towelHangThumb, alt: "A woman hanging from a bar by two towels, one gripped in each fist", focusY: 3 },
+  "hand-release-push-up": { src: handReleasePushUp, thumb: handReleasePushUpThumb, alt: "A woman at the bottom of a push-up, chest on the mat and both hands lifted off the floor", focusY: 45 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -925,4 +931,6 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   med_ball_rotational_throw: "med-ball-rotational-throw",
   glute_ham_raise: "glute-ham-raise",
   mcgill_curlup: "mcgill-curlup",
+  towel_hang: "towel-hang",
+  hand_release_push_up: "hand-release-push-up",
 };
