@@ -176,5 +176,19 @@
   "tuck-jump": { "crop": [2, 32, 475], "focusY": 8, "alt": "A woman in mid-air with both knees pulled up toward her chest", "exercises": ["tuck_jump"] },
   "band-woodchop": { "crop": [2, 55, 475], "focusY": 15, "alt": "A man standing side-on to a post, holding a band anchored high with both hands", "exercises": ["band_woodchop"] },
   "cable-crunch": { "crop": [2, 45, 475], "focusY": 50, "alt": "A woman kneeling under a high pulley, rope by her head, curling her ribs down", "exercises": ["cable_crunch"] },
-  "monster-walk": { "crop": [2, 32, 475], "focusY": 5, "alt": "A man in a quarter squat stepping out against a band above his knees", "exercises": ["monster_walk"] }
+  "monster-walk": { "crop": [2, 32, 475], "focusY": 5, "alt": "A man in a quarter squat stepping out against a band above his knees", "exercises": ["monster_walk"] },
+  "band-pull-through": { "crop": [2, 75, 475], "focusY": 25, "alt": "A man facing away from a post, hips pushed back, holding a low band between his legs", "exercises": ["band_pull_through"] },
+  "power-clean": { "crop": [2, 58, 475], "focusY": 5, "alt": "A man catching a barbell on his shoulders in a quarter squat, elbows forward", "exercises": ["power_clean"] },
+  "single-leg-calf-raise": { "crop": [2, 6, 475], "focusY": 5, "alt": "A woman high on the toes of one foot on a step, fingertips on a wall", "exercises": ["single_leg_calf_raise"] },
+  "weighted-pull-up": { "crop": [2, 4, 475], "focusY": 2, "alt": "A man with his chin over a pull-up bar, a weight plate hanging from his belt", "exercises": ["weighted_pullup"] },
+  "band-lat-pulldown": { "crop": [2, 48, 475], "focusY": 55, "alt": "A woman kneeling and pulling two high bands down, elbows by her ribs", "exercises": ["band_lat_pulldown"] },
+  "scapular-pull-up": { "crop": [2, 20, 475], "focusY": 3, "alt": "A man hanging from a bar with straight arms, shoulder blades pulled down", "exercises": ["scapular_pull_up"] },
+  "band-face-pull": { "crop": [2, 42, 475], "focusY": 10, "alt": "A woman pulling a band toward her eyes, elbows high and wide", "exercises": ["band_face_pull"] },
+  "db-shrug": { "crop": [2, 4, 475], "focusY": 3, "alt": "A man standing with a dumbbell in each hand, shoulders lifted toward his ears", "exercises": ["db_shrug"] },
+  "band-curl": { "crop": [2, 4, 475], "focusY": 3, "alt": "A man standing on a band and curling both ends, elbows at his sides", "exercises": ["band_curl"] },
+  "towel-curl-iso": { "crop": [2, 12, 475], "focusY": 5, "alt": "A woman standing on a towel and pulling up on it with elbows bent at a right angle", "exercises": ["towel_curl_iso"] },
+  "cable-fly": { "crop": [2, 35, 475], "focusY": 35, "alt": "A man in a split stance between two cable machines, hands sweeping together in front of his chest", "exercises": ["cable_fly"] },
+  "bird-dog": { "crop": [2, 75, 475], "focusY": 60, "alt": "A woman on one hand and one knee, the opposite arm and leg reaching out level with her back", "exercises": ["bird_dog"] },
+  "kb-clean": { "crop": [2, 20, 475], "focusY": 3, "alt": "A man standing tall with one kettlebell in the rack position, elbow close to his ribs", "exercises": ["kb_clean"] },
+  "kb-snatch": { "crop": [2, 17, 475], "focusY": 2, "alt": "A woman standing tall with one kettlebell locked out overhead", "exercises": ["kb_snatch"] }
 }
