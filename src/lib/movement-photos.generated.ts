@@ -384,6 +384,28 @@ import kbClean from "@/assets/photos/kb-clean.webp";
 import kbCleanThumb from "@/assets/photos/kb-clean-thumb.webp";
 import kbSnatch from "@/assets/photos/kb-snatch.webp";
 import kbSnatchThumb from "@/assets/photos/kb-snatch-thumb.webp";
+import kbRackCarry from "@/assets/photos/kb-rack-carry.webp";
+import kbRackCarryThumb from "@/assets/photos/kb-rack-carry-thumb.webp";
+import kbFrontSquat from "@/assets/photos/kb-front-squat.webp";
+import kbFrontSquatThumb from "@/assets/photos/kb-front-squat-thumb.webp";
+import bottomsUpKbPress from "@/assets/photos/bottoms-up-kb-press.webp";
+import bottomsUpKbPressThumb from "@/assets/photos/bottoms-up-kb-press-thumb.webp";
+import kbHighPull from "@/assets/photos/kb-high-pull.webp";
+import kbHighPullThumb from "@/assets/photos/kb-high-pull-thumb.webp";
+import spiderCurl from "@/assets/photos/spider-curl.webp";
+import spiderCurlThumb from "@/assets/photos/spider-curl-thumb.webp";
+import inclineYRaise from "@/assets/photos/incline-y-raise.webp";
+import inclineYRaiseThumb from "@/assets/photos/incline-y-raise-thumb.webp";
+import proneYRaise from "@/assets/photos/prone-y-raise.webp";
+import proneYRaiseThumb from "@/assets/photos/prone-y-raise-thumb.webp";
+import reverseSnowAngel from "@/assets/photos/reverse-snow-angel.webp";
+import reverseSnowAngelThumb from "@/assets/photos/reverse-snow-angel-thumb.webp";
+import hipAirplane from "@/assets/photos/hip-airplane.webp";
+import hipAirplaneThumb from "@/assets/photos/hip-airplane-thumb.webp";
+import deficitReverseLunge from "@/assets/photos/deficit-reverse-lunge.webp";
+import deficitReverseLungeThumb from "@/assets/photos/deficit-reverse-lunge-thumb.webp";
+import overheadCarry from "@/assets/photos/overhead-carry.webp";
+import overheadCarryThumb from "@/assets/photos/overhead-carry-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -588,6 +610,17 @@ export const PHOTOS = {
   "bird-dog": { src: birdDog, thumb: birdDogThumb, alt: "A woman on one hand and one knee, the opposite arm and leg reaching out level with her back", focusY: 60 },
   "kb-clean": { src: kbClean, thumb: kbCleanThumb, alt: "A man standing tall with one kettlebell in the rack position, elbow close to his ribs", focusY: 3 },
   "kb-snatch": { src: kbSnatch, thumb: kbSnatchThumb, alt: "A woman standing tall with one kettlebell locked out overhead", focusY: 2 },
+  "kb-rack-carry": { src: kbRackCarry, thumb: kbRackCarryThumb, alt: "A man walking with two kettlebells held in the front rack, forearms close to vertical", focusY: 3 },
+  "kb-front-squat": { src: kbFrontSquat, thumb: kbFrontSquatThumb, alt: "A woman deep in a squat with two kettlebells held in the front rack", focusY: 40 },
+  "bottoms-up-kb-press": { src: bottomsUpKbPress, thumb: bottomsUpKbPressThumb, alt: "A man balancing a kettlebell upside down above his fist, forearm vertical", focusY: 3 },
+  "kb-high-pull": { src: kbHighPull, thumb: kbHighPullThumb, alt: "A woman pulling a kettlebell to shoulder height with her elbow high and back", focusY: 3 },
+  "spider-curl": { src: spiderCurl, thumb: spiderCurlThumb, alt: "A man lying chest-down on an incline bench, curling two dumbbells with his arms hanging", focusY: 38 },
+  "incline-y-raise": { src: inclineYRaise, thumb: inclineYRaiseThumb, alt: "A woman lying chest-down on an incline bench, raising two light dumbbells past her head", focusY: 35 },
+  "prone-y-raise": { src: proneYRaise, thumb: proneYRaiseThumb, alt: "A man lying face down with both arms lifted past his head in a Y, thumbs up", focusY: 75 },
+  "reverse-snow-angel": { src: reverseSnowAngel, thumb: reverseSnowAngelThumb, alt: "A woman lying face down with both arms lifted and spread wide, palms down", focusY: 75 },
+  "hip-airplane": { src: hipAirplane, thumb: hipAirplaneThumb, alt: "A woman hinged on one leg with her arms spread, hips turning open", focusY: 20 },
+  "deficit-reverse-lunge": { src: deficitReverseLunge, thumb: deficitReverseLungeThumb, alt: "A man low in a reverse lunge, front foot on a low platform and a dumbbell in each hand", focusY: 25 },
+  "overhead-carry": { src: overheadCarry, thumb: overheadCarryThumb, alt: "A man walking with two dumbbells locked out overhead", focusY: 3 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -789,4 +822,15 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   bird_dog: "bird-dog",
   kb_clean: "kb-clean",
   kb_snatch: "kb-snatch",
+  kb_rack_carry: "kb-rack-carry",
+  kb_front_squat: "kb-front-squat",
+  bottoms_up_kb_press: "bottoms-up-kb-press",
+  kb_high_pull: "kb-high-pull",
+  spider_curl: "spider-curl",
+  incline_y_raise: "incline-y-raise",
+  prone_y_raise: "prone-y-raise",
+  reverse_snow_angel: "reverse-snow-angel",
+  hip_airplane: "hip-airplane",
+  deficit_reverse_lunge: "deficit-reverse-lunge",
+  overhead_carry: "overhead-carry",
 };

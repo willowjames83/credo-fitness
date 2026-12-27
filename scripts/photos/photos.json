@@ -190,5 +190,16 @@
   "cable-fly": { "crop": [2, 35, 475], "focusY": 35, "alt": "A man in a split stance between two cable machines, hands sweeping together in front of his chest", "exercises": ["cable_fly"] },
   "bird-dog": { "crop": [2, 75, 475], "focusY": 60, "alt": "A woman on one hand and one knee, the opposite arm and leg reaching out level with her back", "exercises": ["bird_dog"] },
   "kb-clean": { "crop": [2, 20, 475], "focusY": 3, "alt": "A man standing tall with one kettlebell in the rack position, elbow close to his ribs", "exercises": ["kb_clean"] },
-  "kb-snatch": { "crop": [2, 17, 475], "focusY": 2, "alt": "A woman standing tall with one kettlebell locked out overhead", "exercises": ["kb_snatch"] }
+  "kb-snatch": { "crop": [2, 17, 475], "focusY": 2, "alt": "A woman standing tall with one kettlebell locked out overhead", "exercises": ["kb_snatch"] },
+  "kb-rack-carry": { "crop": [2, 8, 475], "focusY": 3, "alt": "A man walking with two kettlebells held in the front rack, forearms close to vertical", "exercises": ["kb_rack_carry"] },
+  "kb-front-squat": { "crop": [2, 75, 475], "focusY": 40, "alt": "A woman deep in a squat with two kettlebells held in the front rack", "exercises": ["kb_front_squat"] },
+  "bottoms-up-kb-press": { "crop": [0, 7, 462], "focusY": 3, "alt": "A man balancing a kettlebell upside down above his fist, forearm vertical", "exercises": ["bottoms_up_kb_press"] },
+  "kb-high-pull": { "crop": [2, 5, 475], "focusY": 3, "alt": "A woman pulling a kettlebell to shoulder height with her elbow high and back", "exercises": ["kb_high_pull"] },
+  "spider-curl": { "crop": [0, 68, 475], "focusY": 38, "alt": "A man lying chest-down on an incline bench, curling two dumbbells with his arms hanging", "exercises": ["spider_curl"] },
+  "incline-y-raise": { "crop": [0, 65, 475], "focusY": 35, "alt": "A woman lying chest-down on an incline bench, raising two light dumbbells past her head", "exercises": ["incline_y_raise"] },
+  "prone-y-raise": { "crop": [2, 100, 475], "focusY": 75, "alt": "A man lying face down with both arms lifted past his head in a Y, thumbs up", "exercises": ["prone_y_raise"] },
+  "reverse-snow-angel": { "crop": [2, 100, 475], "focusY": 75, "alt": "A woman lying face down with both arms lifted and spread wide, palms down", "exercises": ["reverse_snow_angel"] },
+  "hip-airplane": { "crop": [2, 70, 475], "focusY": 20, "alt": "A woman hinged on one leg with her arms spread, hips turning open", "exercises": ["hip_airplane"] },
+  "deficit-reverse-lunge": { "crop": [2, 55, 475], "focusY": 25, "alt": "A man low in a reverse lunge, front foot on a low platform and a dumbbell in each hand", "exercises": ["deficit_reverse_lunge"] },
+  "overhead-carry": { "crop": [2, 5, 475], "focusY": 3, "alt": "A man walking with two dumbbells locked out overhead", "exercises": ["overhead_carry"] }
 }
