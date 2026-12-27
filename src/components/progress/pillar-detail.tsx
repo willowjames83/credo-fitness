@@ -6,7 +6,6 @@ import { Check, ChevronRight, Info } from "lucide-react";
 import { Screen } from "@/components/app/screen";
 import { CoachEntry } from "@/components/coach";
 import { LineChart } from "@/components/charts/line-chart";
-import { PercentileBar } from "@/components/charts/percentile-bar";
 import { IconButton } from "@/components/ui/icon-button";
 import { ListGroup, ListRow } from "@/components/ui/list-row";
 import { Sheet } from "@/components/ui/sheet";
@@ -38,6 +37,8 @@ import { cn } from "@/lib/cn";
 import { fmtDate, fmtSigned } from "./format";
 import { ordinal, pillarLever, type Lever } from "./levers";
 import { PILLAR_META, isPillar } from "./pillar-meta";
+import { movementShare } from "./strength-meaning";
+import { StrengthScoreCard } from "./strength-score";
 import { CategoryLog } from "@/components/checkin/category-log";
 import { ProGate } from "@/components/billing/pro-gate";
 import { useCan } from "@/components/billing/use-entitlement";
@@ -96,70 +97,82 @@ export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
       </Sheet>
       {!score ? null : (
         <div className="flex flex-col gap-8">
-          <ProGate
-            feature={gateFeature}
-            title={`Your ${meta.name.toLowerCase()} score`}
-            description={`See what builds your ${meta.name.toLowerCase()} score and what would move it most. Everything you log here still counts.`}
-          >
-            <section
-              aria-label={`${meta.name} score`}
-              className="rounded-card border border-border bg-surface p-5"
+          {pillar === "strength" && strength ? (
+            <StrengthScoreCard
+              breakdown={strength}
+              delta={delta}
+              shareLine={shareLine}
+              points={points}
+              sex={data.profile?.sex}
+              unit={units.mass}
+              now={now}
+            />
+          ) : (
+            <ProGate
+              feature={gateFeature}
+              title={`Your ${meta.name.toLowerCase()} score`}
+              description={`See what builds your ${meta.name.toLowerCase()} score and what would move it most. Everything you log here still counts.`}
             >
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <p className="flex items-center gap-2 label-caps text-text-2">
-                    <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
-                    Score
-                  </p>
-                  <p className="mt-1 flex items-baseline gap-2">
-                    <span
-                      className={cn(
-                        "font-display text-72 leading-none tracking-[-0.02em]",
-                        score.score == null ? "text-text-3" : "text-text",
-                      )}
-                    >
-                      {score.score ?? "—"}
-                    </span>
-                    <span className="text-15 text-text-2">{score.label}</span>
+              <section
+                aria-label={`${meta.name} score`}
+                className="rounded-card border border-border bg-surface p-5"
+              >
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="flex items-center gap-2 label-caps text-text-2">
+                      <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
+                      Score
+                    </p>
+                    <p className="mt-1 flex items-baseline gap-2">
+                      <span
+                        className={cn(
+                          "font-display text-72 leading-none tracking-[-0.02em]",
+                          score.score == null ? "text-text-3" : "text-text",
+                        )}
+                      >
+                        {score.score ?? "—"}
+                      </span>
+                      <span className="text-15 text-text-2">{score.label}</span>
+                    </p>
+                  </div>
+                  <p className="pb-2 text-right text-13 text-text-2">
+                    {delta != null ? (
+                      <span
+                        className={cn(
+                          "block font-mono text-17",
+                          delta > 0
+                            ? "text-success-ink"
+                            : delta < 0
+                              ? "text-danger-ink"
+                              : "text-text",
+                        )}
+                      >
+                        {fmtSigned(delta)}
+                      </span>
+                    ) : null}
+                    {delta != null ? "vs last week" : null}
                   </p>
                 </div>
-                <p className="pb-2 text-right text-13 text-text-2">
-                  {delta != null ? (
-                    <span
-                      className={cn(
-                        "block font-mono text-17",
-                        delta > 0
-                          ? "text-success-ink"
-                          : delta < 0
-                            ? "text-danger-ink"
-                            : "text-text",
-                      )}
-                    >
-                      {fmtSigned(delta)}
-                    </span>
-                  ) : null}
-                  {delta != null ? "vs last week" : null}
+                <p className="mt-2 text-13 text-text-3">
+                  <Link href="/app/you/score" className="underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-text" data-testid="category-share">
+                    {shareLine}
+                  </Link>
                 </p>
-              </div>
-              <p className="mt-2 text-13 text-text-3">
-                <Link href="/app/you/score" className="underline decoration-border-strong decoration-dotted underline-offset-4 hover:text-text" data-testid="category-share">
-                  {shareLine}
-                </Link>
-              </p>
-              {points.length >= 2 ? (
-                <LineChart
-                  className="mt-4"
-                  tone={meta.tone}
-                  height={150}
-                  series={{ label: meta.name, points }}
-                  formatX={(x) => fmtDate(x, now)}
-                  formatY={(y) => String(Math.round(y))}
-                  yDomain={[0, 100]}
-                  label={`${meta.name} score over ${trendWeeks} weeks, from ${points[0]!.y} to ${points.at(-1)!.y}`}
-                />
-              ) : null}
-            </section>
-          </ProGate>
+                {points.length >= 2 ? (
+                  <LineChart
+                    className="mt-4"
+                    tone={meta.tone}
+                    height={150}
+                    series={{ label: meta.name, points }}
+                    formatX={(x) => fmtDate(x, now)}
+                    formatY={(y) => String(Math.round(y))}
+                    yDomain={[0, 100]}
+                    label={`${meta.name} score over ${trendWeeks} weeks, from ${points[0]!.y} to ${points.at(-1)!.y}`}
+                  />
+                ) : null}
+              </section>
+            </ProGate>
+          )}
 
           <GoalCard goal={goal} tone={meta.tone} />
 
@@ -168,7 +181,7 @@ export function PillarDetail({ pillar }: { pillar: ScoreCategory }) {
           {isExtraCategory(pillar) ? <CategoryLog category={pillar} metrics={data.bodyMetrics} today={dayKey(now)} /> : null}
 
           {pillar === "strength" && strength ? (
-            <StrengthSubscores breakdown={strength} unit={units.mass} now={now} />
+            <StrengthResults breakdown={strength} unit={units.mass} />
           ) : score.components.length > 0 ? (
             <ProGate feature={gateFeature} quiet>
               <Components score={score} tone={meta.tone} />
@@ -287,68 +300,67 @@ function Meter({ value, tone }: { value: number; tone: Tone }) {
   );
 }
 
-function StrengthSubscores({
-  breakdown,
-  unit,
-  now,
-}: {
-  breakdown: StrengthBreakdown;
-  unit: "lb" | "kg";
-  now: number;
-}) {
-  // The eight movements are the strength level: 80% of the score once consistency counts.
+/** Every number behind the wheel, one tap down: the eight results, then consistency. */
+function StrengthResults({ breakdown, unit }: { breakdown: StrengthBreakdown; unit: "lb" | "kg" }) {
   const consistency = breakdown.score.components.find((c) => c.key === "consistency");
-  const levelShare = consistency ? 1 - consistency.weight : 1;
   return (
-    <section aria-labelledby="subscores-heading">
-      <SectionHeader
-        title={<span id="subscores-heading">Eight movements</span>}
-        action={<span className="pr-2 text-13 text-text-2">Percentile, last 90 days</span>}
-      />
-      <ul className="divide-y divide-border rounded-card border border-border bg-surface" data-testid="strength-subscores">
+    <Disclosure variant="card" title="All results" value="last 90 days" contentClassName="p-0" data-testid="strength-results">
+      <ul className="divide-y divide-border" data-testid="strength-subscores">
         {breakdown.subscores.map((s) => (
-          <li key={s.key}>
-            <Disclosure
-              title={
-                <>
-                  <span className="block truncate">
-                    {s.label}
-                    <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(s.weight * levelShare * 100)}%</span>
-                  </span>
-                  <span className="block truncate text-13 font-normal text-text-2">{s.keyLift?.name ?? "No result yet"}</span>
-                </>
-              }
-              value={
-                <span className="block text-right">
-                  <span className={cn("block text-15", s.score == null ? "text-text-3" : "text-text")}>{subscoreValue(s, unit)}</span>
-                  {s.percentile != null ? <span className="block text-13 text-text-2">{ordinal(s.percentile)}</span> : null}
-                </span>
-              }
-              contentClassName="flex flex-col gap-2"
-            >
-              <p className="text-13 text-text-2">{subscoreLine(s, unit, now)}</p>
-              <PercentileBar value={s.percentile} tone="strength" label={`${s.label} percentile`} showScale={false} />
-            </Disclosure>
-          </li>
+          <ResultRow
+            key={s.key}
+            name={s.label}
+            share={movementShare(breakdown, s)}
+            detail={s.keyLift?.name ?? "No result yet"}
+            value={subscoreValue(s, unit)}
+            note={s.percentile != null ? ordinal(s.percentile) : null}
+          />
         ))}
+        {consistency ? (
+          <ResultRow
+            name={consistency.label}
+            share={consistency.weight}
+            detail={consistency.detail ?? ""}
+            value={String(consistency.score)}
+            note="of 100"
+            data-testid="strength-consistency"
+          />
+        ) : null}
       </ul>
-      {consistency ? (
-        <div className="mt-3 rounded-card border border-border bg-surface px-4 py-3" data-testid="strength-consistency">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-15 font-medium text-text">
-              Consistency
-              <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(consistency.weight * 100)}%</span>
-            </span>
-            <span className="shrink-0 text-13 text-text-2">
-              <span className="font-mono text-17 text-text">{consistency.score}</span>
-              <span className="text-text-3"> / 100</span>
-            </span>
-          </div>
-          <Meter value={consistency.score} tone="strength" />
-          {consistency.detail ? <p className="mt-2 text-13 text-text-2">{consistency.detail}</p> : null}
-        </div>
-      ) : null}
-    </section>
+    </Disclosure>
+  );
+}
+
+function ResultRow({
+  name,
+  share,
+  detail,
+  value,
+  note,
+  ...rest
+}: {
+  name: string;
+  /** Its part of the score, 0–1; null when it does not count. */
+  share: number | null;
+  detail: string;
+  value: string;
+  note: string | null;
+  "data-testid"?: string;
+}) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-2" {...rest}>
+      <span className="min-w-0 flex-1">
+        <span className="block text-15 font-medium text-text">
+          {name}
+          {share != null ? <span className="ml-2 font-mono text-13 font-normal text-text-3">{Math.round(share * 100)}%</span> : null}
+        </span>
+        <span className="block text-13 text-text-2">{detail}</span>
+      </span>
+      <span className="shrink-0 text-right font-mono">
+        <span className={cn("block text-15", value === "—" ? "text-text-3" : "text-text")}>{value}</span>
+        {note ? <span className="block text-13 text-text-2">{note}</span> : null}
+      </span>
+    </li>
   );
 }
 
@@ -358,20 +370,6 @@ function subscoreValue(s: StrengthSubscore, unit: "lb" | "kg"): string {
   if (s.unit === "kg" && s.e1rmKg != null) return formatMass(s.e1rmKg, unit);
   if (s.unit === "kg") return formatMass(s.value, unit);
   return `${Math.round(s.value)} ${s.unit === "reps" ? "reps" : "s"}`;
-}
-
-function subscoreLine(s: StrengthSubscore, unit: "lb" | "kg", now: number): string {
-  if (!s.keyLift || s.value == null) return "No result yet. Log a set or a benchmark to score it.";
-  const when = s.at ? ` · ${fmtDate(s.at, now)}` : "";
-  if (s.unit === "kg" && s.e1rmKg != null) {
-    return `${s.keyLift.name} · est. 1RM ${formatMass(s.e1rmKg, unit)} · ${s.relativeStrength?.toFixed(2)}× bodyweight${when}`;
-  }
-  if (s.unit === "kg")
-    return `${s.keyLift.name} · ${formatMass(s.value, unit)} per hand · ${s.relativeStrength?.toFixed(2)}× bodyweight${when}`;
-  if (s.key === "upper_pull" && s.relativeStrength != null)
-    return `${s.keyLift.name} · ${Math.round(s.value)} reps${when}`;
-  const pct = s.percentile != null ? ` · ${ordinal(s.percentile)} percentile` : "";
-  return `${s.keyLift.name} · ${Math.round(s.value)} ${s.unit === "reps" ? "reps" : "s"}${pct}${when}`;
 }
 
 /** The week's protein as one row; the chart lives on the Protein screen. */

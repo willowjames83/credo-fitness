@@ -19,6 +19,7 @@ const APP = [
   "/app/train/cardio",
   "/app/train/stability",
   "/app/progress",
+  "/app/progress/strength",
   "/app/progress/volume",
   "/app/progress/credo-ten",
   "/app/progress/history",

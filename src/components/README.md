@@ -72,6 +72,7 @@ All take plain numbers, need an accessible `label` (ScoreRing builds its own), f
 respect reduced motion.
 
 - **ScoreRing** `{ score: number|null; tier?; pillars: Partial<Record<ScoreCategory,{score: number|null; weight: number}>>; size?: 96–280; showLabel?; animate?; label? }` — one arc per category given (the ones that count: by default strength, cardio, stability, nutrition), sized by weight, filled by score; serif numeral, tier in caps.
+- **StrengthWheel** `{ score: number|null; segments: {key,label,weight,value: number|null,description}[]; ring: number|null; typical?; selected?; onSelect; label }` — the Strength Score as a picture: one wedge per movement (angle = weight, length = percentile, an empty outline with no result), a dashed line at the typical result, consistency as the ring around the number. Each wedge is a button; the screen says what the selected one means.
 - **Ring** `{ value; max?; size?; thickness?; tone?; label; children? (centre) }`
 - **Sparkline** `{ data: (number|null)[]; height?; tone?; area?; showLast?; label }`
 - **LineChart** `{ series: {label, points: {x,y}[]}; comparison?; marks?: {x,y}[]; target?: {value,label?}; height?; tone?; formatX?; formatY?; yDomain?; minSpan?; label }` — direct end label, pointer/touch/arrow-key scrubbing. `marks` are hollow dots off the line (deload sessions); `minSpan` is the smallest y range drawn, so a one-point move is not a cliff.

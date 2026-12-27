@@ -38,6 +38,13 @@ describe("strengthLever", () => {
     expect(l?.action).toMatch(/endurance/);
     expect(l?.why).toMatch(/20th percentile/);
   });
+  it("never calls a movement the weakest when a lighter-weighted one is lower", () => {
+    // Lower push (15%) at 44 costs more score than carry (10%) at 29, but carry is the weakest.
+    const l = strengthLever(sub([60, 68, 44, 47, 79, 80, 29, 79]));
+    expect(l?.action).toMatch(/lower push/);
+    expect(l?.why).toMatch(/44th percentile it has the most to add/);
+    expect(l?.why).not.toMatch(/weakest/);
+  });
 });
 
 describe("pillarLever", () => {

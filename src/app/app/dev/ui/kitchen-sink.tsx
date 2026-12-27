@@ -64,6 +64,7 @@ import {
   Ring,
   ScoreRing,
   Sparkline,
+  StrengthWheel,
   ZoneBar,
 } from "@/components/charts";
 import { useTheme } from "@/components/providers/theme-provider";
@@ -155,6 +156,12 @@ export function KitchenSink() {
           ]}
         />
       </PageHeader>
+
+      <Section id="strength-wheel" title="Strength wheel" note="Angle is weight, length is percentile, the ring is consistency.">
+        <Card padding="lg">
+          <WheelDemo />
+        </Card>
+      </Section>
 
       <Section id="score" title="Score ring" note="Four arcs sized 35 / 35 / 15 / 15, filled by score.">
         <Card padding="lg" className="flex flex-col items-center gap-6 py-8">
@@ -649,4 +656,20 @@ export function KitchenSink() {
       />
     </div>
   );
+}
+
+const WHEEL_DEMO = [
+  { key: "upper_pull", label: "Upper Pull", weight: 15, value: 68 },
+  { key: "grip", label: "Grip", weight: 10, value: 100 },
+  { key: "carry", label: "Carry", weight: 10, value: 4 },
+  { key: "lower_pull", label: "Lower Pull", weight: 15, value: 47 },
+  { key: "lower_push", label: "Lower Push", weight: 15, value: 50 },
+  { key: "core", label: "Core", weight: 10, value: null },
+  { key: "endurance", label: "Endurance", weight: 10, value: 0 },
+  { key: "upper_push", label: "Upper Push", weight: 15, value: 85 },
+].map((s) => ({ ...s, description: `${s.label}, ${s.value ?? "no result yet"}` }));
+
+function WheelDemo() {
+  const [selected, setSelected] = useState<string | null>(null);
+  return <StrengthWheel score={61} ring={70} segments={WHEEL_DEMO} selected={selected} onSelect={setSelected} label="Strength score demo" />;
 }

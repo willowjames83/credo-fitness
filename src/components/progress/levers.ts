@@ -147,7 +147,10 @@ export function biggestGap<T extends { score: number; weight: number }>(
   return best;
 }
 
-/** Strength: test an unmeasured movement first (it completes the picture), else train the weakest. */
+/**
+ * Strength: test an unmeasured movement first (it completes the picture), else train the one with
+ * the most to add to the score, which is not always the lowest (the big lifts weigh more).
+ */
 export function strengthLever(subscores: readonly StrengthSubscore[]): Lever | null {
   const missing = subscores.filter((s) => s.score == null).sort((a, b) => b.weight - a.weight)[0];
   if (missing) {
@@ -159,12 +162,12 @@ export function strengthLever(subscores: readonly StrengthSubscore[]): Lever | n
       cta: "Log a result",
     };
   }
-  const weakest = biggestGap(subscores.map((s) => ({ ...s, score: s.score ?? 0 })));
-  if (!weakest) return null;
-  const t = SUBSCORE_TEST[weakest.key];
+  const target = biggestGap(subscores.map((s) => ({ ...s, score: s.score ?? 0 })));
+  if (!target) return null;
+  const t = SUBSCORE_TEST[target.key];
   return {
-    action: `Bring up your ${weakest.label.toLowerCase()}.`,
-    why: `At the ${ordinal(weakest.score)} percentile it is your weakest movement. Retest your ${t.name} as it improves.`,
+    action: `Bring up your ${target.label.toLowerCase()}.`,
+    why: `At the ${ordinal(target.score)} percentile it has the most to add. Retest your ${t.name} as it improves.`,
     href: log(t.benchmark),
     cta: "Log a result",
   };
