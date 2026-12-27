@@ -219,7 +219,13 @@ for power work, best set for accessories) with a sparkline of its level and its 
 date, opening the exercise's history, and "All lifts" (`/app/progress/lifts`: the plan's main
 lifts, the rest under "Other lifts"). A lift's headline is its level (best of its last three
 non-deload sessions), the number its chart ends on (PROGRAMMING.md §3.4); pillar
-breakdowns that explain each score; Strength Score with 8 subscores and demographic percentile;
+breakdowns that explain each score; the Strength Score as a wheel that shows what it means
+(`charts/strength-wheel.tsx`, 2026-12-27): one wedge per movement, its angle the movement's weight
+and its length the percentile, push mirrored by pull and upper body over lower, a dashed line at
+the typical result for the lifter's age, and consistency as the ring around the number; under it one
+sentence ("Stronger than about 57 in 100 men your age"), the two parts that make the score (lifts
+80%, consistency 20%), and on tap the same sentence for a movement; its trend and all results are
+one tap down;
 the Credo Ten with all ten benchmarks loggable and scored; History with all-time totals,
 sessions by week, the records list (e1RM records for loaded compound lifts; rep records and
 heaviest-yet loads for power and accessory work)

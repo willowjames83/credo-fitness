@@ -149,3 +149,30 @@ test("history narrows to one lift and back", async ({ page }) => {
   await page.waitForURL(/exercise=trap_bar_deadlift/);
   await expect(page.getByTestId("lift-filter")).toHaveText("Trap Bar Deadlift");
 });
+
+test("the strength wheel says what the score means, for the whole and for each movement", async ({ page }) => {
+  await page.goto("/app/progress/strength");
+  const wheel = page.getByRole("group", { name: /^Strength score: \d+, \w+\. Eight movements$/ });
+  await expect(wheel.getByRole("button")).toHaveCount(8);
+  const meaning = page.getByTestId("strength-meaning");
+  await expect(meaning).toContainText(/Stronger than about \d+ in 100 men your age\./);
+
+  // A wedge is tapped where it is drawn, and says the same for its movement.
+  const height = (await page.getByTestId("strength-score").boundingBox())!.height;
+  const grip = wheel.getByRole("button", { name: /^Grip, \d+(st|nd|rd|th) percentile$/ });
+  await grip.tap();
+  await expect(grip).toHaveAttribute("aria-pressed", "true");
+  await expect(meaning).toContainText("8% of this score");
+  await expect(meaning).toContainText(/Better than about \d+ in 100 men your age\./);
+  await expect(meaning).toContainText(/Dead\sHang · 75\ss/);
+  // Nothing under the wheel moves when a movement is picked.
+  expect((await page.getByTestId("strength-score").boundingBox())!.height).toBe(height);
+  await grip.tap();
+  await expect(meaning).toContainText("Stronger than");
+
+  // Every result is one tap down, and so is the trend.
+  await page.getByRole("button", { name: /^All results/ }).click();
+  await expect(page.getByTestId("strength-subscores").getByRole("listitem")).toHaveCount(9);
+  await page.getByRole("button", { name: /^Trend/ }).click();
+  await expect(page.getByRole("img", { name: /^Strength score by week/ })).toBeVisible();
+});

@@ -146,6 +146,7 @@ test("every category has a goal: set it, and its page shows where you stand", as
   await expect(goal).toContainText("Goal: 5 sessions a week");
   await expect(page.getByTestId("category-goal-progress")).toHaveText(/^\d of 5 this week/);
   // Consistency against that goal is a fifth of the Strength score.
+  await page.getByRole("button", { name: /^All results/ }).click();
   const consistency = page.getByTestId("strength-consistency");
   await expect(consistency).toContainText("20%");
   await expect(consistency).toContainText(/\d+ sessions in the last 4 weeks \(goal 5 a week\)/);
