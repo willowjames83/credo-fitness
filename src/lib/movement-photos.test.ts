@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getExercise, type WorkoutExercise } from "@/domain";
 import manifest from "../../scripts/photos/photos.json";
-import { EXERCISE_PHOTO, PHOTOS, exercisePhoto, programPhoto, sessionPhoto, workoutPhoto } from "./movement-photos";
+import { EXERCISE_PHOTO, PHOTOS, exercisePhoto, programPhoto, sessionLead, sessionPhoto, workoutPhoto } from "./movement-photos";
 
 const DIR = join(__dirname, "../assets/photos");
 const ex = (...ids: string[]) => ids.map((exerciseId) => ({ exerciseId }));
@@ -32,6 +32,17 @@ describe("movement photos", () => {
       expect(p.focusY).toBeGreaterThanOrEqual(0);
       expect(p.focusY).toBeLessThanOrEqual(100);
     }
+  });
+
+  it("a session beside others takes a photo that is not already shown, while it has one", () => {
+    const day = ex("back_squat", "bench_press", "plank");
+    const first = sessionLead(day)!;
+    expect(first.exerciseId).toBe("back_squat");
+    const second = sessionLead(day, undefined, new Set([first.photo]))!;
+    expect(second.exerciseId).toBe("bench_press");
+    // Every one of its photos is taken: repeat its own lead rather than show none.
+    expect(sessionLead(ex("back_squat"), undefined, new Set([first.photo]))).toEqual(first);
+    expect(sessionLead(ex("custom_lift"))).toBeNull();
   });
 
   it("returns null for an exercise without its own photo", () => {

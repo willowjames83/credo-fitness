@@ -1,6 +1,7 @@
 /**
- * This week's strength sessions for the home screen: what is done, what is next and what is
- * still to come before Sunday. Derived from the log and the active program; nothing is stored.
+ * The strength sessions for the home and Train screens: what is done this week, what is next and
+ * what comes after it, this week and next. Derived from the log and the active program; nothing
+ * is stored.
  */
 import { completedWorkingSets } from "../records";
 import type { Id, MuscleGroup, Program, Timestamp, UserData } from "../types";
@@ -19,8 +20,10 @@ export interface WeekDone {
 }
 
 export interface WeekPlanned {
-  /** "next": the session Start would begin. "later": after it, still this week. */
+  /** "next": the session Start would begin. "later": after it. */
   status: "next" | "later";
+  /** True while there are days left for it this week; else it belongs to next week. */
+  thisWeek: boolean;
   programId: Id;
   dayId: Id;
   dayIndex: number;
@@ -34,13 +37,13 @@ export interface WeekSessionsPlan {
   /** Finished strength sessions this ISO week, oldest first. */
   done: WeekDone[];
   /**
-   * The plan days still to do this week, in order (the first is "next"). When the week's sessions
-   * are all done it holds only the next session, which belongs to next week (`weekComplete`).
+   * The coming sessions in order, each plan day at most once (the first is "next"): those still to
+   * do this week, then next week's. Never more this week than there are days left in it.
    */
   upcoming: WeekPlanned[];
   /** Sessions planned per week (the program's, else the preference). */
   planned: number;
-  /** Every planned session of the week is done; `upcoming[0]`, if any, is for next week. */
+  /** Every planned session of the week is done; everything in `upcoming` is for next week. */
   weekComplete: boolean;
 }
 
@@ -62,16 +65,17 @@ export function weekSessionsPlan(data: WeekData, asOf: Timestamp): WeekSessionsP
     return { done, upcoming: [], planned, weekComplete: done.length >= planned };
   }
   const planned = Math.max(1, program.daysPerWeek || program.days.length);
-  const byId = new Map(program.days.map((d, i) => [d.id, { d, i }]));
-  const remaining = plannedVsLogged(data, asOf).remainingDayIds;
+  const len = program.days.length;
+  // The remaining days start from the plan's next day, so the cycle carries on where they stop.
+  const left = Math.min(plannedVsLogged(data, asOf).remainingDayIds.length, len);
   const weekComplete = done.length >= planned;
-  // With the week done (or no days left in it), the next session is still worth showing.
-  const nextIndex = (((data.programState?.nextDayIndex ?? 0) % program.days.length) + program.days.length) % program.days.length;
-  const ids = remaining.length > 0 ? remaining : [program.days[nextIndex]!.id];
-  const upcoming = ids.map((id, k): WeekPlanned => {
-    const { d, i } = byId.get(id)!;
+  const nextIndex = (((data.programState?.nextDayIndex ?? 0) % len) + len) % len;
+  const upcoming = Array.from({ length: Math.min(len, left + planned) }, (_, k): WeekPlanned => {
+    const i = (nextIndex + k) % len;
+    const d = program.days[i]!;
     return {
       status: k === 0 ? "next" : "later",
+      thisWeek: k < left,
       programId: program.id,
       dayId: d.id,
       dayIndex: i,

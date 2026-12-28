@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ExternalLink, Library, Pencil, Plus } from "lucide-react";
 import { CoachEntry } from "@/components/coach";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { Screen } from "@/components/app/screen";
 import { useUserData } from "@/data/hooks";
 import { useExerciseSetting, useNow, useUnits } from "@/lib/app-hooks";
+import { safeNext } from "@/lib/safe-next";
 import {
   getExercise,
   liftTrend,
@@ -41,6 +42,8 @@ import { Disclosure } from "@/components/ui/disclosure";
 export function ExerciseDetail() {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id);
+  // Opened from a workout, Back returns to it.
+  const back = safeNext(useSearchParams().get("from"), "/app/train/exercises");
   const { data, loading } = useUserData();
   const def = getExercise(id, data.customExercises);
 
@@ -48,7 +51,7 @@ export function ExerciseDetail() {
   if (!def) {
     return (
       <Screen>
-        <PageHeader title="Exercise" back="/app/train/exercises" size="md" />
+        <PageHeader title="Exercise" back={back} size="md" />
         <EmptyState
           icon={<Library />}
           title="Exercise not found"
@@ -58,7 +61,7 @@ export function ExerciseDetail() {
       </Screen>
     );
   }
-  return <Detail key={def.id} def={def} />;
+  return <Detail key={def.id} def={def} back={back} />;
 }
 
 export function DetailSkeleton() {
@@ -71,7 +74,7 @@ export function DetailSkeleton() {
   );
 }
 
-function Detail({ def }: { def: ExerciseDefinition }) {
+function Detail({ def, back }: { def: ExerciseDefinition; back: string }) {
   const router = useRouter();
   const { data } = useUserData();
   const { mass: unit } = useUnits();
@@ -122,7 +125,7 @@ function Detail({ def }: { def: ExerciseDefinition }) {
       <PageHeader
         title={def.name}
         eyebrow={exerciseMeta(def)}
-        back="/app/train/exercises"
+        back={back}
         size="md"
         actions={
           <>

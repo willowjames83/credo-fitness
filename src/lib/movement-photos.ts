@@ -18,14 +18,31 @@ export function exercisePhoto(exerciseId: string): MovementPhoto | null {
   return id ? PHOTOS[id] : null;
 }
 
-/** The photo that stands for a session: its first main (compound) lift that has one, else any lift that has. */
+/**
+ * The exercise that stands for a session, with its photo: its first main (compound) lift that has
+ * one, else any lift that has. `taken` holds photos already on screen: a session shown beside
+ * others takes its next lift instead of repeating one, unless all of its photos are taken.
+ */
+export function sessionLead(
+  exercises: readonly Pick<WorkoutExercise, "exerciseId">[],
+  custom?: CustomExercise[],
+  taken?: ReadonlySet<MovementPhoto>,
+): { exerciseId: string; photo: MovementPhoto } | null {
+  const all = exercises.flatMap(({ exerciseId }) => {
+    const photo = exercisePhoto(exerciseId);
+    return photo ? [{ exerciseId, photo }] : [];
+  });
+  const compound = (e: { exerciseId: string }) => !!getExercise(e.exerciseId, custom)?.compound;
+  const ranked = [...all.filter(compound), ...all.filter((e) => !compound(e))];
+  return ranked.find((e) => !taken?.has(e.photo)) ?? ranked[0] ?? null;
+}
+
+/** The photo that stands for a session (`sessionLead`). */
 export function sessionPhoto(
   exercises: readonly Pick<WorkoutExercise, "exerciseId">[],
   custom?: CustomExercise[],
 ): MovementPhoto | null {
-  const withPhoto = exercises.filter((e) => exercisePhoto(e.exerciseId));
-  const lead = withPhoto.find((e) => getExercise(e.exerciseId, custom)?.compound) ?? withPhoto[0];
-  return lead ? exercisePhoto(lead.exerciseId) : null;
+  return sessionLead(exercises, custom)?.photo ?? null;
 }
 
 /** The photo that stands for a program: its first day's lead lift, else the next day's that has one. */
