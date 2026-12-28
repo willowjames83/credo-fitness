@@ -8,6 +8,7 @@ import { Chip, ChipGroup } from "@/components/ui/chip";
 import { newId, now } from "@/data/repo";
 import { useUnits } from "@/lib/app-hooks";
 import {
+  DEFAULT_METCON_RUN,
   EQUIPMENT_PRESETS,
   SESSION_MIN_MINUTES,
   TODAY_MINUTES,
@@ -21,6 +22,7 @@ import {
   oneOffLengths,
   SESSION_FOCI,
   type GymProfile,
+  type MetconRun,
   type NextSession,
   type SessionFocus,
   type SessionLength,
@@ -30,13 +32,14 @@ import {
 import { emptyWorkout, supersetLabels } from "@/domain/engine/logging";
 import { SessionDateFields, sessionWindowOf, useSessionDate } from "@/components/workout/session-date-fields";
 import { beginWorkout, SESSION_PATH } from "@/components/workout/session-store";
-import { prescriptionLine } from "@/lib/programming";
+import { METCON_RUN_CHOICES, prescriptionLine } from "@/lib/programming";
 
 /**
  * "Change session": the session you actually have today, in one sheet with good defaults.
  *
  * - Session: one of the plan's days (the next one preselected), or something else — Auto (what
- *   this week is short on and recovery allows), full body, upper, lower, push, pull.
+ *   this week is short on and recovery allows), full body, upper, lower, push, pull, or a metcon
+ *   (rounds of race stations, with the run between them picked here).
  * - Time: the full session, or 30–90 minutes (a plan day is trimmed by role priority).
  * - Where: a gym profile, dumbbells only, or bodyweight (unavailable exercises are swapped).
  *
@@ -77,7 +80,7 @@ export function ChangeSessionSheet({
 
 type Place = { id: string; label: string; gym: GymProfile | null };
 
-const FOCUS_CHIP: Record<SessionFocus, string> = { auto: "Auto", full_body: "Full body", upper: "Upper", lower: "Lower", push: "Push", pull: "Pull" };
+const FOCUS_CHIP: Record<SessionFocus, string> = { auto: "Auto", full_body: "Full body", upper: "Upper", lower: "Lower", push: "Push", pull: "Pull", metcon: "Metcon" };
 
 function presetGym(id: "dumbbells_home" | "bodyweight_only" | "full_gym", name: string): GymProfile {
   return { id: `preset:${id}`, createdAt: 0, updatedAt: 0, deletedAt: null, name, location: "home", equipment: [...EQUIPMENT_PRESETS[id]] };
@@ -118,6 +121,7 @@ function ChangeSession({
   const [choice, setChoice] = useState<string>(next ? `day:${next.day.id}` : "focus:auto");
   const [time, setTime] = useState<string>(next ? "full" : String(data.preferences?.sessionMinutes ?? 45));
   const [placeId, setPlaceId] = useState<string>(places.find((p) => p.id === activeGym)?.id ?? places[0]!.id);
+  const [runM, setRunM] = useState<MetconRun>(data.preferences?.metconRunM ?? DEFAULT_METCON_RUN);
   const [starting, setStarting] = useState(false);
   // One timestamp per opening (the body mounts on open): the built session is stable while it is open.
   const [opened] = useState(() => now());
@@ -135,8 +139,8 @@ function ChangeSession({
   // A one-off is built at every length it can fill (the sheet never offers a length the engine
   // cannot build); the chosen length, or the longest fillable one under it, is shown.
   const lengths = useMemo(
-    () => (day ? null : oneOffLengths(data, { focus: focus ?? "auto", gym: place.gym, now: at, newId })),
-    [data, day, focus, place, at],
+    () => (day ? null : oneOffLengths(data, { focus: focus ?? "auto", gym: place.gym, runM, now: at, newId })),
+    [data, day, focus, place, runM, at],
   );
   const built = useMemo(() => {
     const age = data.profile?.birthYear != null ? ageFrom(data.profile.birthYear, at) : undefined;
@@ -209,11 +213,24 @@ function ChangeSession({
             : null}
           {SESSION_FOCI.map((f) => (
             <Chip key={f} value={`focus:${f}`}>
-              {FOCUS_CHIP[f]}
+              {/* A race plan has its own metcon days: this one is built fresh. */}
+              {f === "metcon" && next?.program.days.some((d) => d.label.startsWith(FOCUS_CHIP.metcon)) ? "New metcon" : FOCUS_CHIP[f]}
             </Chip>
           ))}
         </ChipGroup>
       </fieldset>
+      {focus === "metcon" ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 label-caps text-text-3">Run each round</legend>
+          <ChipGroup label="Run each round" value={String(runM)} onValueChange={(v) => v && setRunM(Number(v) as MetconRun)}>
+            {METCON_RUN_CHOICES.map((c) => (
+              <Chip key={c.value} value={String(c.value)}>
+                {c.title}
+              </Chip>
+            ))}
+          </ChipGroup>
+        </fieldset>
+      ) : null}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 label-caps text-text-3">Minutes</legend>
         <ChipGroup label="Time" value={timeValue} onValueChange={(v) => v && setTime(v)}>

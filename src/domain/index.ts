@@ -25,6 +25,7 @@ export * from "./engine/session";
 export * from "./engine/today";
 export * from "./engine/insights";
 export * from "./engine/roles";
+export * from "./engine/metcon";
 export * from "./engine/time";
 export * from "./engine/volume";
 export * from "./engine/block";

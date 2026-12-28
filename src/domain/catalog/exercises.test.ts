@@ -122,7 +122,8 @@ describe("exercise catalogue integrity", () => {
         expect(e.bodyweightMultiplier, e.id).toBeGreaterThan(0);
         expect(e.incrementKg, e.id).toBeGreaterThan(0);
       }
-      if (e.tracking === "carry") expect(e.pattern, e.id).toBe("carry");
+      // Distances: carries, runs and ergs, and the one jump measured in metres.
+      if (e.tracking === "carry") expect(e.id === "burpee_broad_jump" || e.pattern === "carry" || e.pattern === "cardio", e.id).toBe(true);
     }
     expect(get("plank").tracking).toBe("duration");
     expect(get("dead_hang").tracking).toBe("duration");

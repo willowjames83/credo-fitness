@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditProgram } from "@/domain";
+import { EQUIPMENT_PRESETS, auditProgram, isMetcon } from "@/domain";
 import { planCatalogue } from "@/domain/coach";
 import { createFakeProvider } from "../ai/fake";
 import { generatePlan } from "./plan";
@@ -60,5 +60,49 @@ describe("AI plans follow the engine's rules", () => {
     expect(result.origin).toBe("fallback");
     const paired = result.program.days.flatMap((d) => d.exercises).filter((e) => e.supersetGroup).length;
     expect(paired).toBeGreaterThan(0);
+  });
+});
+
+describe("HYROX plans from the coach", () => {
+  const RACE: PlanRequestWithPrefs = {
+    ...OWNER,
+    focus: "hyrox",
+    equipment: [...EQUIPMENT_PRESETS.race_gym],
+    preferences: { split: "auto", emphasis: "strength", repRange: "4-6", supersetStyle: "some", raceSessions: "mixed", metconRunM: 500 },
+  };
+  const fake = () => createFakeProvider({ chunkDelayMs: 0 });
+
+  it("describes the race week instead of a split", () => {
+    const lines = preferenceLines(RACE).join("\n");
+    expect(lines).toContain("Strength A, Metcon, Strength B");
+    expect(lines).toContain('supersetGroup "metcon" and role "metcon"');
+    expect(lines).toContain("repMin = repMax = 500");
+    expect(lines).toContain("race=mixed run=500");
+    expect(lines).toContain("sled_push");
+    expect(lines).not.toMatch(/^Split:/m);
+    expect(preferenceLines(OWNER).join("\n")).not.toContain("race=");
+    expect(preferenceLines({ ...RACE, preferences: { ...RACE.preferences!, metconRunM: 0 } }).join("\n")).toContain("No run: the block is");
+  });
+
+  it("keeps the runs' distance and the rounds of a plan the model returns", async () => {
+    const result = await generatePlan({ provider: fake(), request: RACE, context: null, id: "r", now: 1 });
+    expect(result.origin).toBe("ai");
+    expect(result.issues.filter((i) => i.severity === "error")).toEqual([]);
+    const metcon = result.program.days[1]!.exercises.filter(isMetcon);
+    expect(metcon[0]).toMatchObject({ exerciseId: "run", repMin: 500, repMax: 500 });
+    expect(new Set(metcon.map((e) => e.sets)).size).toBe(1);
+  });
+
+  it("rejects a race week with no race stations", async () => {
+    const { program } = await generatePlan({ provider: fake(), request: RACE, context: null, id: "r", now: 1 });
+    const lifting = { ...program, days: program.days.map((d) => ({ ...d, exercises: d.exercises.filter((e) => !isMetcon(e)) })) };
+    expect(aiPlanIssues(lifting, RACE, planCatalogue(RACE.equipment)).some((i) => i.severity === "error" && /HYROX week needs metcons/.test(i.message))).toBe(true);
+  });
+
+  it("falls back to an engine plan with the same sessions and run", async () => {
+    const result = await generatePlan({ provider: createFakeProvider({ chunkDelayMs: 0, json: () => ({ days: [] }) }), request: { ...RACE, preferences: { ...RACE.preferences!, raceSessions: "metcon", metconRunM: 1000 } }, context: null, id: "fb", now: 1 });
+    expect(result.origin).toBe("fallback");
+    expect(result.program.days.map((d) => d.label)).toEqual(["Metcon A", "Metcon B", "Metcon C"]);
+    expect(result.program.days.every((d) => d.exercises.some((e) => e.exerciseId === "run" && e.repMin === 1000))).toBe(true);
   });
 });

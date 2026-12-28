@@ -10,7 +10,7 @@ import { Chip, ChipGroup } from "@/components/ui/chip";
 import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { defaultPreferences, newId, now, put, updatePreferences, updateProfile } from "@/data/repo";
-import { EQUIPMENT_PRESETS, MUSCLE_GROUPS, exercisePreferences, favoriteIds, generateProgram, generateProgramWithReport, isLive, type AuditContext, type Equipment, type MuscleGroup, type Preferences, type TrainingGoal, auditContextFor, planPrefsOf, prefsPatch, type PlanPrefs } from "@/domain";
+import { EQUIPMENT_PRESETS, MUSCLE_GROUPS, exercisePreferences, favoriteIds, generateProgram, generateProgramWithReport, isLive, type AuditContext, type Equipment, type MuscleGroup, type Preferences, type TrainingGoal, auditContextFor, planPrefsOf, prefsForGoal, prefsPatch, type PlanPrefs } from "@/domain";
 import { Field, PlanPreferencesForm } from "./plan-preferences-form";
 import { PlanPreview } from "./plan-preview";
 import { activateProgram, activeProgramOf, GOAL_LABEL } from "./program-store";
@@ -23,6 +23,7 @@ type Setup = Pick<Preferences, "variety" | "focusMuscles" | "excludeMuscles"> & 
 
 const PRESETS: Record<string, { label: string; equipment: readonly Equipment[] }> = {
   "preset:full_gym": { label: "Full gym", equipment: EQUIPMENT_PRESETS.full_gym },
+  "preset:race_gym": { label: "Full gym + race kit", equipment: EQUIPMENT_PRESETS.race_gym },
   "preset:dumbbells_home": { label: "Dumbbells at home", equipment: EQUIPMENT_PRESETS.dumbbells_home },
   "preset:bodyweight_only": { label: "Bodyweight only", equipment: EQUIPMENT_PRESETS.bodyweight_only },
 };
@@ -118,20 +119,23 @@ function Builder() {
       <PlanPreferencesForm
         value={plan}
         onChange={setPlan}
-        goal={goal0}
+        goal={setup.goal}
         extra={
           <div className="grid gap-4 sm:grid-cols-2">
             <Select<TrainingGoal>
               label="Goal"
               value={setup.goal}
-              onValueChange={(v) => set("goal", v)}
+              onValueChange={(v) => {
+                setPlan((p) => prefsForGoal(p, setup.goal, v));
+                set("goal", v);
+              }}
               options={(Object.keys(GOAL_LABEL) as TrainingGoal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] }))}
             />
             <Select
               label="Where you train"
               value={setup.where}
               onValueChange={(v) => set("where", v)}
-              options={[...gyms.map((g) => ({ value: g.id, label: g.name })), ...Object.entries(PRESETS).map(([value, p]) => ({ value, label: p.label }))]}
+              options={[...gyms.map((g) => ({ value: g.id, label: g.name })), ...Object.entries(PRESETS).filter(([value]) => value !== "preset:race_gym" || setup.goal === "hyrox" || setup.where === value).map(([value, p]) => ({ value, label: p.label }))]}
             />
           </div>
         }

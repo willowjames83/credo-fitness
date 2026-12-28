@@ -587,6 +587,7 @@ const GOAL_LABEL: Record<TrainingGoal, string> = {
   increase_strength: "increase strength",
   get_lean: "get lean",
   general_fitness: "general fitness",
+  hyrox: "a HYROX race",
 };
 
 /** Short distances (carries) read better in metres whatever the distance unit. */

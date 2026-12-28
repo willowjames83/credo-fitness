@@ -67,7 +67,7 @@ export const programSnapshotSchema = z.strictObject({
   name,
   summary: text,
   description: text,
-  goal: z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness"]),
+  goal: z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness", "hyrox"]),
   difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   progression: z.enum(["linear", "double", "undulating"]),
   blockWeeks: z.number().int().min(0).max(52),

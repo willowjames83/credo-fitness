@@ -1,4 +1,4 @@
-import { displayMassValue, formatDuration, type TrainingGoal } from "@/domain";
+import { displayMassValue, formatAmount, formatDuration, type TrainingGoal } from "@/domain";
 import { formatShortDistance, type ProgramShareSnapshot, type WorkoutShareSnapshot } from "@/domain/coach";
 import { PhotoHeader } from "@/components/exercises/movement-photo";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const GOAL: Record<TrainingGoal, string> = {
   increase_strength: "Strength",
   get_lean: "Lean",
   general_fitness: "General fitness",
+  hyrox: "HYROX",
 };
 
 function n(v: number) {
@@ -113,8 +114,6 @@ export function PublicWorkout({ snapshot }: { snapshot: WorkoutShareSnapshot }) 
   );
 }
 
-const TRACK_UNIT: Record<string, string> = { duration: " s", carry: " m" };
-
 export function PublicProgram({ code, snapshot }: { code: string; snapshot: ProgramShareSnapshot }) {
   const photo = programPhoto(snapshot);
   const heading = (
@@ -159,8 +158,7 @@ export function PublicProgram({ code, snapshot }: { code: string; snapshot: Prog
                 <li key={j} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="min-w-0 flex-1 truncate text-15 text-text">{e.name}</span>
                   <span className="shrink-0 font-mono text-13 text-text-2">
-                    {e.sets} × {e.repMin === e.repMax ? e.repMin : `${e.repMin}–${e.repMax}`}
-                    {TRACK_UNIT[e.tracking] ?? ""}
+                    {e.sets} × {formatAmount(e.repMin, e.repMax, e.tracking)}
                   </span>
                 </li>
               ))}

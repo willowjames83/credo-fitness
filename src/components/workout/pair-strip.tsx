@@ -2,14 +2,14 @@
 
 import { Check, CornerDownRight } from "lucide-react";
 import { SUPERSET_TRANSITION_S, nextSetIndex } from "@/domain/engine/logging";
-import type { ExerciseDefinition, Id, MassUnit, Workout } from "@/domain";
+import { isMetcon, type ExerciseDefinition, type Id, type MassUnit, type Workout } from "@/domain";
 import { cn } from "@/lib/cn";
 import { restText, setText } from "./format";
 
 /**
  * A superset presented as one unit: A1 then A2 (then A3), each with its rounds done and the next
  * set's numbers, the short rest between partners and the longer one after the round. The focused
- * partner is highlighted; tap another to jump to it.
+ * partner is highlighted; tap another to jump to it. A metcon reads the same way, straight through.
  */
 export function PairStrip({
   list,
@@ -32,15 +32,16 @@ export function PairStrip({
   const rounds = Math.max(...members.map((e) => e.sets.filter((s) => s.kind === "working").length));
   const done = Math.min(...members.map((e) => e.sets.filter((s) => s.kind === "working" && s.completedAt).length));
   const last = members[members.length - 1]!;
+  const metcon = isMetcon(last);
   const letter = (labels.get(members[0]!.id) ?? "A").slice(0, 1);
   return (
-    <section aria-label={`Superset ${letter}`} className="mb-5 rounded-card border border-border bg-surface p-3" data-testid="pair-strip">
+    <section aria-label={metcon ? "Metcon" : `Superset ${letter}`} className="mb-5 rounded-card border border-border bg-surface p-3" data-testid="pair-strip">
       <div className="px-1 pb-2">
         <p className="label-caps text-text-2">
-          Superset {letter} · round <span className="font-mono">{Math.min(rounds, done + 1)}</span> of <span className="font-mono">{rounds}</span>
+          {metcon ? "Metcon" : `Superset ${letter}`} · round <span className="font-mono">{Math.min(rounds, done + 1)}</span> of <span className="font-mono">{rounds}</span>
         </p>
         <p className="mt-0.5 text-13 text-text-3">
-          <span className="font-mono">{restText(SUPERSET_TRANSITION_S)}</span> between partners, <span className="font-mono">{restText(last.target.restS)}</span> after the round
+          {metcon ? "No rest inside a round" : <><span className="font-mono">{restText(SUPERSET_TRANSITION_S)}</span> between partners</>}, <span className="font-mono">{restText(last.target.restS)}</span> after the round
         </p>
       </div>
       <ol className="flex flex-col">

@@ -27,6 +27,7 @@ export const GOAL_LABEL: Record<Program["goal"], string> = {
   increase_strength: "Strength",
   get_lean: "Get lean",
   general_fitness: "General fitness",
+  hyrox: "HYROX",
 };
 
 export const LEVEL_LABEL: Record<Program["difficulty"], string> = {

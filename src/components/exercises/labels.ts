@@ -15,6 +15,8 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   medicine_ball: "Medicine ball",
   rower: "Rower",
   bike: "Bike",
+  ski_erg: "Ski erg",
+  sled: "Sled",
 };
 
 export const PATTERN_LABEL: Record<MovementPattern, string> = {
@@ -27,6 +29,7 @@ export const PATTERN_LABEL: Record<MovementPattern, string> = {
   core: "Core",
   power: "Power",
   isolation: "Isolation",
+  cardio: "Cardio",
 };
 
 export const TRACKING_LABEL: Record<TrackingMode, string> = {

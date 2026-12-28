@@ -35,7 +35,7 @@ function useShortViewport(): boolean {
 
 /**
  * Inputs for one set, by tracking mode: weight × reps, bodyweight reps (+ optional added
- * load), a timed hold (with a built-in timer) or a carry (load per hand × distance). Values
+ * load), a timed hold (with a built-in timer) or a distance (a carry with its load, a run without). Values
  * show in the user's unit; storage stays in kg.
  */
 export function SetEditor({
@@ -131,14 +131,14 @@ export function SetEditor({
   if (tracking === "carry") {
     return (
       <div className={cn("flex flex-col", gap)}>
-        {load(def?.perSide ? "Load per hand" : "Load")}
+        {def?.incrementKg === 0 && set.massKg === 0 ? null : load(def?.perSide ? "Load per hand" : "Load")}
         <Stepper
           label="Distance"
           value={set.distanceM ?? exercise.target.repMin}
           onValueChange={(v) => onChange({ distanceM: Math.round(v) }, cascade)}
-          step={5}
+          step={def?.pattern === "cardio" ? 50 : 5}
           min={0}
-          max={2000}
+          max={def?.pattern === "cardio" ? 20_000 : 2000}
           unit="m"
           integer
           size={size}

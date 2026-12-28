@@ -4,13 +4,16 @@
  * goal, and the patch to store. Wording for the choices lives with the screens.
  */
 import type {
+  MetconRun,
   Preferences,
+  RaceSessions,
   RepRangePreference,
   SplitPreference,
   SupersetStyle,
   TrainingEmphasis,
   TrainingGoal,
 } from "../types";
+import { DEFAULT_METCON_RUN, DEFAULT_RACE_SESSIONS } from "./metcon";
 import { emphasisForGoal } from "./roles";
 import { supersetStyleOf } from "./supersets";
 import { defaultRepRange } from "./weights";
@@ -24,6 +27,10 @@ export interface PlanPrefs {
   emphasis: TrainingEmphasis;
   repRange: RepRangePreference;
   supersetStyle: SupersetStyle;
+  /** Race goal only: strength days, metcon days or both (takes the place of the split). */
+  raceSessions: RaceSessions;
+  /** Metres run between metcon rounds. */
+  metconRunM: MetconRun;
 }
 
 export const PLAN_DAYS: readonly PlanDays[] = [2, 3, 4];
@@ -58,7 +65,19 @@ export function planPrefsOf(
       supersetStyle: prefs?.supersetStyle ?? null,
       enableSupersets: prefs?.enableSupersets ?? false,
     }),
+    raceSessions: prefs?.raceSessions ?? DEFAULT_RACE_SESSIONS,
+    metconRunM: prefs?.metconRunM ?? DEFAULT_METCON_RUN,
   };
+}
+
+/**
+ * The answers to keep when the goal changes: an emphasis (and its rep range) left at the old
+ * goal's default follows the new goal's; one the lifter chose stays.
+ */
+export function prefsForGoal(p: PlanPrefs, from: TrainingGoal, to: TrainingGoal): PlanPrefs {
+  if (from === to || p.emphasis !== emphasisForGoal(from)) return p;
+  const emphasis = emphasisForGoal(to);
+  return { ...p, emphasis, repRange: defaultRepRangeFor(p, emphasis) };
 }
 
 /**
@@ -86,6 +105,8 @@ export function prefsPatch(
   | "repRange"
   | "supersetStyle"
   | "enableSupersets"
+  | "raceSessions"
+  | "metconRunM"
 > {
   return {
     daysPerWeek: p.daysPerWeek,
@@ -95,5 +116,7 @@ export function prefsPatch(
     repRange: p.repRange,
     supersetStyle: p.supersetStyle,
     enableSupersets: p.supersetStyle !== "none",
+    raceSessions: p.raceSessions,
+    metconRunM: p.metconRunM,
   };
 }

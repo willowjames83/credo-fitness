@@ -27,9 +27,9 @@ export const RESERVE_ANSWERS = [
 /** A set within this many reps of its target effort is at the right weight. */
 const ON_TARGET_REPS = 1;
 
-/** Lifts whose working load the question applies to: loaded reps, not primers, power or carries. */
+/** Lifts whose working load the question applies to: loaded reps, not primers, power, carries or metcons (nobody counts spare reps mid-round). */
 function hasWorkingLoad(def: Pick<ExerciseDefinition, "tracking">, role: ExerciseRole | null | undefined): boolean {
-  return def.tracking === "weight_reps" && role !== "primer" && role !== "power" && role !== "carry";
+  return def.tracking === "weight_reps" && role !== "primer" && role !== "power" && role !== "carry" && role !== "metcon";
 }
 
 export interface FindingContext {

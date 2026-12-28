@@ -6,6 +6,7 @@ export const GOAL_LABEL: Record<TrainingGoal, string> = {
   increase_strength: "Get stronger",
   get_lean: "Get lean",
   general_fitness: "General fitness",
+  hyrox: "HYROX",
 };
 
 /** Goal as it reads inside a sentence ("… of bodyweight for building muscle"). */
@@ -15,6 +16,7 @@ export const GOAL_PHRASE: Record<TrainingGoal, string> = {
   increase_strength: "getting stronger",
   get_lean: "getting lean",
   general_fitness: "general fitness",
+  hyrox: "HYROX training",
 };
 
 export const EXPERIENCE_LABEL: Record<ExperienceLevel, string> = {
@@ -44,6 +46,8 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   medicine_ball: "Medicine ball",
   rower: "Rower",
   bike: "Bike",
+  ski_erg: "Ski erg",
+  sled: "Sled",
 };
 
 export const LOCATION_LABEL: Record<GymProfile["location"], string> = {

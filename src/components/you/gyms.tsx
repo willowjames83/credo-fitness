@@ -28,6 +28,7 @@ import { SettingsScreen, SettingsSection } from "./settings-screen";
 
 const PRESET_LABEL: Record<keyof typeof EQUIPMENT_PRESETS, string> = {
   full_gym: "Full gym",
+  race_gym: "Full gym + race kit",
   dumbbells_home: "Dumbbells at home",
   bodyweight_only: "Bodyweight only",
 };

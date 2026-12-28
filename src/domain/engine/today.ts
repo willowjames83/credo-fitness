@@ -6,8 +6,8 @@
  *    least two sets. Supersets stay valid.
  *  - `autoFocus` picks a focus from this week's logged volume and muscle recovery: the half of
  *    the body that is short this week and recovered, else full body.
- *  - `focusDay` builds a one-off day for a focus (full body, upper, lower, push, pull) with the
- *    plan generator itself, so it follows every engine rule: roles, favourites and avoided
+ *  - `focusDay` builds a one-off day for a focus (full body, upper, lower, push, pull; a metcon
+ *    comes from `metcon.ts`) with the plan generator itself, so it follows every engine rule: roles, favourites and avoided
  *    exercises, the superset style, the rep range and emphasis, and the place's equipment.
  *  - `oneOffSession` turns that day into a ready-to-log workout with per-set targets from history
  *    (1–2 in reserve, deload and layoff applied), fitted to the time.
@@ -16,22 +16,25 @@
  * (the next planned day stays next), while its sets count toward the week's logged volume like
  * every other strength session. Pure: everything comes in through the arguments.
  */
-import { ALL_EQUIPMENT, getExercise } from "../catalog/exercises";
+import { ALL_EQUIPMENT, getExercise, isAvailable } from "../catalog/exercises";
 import { isLive } from "../records";
 import { exercisePreferences } from "../selectors/exercises";
 import { weekVolume } from "../selectors/volume";
-import type { Equipment, ExerciseDefinition, ExerciseRole, GymProfile, Preferences, Id, MuscleGroup, ProgramDay, SplitPreference, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
-import { ageFrom, startOfIsoWeek } from "../units";
+import type { Equipment, ExerciseDefinition, ExerciseRole, GymProfile, MetconRun, Preferences, Id, MuscleGroup, ProgramDay, SplitPreference, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
+import { ageFrom, MS_PER_DAY, startOfIsoWeek } from "../units";
 import { COMPACT_SESSION_MINUTES, generateProgram } from "./generator";
-import { bodyHalf } from "./roles";
+import { buildMetcon, DEFAULT_METCON_RUN, isMetcon, MIN_ROUNDS, stationUse } from "./metcon";
+import { bodyHalf, emphasisForGoal, isCardio } from "./roles";
 import { regionRecovery } from "./recovery";
 import { buildWorkout, nextSession } from "./session";
 import { estimateSessionMinutes } from "./time";
 
-export type SessionFocus = "auto" | "full_body" | "upper" | "lower" | "push" | "pull";
+export type SessionFocus = "auto" | "full_body" | "upper" | "lower" | "push" | "pull" | "metcon";
 export type ConcreteFocus = Exclude<SessionFocus, "auto">;
+/** The focuses that are lifting days, built by the plan generator. */
+type LiftingFocus = Exclude<ConcreteFocus, "metcon">;
 
-export const SESSION_FOCI: readonly SessionFocus[] = ["auto", "full_body", "upper", "lower", "push", "pull"];
+export const SESSION_FOCI: readonly SessionFocus[] = ["auto", "full_body", "upper", "lower", "push", "pull", "metcon"];
 
 /** Session names for a focus. */
 export const FOCUS_LABEL: Readonly<Record<ConcreteFocus, string>> = {
@@ -40,6 +43,7 @@ export const FOCUS_LABEL: Readonly<Record<ConcreteFocus, string>> = {
   lower: "Lower body",
   push: "Push",
   pull: "Pull",
+  metcon: "Metcon",
 };
 
 /** Session lengths offered for today (minutes). */
@@ -55,17 +59,26 @@ const NEED_WEIGHT: Partial<Record<MuscleGroup, number>> = { chest: 1, back: 1, s
 // ───────────────────────────── fit to time ─────────────────────────────
 
 /** Trim order: the first matching step that still applies is taken, one set or one exercise at a time. */
-type TrimStep = { kind: "set"; roles: ExerciseRole[]; floor: number } | { kind: "drop"; roles: ExerciseRole[]; favourites?: boolean };
+type TrimStep =
+  | { kind: "set"; roles: ExerciseRole[]; floor: number }
+  | { kind: "drop"; roles: ExerciseRole[]; favourites?: boolean }
+  /** A whole round off a metcon: every movement loses a set. */
+  | { kind: "round"; floor: number }
+  /** A strength day's station finisher goes; a metcon with a run in it is the session and stays. */
+  | { kind: "drop_finisher" };
 const TRIM_STEPS: readonly TrimStep[] = [
   { kind: "set", roles: ["accessory"], floor: 2 },
   { kind: "set", roles: ["primer"], floor: 1 },
   { kind: "set", roles: ["core", "carry"], floor: 2 },
+  { kind: "round", floor: MIN_ROUNDS },
   { kind: "set", roles: ["secondary"], floor: 2 },
   { kind: "drop", roles: ["power"] },
   { kind: "drop", roles: ["accessory"] },
+  { kind: "round", floor: 2 },
   { kind: "set", roles: ["main"], floor: 3 },
   { kind: "drop", roles: ["core", "carry"] },
   { kind: "drop", roles: ["primer"] },
+  { kind: "drop_finisher" },
   { kind: "drop", roles: ["secondary"] },
   { kind: "set", roles: ["main"], floor: 2 },
   { kind: "drop", roles: ["accessory", "core", "carry"], favourites: true },
@@ -103,8 +116,8 @@ function tidyGroups(list: WorkoutExercise[]): WorkoutExercise[] {
 
 /**
  * Trim a built workout to `minutes` (within 5%) by role priority: accessory sets to two, the
- * primer to one round, core, carry and secondary sets to two, then the power movement, then
- * accessories, main lifts to three sets, core and carries, the primer, secondary lifts, main lifts
+ * primer to one round, core and carry sets to two, a metcon to three rounds, secondary sets to two,
+ * then the power movement, then accessories, a metcon to two rounds, main lifts to three sets, core and carries, the primer, a station finisher, secondary lifts, main lifts
  * to two sets, and favourite accessories last. Main lifts are never removed
  * and keep at least two sets; favourites are the last accessories to go. A workout already
  * inside the time is returned unchanged.
@@ -119,6 +132,24 @@ export function fitWorkoutToTime(workout: Workout, minutes: number, opts: { cust
   for (let guard = 0; guard < 200 && est(list) > limit; guard++) {
     let changed = false;
     for (const step of TRIM_STEPS) {
+      if (step.kind === "round" || step.kind === "drop_finisher") {
+        const block = list.filter(isMetcon);
+        if (block.length === 0 || block.some((e) => e.sets.some((s) => s.completedAt))) continue;
+        const rounds = Math.max(...block.map(workingCount));
+        if (step.kind === "round") {
+          if (rounds <= step.floor) continue;
+          list = list.map((e) => (isMetcon(e) && workingCount(e) === rounds ? withoutLastWorkingSet(e) : e));
+          setsCut += block.length;
+        } else {
+          const hasRun = block.some((e) => isCardio(getExercise(e.exerciseId, opts.custom) ?? { pattern: "isolation" }));
+          if (hasRun || block.length === list.length) continue;
+          list = list.filter((e) => !isMetcon(e));
+          setsCut += block.reduce((a, e) => a + workingCount(e), 0);
+          exercisesCut += block.length;
+        }
+        changed = true;
+        break;
+      }
       // Later exercises go first (accessories at the end of the day are the least important).
       for (let i = list.length - 1; i >= 0 && !changed; i--) {
         const e = list[i]!;
@@ -192,7 +223,7 @@ export function autoFocus(data: UserData, asOf: Timestamp): FocusChoice {
  * leg work into one session — nine exercises in 45 minutes — so it is only the source when the
  * lifter has the time for it).
  */
-function focusSplit(focus: ConcreteFocus, minutes: SessionLength): { split: Exclude<SplitPreference, "auto">; days: 2 | 3 | 4; pick: number[] } {
+function focusSplit(focus: LiftingFocus, minutes: SessionLength): { split: Exclude<SplitPreference, "auto">; days: 2 | 3 | 4; pick: number[] } {
   const long = minutes >= 60;
   switch (focus) {
     case "full_body":
@@ -214,7 +245,7 @@ const LOWER_BODY: readonly MuscleGroup[] = ["quads", "hamstrings", "glutes", "ca
  * pull them in), and anything left that leads with one is dropped: no calf raise in a push
  * session, no Y raise in a lower one. Pull keeps the shoulders (face pulls, rear-delt flies).
  */
-const OFF_FOCUS: Readonly<Record<ConcreteFocus, readonly MuscleGroup[]>> = {
+const OFF_FOCUS: Readonly<Record<LiftingFocus, readonly MuscleGroup[]>> = {
   full_body: [],
   upper: LOWER_BODY,
   lower: ["chest", "back", "shoulders", "biceps", "triceps", "traps"],
@@ -223,10 +254,32 @@ const OFF_FOCUS: Readonly<Record<ConcreteFocus, readonly MuscleGroup[]>> = {
 };
 
 /** Power work that suits a focus: jumps and swings for legs, throws and presses for the upper body, none for pull. */
-function powerSuits(focus: ConcreteFocus, def: ExerciseDefinition): boolean {
+function powerSuits(focus: LiftingFocus, def: ExerciseDefinition): boolean {
   if (focus === "full_body") return true;
   if (focus === "pull") return false;
   return (bodyHalf(def) === "lower") === (focus === "lower");
+}
+
+/** Stations trained in the last two weeks give way to the others. */
+const STATION_MEMORY_DAYS = 14;
+
+/**
+ * A one-off metcon that fills the minutes: rounds of two or three race stations (or what the gym
+ * has instead) with a run between, the stations done least in the last two weeks first.
+ */
+function metconDay(data: UserData, opts: { minutes: SessionLength; equipment: readonly Equipment[]; asOf: Timestamp; runM?: MetconRun }): ProgramDay {
+  const avoid = new Set(exercisePreferences(data, opts.asOf).avoid);
+  const out = new Set(data.preferences?.excludeMuscles ?? []);
+  const recent = data.workouts.filter((w) => isLive(w) && w.status === "completed" && w.startedAt <= opts.asOf && opts.asOf - w.startedAt <= STATION_MEMORY_DAYS * MS_PER_DAY);
+  const { exercises } = buildMetcon({
+    minutes: opts.minutes,
+    limit: opts.minutes * 1.05,
+    runM: opts.runM ?? data.preferences?.metconRunM ?? DEFAULT_METCON_RUN,
+    experience: data.profile?.experience ?? "beginner",
+    canDo: (d) => isAvailable(d, opts.equipment) && !avoid.has(d.id) && !d.primaryMuscles.some((m) => out.has(m)),
+    used: stationUse(recent.flatMap((w) => w.exercises.filter((e) => isMetcon(e) && !e.skipped).map((e) => e.exerciseId))),
+  });
+  return { id: "oneoff:metcon", label: FOCUS_LABEL.metcon, focus: [], exercises };
 }
 
 /**
@@ -237,20 +290,22 @@ function powerSuits(focus: ConcreteFocus, def: ExerciseDefinition): boolean {
  * movement only when it matches the focus (no skater jumps opening an upper session), and up to
  * 35 minutes at most one primer movement (the rest of the McGill Big 3 belongs to the warm-up).
  */
-export function focusDay(data: UserData, focus: ConcreteFocus, opts: { minutes: SessionLength; equipment: readonly Equipment[]; asOf: Timestamp }): ProgramDay {
+export function focusDay(data: UserData, focus: ConcreteFocus, opts: { minutes: SessionLength; equipment: readonly Equipment[]; asOf: Timestamp; runM?: MetconRun }): ProgramDay {
+  if (focus === "metcon") return metconDay(data, opts);
   const spec = focusSplit(focus, opts.minutes);
   const profile = data.profile ?? { experience: "beginner" as const, goal: "general_fitness" as const, birthYear: undefined };
   const prefs = data.preferences;
   const exercisePrefs = exercisePreferences(data, opts.asOf);
   const off = new Set<MuscleGroup>(OFF_FOCUS[focus]);
   const program = generateProgram(
-    { experience: profile.experience, goal: profile.goal, birthYear: profile.birthYear },
+    // A race goal generates race days; the lifting focuses want the lifting.
+    { experience: profile.experience, goal: profile.goal === "hyrox" ? "general_fitness" : profile.goal, birthYear: profile.birthYear },
     {
       daysPerWeek: spec.days,
       sessionMinutes: opts.minutes,
       enableSupersets: prefs?.enableSupersets ?? false,
       supersetStyle: prefs?.supersetStyle,
-      emphasis: prefs?.emphasis,
+      emphasis: prefs?.emphasis ?? emphasisForGoal(profile.goal),
       repRange: prefs?.repRange,
       split: spec.split,
       focusMuscles: (prefs?.focusMuscles ?? []).filter((m) => !off.has(m)),
@@ -286,6 +341,8 @@ export function focusDay(data: UserData, focus: ConcreteFocus, opts: { minutes: 
 export interface OneOffOptions {
   focus: SessionFocus;
   minutes: SessionLength;
+  /** Metres run between the rounds of a metcon; default the lifter's preference. */
+  runM?: MetconRun;
   /** Where: a gym profile or an equipment preset; default the active gym profile. */
   gym?: GymProfile | null;
   now: Timestamp;
@@ -333,7 +390,7 @@ export function oneOffSession(data: UserData, opts: OneOffOptions): OneOffSessio
   const auto = opts.focus === "auto" ? autoFocus(data, opts.now) : null;
   const focus: ConcreteFocus = auto?.focus ?? (opts.focus as ConcreteFocus);
   const equipment = equipmentOf(data, opts.gym);
-  const day = focusDay(data, focus, { minutes: opts.minutes, equipment, asOf: opts.now });
+  const day = focusDay(data, focus, { minutes: opts.minutes, equipment, asOf: opts.now, runM: opts.runM });
   const next = nextSession(data, opts.now);
   const built = buildWorkout(data, {
     programDay: day,

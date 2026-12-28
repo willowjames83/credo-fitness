@@ -15,9 +15,9 @@ import type {
   TrainingGoal,
 } from "../types";
 
-export const ROLES: readonly ExerciseRole[] = ["primer", "power", "main", "secondary", "accessory", "core", "carry"];
+export const ROLES: readonly ExerciseRole[] = ["primer", "power", "main", "secondary", "accessory", "core", "carry", "metcon"];
 
-/** Session order: primer → power → main → secondary → accessory → core → carry. */
+/** Session order: primer → power → main → secondary → accessory → core → carry → metcon. */
 export function roleRank(r: ExerciseRole): number {
   return ROLES.indexOf(r);
 }
@@ -60,9 +60,28 @@ export function planeOf(def: ExerciseDefinition): Plane | null {
  */
 const SCAPULAR_PULLS = new Set<Id>(["rear_delt_fly", "cable_rear_delt_fly", "reverse_snow_angel", "prone_y_raise", "incline_y_raise", "straight_arm_pulldown", "band_straight_arm_pulldown"]);
 
-/** Counts as a pulling set for the pull ≥ push balance rule. */
+/** Counts as a pulling set for the pull ≥ push balance rule (a rope sled pull is hand-over-hand rowing). */
 export function countsAsPull(def: ExerciseDefinition): boolean {
-  return def.pattern === "pull" || SCAPULAR_PULLS.has(def.id);
+  return def.pattern === "pull" || SCAPULAR_PULLS.has(def.id) || def.id === "sled_pull";
+}
+
+/**
+ * Conditioning rather than strength: runs and ergs, whatever their role. Their sets are distances,
+ * so they never count as hard sets for a muscle.
+ */
+export function isCardio(def: Pick<ExerciseDefinition, "pattern">): boolean {
+  return def.pattern === "cardio";
+}
+
+/** What a metcon set counts for: light, against the clock and stopped well short of failure. */
+export const METCON_SET_CREDIT = 0.5;
+/**
+ * How much of a hard set one set is, by role: nothing for the primer, power work, runs and ergs;
+ * half for the stations of a metcon; one for everything else.
+ */
+export function hardSetCredit(def: Pick<ExerciseDefinition, "pattern">, role: ExerciseRole | null | undefined): number {
+  if (role === "primer" || role === "power" || isCardio(def)) return 0;
+  return role === "metcon" ? METCON_SET_CREDIT : 1;
 }
 
 /** Core work that resists extension (planks, dead bugs, rollouts, McGill curl-up). */
@@ -159,7 +178,7 @@ export function loadingStyle(def: Pick<ExerciseDefinition, "equipment" | "tracki
  */
 export function nearDuplicate(a: ExerciseDefinition, b: ExerciseDefinition): boolean {
   if (a.id === b.id) return false;
-  const skip = (d: ExerciseDefinition) => d.pattern === "core" || d.pattern === "carry" || isPower(d) || (d.tags ?? []).includes("mcgill");
+  const skip = (d: ExerciseDefinition) => d.pattern === "core" || d.pattern === "carry" || isCardio(d) || isPower(d) || (d.tags ?? []).includes("mcgill");
   if (skip(a) || skip(b)) return false;
   const group = (d: ExerciseDefinition) => (countsAsPull(d) ? "pull" : d.pattern);
   if (group(a) !== group(b) || planeOf(a) !== planeOf(b)) return false;
@@ -220,7 +239,7 @@ export function isAxiallyLoaded(def: ExerciseDefinition): boolean {
 /** Lifts limited by grip: deadlift family, heavy pulls, carries, hangs. Never paired together. */
 export function isGripLimited(def: ExerciseDefinition): boolean {
   if ((def.tags ?? []).includes("grip")) return def.pattern !== "isolation" || def.id === "shrug" || def.id === "db_shrug";
-  if (def.pattern === "carry") return true;
+  if (def.pattern === "carry") return def.id !== "sled_push";
   if (def.pattern === "pull" && def.compound) return true;
   return false;
 }
@@ -230,7 +249,7 @@ export type Station = "barbell" | "machine" | "cable" | "free" | "floor";
 
 export function stationOf(def: ExerciseDefinition): Station {
   if (def.equipment.includes("barbell") || def.equipment.includes("trap_bar") || def.equipment.includes("rack")) return "barbell";
-  if (def.equipment.includes("machine")) return "machine";
+  if (def.equipment.some((e) => e === "machine" || e === "rower" || e === "ski_erg" || e === "sled")) return "machine";
   if (def.equipment.includes("cable")) return "cable";
   if (def.equipment.some((e) => e === "dumbbell" || e === "kettlebell" || e === "medicine_ball" || e === "bands")) return "free";
   return "floor";
@@ -260,6 +279,7 @@ export function inferRole(exercises: readonly ProgramExercise[], index: number, 
   });
   if (leadingPrimer) return "primer";
   if (def.pattern === "carry") return "carry";
+  if (isCardio(def)) return "metcon";
   if (isPower(def)) return "power";
   if (def.pattern === "core") return def.compound && def.tracking === "weight_reps" ? "secondary" : "core";
   if (!def.compound || def.pattern === "isolation") return "accessory";
@@ -276,7 +296,8 @@ export function inferRole(exercises: readonly ProgramExercise[], index: number, 
 
 /** Default training emphasis for a goal. */
 export function emphasisForGoal(goal: TrainingGoal): TrainingEmphasis {
-  if (goal === "increase_strength") return "strength";
+  // Racing: the metcons already train high reps for time, so the lifts go heavy and low.
+  if (goal === "increase_strength" || goal === "hyrox") return "strength";
   if (goal === "build_muscle") return "hypertrophy";
   return "balanced";
 }

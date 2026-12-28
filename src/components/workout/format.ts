@@ -1,4 +1,4 @@
-import { describeStep, displayMassValue, recordKind, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
+import { describeStep, displayMassValue, formatAmount, formatMetres, recordKind, rirPhrase, type ExerciseDefinition, type MassUnit, type NextStep, type PersonalRecord, type SessionOutcome, type WorkoutExercise, type WorkoutSet } from "@/domain";
 import { formatClock } from "@/domain/engine/rest-timer";
 
 type Tracking = ExerciseDefinition["tracking"];
@@ -27,7 +27,7 @@ export function setText(
     case "duration":
       return `${load ? `${load} · ` : ""}${set.durationS ?? 0} s`;
     case "carry":
-      return `${set.distanceM ?? 0} m${load ? ` · ${load}${opts.withUnit ? ` ${unit}` : ""}${hand}` : ""}`;
+      return `${formatMetres(set.distanceM ?? 0)}${load ? ` · ${load}${opts.withUnit ? ` ${unit}` : ""}${hand}` : ""}`;
     case "bodyweight_reps":
       return `${load ? `BW+${load}` : "BW"} × ${set.reps ?? 0}`;
     default:
@@ -37,10 +37,7 @@ export function setText(
 
 /** "3 × 8–10", "3 × 45 s", "2 × 40 m". */
 export function targetText(target: WorkoutExercise["target"], tracking: Tracking | undefined): string {
-  const range = target.repMin === target.repMax ? `${target.repMin}` : `${target.repMin}–${target.repMax}`;
-  if (tracking === "duration") return `${target.sets} × ${range} s`;
-  if (tracking === "carry") return `${target.sets} × ${range} m`;
-  return `${target.sets} × ${range}`;
+  return `${target.sets} × ${formatAmount(target.repMin, target.repMax, tracking)}`;
 }
 
 export function restText(s: number): string {
@@ -84,8 +81,7 @@ export function setAside(
   if (set.kind !== "working") return null;
   const parts: string[] = [];
   const amount = tracking === "duration" ? set.durationS : tracking === "carry" ? set.distanceM : set.reps;
-  const u = tracking === "duration" ? " s" : tracking === "carry" ? " m" : "";
-  if (set.targetReps != null && amount !== set.targetReps) parts.push(`Aim ${set.targetReps}${u}`);
+  if (set.targetReps != null && amount !== set.targetReps) parts.push(`Aim ${formatAmount(set.targetReps, set.targetReps, tracking)}`);
   if (set.targetRir != null) {
     const effort = rirPhrase(set.targetRir);
     if (effort !== exerciseEffort) parts.push(effort);

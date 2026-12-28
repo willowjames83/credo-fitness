@@ -602,7 +602,7 @@ export const createProgram = defineTool({
   input: {
     name: z.string().trim().min(1).max(80),
     summary: z.string().max(300).optional(),
-    goal: z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness"]).optional().describe("Default: the user's goal."),
+    goal: z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness", "hyrox"]).optional().describe("Default: the user's goal."),
     difficulty: z.enum(["beginner", "intermediate", "advanced"]).optional().describe("Default: the user's experience."),
     days: z
       .array(z.strictObject({ label: z.string().trim().min(1).max(60), exercises: z.array(programExerciseInput).min(1).max(15) }))

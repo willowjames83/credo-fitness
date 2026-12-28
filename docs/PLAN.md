@@ -96,6 +96,13 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   - emphasis: strength, hypertrophy or balanced;
   - preferred rep range: 4–6, 7–12 or 8–15 (accessories sit one band higher);
   - superset style: none, some, or mostly supersets (the session is built as A1/A2, B1/B2 pairs).
+- **HYROX** is a goal like the others (onboarding, Build my plan, the coach): the split's place is
+  taken by the kinds of session (strength and metcons, strength only, metcons only) and the run
+  between rounds (1 km, 500 m, none). A **metcon** is rounds of two or three race stations with a run
+  first, no rest inside a round; a strength day ends with two stations. Kit the gym lacks gets the
+  closest exercise. "Full gym + race kit" is a gym preset for this goal, and "Race Strength &
+  Metcon, 3 days" a library program (the race's name stays out of program names: it is a
+  trademark). Anyone can do a one-off Metcon from Change session (PROGRAMMING.md §3.9).
 - Block length: six training weeks, then a deload week (about half the sets, ~90% loads, easy
   effort), then the cycle repeats. A deload can come early if performance or readiness drops.
   The deload is cut when it is not needed: a light week (logged sets at or below 60% of the
@@ -131,7 +138,7 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   sets × today's targets · load — the same line in the preview and the Change session sheet).
   Two quiet actions under Start: Preview & edit, and **Change session** — one sheet for the
   session you actually have: a plan day or a one-off focus (Auto from this week's volume and
-  recovery, full body, upper, lower, push, pull), the minutes (plan days trimmed by role
+  recovery, full body, upper, lower, push, pull, metcon), the minutes (plan days trimmed by role
   priority, main lifts kept) and where (gym profiles, dumbbells only, bodyweight). One-offs use
   every engine rule, count toward weekly volume and leave the next planned day in place; the sheet
   offers only the lengths a one-off can fill (`oneOffLengths`, within 10 minutes).
@@ -142,7 +149,9 @@ the unscored ring, one line and the first session. Muscle recovery lives on Trai
   each set, and a touch swipe turns to the next or previous exercise
   (`workout/use-exercise-pages.ts`). Each page has a History button: the exercise's full history
   (trend, best sets, last sessions, records) in a sheet, the same view as its page, without
-  leaving the workout (`workout/exercise-history-sheet.tsx`).
+  leaving the workout (`workout/exercise-history-sheet.tsx`). A metcon's pages say the round
+  ("Metcon · round 2 of 4"); completing a movement goes straight to the next, and the rest timer
+  runs only after the round.
   The workout name in the header (and Workout overview in the menu) opens the whole workout at
   a glance: time, weight lifted and sets so far, then every exercise as done (sets, best set,
   pounds), part done ("2/3 logged") or its plan; a row opens its page; Add and Finish sit there

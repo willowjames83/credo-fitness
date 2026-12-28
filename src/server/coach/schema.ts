@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RACE_SESSIONS } from "@/domain";
 import { COACH_CONTEXT_LIMITS as L, COACH_CONTEXT_VERSION, PLAN_FOCUSES, type CoachContext, type PlanRequest } from "@/domain/coach";
 
 /**
@@ -84,7 +85,7 @@ export const coachContextSchema = z.strictObject({
       heightCm: n(300).nullable(),
       bodyMassKg: kg,
       experience: z.enum(["beginner", "intermediate", "advanced"]),
-      goal: z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness"]),
+      goal: z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness", "hyrox"]),
       demographic: name,
     })
     .nullable(),
@@ -291,9 +292,11 @@ export const planRequestSchema = z.strictObject({
         "medicine_ball",
         "rower",
         "bike",
+        "ski_erg",
+        "sled",
       ]),
     )
-    .max(14),
+    .max(16),
   notes: z.string().trim().max(1_000),
   experience: z.enum(["beginner", "intermediate", "advanced"]),
   favorites: z.array(exerciseId).max(200),
@@ -305,6 +308,8 @@ export const planRequestSchema = z.strictObject({
       emphasis: z.enum(["strength", "hypertrophy", "balanced"]).nullable().optional(),
       repRange: z.enum(["4-6", "7-12", "8-15"]).nullable().optional(),
       supersetStyle: z.enum(["none", "some", "mostly"]).nullable().optional(),
+      raceSessions: z.enum(RACE_SESSIONS).nullable().optional(),
+      metconRunM: z.literal([0, 500, 1000]).nullable().optional(),
     })
     .nullable()
     .optional(),

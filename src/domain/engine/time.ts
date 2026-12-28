@@ -12,9 +12,10 @@
  * Per superset (or tri-set) of n exercises: every round is each partner's set with
  * `SUPERSET_PARTNER_REST_S` between partners, then the pair's rest (the longest member rest)
  * before the next round; one transition for the group plus 30 s to set up each extra station.
+ * In a metcon the movements follow each other (`METCON_TRANSITION_S`), with no rest between them.
  *
  * Set time: reps × 3.5 s (3–4 s per controlled rep; 2.5 s for explosive work), holds at their
- * duration, carries at ~1 m/s loaded walking. Unilateral work counts both sides.
+ * duration, carries at ~1 m/s loaded walking, runs at 6:00 a km. Unilateral work counts both sides.
  *
  * Calibration: a typical intermediate 60-minute session — back squat 4 × 6 with 3 ramps and
  * 3 min rest, bench 4 × 8 with 2 ramps and 150 s rest, row 3 × 10 at 120 s, RDL 3 × 10 at
@@ -40,6 +41,16 @@ export const REP_SECONDS_OVERRIDE: Readonly<Record<string, number>> = {
 };
 /** Loaded walking speed, m/s. */
 export const CARRY_SPEED_MS = 1.0;
+/** Speeds of the other distances, m/s: running at 6:00 a km, the ergs at about 2:15 per 500 m. */
+export const DISTANCE_SPEED_MS: Readonly<Record<string, number>> = {
+  bear_crawl: 0.5,
+  burpee_broad_jump: 0.5,
+  run: 1000 / 360,
+  row_erg: 500 / 135,
+  ski_erg: 500 / 135,
+};
+/** Inside a metcon the next movement starts as soon as you get to it. */
+export const METCON_TRANSITION_S = 15;
 /** A warm-up set: ~30 s of work plus ~60 s to change plates and breathe. */
 export const WARMUP_SET_S = 30 + 60;
 /** Moving to and setting up the next exercise. */
@@ -64,7 +75,7 @@ export function setSeconds(def: ExerciseDefinition | undefined, reps: number): n
   const sides = sidesPerSet(def);
   if (!def) return reps * SECONDS_PER_REP;
   if (def.tracking === "duration") return reps * sides;
-  if (def.tracking === "carry") return reps / (def.id === "bear_crawl" ? 0.5 : CARRY_SPEED_MS);
+  if (def.tracking === "carry") return reps / (DISTANCE_SPEED_MS[def.id] ?? CARRY_SPEED_MS);
   const per = REP_SECONDS_OVERRIDE[def.id] ?? (def.pattern === "power" || (def.tags ?? []).includes("power") ? SECONDS_PER_POWER_REP : SECONDS_PER_REP);
   return reps * per * sides;
 }
@@ -91,6 +102,8 @@ export interface TimedItem {
   restS: number;
   warmupSets: number;
   supersetGroup: string | null;
+  /** Part of a metcon: no rest before the next movement of the round. */
+  metcon?: boolean;
 }
 
 export interface TimeBreakdown {
@@ -123,7 +136,7 @@ export function estimateItemsSeconds(items: readonly TimedItem[], custom?: Custo
       for (let r = 0; r < rounds; r++) {
         const inRound = group.map((x, k) => ({ x, def: defs[k] })).filter((m) => r < m.x.sets);
         s += inRound.reduce((a, m) => a + setSeconds(m.def, m.x.reps[r] ?? m.x.reps[m.x.reps.length - 1] ?? 0), 0);
-        s += Math.max(0, inRound.length - 1) * SUPERSET_PARTNER_REST_S;
+        s += Math.max(0, inRound.length - 1) * (group[0]!.metcon ? METCON_TRANSITION_S : SUPERSET_PARTNER_REST_S);
         if (r < rounds - 1) s += rest;
       }
       s += Math.max(...defs.map(transitionSeconds)) + (group.length - 1) * SUPERSET_EXTRA_STATION_S;
@@ -195,6 +208,7 @@ export function timedItems(input: Input, opts: TimeOptions = {}): TimedItem[] {
           restS: e.target.restS,
           warmupSets: e.sets.filter((s) => s.kind === "warmup").length,
           supersetGroup: e.supersetGroup ?? null,
+          metcon: e.role === "metcon",
         };
       });
   }
@@ -207,6 +221,7 @@ export function timedItems(input: Input, opts: TimeOptions = {}): TimedItem[] {
     restS: e.restS,
     warmupSets: warm[i] ?? 0,
     supersetGroup: e.supersetGroup ?? null,
+    metcon: e.role === "metcon",
   }));
 }
 

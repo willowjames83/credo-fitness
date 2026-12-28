@@ -27,7 +27,8 @@ import type {
   TrainingEmphasis,
   TrainingGoal,
 } from "../types";
-import { countsAsPull, emphasisForGoal, inferRole, isBracingCore, isPower, isUnilateralLower, planeOf, redundantGroups, type Plane } from "./roles";
+import { RACE_STATIONS, stationsTrained } from "./metcon";
+import { countsAsPull, METCON_SET_CREDIT, emphasisForGoal, hardSetCredit, inferRole, isBracingCore, isCardio, isPower, isUnilateralLower, planeOf, redundantGroups, type Plane } from "./roles";
 import { estimateSessionMinutes } from "./time";
 
 /** Hard-set credit for a primary and a secondary muscle. */
@@ -51,6 +52,8 @@ export const VOLUME_BANDS: Readonly<Record<TrainingGoal, Record<ExperienceLevel,
   longevity: { beginner: [6, 10], intermediate: [8, 12], advanced: [8, 14] },
   general_fitness: { beginner: [6, 10], intermediate: [8, 12], advanced: [8, 14] },
   get_lean: { beginner: [6, 10], intermediate: [8, 12], advanced: [10, 14] },
+  // Running decides the race, so lifting stays at a dose that builds strength without costing the runs (§3.9).
+  hyrox: { beginner: [4, 9], intermediate: [5, 12], advanced: [6, 14] },
 };
 
 /** Small muscles with plenty of indirect work from compounds: they take the lower half of the band. */
@@ -68,6 +71,12 @@ export const INDIRECT_MUSCLES: ReadonlySet<MuscleGroup> = new Set(["forearms", "
  * recover quickly from isometric bracing; their band top sits 25% higher than other muscles'.
  */
 export const CORE_TOP_FACTOR = 1.25;
+/**
+ * Nearly every race station lands on the quads and glutes, light and stopped far short of failure.
+ * A race week carries more of that work than of heavy sets, so their band tops sit higher; the
+ * target the lifts aim at does not move.
+ */
+export const RACE_LEG_TOP_FACTOR = 1.75;
 /** Muscles whose absence is a programming error, not a detail. */
 export const MAJOR_MUSCLES: ReadonlySet<MuscleGroup> = new Set(["chest", "back", "shoulders", "quads", "hamstrings", "glutes", "core"]);
 
@@ -104,8 +113,9 @@ export function volumeTargets(ctx: VolumeContext): Record<MuscleGroup, MuscleTar
     const min = indirect ? Math.min(lo, MIN_EFFECTIVE_SETS) : lo;
     // A focus muscle trains like a large one: a small muscle in focus gets the whole band.
     const max = SMALL_MUSCLES.has(m) && !focus ? Math.round((lo + hi) / 2) : m === "core" ? Math.round(hi * CORE_TOP_FACTOR) : hi;
+    const raceLegs = ctx.goal === "hyrox" && (m === "quads" || m === "glutes");
     if (excluded) out[m] = { min: 0, max: 0, target: 0, focus: false, excluded: true };
-    else out[m] = { min, max, target: focus ? max : indirect ? min : min + (max - min) * pos, focus, excluded: false };
+    else out[m] = { min, max: raceLegs ? Math.round(max * RACE_LEG_TOP_FACTOR) : max, target: focus ? max : indirect ? min : min + (max - min) * pos, focus, excluded: false };
   }
   return out;
 }
@@ -179,7 +189,7 @@ export function creditSets(into: Record<MuscleGroup, number>, def: ExerciseDefin
 export function weeklyVolume(program: Pick<Program, "days">, custom?: CustomLookup): WeeklyVolume {
   const muscles = zeroMuscles();
   const patterns = Object.fromEntries(
-    ["push", "pull", "hinge", "squat", "lunge", "carry", "core", "power", "isolation"].map((p) => [p, 0]),
+    ["push", "pull", "hinge", "squat", "lunge", "carry", "core", "power", "isolation", "cardio"].map((p) => [p, 0]),
   ) as Record<MovementPattern, number>;
   const planes: Record<Plane, number> = { push_horizontal: 0, push_vertical: 0, pull_horizontal: 0, pull_vertical: 0 };
   const perDay: WeeklyVolume["perDay"] = [];
@@ -199,12 +209,16 @@ export function weeklyVolume(program: Pick<Program, "days">, custom?: CustomLook
         patterns.power += pe.sets;
         return;
       }
-      patterns[def.pattern] += pe.sets;
-      if (countsAsPull(def)) pullForBalance += pe.sets;
+      patterns[def.pattern] += pe.sets * (role === "metcon" && !isCardio(def) ? METCON_SET_CREDIT : 1);
+      // Runs and ergs are distance, not hard sets; a metcon station counts half.
+      const worth = hardSetCredit(def, role);
+      if (worth === 0) return;
+      const sets = pe.sets * worth;
+      if (countsAsPull(def)) pullForBalance += sets;
       const plane = planeOf(def);
-      if (plane) planes[plane] += pe.sets;
-      hardSets += pe.sets;
-      creditSets(d, def, pe.sets);
+      if (plane) planes[plane] += sets;
+      hardSets += sets;
+      creditSets(d, def, sets);
     });
     for (const m of ALL_MUSCLE_GROUPS) muscles[m] += d[m];
     perDay.push(d);
@@ -228,7 +242,7 @@ export interface AuditRow {
 }
 
 export interface BalanceCheck {
-  key: "pull_vs_push" | "hinge_vs_knee" | "unilateral_lower" | "push_planes" | "pull_planes" | "carry" | "bracing_core" | "power";
+  key: "pull_vs_push" | "hinge_vs_knee" | "unilateral_lower" | "push_planes" | "pull_planes" | "carry" | "bracing_core" | "power" | "stations";
   label: string;
   status: "pass" | "note" | "error";
   detail: string;
@@ -292,6 +306,10 @@ export function auditProgram(program: Pick<Program, "days">, ctx: AuditContext):
   const note = (code: string, message: string) => notes.push({ level: "note", code, message });
   const custom = ctx.custom;
   const exclude = new Set(ctx.excludeMuscles ?? []);
+  const goal = ctx.goal;
+  /** What is wrong in a lifting plan is worth a mention in a race plan, where the runs and the stations lead. */
+  const race = goal === "hyrox";
+  const lifting = race ? note : err;
 
   // Structural problems.
   const defs: ExerciseDefinition[] = [];
@@ -333,11 +351,11 @@ export function auditProgram(program: Pick<Program, "days">, ctx: AuditContext):
   for (const r of volume) {
     const L = LABEL[r.muscle];
     if (r.status === "below_floor") {
-      if (MAJOR_MUSCLES.has(r.muscle)) err("below_floor", `${L} gets ${fmt(r.sets)} hard sets a week — under the minimum effective dose of ${MIN_EFFECTIVE_SETS}.`);
+      if (MAJOR_MUSCLES.has(r.muscle)) lifting("below_floor", `${L} gets ${fmt(r.sets)} hard sets a week — under the minimum effective dose of ${MIN_EFFECTIVE_SETS}.`);
       else note("below_floor", `${L} gets ${fmt(r.sets)} hard sets a week (below ${MIN_EFFECTIVE_SETS}); fine if it is not a priority.`);
     } else if (r.status === "below") note("below_band", `${L}: ${fmt(r.sets)} sets a week, under the ${r.min}–${r.max} band.`);
     else if (r.status === "above") note("above_band", `${L}: ${fmt(r.sets)} sets a week, above the ${r.min}–${r.max} band.`);
-    else if (r.status === "excessive") err("excessive", `${L}: ${fmt(r.sets)} hard sets a week is more than you can recover from (band ${r.min}–${r.max}).`);
+    else if (r.status === "excessive") lifting("excessive", `${L}: ${fmt(r.sets)} hard sets a week is more than you can recover from (band ${r.min}–${r.max}).`);
     if (r.status !== "excluded") {
       if (r.maxPerSession > SESSION_SET_HARD_CAP) err("session_cap", `${L}: ${fmt(r.maxPerSession)} hard sets in one session — past the point where extra sets help.`);
       else if (r.maxPerSession > SESSION_SET_SOFT_CAP) note("session_cap", `${L}: ${fmt(r.maxPerSession)} hard sets in one session; spreading them across days works better.`);
@@ -354,13 +372,13 @@ export function auditProgram(program: Pick<Program, "days">, ctx: AuditContext):
     ["a pull", p.pull, ["back"]],
   ];
   for (const [what, sets, ms] of coverage) {
-    if (sets === 0 && !allExcluded(ms)) err("coverage", `The week has no ${what.replace(/^a /, "")} pattern — add ${what}.`);
+    if (sets === 0 && !allExcluded(ms)) lifting("coverage", `The week has no ${what.replace(/^a /, "")} pattern — add ${what}.`);
   }
 
-  const goal = ctx.goal;
   const longevity = goal === "longevity" || goal === "general_fitness";
   const balance: BalanceCheck[] = [];
-  const add = (b: BalanceCheck) => {
+  const add = (check: BalanceCheck) => {
+    const b: BalanceCheck = race && check.status === "error" ? { ...check, status: "note" } : check;
     balance.push(b);
     if (b.status === "error") err(b.key, b.detail);
     else if (b.status === "note") note(b.key, b.detail);
@@ -408,6 +426,17 @@ export function auditProgram(program: Pick<Program, "days">, ctx: AuditContext):
     add({ key: "bracing_core", label: "Anti-rotation / anti-extension core", status: brace ? "pass" : "error", detail: brace ? "Includes bracing core work." : "No anti-rotation or anti-extension core work (Pallof press, dead bug, side plank…)." });
     const power = defs.some(isPower);
     add({ key: "power", label: "Power", status: power ? "pass" : "error", detail: power ? "Includes a power movement." : "No power movement — fast, light work preserves the muscle fibres that decline first with age." });
+  }
+
+  if (race) {
+    const trained = stationsTrained(program);
+    const missing = RACE_STATIONS.filter((s) => !trained.includes(s)).map((s) => s.name);
+    add({
+      key: "stations",
+      label: "Race stations",
+      status: trained.length >= 5 ? "pass" : "note",
+      detail: missing.length === 0 ? "All eight race stations, or their closest stand-ins." : `${trained.length} of the eight race stations this week; not yet: ${missing.join(", ")}.`,
+    });
   }
 
   const dayMinutes = ctx.skipTime ? [] : program.days.map((d) => ({ dayId: d.id, label: d.label, minutes: estimateSessionMinutes(d.exercises, { custom, age: ctx.age }) }));

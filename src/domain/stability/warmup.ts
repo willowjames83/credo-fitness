@@ -53,6 +53,7 @@ const PATTERN_REGIONS: Record<MovementPattern, MuscleRegion[]> = {
   core: ["core"],
   power: ["legs", "core"],
   isolation: ["arms"],
+  cardio: ["legs"],
 };
 
 const PATTERN_LABELS: Record<MovementPattern, string> = {
@@ -65,6 +66,7 @@ const PATTERN_LABELS: Record<MovementPattern, string> = {
   core: "core",
   power: "power",
   isolation: "arms",
+  cardio: "run",
 };
 
 /** Regions loaded by a set of movement patterns, unique and in canonical order. */

@@ -22,7 +22,7 @@ import { completedWorkingSets, isCompletedSession, isLive } from "../records";
 import type { ExerciseRole, MovementPattern, MuscleGroup, Program, Timestamp, UserData, Workout, WorkoutExercise } from "../types";
 import { MS_PER_DAY, MS_PER_MIN, addDays, addMonths, dayKey, isoWeekKey, startOfDay, startOfIsoWeek, startOfMonth } from "../units";
 import { setRirs } from "../engine/e1rm";
-import { emphasisForGoal } from "../engine/roles";
+import { emphasisForGoal, hardSetCredit } from "../engine/roles";
 import { creditSets, volumeTargets, weeklyVolume, zeroMuscles } from "../engine/volume";
 
 /** A logged set is hard at or below this many reps in reserve (§3.1: within ~4 of failure). */
@@ -42,7 +42,7 @@ export interface SessionVolume {
 }
 
 function patternZero(): Record<MovementPattern, number> {
-  return { push: 0, pull: 0, hinge: 0, squat: 0, lunge: 0, carry: 0, core: 0, power: 0, isolation: 0 };
+  return { push: 0, pull: 0, hinge: 0, squat: 0, lunge: 0, carry: 0, core: 0, power: 0, isolation: 0, cardio: 0 };
 }
 
 function roleOf(e: WorkoutExercise, custom?: CustomLookup): ExerciseRole | null {
@@ -74,11 +74,12 @@ export function sessionVolume(workout: Workout, custom?: CustomLookup): SessionV
       workingSets++;
       patterns[pattern]++;
       if (def.tracking === "weight_reps" || def.tracking === "bodyweight_reps") volumeLoadKg += s.massKg * (s.reps ?? 0) * loadSides(def);
-      if (role === "primer" || role === "power") return;
+      const worth = hardSetCredit(def, role);
+      if (worth === 0) return;
       const r = rirs[i];
       if (r != null && r > HARD_SET_MAX_RIR) return;
-      hardSets++;
-      creditSets(muscles, def, 1);
+      hardSets += worth;
+      creditSets(muscles, def, worth);
     });
   }
   return { workoutId: workout.id, startedAt: workout.startedAt, workingSets, hardSets, muscles, patterns, volumeLoadKg: Math.round(volumeLoadKg * 10) / 10, isDeload: workout.isDeload === true };
@@ -218,10 +219,12 @@ export interface LoggedContributor {
   exerciseId: string;
   /** Hard sets logged for the exercise that week. */
   sets: number;
-  /** What one hard set credits the muscle: 1 (drives the lift) or 0.5 (helps). */
+  /** What one set credits the muscle: 1 (drives the lift) or 0.5 (helps), half that in a metcon. */
   credit: number;
   /** sets × credit: the exercise's share of the muscle's weekly hard sets. */
   hardSets: number;
+  /** Logged in a metcon (an exercise done both ways in a week has a row for each). */
+  metcon?: boolean;
 }
 
 /**
@@ -239,19 +242,22 @@ export function loggedContributors(data: VolumeData, start: Timestamp, muscle: M
       const def = getExercise(e.exerciseId, data.customExercises);
       if (!def) continue;
       const role = roleOf(e, data.customExercises);
-      if (role === "primer" || role === "power") continue;
+      const worth = hardSetCredit(def, role);
+      if (worth === 0) continue;
       const one = zeroMuscles();
-      creditSets(one, def, 1);
+      creditSets(one, def, worth);
       const credit = one[muscle];
       if (credit <= 0) continue;
       const done = completedWorkingSets(e);
       const rirs = setRirs(done, e.rir);
       const hard = done.filter((_, i) => rirs[i] == null || rirs[i]! <= HARD_SET_MAX_RIR).length;
       if (hard === 0) continue;
-      const row = by.get(e.exerciseId) ?? { exerciseId: e.exerciseId, sets: 0, credit, hardSets: 0 };
+      const metcon = role === "metcon";
+      const key = metcon ? `${e.exerciseId}|metcon` : e.exerciseId;
+      const row = by.get(key) ?? { exerciseId: e.exerciseId, sets: 0, credit, hardSets: 0, ...(metcon ? { metcon } : {}) };
       row.sets += hard;
-      row.hardSets = Math.round(row.sets * credit * 10) / 10;
-      by.set(e.exerciseId, row);
+      row.hardSets = Math.round(row.sets * credit * 100) / 100;
+      by.set(key, row);
     }
   }
   return [...by.values()].sort((a, b) => b.hardSets - a.hardSets || a.exerciseId.localeCompare(b.exerciseId));

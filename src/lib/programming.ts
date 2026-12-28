@@ -9,12 +9,16 @@
  */
 import {
   ALL_MUSCLE_GROUPS,
+  METCON_RUNS,
   MUSCLE_GROUP_BY_ID,
   REP_RANGES,
   SPLITS_FOR_DAYS,
   describeProgression,
+  formatAmount,
+  formatMetres,
   formatRange,
   formatMass,
+  raceWeek,
   rirPhrase,
   splitFor,
   type BandStatus,
@@ -23,9 +27,11 @@ import {
   type ExerciseRole,
   type LayoffState,
   type MassUnit,
+  type MetconRun,
   type MuscleGroup,
   type PlanDays,
   type ProgressionMode,
+  type RaceSessions,
   type RepRangePreference,
   type SplitPreference,
   type SupersetStyle,
@@ -44,6 +50,7 @@ export const ROLE_LABEL: Record<ExerciseRole, string> = {
   accessory: "Accessory",
   core: "Core",
   carry: "Carry",
+  metcon: "Metcon",
 };
 
 /** The short name of a progression mode ("Double progression"), from the domain's description. */
@@ -60,10 +67,6 @@ export function progressionLine(mode: ProgressionMode): string {
 }
 
 type Tracking = ExerciseDefinition["tracking"] | undefined;
-
-function unitSuffix(tracking: Tracking): string {
-  return tracking === "duration" ? " s" : tracking === "carry" ? " m" : "";
-}
 
 /** The effort of a built exercise's working sets ("1–2 in reserve", the most common target), or null. */
 export function prescriptionEffort(e: Pick<WorkoutExercise, "sets">): string | null {
@@ -85,11 +88,9 @@ export function setKindLabel(e: Pick<WorkoutExercise, "sets" | "progression">, s
   return working[0]!.id === set.id ? "Top set" : "Back-off";
 }
 
-/** "10–12" for a list of rep targets, "12" when they agree. */
-function targetSpan(reps: readonly number[]): string {
-  const lo = Math.min(...reps);
-  const hi = Math.max(...reps);
-  return lo === hi ? `${lo}` : `${lo}–${hi}`;
+/** "10–12" for a list of rep targets, "12" when they agree, "1 km" for a run. */
+function targetSpan(reps: readonly number[], tracking: Tracking): string {
+  return formatAmount(Math.min(...reps), Math.max(...reps), tracking);
 }
 
 /**
@@ -107,15 +108,14 @@ export function prescriptionLine(
   def?: Pick<ExerciseDefinition, "tracking" | "perSide">,
 ): string {
   const tracking = def?.tracking;
-  const u = unitSuffix(tracking);
   const working = e.sets.filter((s) => s.kind === "working");
   const reps = working.map((s) => s.targetReps ?? s.reps ?? s.durationS ?? s.distanceM ?? e.target.repMin);
   // The prescribed number of sets: a finished session keeps only the sets that were checked off.
   const n = Math.max(working.length, e.target.sets);
   let text: string;
-  if (working.length === 0) text = `${e.target.sets} × ${formatRange(e.target.repMin, e.target.repMax)}${u}`;
-  else if (e.progression === "top_set" && n > 1) text = `1 × ${reps[0]}${u} + ${n - 1} × ${targetSpan(working.length > 1 ? reps.slice(1) : reps)}${u}`;
-  else text = `${n} × ${targetSpan(reps)}${u}`;
+  if (working.length === 0) text = `${e.target.sets} × ${formatAmount(e.target.repMin, e.target.repMax, tracking)}`;
+  else if (e.progression === "top_set" && n > 1) text = `1 × ${targetSpan(reps.slice(0, 1), tracking)} + ${n - 1} × ${targetSpan(working.length > 1 ? reps.slice(1) : reps, tracking)}`;
+  else text = `${n} × ${targetSpan(reps, tracking)}`;
   const kg = e.recommendedKg != null && e.recommendedKg > 0 ? e.recommendedKg : working[0]?.massKg;
   if (kg == null || kg <= 0) return text;
   return `${text} · ${formatMass(kg, unit)}${def?.perSide ? " / hand" : ""}`;
@@ -174,24 +174,31 @@ export function layoffMessage(l: Pick<LayoffState, "tier" | "gapDays" | "loadCut
 
 // ───────────────────────────── supersets ─────────────────────────────
 
-/** "3 pairs · 2 straight" — the session's superset structure at a glance; null with no supersets. */
-export function supersetStructure(exercises: ReadonlyArray<{ supersetGroup?: string | null }>): string | null {
+/** "3 pairs · 2 straight", "5 lifts · 4-round metcon" — the session's superset structure at a glance; null with no supersets. */
+export function supersetStructure(exercises: ReadonlyArray<{ supersetGroup?: string | null; role?: string | null; sets?: number | readonly unknown[] }>): string | null {
   let pairs = 0;
   let tris = 0;
   let straight = 0;
+  let rounds = 0;
   let i = 0;
   while (i < exercises.length) {
-    const g = exercises[i]!.supersetGroup;
+    const first = exercises[i]!;
+    const g = first.supersetGroup;
     let j = i + 1;
     if (g) while (j < exercises.length && exercises[j]!.supersetGroup === g) j++;
     const n = j - i;
     if (n === 1) straight++;
+    else if (first.role === "metcon") rounds = typeof first.sets === "number" ? first.sets : (first.sets?.length ?? 0);
     else if (n === 2) pairs++;
     else tris++;
     i = j;
   }
-  if (pairs + tris === 0) return null;
+  if (pairs + tris + rounds === 0) return null;
   const parts: string[] = [];
+  if (rounds) {
+    const lifts = exercises.filter((e) => e.role !== "metcon").length;
+    return [lifts > 0 ? `${lifts} ${lifts === 1 ? "lift" : "lifts"}` : null, `${rounds}-round metcon`].filter(Boolean).join(" · ");
+  }
   if (pairs) parts.push(`${pairs} ${pairs === 1 ? "pair" : "pairs"}`);
   if (tris) parts.push(`${tris} ${tris === 1 ? "tri-set" : "tri-sets"}`);
   if (straight) parts.push(`${straight} straight`);
@@ -243,6 +250,21 @@ export function splitTitle(split: Exclude<SplitPreference, "auto">, days: number
     case "push_pull_legs":
       return days === 4 ? "Push / Pull / Legs + Full" : days === 2 ? "Push / Pull" : "Push / Pull / Legs";
   }
+}
+
+/** The kinds of week a race plan can be (they take the place of the split). */
+export const RACE_SESSION_CHOICES: ReadonlyArray<{ value: RaceSessions; title: string; line: string }> = [
+  { value: "mixed", title: "Mixed", line: "Strength days and metcons in turn." },
+  { value: "strength", title: "Strength", line: "Heavy lifts, then two race stations to finish." },
+  { value: "metcon", title: "Metcon", line: "One lift, then rounds of 2–3 stations." },
+];
+
+/** The run that opens each round of a metcon, named as the lifter picks it. */
+export const METCON_RUN_CHOICES: ReadonlyArray<{ value: MetconRun; title: string }> = METCON_RUNS.map((m) => ({ value: m, title: m === 0 ? "No run" : formatMetres(m) }));
+
+/** The days of a race week ("Strength A · Metcon · Strength B"). */
+export function raceDays(days: PlanDays, sessions: RaceSessions): string[] {
+  return raceWeek(days, sessions).map((d) => d.label);
 }
 
 export const EMPHASIS_CHOICES: ReadonlyArray<{ value: TrainingEmphasis; title: string; line: string }> = [
@@ -300,3 +322,10 @@ export function setsNumber(n: number): string {
 }
 
 // ───────────────────────────── ladders ─────────────────────────────
+
+/** What one set of an exercise is worth to a muscle: "1 (main muscle)", "½ (helper)", "¼ (helper, metcon)". */
+export function creditText({ credit, metcon }: { credit: number; metcon?: boolean }): string {
+  const main = credit === (metcon ? 0.5 : 1);
+  const worth = credit === 1 ? "1" : credit === 0.5 ? "½" : "¼";
+  return `${worth} (${main ? "main muscle" : "helper"}${metcon ? ", metcon" : ""})`;
+}

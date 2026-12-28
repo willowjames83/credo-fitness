@@ -6,7 +6,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { auditProgram, type AuditContext, type CustomExercise, type MuscleGroup, type Program, type ProgramAudit, contributors } from "@/domain";
 import { muscleLabel } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
-import { setsNumber } from "@/lib/programming";
+import { creditText, setsNumber } from "@/lib/programming";
 import { HardSetNote, VolumeBars, VolumeLegend } from "./volume-bars";
 
 /**
@@ -74,8 +74,7 @@ export function PlanVolume({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-15 font-medium text-text">{c.name}</p>
                   <p className="text-13 text-text-2">
-                    {c.dayLabel} · {c.sets} sets × {c.credit === 1 ? "1" : "½"}
-                    {c.credit === 1 ? " (main muscle)" : " (helper)"}
+                    {c.dayLabel} · {c.sets} sets × {creditText(c)}
                   </p>
                 </div>
                 <span className="font-mono text-15 text-text">{setsNumber(c.hardSets)}</span>
@@ -83,7 +82,7 @@ export function PlanVolume({
             ))}
           </ul>
         )}
-        <p className="mt-3 text-13 text-text-3">Main muscles count 1 per set, helper muscles ½.</p>
+        <p className="mt-3 text-13 text-text-3">Main muscles count 1 per set, helper muscles ½{list.some((c) => c.metcon) ? ", half that in a metcon" : ""}.</p>
       </Sheet>
     </section>
   );

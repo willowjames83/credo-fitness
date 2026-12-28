@@ -36,7 +36,7 @@ export function PlanPreview({
 }) {
   const p = report.program;
   const favPicks = p.days.flatMap((d) => d.exercises).filter((e) => e.rationale?.startsWith(FAVORITE_RATIONALE)).length;
-  const structure = supersetStructure(p.days[0]?.exercises ?? []);
+  const structure = supersetStructure((p.days[0]?.exercises ?? []).filter((e) => e.role !== "metcon"));
   const notes = planNotes(report, sessionMinutes);
   return (
     <div className="flex flex-col gap-8" data-testid="plan-preview">

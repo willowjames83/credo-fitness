@@ -204,7 +204,7 @@ export function exerciseName(id: string, custom?: CustomLookup): string {
 }
 
 /** "3 × 5 @ 100 kg" style set rendering. */
-/** Carry distances are short and always in metres. */
+/** Distances in a strength session (carries, sleds, runs between stations) are always in metres. */
 export function setLabel(s: { massKg: number; reps?: number | null; durationS?: number | null; distanceM?: number | null }, unit: MassUnit): string {
   const parts: string[] = [];
   if (s.reps != null) parts.push(`${s.reps} reps`);

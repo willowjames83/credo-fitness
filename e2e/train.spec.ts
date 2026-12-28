@@ -516,6 +516,41 @@ test.describe("Train · the plan's intent", () => {
     await expect(title).toHaveText(day);
   });
 
+  test("change session: a metcon goes straight through a round and rests after it", async ({ page }) => {
+    await seed(page);
+    await page.goto("/app/train");
+    await page.getByRole("button", { name: "Change session" }).click();
+    const sheet = page.getByRole("dialog", { name: "Change session" });
+    await sheet.getByRole("button", { name: "Metcon", exact: true }).click();
+    await expect(sheet.getByTestId("change-session-name")).toHaveText("Metcon");
+    await sheet.getByRole("button", { name: "500 m", exact: true }).click();
+    await sheet.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/train\/session$/);
+
+    type Logged = { id: string; status: string; deletedAt?: number | null; exercises: Array<{ exerciseId: string; role: string; supersetGroup: string; sets: Array<{ distanceM?: number | null; completedAt?: number | null }> }> };
+    const active = (await readLocal(page, "workouts") as unknown as Logged[]).find((w) => w.status === "active" && !w.deletedAt)!;
+    const size = active.exercises.length;
+    expect(size).toBeGreaterThanOrEqual(3);
+    expect(active.exercises[0]).toMatchObject({ exerciseId: "run", role: "metcon" });
+    expect(active.exercises[0]!.sets[0]!.distanceM).toBe(500);
+    expect(new Set(active.exercises.map((e) => `${e.role} ${e.supersetGroup} ${e.sets.length}`)).size).toBe(1);
+
+    const strip = page.getByTestId("pair-strip");
+    const step = page.locator('#logger-rail [aria-current="step"]');
+    await expect(strip).toContainText(/Metcon · round 1 of \d/);
+    const complete = page.getByRole("button", { name: /^Complete round 1 of \d/ });
+    for (let i = 1; i < size; i++) {
+      await complete.click();
+      // On to the next movement, with no rest counting.
+      await expect(step).toHaveAttribute("aria-label", new RegExp(`^A${i + 1}\\. `));
+      await expect(page.getByRole("timer")).toHaveCount(0);
+    }
+    await complete.click();
+    await expect(page.getByRole("timer")).toBeVisible();
+    await expect(step).toHaveAttribute("aria-label", /^A1\. /);
+    await expect(strip).toContainText(/Metcon · round 2 of \d/);
+  });
+
   test("change session: Auto says why it chose the focus", async ({ page }) => {
     await seed(page);
     await page.goto("/app/train");
