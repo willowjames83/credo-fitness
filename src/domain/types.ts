@@ -45,7 +45,9 @@ export type TrainingGoal =
   | "build_muscle"
   | "increase_strength"
   | "get_lean"
-  | "general_fitness";
+  | "general_fitness"
+  /** Hybrid racing: eight 1 km runs, each followed by a functional station (HYROX). */
+  | "hyrox";
 
 export type MassUnit = "lb" | "kg";
 export type DistanceUnit = "mi" | "km";
@@ -81,13 +83,16 @@ export type Equipment =
   | "trap_bar"
   | "medicine_ball"
   | "rower"
-  | "bike";
+  | "bike"
+  | "ski_erg"
+  | "sled";
 
 /**
  * What an exercise does in a session (PROGRAMMING.md §3.3). Drives sets, rest, target effort,
- * warm-ups, superset pairing and which levers the time fit may pull.
+ * warm-ups, superset pairing and which levers the time fit may pull. `metcon`: one movement of a
+ * round (a superset done for time, often opened by a run; see `engine/metcon.ts`).
  */
-export type ExerciseRole = "primer" | "power" | "main" | "secondary" | "accessory" | "core" | "carry";
+export type ExerciseRole = "primer" | "power" | "main" | "secondary" | "accessory" | "core" | "carry" | "metcon";
 
 /** How an exercise progresses from session to session (PROGRAMMING.md §3.4). */
 export type ProgressionMode = "linear" | "double" | "top_set" | "reps_to_load" | "time_distance";
@@ -99,6 +104,10 @@ export type SupersetStyle = "none" | "some" | "mostly";
 export type SplitPreference = "auto" | "full_body" | "upper_lower" | "push_pull" | "push_pull_legs";
 export type TrainingEmphasis = "strength" | "hypertrophy" | "balanced";
 export type RepRangePreference = "4-6" | "7-12" | "8-15";
+/** What a race plan's week holds: strength days, metcon days, or both in turn. */
+export type RaceSessions = "mixed" | "strength" | "metcon";
+/** Metres run between the rounds of a metcon (0 = no run). */
+export type MetconRun = 0 | 500 | 1000;
 
 export type MovementPattern =
   | "push"
@@ -109,7 +118,9 @@ export type MovementPattern =
   | "carry"
   | "core"
   | "power"
-  | "isolation";
+  | "isolation"
+  /** Running and ergs inside a strength session: a distance, never hard sets for a muscle. */
+  | "cardio";
 
 // ───────────────────────────── catalogue (static, shipped in the bundle) ─────────────────────────────
 
@@ -251,6 +262,10 @@ export interface Preferences extends SyncMeta {
   emphasis?: TrainingEmphasis | null;
   /** Rep range for main and secondary compounds; absent → derived from the emphasis. */
   repRange?: RepRangePreference | null;
+  /** Race goal only: the kinds of session in the week; absent → "mixed". */
+  raceSessions?: RaceSessions | null;
+  /** Metres run between metcon rounds; absent → 1,000. */
+  metconRunM?: MetconRun | null;
   variety: "low" | "medium" | "high";
   focusMuscles: MuscleGroup[];
   excludeMuscles: MuscleGroup[];

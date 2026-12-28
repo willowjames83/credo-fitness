@@ -42,7 +42,7 @@ import { MS_PER_DAY, ageFrom, defaultBarKg, displayIncrement, formatMass, fromDi
 import { bestE1rm, effectiveReps, epley, exerciseHistory, loadForReps, type ExerciseSession } from "./e1rm";
 import { type BlockPosition, type LayoffState, DELOAD_LOAD_FACTOR, deloadSets, targetRirForSet, rirPhrase } from "./block";
 import { formatTarget, targetUnitFor } from "./format";
-import { progressionModeFor } from "./roles";
+import { isCardio, progressionModeFor } from "./roles";
 
 // ───────────────────────────── types ─────────────────────────────
 
@@ -507,7 +507,8 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
       text = `Deload week: ${n} easy set${n === 1 ? "" : "s"} at ${fmt(kg)} (about 90% of a normal session), stopping with 4+ in reserve.`;
       short = `Deload: ${n} easy set${n === 1 ? "" : "s"} at ${fmt(kg)}`;
     } else if (ctx.deload) {
-      sets = sets.map((s) => ({ ...s, kind: "straight", reps: Math.max(1, Math.round(s.reps * 0.8)) }));
+      // A run keeps its distance: a deload takes rounds off, not metres.
+      sets = sets.map((s) => ({ ...s, kind: "straight", reps: isCardio(def) ? s.reps : Math.max(1, Math.round(s.reps * 0.8)) }));
       text += " Deload: fewer, easier sets.";
       short = "Deload: fewer, easier sets";
     }
@@ -557,8 +558,12 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
     const isCarry = def.tracking === "carry";
     const u = targetUnitFor(def);
     const tt = (n: number | { repMin: number; repMax: number }) => formatTarget(n, u);
+    // Runs and ergs: the plan's distance every time. Pace is the lifter's to improve.
+    if (isCardio(def)) {
+      return { ...build(0, range.repMin, why(`${tt(range.repMin)} at a pace you can repeat`, `${tt(range.repMin)} at a pace you can repeat every round.`), "bodyweight"), stall: null };
+    }
     if (!last) {
-      const kg = isCarry || def.bodyweightMultiplier > 0 ? estimateStart(def, ctx, range.repMax).kg : 0;
+      const kg = (isCarry && def.incrementKg > 0) || def.bodyweightMultiplier > 0 ? estimateStart(def, ctx, range.repMax).kg : 0;
       return build(kg, range.repMin, kg > 0 ? why(`First time: ${fmt(kg)}, an easy start`, `First time: ${fmt(kg)} for ${tt(range.repMin)} — a conservative start.`) : why(`${def.tracking === "duration" ? "Hold" : "Cover"} ${tt(range)}`, `${def.tracking === "duration" ? "Hold" : "Cover"} ${tt(range)}.`), kg > 0 ? "estimate" : "bodyweight");
     }
     const best = isCarry ? last.maxDistanceM : last.maxDurationS;
@@ -582,6 +587,7 @@ export function recommendSets(planned: ExerciseDefinition, ctx: ProgressionConte
         if (failedAt && fullHere < 2) return build(L, cap, why(`Full ${tt(cap)} → hold ${fmt(L)} once more`, `Last time ${fmt(L)} for the full ${tt(cap)}; ${fmt(failedAt.topMassKg)} fell short recently, so own ${fmt(L)} twice before trying it again.`), "history");
         return build(kg, range.repMin, why(`Full ${tt(best)} done → ${fmt(kg)}`, `Last time ${fmt(L)} for the full ${tt(best)} → ${fmt(kg)}.`), "history");
       }
+      if (isCarry) return build(L, cap, why(`Full ${tt(cap)} → same distance, quicker`, `You cover the full ${tt(cap)} — keep the distance and move a little quicker.`), L > 0 ? "history" : "bodyweight");
       return build(L, cap, why(`Full ${tt(cap)} held → slow the breathing`, `You hold the full ${tt(cap)} — keep it crisp; slow, controlled breathing makes it harder.`), L > 0 ? "history" : "bodyweight");
     }
     // A carry well short of the distance (under three quarters) at a load: too heavy to walk with

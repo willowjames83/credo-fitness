@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { isMetcon, stationsTrained } from "../engine/metcon";
 import { auditProgram } from "../engine/volume";
 import { ALL_EQUIPMENT, getExercise } from "./exercises";
 import { PROGRAM_ALIASES, PROGRAM_TEMPLATES, getProgramTemplate, instantiateProgram } from "./programs";
 
 describe("library programs", () => {
-  it("keeps the six iOS template ids and adds the minimum-dose and upper/lower hypertrophy plans", () => {
+  it("keeps the six iOS template ids and adds the minimum-dose, upper/lower hypertrophy and race plans", () => {
     expect(PROGRAM_TEMPLATES.map((p) => p.id)).toEqual([
       "longevity_foundations_3day",
       "attia_strength_4day",
@@ -14,13 +15,14 @@ describe("library programs", () => {
       "strength_4day",
       "minimum_dose_2day",
       "upper_lower_hypertrophy_4day",
+      "race_strength_3day",
     ]);
     for (const [from, to] of Object.entries(PROGRAM_ALIASES)) expect(getProgramTemplate(from)!.id).toBe(to);
   });
 
   it("uses descriptive names, never people or products", () => {
     for (const p of PROGRAM_TEMPLATES) {
-      expect(p.name, p.id).not.toMatch(/Attia|Huberman|Rippetoe|Starting Strength|Simple & Sinister|Pavel|Dan John|McGill Protocol/);
+      expect(p.name, p.id).not.toMatch(/Attia|Huberman|Rippetoe|Starting Strength|Simple & Sinister|Pavel|Dan John|McGill Protocol|HYROX/);
       expect(`${p.summary} ${p.description}`, p.id).not.toMatch(/Attia|Huberman|Rippetoe|Pavel|Tsatsouline|Galpin|Dan John/);
     }
   });
@@ -72,6 +74,17 @@ describe("library programs", () => {
       "Swings & Get-Ups",
       "Easy Practice",
     ]);
+  });
+
+  it("trains all eight race stations in the HYROX plan, with a 1 km run opening every metcon round", () => {
+    const p = getProgramTemplate("race_strength_3day")!;
+    expect(stationsTrained(p)).toHaveLength(8);
+    const block = p.days[1]!.exercises.filter(isMetcon);
+    expect(block[0]).toMatchObject({ exerciseId: "run", repMin: 1000, repMax: 1000 });
+    for (const d of p.days) {
+      const m = d.exercises.filter(isMetcon);
+      expect(new Set(m.map((e) => `${e.sets}/${e.restS}/${e.supersetGroup}`)).size, d.id).toBe(1);
+    }
   });
 
   it("keeps the longevity staples in Longevity Foundations", () => {

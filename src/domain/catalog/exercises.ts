@@ -19,6 +19,7 @@ import { EXTENDED_EXERCISES } from "./exercise-data/extended";
 import { LEG_EXERCISES } from "./exercise-data/legs";
 import { PULL_EXERCISES } from "./exercise-data/pull";
 import { PUSH_EXERCISES } from "./exercise-data/push";
+import { RACE_EXERCISES } from "./exercise-data/race";
 
 /**
  * Bodyweight progression ladders (PROGRAMMING.md §3.4, "reps → load"), ordered easier → harder.
@@ -66,6 +67,7 @@ export const EXERCISES: readonly ExerciseDefinition[] = [
   ...LEG_EXERCISES,
   ...CORE_AND_CARRY_EXERCISES,
   ...EXTENDED_EXERCISES,
+  ...RACE_EXERCISES,
 ].map(withAliases);
 
 export const EXERCISE_BY_ID: ReadonlyMap<Id, ExerciseDefinition> = new Map(EXERCISES.map((e) => [e.id, e]));
@@ -95,6 +97,7 @@ export const ALL_PATTERNS: readonly MovementPattern[] = [
   "core",
   "power",
   "isolation",
+  "cardio",
 ];
 
 export const ALL_EQUIPMENT: readonly Equipment[] = [
@@ -112,11 +115,15 @@ export const ALL_EQUIPMENT: readonly Equipment[] = [
   "medicine_ball",
   "rower",
   "bike",
+  "ski_erg",
+  "sled",
 ];
 
 /** Equipment presets used by onboarding and tests. `bodyweight` is always implied. */
 export const EQUIPMENT_PRESETS = {
-  full_gym: ALL_EQUIPMENT,
+  // What most gyms have. A sled and a ski erg are race kit: ticked on their own, or with `race_gym`.
+  full_gym: ALL_EQUIPMENT.filter((e) => e !== "sled" && e !== "ski_erg") as readonly Equipment[],
+  race_gym: ALL_EQUIPMENT,
   dumbbells_home: ["dumbbell", "bodyweight"] as readonly Equipment[],
   bodyweight_only: ["bodyweight"] as readonly Equipment[],
 } as const;

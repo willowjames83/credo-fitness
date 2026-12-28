@@ -462,6 +462,22 @@ import wristCurl from "@/assets/photos/wrist-curl.webp";
 import wristCurlThumb from "@/assets/photos/wrist-curl-thumb.webp";
 import heelElevatedGobletSquat from "@/assets/photos/heel-elevated-goblet-squat.webp";
 import heelElevatedGobletSquatThumb from "@/assets/photos/heel-elevated-goblet-squat-thumb.webp";
+import run from "@/assets/photos/run.webp";
+import runThumb from "@/assets/photos/run-thumb.webp";
+import skiErg from "@/assets/photos/ski-erg.webp";
+import skiErgThumb from "@/assets/photos/ski-erg-thumb.webp";
+import rowErg from "@/assets/photos/row-erg.webp";
+import rowErgThumb from "@/assets/photos/row-erg-thumb.webp";
+import burpeeBroadJump from "@/assets/photos/burpee-broad-jump.webp";
+import burpeeBroadJumpThumb from "@/assets/photos/burpee-broad-jump-thumb.webp";
+import sledPush from "@/assets/photos/sled-push.webp";
+import sledPushThumb from "@/assets/photos/sled-push-thumb.webp";
+import sledPull from "@/assets/photos/sled-pull.webp";
+import sledPullThumb from "@/assets/photos/sled-pull-thumb.webp";
+import wallBall from "@/assets/photos/wall-ball.webp";
+import wallBallThumb from "@/assets/photos/wall-ball-thumb.webp";
+import dumbbellThruster from "@/assets/photos/dumbbell-thruster.webp";
+import dumbbellThrusterThumb from "@/assets/photos/dumbbell-thruster-thumb.webp";
 
 export interface MovementPhoto {
   /** 4:5, 900 x 1125. */
@@ -705,6 +721,14 @@ export const PHOTOS = {
   "reverse-wrist-curl": { src: reverseWristCurl, thumb: reverseWristCurlThumb, alt: "A man kneeling behind a bench, forearm flat along it, palm down, holding a dumbbell past the edge", focusY: 35 },
   "wrist-curl": { src: wristCurl, thumb: wristCurlThumb, alt: "A woman kneeling behind a bench, forearm flat along it, palm up, curling a dumbbell past the edge", focusY: 35 },
   "heel-elevated-goblet-squat": { src: heelElevatedGobletSquat, thumb: heelElevatedGobletSquatThumb, alt: "A man in a squat with his heels raised on wedges, holding a dumbbell upright at his chest", focusY: 7 },
+  "run": { src: run, thumb: runThumb, alt: "A woman running on a track, mid-stride", focusY: 8 },
+  "ski-erg": { src: skiErg, thumb: skiErgThumb, alt: "A man at a ski erg, handles pulled down to his knees, hips back", focusY: 40 },
+  "row-erg": { src: rowErg, thumb: rowErgThumb, alt: "A woman finishing a stroke on a rowing machine, legs long, handle at her ribs", focusY: 45 },
+  "burpee-broad-jump": { src: burpeeBroadJump, thumb: burpeeBroadJumpThumb, alt: "A man in the air in a broad jump, arms forward, knees tucked", focusY: 8 },
+  "sled-push": { src: sledPush, thumb: sledPushThumb, alt: "A man driving a loaded sled forward, body leaning into the poles", focusY: 28 },
+  "sled-pull": { src: sledPull, thumb: sledPullThumb, alt: "A woman sitting back and pulling a loaded sled towards her by a rope", focusY: 42 },
+  "wall-ball": { src: wallBall, thumb: wallBallThumb, alt: "A woman at the bottom of a squat facing a wall, a large ball held at her chest", focusY: 12 },
+  "dumbbell-thruster": { src: dumbbellThruster, thumb: dumbbellThrusterThumb, alt: "A man at the bottom of a front squat with a dumbbell on each shoulder", focusY: 10 },
 } satisfies Record<string, MovementPhoto>;
 
 export type PhotoId = keyof typeof PHOTOS;
@@ -945,4 +969,12 @@ export const EXERCISE_PHOTO: Readonly<Record<string, PhotoId>> = {
   reverse_wrist_curl: "reverse-wrist-curl",
   wrist_curl: "wrist-curl",
   heel_elevated_goblet_squat: "heel-elevated-goblet-squat",
+  run: "run",
+  ski_erg: "ski-erg",
+  row_erg: "row-erg",
+  burpee_broad_jump: "burpee-broad-jump",
+  sled_push: "sled-push",
+  sled_pull: "sled-pull",
+  wall_ball: "wall-ball",
+  db_thruster: "dumbbell-thruster",
 };

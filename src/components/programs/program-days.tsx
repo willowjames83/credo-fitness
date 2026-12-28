@@ -6,7 +6,7 @@ import {
   SUPERSET_PARTNER_REST_S,
   estimateSessionMinutes,
   FAVORITE_RATIONALE,
-  formatRange,
+  formatAmount,
   getExercise,
   inferRole,
   progressionModeFor,
@@ -132,10 +132,11 @@ function DayRow({
           const g = e.supersetGroup;
           const prevSame = !!tag && i > 0 && day.exercises[i - 1]!.supersetGroup === g;
           const nextSame = !!tag && i < day.exercises.length - 1 && day.exercises[i + 1]!.supersetGroup === g;
-          const unit = def?.tracking === "duration" ? " s" : def?.tracking === "carry" ? " m" : "";
           const rest = tag
             ? nextSame
-              ? `then ${restText(SUPERSET_PARTNER_REST_S)} to the partner`
+              ? role === "metcon"
+                ? "then straight to the next"
+                : `then ${restText(SUPERSET_PARTNER_REST_S)} to the partner`
               : `then rest ${restText(e.restS)} after the round`
             : `rest ${restText(e.restS)}`;
           return (
@@ -162,12 +163,17 @@ function DayRow({
                       {fav ? <Heart aria-label="Favourite" className="size-3.5 shrink-0 fill-ember text-ember" strokeWidth={0} /> : null}
                     </span>
                     <span className="shrink-0 font-mono text-13 text-text">
-                      {e.sets} × {formatRange(e.repMin, e.repMax)}
-                      {unit}
+                      {e.sets} × {formatAmount(e.repMin, e.repMax, def?.tracking)}
                     </span>
                   </span>
                   <span className="mt-0.5 block text-13 text-text-2">
-                    {ROLE_LABEL[role]} · <span className="whitespace-nowrap">{rirPhrase(rir)}</span>
+                    {ROLE_LABEL[role]}
+                    {role === "metcon" || def?.pattern === "cardio" ? null : (
+                      <>
+                        {" · "}
+                        <span className="whitespace-nowrap">{rirPhrase(rir)}</span>
+                      </>
+                    )}
                     {e.optional ? " · optional" : ""}
                   </span>
                 </button>

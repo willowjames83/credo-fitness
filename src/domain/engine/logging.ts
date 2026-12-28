@@ -21,10 +21,15 @@ import type {
   WorkoutSet,
 } from "../types";
 import { FAVORITE_RATIONALE } from "./generator";
+import { isMetcon } from "./metcon";
 import { goalRepRange, recommendedLoad } from "./weights";
 
 /** Rest between superset partners (owner spec: 30–45 s; one full rest per round, after the last partner). */
 export const SUPERSET_TRANSITION_S = 30;
+/** Rest before the next partner of a round: none in a metcon, where the movements follow each other. */
+export function partnerRestS(e: { role?: string | null }): number {
+  return isMetcon(e) ? 0 : SUPERSET_TRANSITION_S;
+}
 /** Rest after a warm-up set. */
 export const WARMUP_REST_S = 60;
 
@@ -139,7 +144,7 @@ export interface FocusAfterSet {
 
 /**
  * Where focus goes after a set of `exerciseId` is checked off, and how long to rest.
- *  - Superset: the next partner in the round that still has work, after a short transition;
+ *  - Superset: the next partner in the round that still has work, after a short transition (none in a metcon);
  *    wrapping back to the first partner takes the full rest.
  *  - Otherwise: stay on the exercise while it has sets left, else the next exercise with work.
  *  - Warm-up sets rest at most `WARMUP_REST_S`.
@@ -169,7 +174,7 @@ export function focusAfterSet(
       if (j === idx) return { exerciseId: ex.id, restS: rest, partner: false };
       return wraps
         ? { exerciseId: cand.id, restS: rest, partner: false }
-        : { exerciseId: cand.id, restS: SUPERSET_TRANSITION_S, partner: true };
+        : { exerciseId: cand.id, restS: partnerRestS(ex), partner: true };
     }
     const after = firstOpenExercise(workout, block[block.length - 1]! + 1);
     return { exerciseId: after >= 0 ? list[after]!.id : null, restS: after >= 0 ? rest : 0, partner: false };

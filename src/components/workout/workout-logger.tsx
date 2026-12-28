@@ -26,7 +26,7 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { newId, now } from "@/data/repo";
 import { useNow, useUnits } from "@/lib/app-hooks";
-import { alternativesFor, answerReserve, applyReadiness, asksForEffort, asksForReserve, isFindingWeight, reserveKnown, reserveMessage, liftMeasure, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
+import { swapsFor, answerReserve, applyReadiness, asksForEffort, asksForReserve, isFindingWeight, reserveKnown, reserveMessage, liftMeasure, isLoggedAfter, liveSetFlags, recordBaseline, autoregulateExercise, deloadStatus, exerciseNote, exercisePreferences, getExercise, isBarbellLoaded, formatMass, isLive, isMetcon, layoffState, swapExercise, type Id, type Readiness, type SessionWindow, type Workout, type WorkoutExercise, ladderMove } from "@/domain";
 import {
   addSet,
   completeSet,
@@ -43,7 +43,7 @@ import {
   setExerciseNotes,
   setExerciseRir,
   setSkipped,
-  SUPERSET_TRANSITION_S,
+  partnerRestS,
   supersetBlock,
   supersetLabels,
   uncompleteSet,
@@ -289,7 +289,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     const auto = (data.preferences?.autoStartRestTimer ?? true) && !past;
     if (auto && f.exerciseId && f.restS > 0) {
       setRest(startRest(t, f.restS, { exerciseId: ex.id, nextExerciseId: f.exerciseId, partner: f.partner }));
-    } else if (!f.exerciseId) {
+    } else if (!f.exerciseId || f.restS === 0) {
+      // Nothing left, or a metcon moving straight on: a rest still running is over.
       setRest(null);
     }
   }
@@ -444,9 +445,9 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
   const prefs = useMemo(() => exercisePreferences(data), [data]);
   const inWorkout = useMemo(() => new Set(list.map((e) => e.exerciseId)), [list]);
   const alternatives = useMemo(() => {
-    if (!focusedDef) return [];
+    if (!focused || !focusedDef) return [];
     const gym = data.gymProfiles.find((g) => g.id === (workout.gymProfileId ?? data.preferences?.activeGymProfileId));
-    return alternativesFor(focusedDef, {
+    return swapsFor(focused, focusedDef, {
       equipment: gym?.equipment,
       exclude: [...inWorkout],
       favorites: prefs.favorites,
@@ -455,7 +456,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
       custom,
       limit: 8,
     });
-  }, [focusedDef, data.gymProfiles, data.preferences, workout.gymProfileId, inWorkout, prefs, custom]);
+  }, [focused, focusedDef, data.gymProfiles, data.preferences, workout.gymProfileId, inWorkout, prefs, custom]);
 
   const pair = focused ? supersetBlock(list, focusIndex) : [];
   const partners = pair.length > 1 ? pair.filter((i) => i !== focusIndex).map((i) => defOf(list[i]!.exerciseId)?.name ?? "") : [];
@@ -464,7 +465,8 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     const pos = pair.indexOf(focusIndex);
     if (pos < pair.length - 1) {
       const nextLabel = labels.get(list[pair[pos + 1]!]!.id) ?? "the partner";
-      return `${restText(SUPERSET_TRANSITION_S)} to ${nextLabel}`;
+      const s = partnerRestS(focused);
+      return s > 0 ? `${restText(s)} to ${nextLabel}` : `Straight to ${nextLabel}`;
     }
     return `Rest ${restText(focused.target.restS)} after the round`;
   })();
@@ -488,7 +490,7 @@ export function WorkoutLogger({ initial, onFinished }: { initial: Workout; onFin
     if (selectedSet.completedAt) return "Done editing";
     if (selectedSet.kind === "warmup") return "Complete warm-up";
     const working = focused.sets.filter((s) => s.kind === "working");
-    return `Complete set ${working.indexOf(selectedSet) + 1} of ${working.length}`;
+    return `Complete ${isMetcon(focused) ? "round" : "set"} ${working.indexOf(selectedSet) + 1} of ${working.length}`;
   })();
 
   const rirExercise = list.find((e) => e.id === rirFor?.exId) ?? null;

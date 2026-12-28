@@ -690,6 +690,11 @@ const GOALS: Array<{ value: TrainingGoal; title: string; description: string; ta
     title: "General fitness",
     description: "A bit of everything, nothing extreme.",
   },
+  {
+    value: "hyrox",
+    title: "HYROX",
+    description: "Strength and metcons for the runs and the race stations.",
+  },
 ];
 
 function GoalChoices({ value, onChange, onCommit, labelledBy }: { value: TrainingGoal | null; onChange: (v: TrainingGoal) => void; onCommit?: (v: TrainingGoal) => void; labelledBy?: string }) {
@@ -806,6 +811,8 @@ function prefsToDraft(p: PlanPrefs): Partial<OnboardingDraft> {
     emphasis: p.emphasis,
     repRange: p.repRange,
     supersetStyle: p.supersetStyle,
+    raceSessions: p.raceSessions,
+    metconRunM: p.metconRunM,
   };
 }
 
@@ -897,6 +904,8 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   medicine_ball: "Medicine ball",
   rower: "Rower",
   bike: "Bike",
+  ski_erg: "Ski erg",
+  sled: "Sled",
 };
 
 const PRESETS: Array<{ value: EquipmentPreset; title: string; description: string }> = [
@@ -904,6 +913,11 @@ const PRESETS: Array<{ value: EquipmentPreset; title: string; description: strin
     value: "full_gym",
     title: "Full gym",
     description: "Barbells, racks, dumbbells, cables and machines.",
+  },
+  {
+    value: "race_gym",
+    title: "Full gym + race kit",
+    description: "A full gym with a sled, a ski erg and a rower.",
   },
   {
     value: "dumbbells_home",
@@ -939,7 +953,7 @@ function EquipmentFields({
         onValueChange={setPreset}
         // With the exact list open, a preset only refills it; Continue moves on.
         onCommit={exact ? undefined : onChoose}
-        options={PRESETS}
+        options={PRESETS.filter((p) => p.value !== "race_gym" || d.goal === "hyrox" || d.equipmentPreset === "race_gym")}
       />
       {exact ? (
         <div className="mt-8">
@@ -1218,6 +1232,7 @@ function PlanStep({ d, patch }: StepProps) {
         <PlanPreferencesForm
           sections={["split", "style"]}
           compact
+          goal={d.goal}
           value={prefs}
           onChange={(p) => patch(prefsToDraft(p))}
         />

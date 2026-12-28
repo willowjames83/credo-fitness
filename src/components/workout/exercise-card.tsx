@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { ExerciseThumb } from "@/components/exercises/movement-photo";
 import { FavoriteToggle } from "@/components/exercises/favorite-toggle";
-import { briefRationale, isBarbellLoaded, type ExerciseDefinition, type MassUnit, type SetFlag, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
+import { briefRationale, isBarbellLoaded, isMetcon, type ExerciseDefinition, type MassUnit, type SetFlag, type WorkoutExercise, type WorkoutSet, type LadderMove } from "@/domain";
 import type { PreviousPerformance, SetPatch } from "@/domain/engine/logging";
 import { cn } from "@/lib/cn";
 import { ROLE_LABEL, prescriptionEffort, prescriptionLine, progressionLine, progressionName, setKindLabel } from "@/lib/programming";
@@ -126,11 +126,11 @@ export function ExerciseCard(p: ExerciseCardProps) {
             <p className="label-caps text-text-2">
               {p.supersetLabel ? (
                 <>
-                  <span className="text-text">Superset {p.supersetLabel}</span>
+                  <span className="text-text">{isMetcon(ex) ? "Metcon" : "Superset"} {p.supersetLabel}</span>
                   {p.supersetWith && p.supersetWith.length > 0 ? <span> · with {p.supersetWith.join(", ")}</span> : null}
                 </>
               ) : null}
-              {ex.role ? <span>{p.supersetLabel ? " · " : ""}{ROLE_LABEL[ex.role]}</span> : null}
+              {ex.role && !(p.supersetLabel && isMetcon(ex)) ? <span>{p.supersetLabel ? " · " : ""}{ROLE_LABEL[ex.role]}</span> : null}
             </p>
           ) : null}
         </div>

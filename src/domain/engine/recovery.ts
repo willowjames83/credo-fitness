@@ -21,7 +21,7 @@ import { getExercise, type CustomLookup } from "../catalog/exercises";
 import { completedWorkingSetsAsOf, setTime, workoutsAsOf } from "../records";
 import type { ExerciseDefinition, ExerciseRole, MuscleGroup, MuscleRegion, RegionRecovery, Timestamp, Workout, WorkoutExercise } from "../types";
 import { MS_PER_HOUR } from "../units";
-import { isPower } from "./roles";
+import { METCON_SET_CREDIT, isCardio, isPower } from "./roles";
 
 export const REGIONS: readonly MuscleRegion[] = ["chest", "back", "shoulders", "arms", "legs", "core"];
 
@@ -79,7 +79,10 @@ function roleCredit(def: ExerciseDefinition, role: ExerciseRole | undefined): { 
   const r = role ?? (isPower(def) ? "power" : def.pattern === "carry" ? "carry" : (def.tags ?? []).includes("mcgill") ? "primer" : undefined);
   if (r === "primer") return { primary: 0.2, secondary: 0.1 };
   if (r === "power") return { primary: 0.5, secondary: 0.2 };
-  if (r === "carry" || def.pattern === "carry") return { primary: 0.3, secondary: 0.15 };
+  // Runs and ergs inside a session tire their movers about as much as a carry does.
+  if (r === "carry" || def.pattern === "carry" || isCardio(def)) return { primary: 0.3, secondary: 0.15 };
+  // Metcon stations are light and stopped short of failure, like their hard-set credit.
+  if (r === "metcon") return { primary: METCON_SET_CREDIT, secondary: METCON_SET_CREDIT / 2 };
   return { primary: 1, secondary: 0.5 };
 }
 

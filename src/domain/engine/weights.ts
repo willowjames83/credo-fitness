@@ -44,12 +44,13 @@ export const GOAL_SCHEMES: Readonly<Record<TrainingGoal, GoalScheme>> = {
   get_lean: { compound: [12, 15], isolation: [12, 15], intensity: [0.55, 0.65] },
   longevity: { compound: [6, 10], isolation: [10, 15], intensity: [0.65, 0.8] },
   general_fitness: { compound: [8, 12], isolation: [10, 15], intensity: [0.65, 0.75] },
+  hyrox: { compound: [4, 8], isolation: [8, 12], intensity: [0.75, 0.85] },
 };
 
 /** Loaded strength exercises take the goal's rep range; timed, carried, core and power work keep their defaults. */
 export function goalRepRange(goal: TrainingGoal, exercise: ExerciseDefinition): { repMin: number; repMax: number } {
   const keepDefaults =
-    exercise.tracking !== "weight_reps" || exercise.pattern === "core" || exercise.pattern === "power" || exercise.pattern === "carry";
+    exercise.tracking !== "weight_reps" || exercise.pattern === "core" || exercise.pattern === "power" || exercise.pattern === "carry" || exercise.pattern === "cardio";
   if (keepDefaults) return { repMin: exercise.defaults.repMin, repMax: exercise.defaults.repMax };
   const [repMin, repMax] = exercise.compound ? GOAL_SCHEMES[goal].compound : GOAL_SCHEMES[goal].isolation;
   return { repMin, repMax };

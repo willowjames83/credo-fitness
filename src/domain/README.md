@@ -53,8 +53,8 @@ an `asOf` / `now` timestamp. Everything is re-exported from `@/domain` (`src/dom
 
 | Export | Description |
 |---|---|
-| `EXERCISES`, `EXERCISE_BY_ID` | 234 built-in exercises (every id from the iOS library kept). Every entry has aliases. |
-| `ALL_MUSCLE_GROUPS`, `ALL_PATTERNS`, `ALL_EQUIPMENT`, `EQUIPMENT_PRESETS` | Enumerations; presets `full_gym`, `dumbbells_home`, `bodyweight_only`. |
+| `EXERCISES`, `EXERCISE_BY_ID` | 242 built-in exercises (every id from the iOS library kept). Every entry has aliases. |
+| `ALL_MUSCLE_GROUPS`, `ALL_PATTERNS`, `ALL_EQUIPMENT`, `EQUIPMENT_PRESETS` | Enumerations; presets `full_gym`, `race_gym` (everything: the full gym plus sled and ski erg), `dumbbells_home`, `bodyweight_only`. |
 | `MUSCLE_GROUPS`, `MUSCLE_GROUP_BY_ID` | `{id, label, region, sides: ("front"\|"back")[]}` for browse-by-muscle and the body map. |
 | `getExercise(id, custom?)` | Built-in, then custom (`CustomExercise[]` or definitions). |
 | `allExercises(custom?)` | Built-in + live custom. |
@@ -80,7 +80,7 @@ kg per hand over 40 m; `row_1000m` = seconds (lower is better); `norwegian_4x4` 
 
 ## `catalog/programs.ts`
 
-`PROGRAM_TEMPLATES` (8 library programs, each passing `auditProgram`, `blockWeeks: 6`, roles and
+`PROGRAM_TEMPLATES` (9 library programs, each passing `auditProgram`, `blockWeeks: 6`, roles and
 progression modes on every exercise), `PROGRAM_ALIASES` (retired id → current id; ids are
 stable so far), `getProgramTemplate(id)` (follows aliases),
 `instantiateProgram(template, now, {id?}) → Program` (source `"library"`, namespaced day ids).
@@ -115,10 +115,22 @@ error).
 |---|---|
 | `VOLUME_BANDS`, `SMALL_MUSCLES` (biceps, triceps, calves), `INDIRECT_MUSCLES` (traps, forearms: floor-to-top band, target at the floor), `CORE_TOP_FACTOR` (1.25), `MAJOR_MUSCLES`, `EMPHASIS_TARGET`, `MIN_EFFECTIVE_SETS` (4), `SESSION_SET_SOFT_CAP` (10), `SESSION_SET_HARD_CAP` (14), `EXCESSIVE_FACTOR` (1.5) | Tuning constants with sources in the file. |
 | `volumeTargets({goal, experience, emphasis?, focusMuscles?, excludeMuscles?}) → Record<muscle, {min, max, target, focus, excluded}>` | Weekly bands. |
-| `weeklyVolume(program, custom?) → {muscles, patterns, planes, perDay, totalSets, hardSets, pullForBalance?}` | Hard sets (primary 1.0, secondary 0.5; primer and power excluded; `pullForBalance` adds scapular isolation to the pull pattern for the pull ≥ push rule). |
+| `weeklyVolume(program, custom?) → {muscles, patterns, planes, perDay, totalSets, hardSets, pullForBalance?}` | Hard sets (primary 1.0, secondary 0.5; primer, power, runs and ergs excluded, metcon sets count half: `hardSetCredit` in `roles.ts`; `pullForBalance` adds scapular isolation to the pull pattern for the pull ≥ push rule). |
 | `auditProgram(program, {goal, experience, emphasis?, focusMuscles?, excludeMuscles?, equipment?, sessionMinutes?, age?, custom?}) → ProgramAudit` | `{ok, volume: [{muscle, sets, min, max, target, status, maxPerSession}], patterns, planes, dayMinutes: [{dayId, label, minutes}], balance: [{key, label, status, detail}], errors: [{level, code, message}], notes, totalSets, hardSets}`. Use on generated, library, custom and AI plans. |
 | `muscleCredit(def, muscle)`, `glutesAssist(def)`, `rowsTrainTraps(def)` | The accounting rules: hinge back 0.5, glutes 0.5 in bilateral squats and hamstring/back-led hinges, rows give the traps 0.5. |
 | `creditSets`, `exerciseCredit`, `zeroMuscles` | Helpers. |
+
+### `metcon.ts` — metcons and the race week (PROGRAMMING.md §3.9)
+A metcon is an ordinary superset with `supersetGroup: METCON_GROUP`, role `"metcon"` and equal sets (the rounds).
+| Export | Description |
+|---|---|
+| `RACE_STATIONS`, `stationMove(station, canDo, taken?)`, `pickMoves(count, canDo, used, turn?)` | The eight stations with their stand-ins, and the movements of one round. `canDo(def)` is the gym and the lifter; `used` (a `StationUse`) spreads a week over the stations. |
+| `buildMetcon({minutes, limit?, runM, experience, canDo, used, turn?})`, `buildFinisher(...)`, `metconBlock(spec)` | A metcon that fills the minutes; the two stations that end a strength day; the exercises of either. |
+| `raceWeek(daysPerWeek, sessions?)` | Strength and metcon days of the week with their labels. |
+| `isMetcon(e)`, `stationsTrained(program)`, `stationUse(ids)` | Reading a plan or log. |
+| `metconSwaps(id, canDo)`, `metconTarget(def, replaced)`, `metconNote(def, replacedId)` | What can take a movement's place, and its target and note there. |
+| `editDayExercise(exercises, index, patch)` | One edit to a plan day that keeps a metcon's rounds and rest shared. |
+| `RACE_SESSIONS`, `METCON_RUNS`, `DEFAULT_RACE_SESSIONS`, `DEFAULT_METCON_RUN`, `MIN_ROUNDS`, `maxRounds` | Choices and limits. |
 
 ### `time.ts` — the time model
 `estimateSessionMinutes(dayOrWorkoutOrExercises, {custom?, age?})` (the single source for every
@@ -160,7 +172,8 @@ mostly pairing rules), `compatiblePartners(a, b)` (shared primaries, spine load,
 
 ### `format.ts`, `describe.ts` — wording
 `formatTarget(range | n, unit?)`, `formatRange(min, max)`, `targetUnitFor(def)` — the one
-formatter for rep / second / metre targets (never "8–8"). `describePlanPreferences(prefs, {goal?, withMinutes?})`
+formatter for rep / second / metre targets (never "8–8"); `formatAmount(min, max, tracking)` the same
+without the unit word for reps ("8–12", "45 s", "20–30 m", "1 km"). `describePlanPreferences(prefs, {goal?, withMinutes?})`
 → "Full body, 3 days, hypertrophy, 7–12 reps, mostly supersets"; `liftingStyleParts(prefs, {goal?})` → the
 same without the schedule, as `[split, emphasis, reps, supersets]`; `describeProgression(mode)` → one plain line.
 
@@ -168,7 +181,8 @@ same without the schedule, as `[split, emphasis, reps, supersets]`; `describePro
 `PlanDays` (2–4), `PlanPrefs`, `PLAN_DAYS`, `SESSION_MINUTES`, `SPLITS_FOR_DAYS` (valid splits per
 day count, recommended first), `validSplit(split, days)`, `planPrefsOf(prefs, goal)` (defaults
 from the goal), `defaultRepRangeFor(current, emphasis)`, `prefsPatch(p)` (keeps `enableSupersets`
-consistent). The choice wording lives in `src/lib/programming.ts`.
+consistent), `prefsForGoal(p, from, to)` (a goal change moves the emphasis and rep range that were
+still at the old goal's default). `raceSessions` and `metconRunM` apply to the HYROX goal and to metcons. The choice wording lives in `src/lib/programming.ts`.
 
 ### `plan-analysis.ts`
 `bandStatus(sets, min, max, excluded?)`, `contributors(program, muscle, custom?)` (which exercises
@@ -249,6 +263,7 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 | `applyReadiness(workout, readiness, {data, now?})` | Readiness check-in on a built workout. |
 | `lowReadinessTrim(exercises, custom?)`, `LOW_READINESS_MAX_SET_CUT` (0.25), `LOW_READINESS_MIN_SETS` (3) | The low-readiness set cut for a whole session: one set off 3+-set exercises, accessories first, at most ~25% of the working sets. |
 | `advanceProgramState(state, program, now?)` | Next day; new week after a full cycle. |
+| `swapsFor(exercise, def, opts) → ExerciseDefinition[]` | What to offer in an exercise's place: for a metcon movement its station's options first, then `alternativesFor`. |
 | `swapExercise(workout, workoutExerciseId, newExerciseId, {data, now, newId})` | Replace one exercise (fresh sets and targets). |
 | `estimateDurationMin(exercises, custom?)` | Delegates to `estimateSessionMinutes`. |
 | `isDeloadWeek(week, blockWeeks)`, `DELOAD_VOLUME` (0.5) | Positional helper (the engine's deload decision is `deloadStatus`). |
@@ -258,7 +273,7 @@ optionally `supersetStyle`, `split`, `emphasis`, `repRange`. `splitFor(daysPerWe
 |---|---|
 | `fitWorkoutToTime(workout, minutes, {custom?, age?, favorites?}) → {workout, minutes, setsCut, exercisesCut}` | Trim a built workout to the minutes by role priority; main lifts stay (2+ sets), favourites last, supersets valid. |
 | `autoFocus(data, asOf) → {focus, reason}` | Full body / upper / lower from this week's logged volume and recovery. |
-| `focusDay(data, focus, {minutes, equipment, asOf}) → ProgramDay` | A one-off day built by the generator from the lifter's preferences, favourites and avoided exercises; source week sized from the minutes; off-focus muscles excluded; power only on focus; at most one primer move up to 35 minutes. |
+| `focusDay(data, focus, {minutes, equipment, asOf, runM?}) → ProgramDay` | A one-off day (a metcon comes from `buildMetcon`, `runM` between rounds) built by the generator from the lifter's preferences, favourites and avoided exercises; source week sized from the minutes; off-focus muscles excluded; power only on focus; at most one primer move up to 35 minutes. |
 | `oneOffSession(data, {focus, minutes, gym?, now, newId}) → {workout, focus, reason, minutes}` | Ready-to-log one-off (no `programId`: never moves the plan; counts toward weekly volume). |
 | `oneOffLengths(data, {focus, gym?, now, newId}) → [{minutes, session}]`, `FILL_TOLERANCE_MIN` (10) | The one-off at every length the engine can fill (within 10 minutes of it; the shortest always): Change session offers only these. |
 | `SessionFocus`, `ConcreteFocus`, `SESSION_FOCI`, `FOCUS_LABEL`, `TODAY_MINUTES`, `SessionLength` | Choices. |

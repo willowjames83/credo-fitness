@@ -4,7 +4,7 @@
  * per-set targets, warm-ups, deloads and readiness applied, and advancing the program after a
  * session.
  */
-import { ALL_EQUIPMENT, allExercises, alternativesFor, getExercise, isAvailable } from "../catalog/exercises";
+import { ALL_EQUIPMENT, allExercises, alternativesFor, getExercise, isAvailable, type AlternativesOptions } from "../catalog/exercises";
 import { isLive } from "../records";
 import { currentBodyMassKg } from "../selectors/current";
 import { exercisePreferences } from "../selectors/exercises";
@@ -34,7 +34,8 @@ import { DELOAD_SET_FACTOR, deloadStatus, isScheduledDeloadWeek, layoffState, po
 import { FAVORITE_RATIONALE } from "./generator";
 import { BRIEF_MAX, recommendSets, withNote, type SetsRecommendation } from "./progression";
 import { regionOf } from "./recovery";
-import { emphasisForGoal, inferRole, suitsRole } from "./roles";
+import { isMetcon, metconNote, metconSwaps, metconTarget } from "./metcon";
+import { emphasisForGoal, inferRole, isCardio, suitsRole } from "./roles";
 import { rotateExercises } from "./rotation";
 import { estimateSessionMinutes } from "./time";
 import { warmupSets } from "./weights";
@@ -53,9 +54,11 @@ export const LOW_READINESS_MAX_SET_CUT = 0.25;
 export const LOW_READINESS_MIN_SETS = 3;
 const LOW_READINESS_ORDER: readonly ExerciseRole[] = ["accessory", "core", "carry", "secondary", "main"];
 const LOW_READINESS_NOTE = "One set fewer today.";
+const LOW_READINESS_ROUND_NOTE = "One round fewer today.";
 
 /**
- * The low-readiness set cut for a whole session: one working set off exercises with 3 or more
+ * The low-readiness set cut for a whole session: one round off a metcon with 3 or more (all of its
+ * movements, so the rounds stay whole), then one working set off exercises with 3 or more
  * still to do, accessories first (then core, carries, secondary, main lifts; later exercises
  * first within a role), never more than ~25% of the session's working sets. Primers and power
  * work keep their sets. Exercises already started are untouched. Returns the trimmed exercises.
@@ -71,6 +74,11 @@ export function lowReadinessTrim(exercises: readonly WorkoutExercise[], custom?:
     .filter((x) => working(x.e).length >= LOW_READINESS_MIN_SETS && !x.e.sets.some((s) => s.completedAt) && LOW_READINESS_ORDER.includes(x.role))
     .sort((a, b) => LOW_READINESS_ORDER.indexOf(a.role) - LOW_READINESS_ORDER.indexOf(b.role) || b.i - a.i);
   const drop = new Set<number>();
+  const round = live.filter((x) => isMetcon(x));
+  if (round.length > 0 && round.length <= budget && round.every((x) => working(x.e).length >= LOW_READINESS_MIN_SETS && !x.e.sets.some((s) => s.completedAt))) {
+    for (const x of round) drop.add(x.i);
+    budget -= round.length;
+  }
   for (const x of eligible) {
     if (budget <= 0) break;
     drop.add(x.i);
@@ -81,7 +89,7 @@ export function lowReadinessTrim(exercises: readonly WorkoutExercise[], custom?:
     const w = working(e);
     const lastId = w[w.length - 1]!.id;
     const sets = e.sets.filter((s) => s.id !== lastId);
-    return { ...e, sets, target: { ...e.target, sets: w.length - 1 }, rationale: [e.rationale, LOW_READINESS_NOTE].filter(Boolean).join(" "), rationaleShort: withNote(e.rationaleShort, "one set fewer") };
+    return { ...e, sets, target: { ...e.target, sets: w.length - 1 }, rationale: [e.rationale, isMetcon(e) ? LOW_READINESS_ROUND_NOTE : LOW_READINESS_NOTE].filter(Boolean).join(" "), rationaleShort: withNote(e.rationaleShort, isMetcon(e) ? "one round fewer" : "one set fewer") };
   });
 }
 
@@ -207,10 +215,12 @@ interface Ctx {
   programDayId?: Id | null;
 }
 
-function makeSets(def: ExerciseDefinition | undefined, rec: SetsRecommendation, warmups: Array<{ massKg: number; reps: number }>, newId: () => Id): WorkoutSet[] {
+function makeSets(def: ExerciseDefinition | undefined, role: ExerciseRole | null | undefined, rec: SetsRecommendation, warmups: Array<{ massKg: number; reps: number }>, newId: () => Id): WorkoutSet[] {
   const out: WorkoutSet[] = warmups.map((w) => ({ id: newId(), kind: "warmup", massKg: w.massKg, reps: w.reps, completedAt: null }));
   for (const t of rec.sets) {
     const s: WorkoutSet = { id: newId(), kind: "working", massKg: t.massKg, completedAt: null, targetReps: t.reps, targetRir: t.rir };
+    // Reps in reserve mean nothing on a run, and nobody counts them mid-round.
+    if (role === "metcon" || (def && isCardio(def))) delete s.targetRir;
     if (def?.tracking === "duration") s.durationS = t.reps;
     else if (def?.tracking === "carry") s.distanceM = t.reps;
     else s.reps = t.reps;
@@ -309,7 +319,7 @@ function buildExercise(ctx: Ctx, spec: ExerciseSpec): WorkoutExercise {
     rationaleShort: brief,
     supersetGroup: spec.supersetGroup ?? null,
     sets: rec
-      ? makeSets(def, rec, warmups, ctx.newId)
+      ? makeSets(def, spec.role, rec, warmups, ctx.newId)
       : Array.from({ length: spec.sets }, () => ({ id: ctx.newId(), kind: "working" as const, massKg: 0, reps: spec.repMin, completedAt: null })),
     rir: null,
     role: spec.role,
@@ -394,15 +404,22 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
     let favorite = slot.favorite;
     let prefix: string | undefined;
     let def = getExercise(exerciseId, data.customExercises);
+    let range = { repMin: pe.repMin, repMax: pe.repMax };
+    let note = pe.notes;
     const role = pe.role ?? inferRole(opts.programDay.exercises, i, data.customExercises);
     if (def && !isAvailable(def, equipment)) {
       const alt =
+        (role === "metcon" ? metconSwaps(def.id, (d) => isAvailable(d, equipment) && !ctx.used.has(d.id) && !prefs.avoid.includes(d.id))[0] : undefined) ??
         alternativesFor(def, { equipment, exclude: [...ctx.used], avoid: prefs.avoid, favorites: prefs.favorites, custom: data.customExercises, limit: 6 }).find((a) =>
           suitsRole(a, role),
         ) ?? muscleFallback(def, equipment, ctx.used, prefs.avoid, data.customExercises, role);
       if (alt) {
         prefix = `${alt.name} instead of ${def.name} (not available here).`;
         ctx.used.add(alt.id);
+        if (role === "metcon") {
+          range = metconTarget(alt, pe);
+          note = metconNote(alt, pe.exerciseId);
+        }
         exerciseId = alt.id;
         favorite = prefs.favorites.includes(alt.id);
         def = alt;
@@ -412,12 +429,11 @@ export function buildWorkout(data: UserData, opts: BuildWorkoutOptions): Workout
       prefix = `Rotated in for ${orig?.name ?? slot.originalExerciseId} this block.`;
     }
     const same = exerciseId === pe.exerciseId;
-    const notes = [pe.notes, deload ? "Deload week: about half the sets at ~90% loads — leave 4+ reps in the tank." : null].filter(Boolean).join(" ");
+    const notes = [note, deload ? "Deload week: about half the sets at ~90% loads — leave 4+ reps in the tank." : null].filter(Boolean).join(" ");
     return buildExercise(ctx, {
       exerciseId,
       sets: pe.sets,
-      repMin: pe.repMin,
-      repMax: pe.repMax,
+      ...range,
       restS: pe.restS,
       role,
       progression: same ? (pe.progression ?? null) : null,
@@ -465,7 +481,8 @@ export function applyReadiness(workout: Workout, readiness: Readiness, opts: { d
   if (readiness !== "low" || workout.readiness === "low") return { ...workout, readiness, updatedAt: opts.now ?? workout.updatedAt };
   const unit = opts.data.profile?.units.mass ?? "kg";
   const exercises = workout.exercises.map((e) => {
-    if (e.skipped || e.sets.some((s) => s.completedAt)) return e;
+    // A metcon eases off by the round (`lowReadinessTrim`), at whatever pace today allows.
+    if (e.skipped || isMetcon(e) || e.sets.some((s) => s.completedAt)) return e;
     const def = getExercise(e.exerciseId, opts.data.customExercises);
     const sets = e.sets.map((s) => {
       if (s.kind !== "working") return s;
@@ -475,6 +492,7 @@ export function applyReadiness(workout: Workout, readiness: Readiness, opts: { d
         const lighter = roundLoadKg(s.massKg * ((1 + (reps + rir - 1) / 30) / (1 + (reps + rir) / 30)), def, unit, "down");
         if (lighter < s.massKg - 1e-6 && lighter > 0) return { ...s, massKg: lighter, targetRir: rir };
       }
+      if (def && isCardio(def)) return s;
       if (def?.tracking === "duration" || def?.tracking === "carry") return { ...s, targetRir: rir };
       const r = Math.max(1, reps - 1);
       return { ...s, reps: s.reps != null ? r : s.reps, targetReps: r, targetRir: rir };
@@ -507,12 +525,13 @@ export function swapExercise(
     lowReadiness: workout.readiness === "low",
   });
   for (const e of workout.exercises) if (e.id !== old.id) c.used.add(e.exerciseId);
-  const role = old.role ?? (getExercise(newExerciseId, ctx.data.customExercises)?.compound ? "secondary" : "accessory");
+  const newDef = getExercise(newExerciseId, ctx.data.customExercises);
+  const role = old.role ?? (newDef?.compound ? "secondary" : "accessory");
+  const range = role === "metcon" && newDef ? metconTarget(newDef, { exerciseId: old.exerciseId, repMin: old.target.repMin, repMax: old.target.repMax }) : { repMin: old.target.repMin, repMax: old.target.repMax };
   const replacement = buildExercise(c, {
     exerciseId: newExerciseId,
     sets: old.target.sets,
-    repMin: old.target.repMin,
-    repMax: old.target.repMax,
+    ...range,
     restS: old.target.restS,
     role,
     progression: null,
@@ -521,7 +540,7 @@ export function swapExercise(
     favorite: prefs.favorites.includes(newExerciseId),
     prefix: `Swapped in for ${oldName}.`,
     supersetGroup: old.supersetGroup ?? null,
-    notes: old.notes,
+    notes: role === "metcon" && newDef ? metconNote(newDef, old.exerciseId) : old.notes,
   });
   // A swap keeps the prescription shape.
   replacement.target = { ...old.target, repMin: replacement.target.repMin, repMax: replacement.target.repMax, sets: replacement.target.sets };
@@ -529,6 +548,19 @@ export function swapExercise(
   const exercises = [...workout.exercises];
   exercises[idx] = replacement;
   return { ...workout, exercises, updatedAt: ctx.now };
+}
+
+/**
+ * What to offer in an exercise's place, best first: same-pattern alternatives, and in a metcon the
+ * station's own stand-ins ahead of them (a sled push swaps for squats, not for another carry).
+ */
+export function swapsFor(exercise: Pick<WorkoutExercise, "role">, def: ExerciseDefinition, opts: AlternativesOptions = {}): ExerciseDefinition[] {
+  const same = alternativesFor(def, opts);
+  if (!isMetcon(exercise)) return same;
+  const out = new Set([...(opts.exclude ?? []), ...(opts.avoid ?? [])]);
+  const first = metconSwaps(def.id, (d) => !out.has(d.id) && (!opts.equipment || isAvailable(d, opts.equipment)) && !d.primaryMuscles.some((m) => (opts.excludeMuscles ?? []).includes(m)));
+  const all = [...first, ...same.filter((d) => !first.includes(d))];
+  return opts.limit ? all.slice(0, opts.limit) : all;
 }
 
 type Prescribed = Pick<ProgramExercise, "exerciseId" | "sets" | "repMin" | "repMax" | "restS" | "supersetGroup"> & Partial<ProgramExercise>;

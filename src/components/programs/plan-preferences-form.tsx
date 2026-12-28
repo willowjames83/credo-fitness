@@ -1,11 +1,11 @@
 "use client";
 
-import { PLAN_DAYS, SESSION_MINUTES, defaultRepRangeFor, planPrefsOf, validSplit, type PlanPrefs, type TrainingGoal } from "@/domain";
+import { PLAN_DAYS, SESSION_MINUTES, defaultRepRangeFor, planPrefsOf, validSplit, type MetconRun, type PlanPrefs, type TrainingGoal } from "@/domain";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChoiceList } from "@/components/onboarding/choice-list";
 import { Disclosure } from "@/components/ui/disclosure";
 import { cn } from "@/lib/cn";
-import { EMPHASIS_CHOICES, REP_RANGE_CHOICES, SUPERSET_CHOICES, accessoryRange, splitChoices } from "@/lib/programming";
+import { EMPHASIS_CHOICES, METCON_RUN_CHOICES, RACE_SESSION_CHOICES, REP_RANGE_CHOICES, SUPERSET_CHOICES, accessoryRange, raceDays, splitChoices } from "@/lib/programming";
 
 export type PlanSection = "schedule" | "split" | "style";
 
@@ -17,7 +17,9 @@ export type PlanSection = "schedule" | "split" | "style";
  * one "Fine-tune" disclosure as compact pill groups with the chosen option's one line under each;
  * it starts open when any of them differs from the defaults for `goal`. Otherwise each listed section renders on its own:
  * `schedule` is days and minutes, `split` the split, `style` emphasis, rep range and supersets,
- * as large choice cards, or as the compact pill groups with `compact`.
+ * as large choice cards, or as the compact pill groups with `compact`. A race goal (HYROX) has a
+ * week of strength and metcon days instead of a split: the kind of session and the run between
+ * rounds, asked up front after `extra`.
  */
 export function PlanPreferencesForm({
   value,
@@ -33,7 +35,7 @@ export function PlanPreferencesForm({
   sections?: PlanSection[];
   /** Pill groups instead of large cards when the sections render on their own. */
   compact?: boolean;
-  /** The goal the defaults come from (opens Fine-tune when the user has customised). */
+  /** The goal the defaults come from (opens Fine-tune when the user has customised); "hyrox" asks for sessions, not a split. */
   goal?: TrainingGoal;
   /** Rendered after days and minutes (both sections only). */
   extra?: ReactNode;
@@ -42,12 +44,13 @@ export function PlanPreferencesForm({
 }) {
   const set = (patch: Partial<PlanPrefs>) => onChange({ ...value, ...patch });
   const range = REP_RANGE_CHOICES.find((r) => r.value === value.repRange);
+  const race = goal === "hyrox";
   const both = sections.includes("schedule") && sections.includes("style");
   const pills = both || compact;
   const [fineTuneOpen] = useState(() => {
     if (!both || !goal) return false;
     const d = planPrefsOf(null, goal);
-    return value.split !== d.split || value.emphasis !== d.emphasis || value.supersetStyle !== d.supersetStyle;
+    return (!race && value.split !== d.split) || value.emphasis !== d.emphasis || value.supersetStyle !== d.supersetStyle;
   });
 
   const days = (
@@ -72,7 +75,21 @@ export function PlanPreferencesForm({
   );
   const splits = splitChoices(value.daysPerWeek);
   const chosenSplit = splits.find((c) => c.value === value.split);
-  const split = pills ? (
+  const raceWeek = (
+    <>
+      <Field label="Sessions">
+        <Pills label="Sessions" value={value.raceSessions} onChange={(s) => set({ raceSessions: s })} options={RACE_SESSION_CHOICES.map((c) => ({ value: c.value, label: c.title }))} />
+        <p className="text-13 text-text-2">
+          {RACE_SESSION_CHOICES.find((c) => c.value === value.raceSessions)?.line}{" "}
+          <span className="font-mono text-text">{raceDays(value.daysPerWeek, value.raceSessions).join(" · ")}</span>
+        </p>
+      </Field>
+      {value.raceSessions === "strength" ? null : <MetconRunField value={value.metconRunM} onChange={(m) => set({ metconRunM: m })} />}
+    </>
+  );
+  const split = race ? (
+    raceWeek
+  ) : pills ? (
     <Field label="Split">
       <Pills label="Split" value={value.split} onChange={(s) => set({ split: s })} options={splits.map((c) => ({ value: c.value, label: c.title }))} />
       {chosenSplit ? (
@@ -163,6 +180,7 @@ export function PlanPreferencesForm({
         {minutes}
         {repRangePills}
         {extra}
+        {race ? raceWeek : null}
         <Disclosure
           className="-mx-4 border-t border-border"
           contentClassName="flex flex-col gap-6 pt-2"
@@ -170,11 +188,11 @@ export function PlanPreferencesForm({
           title={
             <>
               <span className="block">Fine-tune</span>
-              <span className="block truncate text-13 font-normal text-text-2">Split, emphasis, supersets</span>
+              <span className="block truncate text-13 font-normal text-text-2">{race ? "Emphasis, supersets" : "Split, emphasis, supersets"}</span>
             </>
           }
         >
-          {split}
+          {race ? null : split}
           {style}
           {fineTuneExtra}
         </Disclosure>
@@ -193,6 +211,15 @@ export function PlanPreferencesForm({
       {sections.includes("split") ? split : null}
       {sections.includes("style") ? style : null}
     </div>
+  );
+}
+
+/** The run that opens each round of a metcon: 1 km, 500 m or none. */
+export function MetconRunField({ value, onChange }: { value: MetconRun; onChange: (m: MetconRun) => void }) {
+  return (
+    <Field label="Run each round">
+      <Pills label="Run each round" value={value} onChange={onChange} options={METCON_RUN_CHOICES.map((c) => ({ value: c.value, label: c.title }))} />
+    </Field>
   );
 }
 
@@ -261,7 +288,7 @@ export function Tiles<V extends string | number>({
 }
 
 /** Compact single choice: wrapping pills (a radio group with arrow-key movement). */
-function Pills<V extends string>({
+function Pills<V extends string | number>({
   label,
   options,
   value,

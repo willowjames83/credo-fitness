@@ -9,7 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { useUserData } from "@/data/hooks";
 import { newId, now } from "@/data/repo";
 import { useUnits } from "@/lib/app-hooks";
-import { alternativesFor, estimateDurationMin, exercisePreferences, getExercise, swapExercise, type Workout } from "@/domain";
+import { swapsFor, estimateDurationMin, exercisePreferences, getExercise, swapExercise, type Workout } from "@/domain";
 import { insertExercises, makeWorkoutExercise, moveExercise, removeExercise, supersetLabels } from "@/domain/engine/logging";
 import { PickExerciseSheet } from "@/components/workout/logger-sheets";
 import { beginWorkout, SESSION_PATH } from "@/components/workout/session-store";
@@ -106,8 +106,8 @@ function PreviewEditor({ initial }: { initial: Workout }) {
         pickLabel="Swap to"
         suggestionsTitle="Same movement"
         suggestions={
-          swappingDef
-            ? alternativesFor(swappingDef, { exclude: [...inSession], favorites: prefs.favorites, avoid: prefs.avoid, custom: data.customExercises, limit: 8 })
+          swapping && swappingDef
+            ? swapsFor(swapping, swappingDef, { exclude: [...inSession], favorites: prefs.favorites, avoid: prefs.avoid, custom: data.customExercises, limit: 8 })
             : []
         }
         onPick={(def) => {

@@ -5,6 +5,7 @@
  */
 import { allExercises, isAvailable } from "../catalog/exercises";
 import { FAVORITE_RATIONALE } from "../engine/generator";
+import { isMetcon, stationsTrained } from "../engine/metcon";
 import { estimateDurationMin } from "../engine/session";
 import { auditProgram } from "../engine/volume";
 import type {
@@ -24,7 +25,7 @@ import type {
   TrainingGoal,
 } from "../types";
 
-export const PLAN_FOCUSES = ["longevity", "strength", "hypertrophy", "general"] as const;
+export const PLAN_FOCUSES = ["longevity", "strength", "hypertrophy", "general", "hyrox"] as const;
 export type PlanFocus = (typeof PLAN_FOCUSES)[number];
 
 export const PLAN_FOCUS_LABEL: Record<PlanFocus, string> = {
@@ -32,6 +33,7 @@ export const PLAN_FOCUS_LABEL: Record<PlanFocus, string> = {
   strength: "Strength",
   hypertrophy: "Muscle",
   general: "General fitness",
+  hyrox: "HYROX",
 };
 
 export const FOCUS_GOAL: Record<PlanFocus, TrainingGoal> = {
@@ -39,6 +41,7 @@ export const FOCUS_GOAL: Record<PlanFocus, TrainingGoal> = {
   strength: "increase_strength",
   hypertrophy: "build_muscle",
   general: "general_fitness",
+  hyrox: "hyrox",
 };
 
 export function focusForGoal(goal: TrainingGoal | null | undefined): PlanFocus {
@@ -50,6 +53,8 @@ export function focusForGoal(goal: TrainingGoal | null | undefined): PlanFocus {
     case "general_fitness":
     case "get_lean":
       return "general";
+    case "hyrox":
+      return "hyrox";
     default:
       return "longevity";
   }
@@ -208,8 +213,9 @@ const int = (v: unknown, lo: number, hi: number, fallback: number) => {
 };
 const str = (v: unknown, max: number, fallback = "") => (typeof v === "string" ? v.trim().slice(0, max) : fallback);
 
-/** Upper bounds for a target, by how the exercise is measured. */
-function repBounds(tracking: TrackingMode): [number, number] {
+/** Upper bounds for a target, by how the exercise is measured (a run is longer than a carry). */
+function repBounds({ tracking, pattern }: Pick<CatalogueEntry, "tracking" | "pattern">): [number, number] {
+  if (pattern === "cardio") return [100, 5_000];
   switch (tracking) {
     case "duration":
       return [5, 300];
@@ -257,7 +263,7 @@ export function toProgram(
       }
       if (seen.has(exId)) continue;
       seen.add(exId);
-      const [lo, hi] = repBounds(entry.tracking);
+      const [lo, hi] = repBounds(entry);
       const repMin = int(e.repMin, lo, hi, entry.defaults.repMin);
       const repMax = Math.max(repMin, int(e.repMax, lo, hi, entry.defaults.repMax));
       const group = str(e.supersetGroup, 32);
@@ -350,7 +356,7 @@ export function planIssues(
     });
   }
   for (const day of program.days) {
-    if (day.exercises.length < MIN_EXERCISES_PER_DAY) {
+    if (day.exercises.length < MIN_EXERCISES_PER_DAY && !day.exercises.some(isMetcon)) {
       issues.push({ severity: "error", code: "thin_day", message: `"${day.label}" has only ${day.exercises.length} exercises.` });
     }
     const minutes = estimateDurationMin(day.exercises, opts.custom);
@@ -377,6 +383,10 @@ export function planIssues(
     // Unknown ids are dropped (and reported) by `toProgram`; time has its own rule above.
     for (const e of audit.errors) if (e.code !== "unknown_exercise") issues.push({ severity: "error", code: "audit", rule: e.code, message: e.message });
     for (const n of audit.notes.filter((x) => x.code !== "time").slice(0, MAX_AUDIT_WARNINGS)) issues.push({ severity: "warning", code: "audit", rule: n.code, message: n.message });
+  }
+  // The engine only notes how many stations a race week trains; a week with none is not a race week.
+  if (request.focus === "hyrox" && program.days.length > 0 && stationsTrained(program).length === 0) {
+    issues.push({ severity: "error", code: "audit", rule: "stations", message: "A HYROX week needs metcons: rounds of 2–3 race stations with the role metcon." });
   }
   const favs = catalogue.filter((e) => e.favorite);
   if (favs.length > 0 && !entries.some((e) => e.favorite)) {

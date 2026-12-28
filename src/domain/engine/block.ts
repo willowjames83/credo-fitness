@@ -74,6 +74,7 @@ export const RIR_TARGET = {
   core: 2,
   carry: 2,
   power: 3,
+  metcon: 3,
   primer: 4,
   firstExposure: 3,
   layoffReturn: 3,
@@ -119,6 +120,9 @@ export function targetRirForSet(index: number, sets: number, ctx: EffortContext)
       break;
     case "accessory":
       rir = RIR_TARGET.accessory;
+      break;
+    case "metcon":
+      rir = RIR_TARGET.metcon;
       break;
     default: {
       rir = RIR_TARGET.compound;

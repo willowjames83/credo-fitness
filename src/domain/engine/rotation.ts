@@ -141,6 +141,8 @@ export function rotateExercises(day: ProgramDay, opts: RotationOptions): Exercis
     const role = pe.role ?? inferRole(day.exercises, index, opts.custom);
     const base = { originalExerciseId: id, exerciseId: id, pinned: false, rotated: false, favorite: favSet.has(id) };
     if (base.favorite) return { ...base, pinned: isPinned(id, opts.custom) };
+    // A metcon's movements are the race stations: they stay.
+    if (role === "metcon") return { ...base, pinned: true };
     const def0 = getExercise(id, opts.custom);
     if (def0) {
       const fav = favorites

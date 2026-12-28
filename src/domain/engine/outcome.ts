@@ -204,12 +204,12 @@ export function liveSetFlags(
 /**
  * Whether to ask "How did it feel?" after an exercise's last working set: only for hard working
  * sets (prescribed at 3 or fewer reps in reserve, or no prescription) of rep-based work that is
- * not a primer, power drill or carry, and only when the sets don't already carry their own RIR.
+ * not a primer, power drill, carry or metcon, and only when the sets don't already carry their own RIR.
  */
 export function asksForEffort(exercise: Pick<WorkoutExercise, "sets" | "role" | "rir">, tracking: TrackingMode | undefined): boolean {
   if (exercise.rir != null) return false;
   if (tracking === "duration" || tracking === "carry") return false;
-  if (exercise.role === "primer" || exercise.role === "power" || exercise.role === "carry") return false;
+  if (exercise.role === "primer" || exercise.role === "power" || exercise.role === "carry" || exercise.role === "metcon") return false;
   const working = exercise.sets.filter((s) => s.kind === "working");
   if (working.length === 0 || !working.every((s) => !!s.completedAt)) return false;
   if (working.every((s) => s.rir != null)) return false;
@@ -217,7 +217,7 @@ export function asksForEffort(exercise: Pick<WorkoutExercise, "sets" | "role" | 
   return rirs.length === 0 || Math.min(...rirs) <= 3;
 }
 
-const ROLE_RANK: Record<ExerciseRole, number> = { main: 0, secondary: 1, power: 2, accessory: 3, carry: 4, core: 5, primer: 6 };
+const ROLE_RANK: Record<ExerciseRole, number> = { main: 0, secondary: 1, power: 2, accessory: 3, carry: 4, metcon: 5, core: 6, primer: 7 };
 const METRIC_RANK: Record<OutcomeMetric, number> = { load: 0, reps: 1, time: 2, distance: 3 };
 
 /**

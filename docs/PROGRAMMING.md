@@ -69,6 +69,7 @@ marked **(owner)**; deliberate deviations from the first draft are collected in 
 | Increase strength | 6–10 | 8–14 | 10–16 |
 | Longevity / general fitness | 6–10 | 8–12 | 8–14 |
 | Get lean | 6–10 | 8–12 | 10–14 |
+| HYROX | 4–9 | 5–12 | 6–14 |
 
   Sources: Schoenfeld, Ogborn & Krieger 2017 (dose–response), Baz-Valle et al. 2022, Pelland et
   al. 2024. Per muscle:
@@ -86,6 +87,10 @@ marked **(owner)**; deliberate deviations from the first draft are collected in 
   minimum effective dose: an audit error for major muscles, a note for small ones — but past
   the compact session length the generator treats a small muscle under the floor as an error too,
   whenever the equipment can train it directly.
+  - **Metcon sets count half** (`METCON_SET_CREDIT`, `hardSetCredit`): light, against the clock and
+    stopped short of failure. Runs and ergs are distances and count for no muscle (`isCardio`).
+    For HYROX the **quads and glutes** band tops sit 75% higher (`RACE_LEG_TOP_FACTOR`): nearly
+    every station lands there. The target the lifts aim at does not move.
 - **Balance rules** over the week: pull ≥ push sets (note within 20%, error beyond); hinge within
   30% of squat + lunge (note to 60%, error beyond); a unilateral lower-body movement (error for
   longevity / general fitness, note otherwise); vertical and horizontal work on both push and
@@ -111,6 +116,9 @@ the last set is replaced by the transition. Set time is `reps × 3.5 s` (2.5 s e
 at their duration; carries at ~1 m/s; per-rep overrides for bird dog, curl-up, get-up),
 unilateral work counted per side. Supersets: each round is every partner's set with 30 s
 between partners **(owner)**, then the pair's rest; one transition plus 30 s per extra station.
+In a metcon the movements follow each other: 15 s to get to the next one, no rest
+(`METCON_TRANSITION_S`). Runs count at 6:00 a km, ergs at 2:15 per 500 m, burpee broad jumps and
+bear crawls at 0.5 m/s.
 Program days predict warm-ups with the same ramp rule `buildWorkout` applies (catalogue load
 multiplier as a proxy); built workouts count their actual warm-up sets and per-set targets.
 
@@ -432,9 +440,11 @@ the minutes (the full session, or 30–90) and where (gym profiles, dumbbells on
 and one primary action.
 
 - **Fit to time** (`fitWorkoutToTime`): a built workout is trimmed to the minutes (within 5%) by
-  role priority — accessory sets to two, the primer to one round, core/carry/secondary sets to two,
-  the power movement, accessories, main lifts to three sets, core and carries, the primer,
-  secondary lifts, main lifts to two sets, favourite accessories last. Main lifts are never
+  role priority — accessory sets to two, the primer to one round, core and carry sets to two, a metcon
+  to three rounds, secondary sets to two, the power movement, accessories, a metcon to two rounds,
+  main lifts to three sets, core and carries, the primer, a strength day's station finisher,
+  secondary lifts, main lifts to two sets, favourite accessories last. A metcon loses whole rounds,
+  never one movement, and one with a run in it is the session and stays. Main lifts are never
   removed; a superset partner left alone becomes straight.
 - **One-off by focus** (`focusDay`, `oneOffSession`): the plan generator builds the day from the
   lifter's own superset style, emphasis, rep range, favourites and avoided exercises, for the
@@ -444,6 +454,9 @@ and one primary action.
   are excluded (no calf raise in a push session); power only when it matches the focus (none for
   pull); up to 35 minutes at most one primer movement (the rest belongs to the warm-up). `buildWorkout` then gives it per-set targets from history (1–2 in
   reserve), deload and layoff rules, and the time fit.
+- **Metcon** (`metconDay`): a one-off built by `metcon.ts` (§3.9) for the minutes, the place and the
+  run chosen in the sheet (1 km, 500 m or none; the lifter's preference to start), for any goal. The
+  stations done least in the last two weeks come first.
 - **Auto** (`autoFocus`): a half of the body that is still fatigued is left alone; otherwise the
   half clearly further below this week's bands wins (≥ 1.5× and ≥ 4 weighted sets), else full body.
   The sheet shows the one-line reason.
@@ -468,6 +481,7 @@ honest description. Template ids are unchanged (so `libraryId` references resolv
 | `strength_4day` | Strength Focus | Barbell Strength, 4 days |
 | `minimum_dose_2day` | — (new) | Minimum Dose, 2 days |
 | `upper_lower_hypertrophy_4day` | — (new) | Upper/Lower Hypertrophy, 4 days |
+| `race_strength_3day` | — (new, December 2026) | Race Strength & Metcon, 3 days |
 
 Notable rebuilds: the novice program gained chin-ups, rows, face pulls and Romanian deadlifts
 (pull ≥ push, hinge ≈ squat) and does two deadlift sets; the kettlebell program counts swings and
@@ -489,6 +503,43 @@ deadlifts so every major muscle gets the minimum dose.
   weekly volume, block weeks and history — all derived from those times — follow. Not in the
   future; 5–300 minutes; up to a year back. No rests are timed for a session typed in afterwards.
 
+### 3.9 HYROX: race weeks and metcons (`engine/metcon.ts`)
+
+The race is eight 1 km runs, each followed by a station: ski erg 1,000 m, sled push 50 m, sled pull
+50 m, burpee broad jumps 80 m, row 1,000 m, farmers carry 200 m, sandbag lunges 100 m, wall balls
+100 reps. The `hyrox` goal builds the strength side of training for it. In the one small study so far
+(11 recreational athletes, 2025, PMC11994925) finish times followed VO2max, endurance volume and body
+fat, not lifting volume, so the lifting here is a dose that builds strength without costing the
+runs. The longer runs stay where they were (Cardio); a run inside a metcon does not count toward the
+weekly cardio minutes.
+
+- **A metcon** is one superset done for time: two or three movements, usually opened by a run, for a
+  number of rounds. It is stored as an ordinary superset — consecutive exercises, one
+  `supersetGroup`, the `metcon` role, equal sets (the rounds) — so the logger, time model, editor and
+  sharing need nothing new. There is no rest inside a round (15 s to reach the next movement in the
+  time model) and 60–90 s after it.
+- **The movements** (`pickMoves`): one that the legs limit, one that the grip limits and one that the
+  lungs limit; in rounds of two, legs plus one of the others by turns. Two leg movements back to back
+  after a run only stall. The least used stations come first, so a week goes round as many as it can.
+- **What the gym lacks**: every station lists stand-ins in order (no sled: goblet squats for the
+  push, dumbbell rows for the pull). A station the gym has beats a stand-in used as often. The plan's
+  notes and each exercise's note say what stands in for what. A lifter who avoids running gets an erg.
+- **Size** (`buildMetcon`): three movements when three rounds of them fit the minutes, else two; then
+  the rounds that come closest, 3–6 (5 for a beginner, two more without a run). A metcon day gives the
+  metcon 32–52 minutes and the rest to one main lift, hinge first, and a little upper body; up to 30
+  minutes the metcon is the session.
+- **The week** (`raceWeek`, preference `raceSessions`): `mixed` (default) alternates strength and
+  metcon days, strength first; `strength` or `metcon` makes every day one kind. Strength days are
+  full-body days without arm and shape work that **end with two stations** for 2–4 rounds and no run
+  (`buildFinisher`). `metconRunM` is the run between rounds: 1,000 m (default), 500 m or none.
+- **Lifts go heavy and low**: the goal's default emphasis is strength (4–6 reps), because the metcons
+  already hold the high-rep work. Main lifts stop at four sets.
+- **Not asked of a metcon**: reps in reserve, "how did it feel?", finding the weight. A run-down day
+  leaves it alone; a deload takes rounds off, not metres. Its movements never rotate.
+- **The audit** checks a race plan for what cannot be done (equipment, prescriptions, empty days,
+  repeats). What makes a lifting plan wrong — a muscle under the floor, a missing pattern — is a note
+  here, and a `stations` row counts how many of the eight the week trains.
+
 ## 4. Proof
 
 - **Audit matrix** (`generator.audit*.test.ts`, `testing/plan-checks.ts`): 2–6 days × 30–90
@@ -500,6 +551,8 @@ deadlifts so every major muscle gets the minimum dose.
   **Preferences matrix** (`generator.preferences.test.ts`): 2/3/4 days × every split × every
   superset style × strength/hypertrophy × 30–90 min × full gym/dumbbells with the rep range
   rotating (900 plans), same assertions. Library programs pass the audit (`programs.test.ts`).
+  HYROX has its own matrix (`metcon.test.ts`: four gyms × 2–4 days × 30–90 min × the three session
+  types, levels and runs rotating), because its days are built and judged differently.
 - Result on the test matrices (2–4 days; volume rows at 45 min+, 3–4 days), before → after this
   revision: days over +10%: 129 (98 plans, 128 of them 30-minute days) → 0; plans with audit
   errors under rotating splits/styles: 20 → 0; muscle rows in band 49.8% (68.0% when the old plans
@@ -548,6 +601,8 @@ Derived state stays derived. New stored fields are optional and additive:
 - `ExerciseDefinition.ladder` (ordered easier → harder ids for bodyweight progressions)
 - `Preferences.supersetStyle`, `Preferences.split`, `Preferences.emphasis`,
   `Preferences.repRange` **(owner)**
+- `Preferences.raceSessions`, `Preferences.metconRunM` (HYROX and metcons, §3.9); new values of
+  existing types: goal `hyrox`, role `metcon`, pattern `cardio`, equipment `ski_erg` and `sled`
 
 ## 6. Deviations from the first draft, and why
 
@@ -633,6 +688,10 @@ behaviour.
   top; timed, carried, core, primer and power work unaffected; bodyweight reps keep their own
   range nudged toward the preference. Loads follow the range through the e1RM-based targets.
 
+- **HYROX** `raceSessions: "mixed" | "strength" | "metcon"` takes the split's place and
+  `metconRunM: 1000 | 500 | 0` is the run between rounds (§3.9). Changing the goal moves an emphasis
+  and rep range still at the old goal's default to the new one's (`prefsForGoal`).
+
 ## 8. Volume tracking
 
 `selectors/volume.ts` reports what was actually done — plain serialisable objects for the
@@ -654,7 +713,7 @@ All selectors take `asOf` as inclusive to the end of its minute (`throughMinute`
 time rounded down to the minute and a session started earlier in that minute still counts.
 
 A logged set is hard at RIR ≤ 4 or unknown (own RIR, else the exercise RIR on its last set);
-primer and power are not hard sets. Volume load = Σ load × reps in kg; per-side exercises count
+primer and power are not hard sets, a metcon set counts half and a run or erg nothing. Volume load = Σ load × reps in kg; per-side exercises count
 both sides; bodyweight exercises count only added load; holds and carries add none.
 
 **AI plans** (`coach/plan.ts` `planIssues`): one rule set. A plan from the model must match what
@@ -678,7 +737,8 @@ the server schema adds the field.
 - `formatTarget(range | n, unit)` / `formatRange(min, max)` / `targetUnitFor(def)`
   (`engine/format.ts`): the single formatter for rep, time and distance targets — "8–12 reps",
   "1 rep", "20 s", "30–40 m", never "8–8". Every rationale in `progression.ts` and `weights.ts`, the
-  coach context and the plan renderer use it.
+  coach context and the plan renderer use it. `formatAmount(min, max, tracking)` is the same for a set
+  without its unit word ("8–12", "45 s", "20–30 m", "1 km").
 - `describePlanPreferences(prefs, { goal, withMinutes })` (`engine/describe.ts`): "Full body, 3
   days, hypertrophy, 7–12 reps, mostly supersets", resolving unset preferences the way the
   generator does. `describeProgression(mode)`: one plain line per progression mode.

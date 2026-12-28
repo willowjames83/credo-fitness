@@ -1,4 +1,4 @@
-import { EXERCISES, generateProgram, getExercise, inferRole, type Equipment, type Preferences } from "@/domain";
+import { EXERCISES, METCON_RUNS, RACE_SESSIONS, generateProgram, getExercise, inferRole, type Equipment, type Preferences } from "@/domain";
 import { FOCUS_GOAL, PLAN_FOCUS_LABEL, type PlanFocus } from "@/domain/coach";
 import { AiError, type AiJsonRequest, type AiProvider, type AiRequest } from "./provider";
 
@@ -138,6 +138,8 @@ export function defaultFakePlan(request: AiJsonRequest): unknown {
       repRange: keyed(text, "repRange", ["4-6", "7-12", "8-15"] as const),
       supersetStyle,
       enableSupersets: supersetStyle !== "none",
+      raceSessions: keyed(text, "race", RACE_SESSIONS),
+      metconRunM: METCON_RUNS.find((m) => m === Number(text.match(/\brun=(\d+)/)?.[1])) ?? null,
       focusMuscles: [],
       excludeMuscles: [],
       updatedAt: 0,

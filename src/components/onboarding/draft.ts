@@ -5,7 +5,7 @@
  * The draft keeps what the user typed in their display units; everything written to the
  * database is converted to SI here.
  */
-import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs, DEFAULT_IMPORTANCE, SCORE_CATEGORIES, enabledCategories, importanceWhenOn, type Importance, type ScoreCategory } from "@/domain";
+import { EQUIPMENT_PRESETS, epley, fromDisplayMass, ftInToCm, generateProgramWithReport, getProgramTemplate, instantiateProgram, type BenchmarkId, type BenchmarkResult, type DistanceUnit, type Equipment, type ExperienceLevel, type GenerationReport, type GymProfile, type MassUnit, type Preferences, type Profile, type Program, type RepRangePreference, type MetconRun, type RaceSessions, type SplitPreference, type SupersetStyle, type TrainingEmphasis, type Sex, type TrainingGoal, planPrefsOf, prefsPatch, type PlanPrefs, DEFAULT_IMPORTANCE, SCORE_CATEGORIES, enabledCategories, importanceWhenOn, type Importance, type ScoreCategory } from "@/domain";
 
 /**
  * Every step, in order. What to track (which categories count toward the score) follows the goal,
@@ -127,6 +127,9 @@ export interface OnboardingDraft {
   emphasis?: TrainingEmphasis | null;
   repRange?: RepRangePreference | null;
   supersetStyle?: SupersetStyle;
+  /** HYROX goal: the kinds of session in the week, and the run between metcon rounds. */
+  raceSessions?: RaceSessions;
+  metconRunM?: MetconRun;
   /** The categories that count toward the score; absent → the four pillars. */
   track?: ScoreCategory[] | null;
   equipmentPreset: EquipmentPreset;
@@ -295,6 +298,7 @@ export interface OnboardingRecords {
 }
 
 const GYM_NAME: Record<EquipmentPreset, { name: string; location: GymProfile["location"] }> = {
+  race_gym: { name: "Race gym", location: "commercial_gym" },
   full_gym: { name: "My gym", location: "commercial_gym" },
   dumbbells_home: { name: "Home", location: "home" },
   bodyweight_only: { name: "Anywhere", location: "outdoor" },
@@ -335,6 +339,8 @@ export function draftPlanPrefs(d: OnboardingDraft): PlanPrefs {
       repRange: d.repRange ?? null,
       supersetStyle: d.supersetStyle ?? "some",
       enableSupersets: (d.supersetStyle ?? "some") !== "none",
+      raceSessions: d.raceSessions ?? null,
+      metconRunM: d.metconRunM ?? null,
     },
     d.goal,
   );

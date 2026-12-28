@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
 import { Select } from "@/components/ui/select";
 import { useUserData } from "@/data/hooks";
-import { ROLES, describeProgression, getExercise, inferRole, type ExerciseDefinition, type ExerciseRole, type Program, type ProgramDay, type ProgramExercise, type ProgressionMode, auditContextFor } from "@/domain";
+import { METCON_GROUP, ROLES, describeProgression, editDayExercise, getExercise, isCardio, isMetcon, metconNote, metconTarget, inferRole, type ExerciseDefinition, type ExerciseRole, type Program, type ProgramDay, type ProgramExercise, type ProgressionMode, auditContextFor } from "@/domain";
 import { PlanVolume } from "@/components/volume/plan-volume";
 import { useNow } from "@/lib/app-hooks";
 import { ROLE_LABEL, progressionName } from "@/lib/programming";
@@ -43,16 +43,23 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
   const setDay = (di: number, fn: (d: ProgramDay) => ProgramDay) =>
     setDraft((p) => ({ ...p, days: p.days.map((d, i) => (i === di ? fn(d) : d)) }));
   const setExercise = (di: number, ei: number, patch: Partial<ProgramExercise>) =>
-    setDay(di, (d) => ({ ...d, exercises: d.exercises.map((e, i) => (i === ei ? { ...e, ...patch } : e)) }));
+    setDay(di, (d) => ({ ...d, exercises: editDayExercise(d.exercises, ei, patch) }));
 
   const current = editing ? draft.days[editing.day]?.exercises[editing.index] : undefined;
   const currentDef = current ? getExercise(current.exerciseId, data.customExercises) : undefined;
+  const targetStep = currentDef?.pattern === "cardio" ? 50 : currentDef?.tracking === "duration" || currentDef?.tracking === "carry" ? 5 : 1;
 
   function pick(def: ExerciseDefinition) {
     if (!target.current) return;
     const { day, swapIndex } = target.current;
     if (swapIndex != null) {
-      setExercise(day, swapIndex, { exerciseId: def.id, rationale: null });
+      const old = draft.days[day]?.exercises[swapIndex];
+      setExercise(day, swapIndex, {
+        exerciseId: def.id,
+        rationale: null,
+        // A station's numbers follow the movement: metres on the sled, reps with a kettlebell.
+        ...(old && isMetcon(old) ? { ...metconTarget(def, old), notes: metconNote(def, old.exerciseId) } : {}),
+      });
       return;
     }
     const pe: ProgramExercise = {
@@ -170,32 +177,37 @@ export function ProgramEditor({ initial, onSave, onCancel }: { initial: Program;
       <Sheet open={!!current} onOpenChange={(o) => !o && setEditing(null)} title={currentDef?.name ?? "Exercise"}>
         {current && editing ? (
           <div className="flex flex-col gap-5">
-            <Stepper label="Sets" value={current.sets} onValueChange={(v) => setExercise(editing.day, editing.index, { sets: Math.max(1, Math.round(v)) })} min={1} max={10} integer />
-            <div className="grid grid-cols-2 gap-3">
-              <Stepper
-                label={currentDef?.tracking === "duration" ? "Min (s)" : currentDef?.tracking === "carry" ? "Min (m)" : "Min reps"}
-                value={current.repMin}
-                step={currentDef?.tracking === "duration" || currentDef?.tracking === "carry" ? 5 : 1}
-                onValueChange={(v) => setExercise(editing.day, editing.index, { repMin: v, repMax: Math.max(v, current.repMax) })}
-                min={1}
-                integer
-              />
-              <Stepper
-                label={currentDef?.tracking === "duration" ? "Max (s)" : currentDef?.tracking === "carry" ? "Max (m)" : "Max reps"}
-                value={current.repMax}
-                step={currentDef?.tracking === "duration" || currentDef?.tracking === "carry" ? 5 : 1}
-                onValueChange={(v) => setExercise(editing.day, editing.index, { repMax: v, repMin: Math.min(v, current.repMin) })}
-                min={1}
-                integer
-              />
-            </div>
+            <Stepper label={isMetcon(current) ? "Rounds" : "Sets"} value={current.sets} onValueChange={(v) => setExercise(editing.day, editing.index, { sets: Math.max(1, Math.round(v)) })} min={1} max={10} integer />
+            {currentDef && isCardio(currentDef) ? (
+              // A run or an erg is one distance, not a range.
+              <Stepper label="Distance" unit="m" value={current.repMax} step={targetStep} onValueChange={(v) => setExercise(editing.day, editing.index, { repMin: v, repMax: v })} min={targetStep} max={10_000} integer />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Stepper
+                  label={currentDef?.tracking === "duration" ? "Min (s)" : currentDef?.tracking === "carry" ? "Min (m)" : "Min reps"}
+                  value={current.repMin}
+                  step={targetStep}
+                  onValueChange={(v) => setExercise(editing.day, editing.index, { repMin: v, repMax: Math.max(v, current.repMax) })}
+                  min={1}
+                  integer
+                />
+                <Stepper
+                  label={currentDef?.tracking === "duration" ? "Max (s)" : currentDef?.tracking === "carry" ? "Max (m)" : "Max reps"}
+                  value={current.repMax}
+                  step={targetStep}
+                  onValueChange={(v) => setExercise(editing.day, editing.index, { repMax: v, repMin: Math.min(v, current.repMin) })}
+                  min={1}
+                  integer
+                />
+              </div>
+            )}
             <Stepper label="Rest" unit="s" value={current.restS} step={15} onValueChange={(v) => setExercise(editing.day, editing.index, { restS: v })} min={0} max={600} integer />
             <Select
               label="Superset"
-              hint="Consecutive exercises with the same letter alternate."
+              hint={isMetcon(current) ? "One movement after the other, then rest. Rounds and rest are shared by the whole metcon." : "Consecutive exercises with the same letter alternate."}
               value={current.supersetGroup ?? "none"}
               onValueChange={(v) => setExercise(editing.day, editing.index, { supersetGroup: v === "none" ? null : v })}
-              options={[{ value: "none", label: "None" }, ...GROUPS.map((g) => ({ value: g, label: `Group ${g}` }))]}
+              options={[{ value: "none", label: "None" }, ...GROUPS.map((g) => ({ value: g, label: `Group ${g}` })), { value: METCON_GROUP, label: "Metcon" }]}
             />
             <Disclosure variant="card" title="Advanced: role and progression" contentClassName="flex flex-col gap-4">
                 <Select

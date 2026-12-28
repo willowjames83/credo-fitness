@@ -275,6 +275,46 @@ test("full body, 3 days, hypertrophy, 7–12, mostly supersets builds a plan fro
   expect(prefs).toMatchObject({ daysPerWeek: 3, split: "full_body", emphasis: "hypertrophy", repRange: "7-12", supersetStyle: "mostly", enableSupersets: true });
 });
 
+test("HYROX builds a week of strength days and metcons with the run you choose", async ({ page }) => {
+  await start(page);
+  await nameAndAbout(page, { name: "Max", age: "36", weight: "78", unit: "kg" });
+  await page.getByRole("radio", { name: /Intermediate/ }).click();
+  await page.getByRole("radio", { name: /^HYROX/ }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /4–6 reps.*For your goal/ }).click();
+  await page.getByRole("radiogroup", { name: "Days per week" }).getByRole("radio", { name: "3", exact: true }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /Full gym \+ race kit/ }).click();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByRole("heading", { name: "Max, your first week" })).toBeVisible();
+
+  // The sessions and the run take the split's place.
+  const row = page.getByRole("button", { name: /How you lift/ });
+  await expect(row).toContainText("1 km runs");
+  await row.click();
+  const style = page.getByRole("dialog", { name: "How you lift" });
+  await expect(style).toContainText("Strength A · Metcon · Strength B");
+  await style.getByRole("radio", { name: "500 m", exact: true }).click();
+  await style.getByRole("button", { name: "Done" }).click();
+  await expect(row).toContainText("500 m runs");
+  const sessions = page.getByRole("list", { name: "Sessions this week" }).getByRole("listitem");
+  await expect(sessions).toHaveCount(3);
+  await expect(sessions.nth(1)).toContainText("Metcon");
+
+  await page.getByRole("button", { name: "Start training" }).click();
+  await landsOnToday(page);
+  expect((await readLocal(page, "preferences"))[0]).toMatchObject({ raceSessions: "mixed", metconRunM: 500, emphasis: "strength" });
+  expect((await readLocal(page, "profile"))[0]).toMatchObject({ goal: "hyrox" });
+  type Day = { exercises: Array<{ exerciseId: string; role: string; repMin: number }> };
+  const days = (await readLocal(page, "programs") as unknown as Array<{ days: Day[] }>)[0]!.days;
+  expect(days[1]!.exercises.find((e) => e.exerciseId === "run")).toMatchObject({ role: "metcon", repMin: 500 });
+  // Strength days end with two stations and no run.
+  for (const d of [days[0]!, days[2]!]) {
+    expect(d.exercises.filter((e) => e.role === "metcon")).toHaveLength(2);
+    expect(d.exercises.some((e) => e.exerciseId === "run")).toBe(false);
+  }
+});
+
 test("a reload resumes at the same step with every answer kept", async ({ page }) => {
   await start(page);
   await nameAndAbout(page, { name: "Robin", age: "45", weight: "80", unit: "kg" });

@@ -7,7 +7,7 @@
 import { getExercise } from "../catalog/exercises";
 import type { CustomExercise, MuscleGroup, Program, ProgramDay, UserData } from "../types";
 import { ageFrom } from "../units";
-import { emphasisForGoal, inferRole } from "./roles";
+import { emphasisForGoal, hardSetCredit, inferRole } from "./roles";
 import { muscleCredit, type AuditContext } from "./volume";
 
 /** Where a muscle's weekly hard sets sit against its band (a quarter-set of tolerance). */
@@ -25,12 +25,13 @@ export interface Contributor {
   name: string;
   dayLabel: string;
   sets: number;
-  /** Hard-set credit per set (`muscleCredit`): 1 main muscle, 0.5 helper. */
+  /** Hard-set credit per set (`muscleCredit`): 1 main muscle, 0.5 helper; half that in a metcon. */
   credit: number;
   hardSets: number;
+  metcon?: boolean;
 }
 
-/** Which exercises of a plan's week give a muscle its hard sets (primer and power excluded). */
+/** Which exercises of a plan's week give a muscle its hard sets (primer, power and runs excluded). */
 export function contributors(
   program: Pick<Program, "days">,
   muscle: MuscleGroup,
@@ -42,8 +43,7 @@ export function contributors(
       const def = getExercise(pe.exerciseId, custom);
       if (!def) return;
       const role = pe.role ?? inferRole(day.exercises, i, custom);
-      if (role === "primer" || role === "power") return;
-      const credit = muscleCredit(def, muscle);
+      const credit = muscleCredit(def, muscle) * hardSetCredit(def, role);
       if (credit > 0)
         out.push({
           exerciseId: def.id,
@@ -52,6 +52,7 @@ export function contributors(
           sets: pe.sets,
           credit,
           hardSets: credit * pe.sets,
+          ...(role === "metcon" ? { metcon: true } : {}),
         });
     });
   }

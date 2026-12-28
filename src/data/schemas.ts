@@ -44,7 +44,7 @@ const syncMeta = {
 
 const sex = z.enum(["male", "female"]);
 const experience = z.enum(["beginner", "intermediate", "advanced"]);
-const goal = z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness"]);
+const goal = z.enum(["longevity", "build_muscle", "increase_strength", "get_lean", "general_fitness", "hyrox"]);
 const muscleGroup = z.enum([
   "chest",
   "back",
@@ -74,6 +74,8 @@ const equipment = z.enum([
   "medicine_ball",
   "rower",
   "bike",
+  "ski_erg",
+  "sled",
 ]);
 const movementPattern = z.enum([
   "push",
@@ -85,8 +87,9 @@ const movementPattern = z.enum([
   "core",
   "power",
   "isolation",
+  "cardio",
 ]);
-const exerciseRole = z.enum(["primer", "power", "main", "secondary", "accessory", "core", "carry"]);
+const exerciseRole = z.enum(["primer", "power", "main", "secondary", "accessory", "core", "carry", "metcon"]);
 const progressionMode = z.enum(["linear", "double", "top_set", "reps_to_load", "time_distance"]);
 const trackingMode = z.enum(["weight_reps", "bodyweight_reps", "duration", "carry"]);
 const benchmarkId = z.enum([
@@ -120,7 +123,7 @@ export const exerciseDefinitionSchema = z.strictObject({
   aliases: z.array(z.string().max(120)).max(20).optional(),
   primaryMuscles: z.array(muscleGroup).max(12),
   secondaryMuscles: z.array(muscleGroup).max(12),
-  equipment: z.array(equipment).max(14),
+  equipment: z.array(equipment).max(16),
   pattern: movementPattern,
   compound: z.boolean(),
   staple: z.boolean().optional(),
@@ -164,6 +167,8 @@ export const preferencesSchema = z.strictObject({
   split: z.enum(["auto", "full_body", "upper_lower", "push_pull", "push_pull_legs"]).nullish(),
   emphasis: z.enum(["strength", "hypertrophy", "balanced"]).nullish(),
   repRange: z.enum(["4-6", "7-12", "8-15"]).nullish(),
+  raceSessions: z.enum(["mixed", "strength", "metcon"]).nullish(),
+  metconRunM: z.literal([0, 500, 1000]).nullish(),
   variety: z.enum(["low", "medium", "high"]),
   focusMuscles: z.array(muscleGroup).max(12),
   excludeMuscles: z.array(muscleGroup).max(12),
@@ -189,7 +194,7 @@ export const gymProfileSchema = z.strictObject({
   ...syncMeta,
   name: z.string().max(100),
   location: z.enum(["home", "commercial_gym", "outdoor"]),
-  equipment: z.array(equipment).max(14),
+  equipment: z.array(equipment).max(16),
 });
 
 const programExerciseSchema = z.strictObject({

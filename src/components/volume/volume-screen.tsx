@@ -30,7 +30,7 @@ import {
 } from "@/domain";
 import { muscleLabel, PATTERN_LABEL } from "@/components/exercises/labels";
 import { cn } from "@/lib/cn";
-import { BAND_STATUS_LABEL, setsNumber } from "@/lib/programming";
+import { BAND_STATUS_LABEL, creditText, setsNumber } from "@/lib/programming";
 import { HardSetNote, VolumeBars, VolumeLegend } from "./volume-bars";
 import { BlockStrip } from "@/components/workout/block-strip";
 
@@ -254,11 +254,11 @@ function MuscleSheet({ weeks, index, muscle, onClose }: { weeks: WeekVolume[]; i
           ) : (
             <ul aria-label="What fed it" className="overflow-hidden rounded-card border border-border [&>*+*]:border-t [&>*+*]:border-border">
               {list.map((c) => (
-                <li key={c.exerciseId} className="flex items-baseline gap-3 px-4 py-2.5">
+                <li key={`${c.exerciseId}-${c.metcon ? "metcon" : "sets"}`} className="flex items-baseline gap-3 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-15 font-medium text-text">{getExercise(c.exerciseId, data.customExercises)?.name ?? c.exerciseId}</p>
                     <p className="text-13 text-text-2">
-                      {c.sets} {c.sets === 1 ? "set" : "sets"} × {c.credit === 1 ? "1 (main muscle)" : "½ (helper)"}
+                      {c.sets} {c.sets === 1 ? "set" : "sets"} × {creditText(c)}
                     </p>
                   </div>
                   <span className="font-mono text-15 text-text">{setsNumber(c.hardSets)}</span>
@@ -311,14 +311,16 @@ function MuscleTrend({ weeks, muscle, index }: { weeks: WeekVolume[]; muscle: Mu
   );
 }
 
-const PATTERNS: MovementPattern[] = ["squat", "lunge", "hinge", "push", "pull", "carry", "core", "power", "isolation"];
+const PATTERNS: MovementPattern[] = ["squat", "lunge", "hinge", "push", "pull", "carry", "core", "power", "isolation", "cardio"];
 type TrendView = "patterns" | "sets";
 
 /** Patterns (the chosen week) and working sets per week: one panel, one switch. */
 function Trends({ weeks, index }: { weeks: WeekVolume[]; index: number }) {
   const [view, setView] = useState<TrendView>("patterns");
   const week = weeks[index]!;
-  const peak = Math.max(1, ...PATTERNS.map((p) => week.patterns[p]));
+  // Runs and ergs only show for someone who does them in a session.
+  const shown = PATTERNS.filter((p) => p !== "cardio" || week.patterns.cardio > 0);
+  const peak = Math.max(1, ...shown.map((p) => week.patterns[p]));
   return (
     <section aria-labelledby="vol-trends">
       <h2 id="vol-trends" className="pb-3 label-caps text-text-2">
@@ -338,7 +340,7 @@ function Trends({ weeks, index }: { weeks: WeekVolume[]; index: number }) {
         <div className="mt-4">
           {view === "patterns" ? (
             <ul aria-label="Sets per movement pattern" className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-1">
-              {PATTERNS.map((p) => (
+              {shown.map((p) => (
                 <li key={p} className="flex min-h-7 items-center gap-3">
                   <span className="w-20 shrink-0 text-13 text-text">{PATTERN_LABEL[p]}</span>
                   <span aria-hidden className="h-1.5 min-w-0 flex-1 rounded-full bg-surface-2">

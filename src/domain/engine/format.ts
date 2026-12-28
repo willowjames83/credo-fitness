@@ -23,14 +23,25 @@ export function formatRange(min: number, max: number = min): string {
   return Math.round(lo * 10) === Math.round(hi * 10) ? clean(lo) : `${clean(lo)}–${clean(hi)}`;
 }
 
+/** A distance as it is said: "40 m", "500 m", "1 km", "1.5 km". */
+export function formatMetres(m: number): string {
+  return m >= 1000 ? `${Math.round(m / 10) / 100} km` : `${clean(m)} m`;
+}
+
 /**
- * A target with its unit: "8–12 reps", "1 rep", "20 s", "30–40 m". Takes a single number or a
+ * A target with its unit: "8–12 reps", "1 rep", "20 s", "30–40 m", "1 km". Takes a single number or a
  * `{ repMin, repMax }` range.
  */
 export function formatTarget(target: number | { repMin: number; repMax: number }, unit: TargetUnit = "reps"): string {
   const [lo, hi] = typeof target === "number" ? [target, target] : [target.repMin, target.repMax];
   const text = formatRange(lo, hi);
   if (unit === "seconds") return `${text} s`;
-  if (unit === "metres") return `${text} m`;
+  if (unit === "metres") return lo === hi ? formatMetres(lo) : `${text} m`;
   return `${text} ${text === "1" ? "rep" : "reps"}`;
+}
+
+/** A range as it follows "3 ×": "8–12", "45 s", "20–30 m", "1 km" (repetitions go without a unit). */
+export function formatAmount(min: number, max: number, tracking: ExerciseDefinition["tracking"] | undefined): string {
+  const unit = targetUnitFor(tracking ? { tracking } : null);
+  return unit === "reps" ? formatRange(min, max) : formatTarget({ repMin: min, repMax: max }, unit);
 }

@@ -10,12 +10,19 @@ import {
   DEFAULT_BLOCK_WEEKS,
   REP_RANGES,
   ROLES,
+  DEFAULT_METCON_RUN,
+  DEFAULT_RACE_SESSIONS,
+  METCON_GROUP,
+  RACE_STATIONS,
   defaultRepRange,
   emphasisForGoal,
+  raceWeek,
   splitFor,
   type ExerciseRole,
+  type MetconRun,
   type Program,
   type ProgressionMode,
+  type RaceSessions,
   type RepRangePreference,
   type SplitPreference,
   type SupersetStyle,
@@ -28,6 +35,9 @@ export interface PlanPreferencesInput {
   emphasis?: TrainingEmphasis | null;
   repRange?: RepRangePreference | null;
   supersetStyle?: SupersetStyle | null;
+  /** HYROX focus only. */
+  raceSessions?: RaceSessions | null;
+  metconRunM?: MetconRun | null;
 }
 
 /** A plan request with the lifter's preferences. */
@@ -44,6 +54,8 @@ export function resolvedPreferences(request: PlanRequestWithPrefs): Required<{ [
     emphasis,
     repRange: request.preferences?.repRange ?? defaultRepRange(emphasis),
     supersetStyle: request.preferences?.supersetStyle ?? "some",
+    raceSessions: request.preferences?.raceSessions ?? DEFAULT_RACE_SESSIONS,
+    metconRunM: request.preferences?.metconRunM ?? DEFAULT_METCON_RUN,
   };
 }
 
@@ -76,7 +88,18 @@ const SUPERSET_TEXT: Record<SupersetStyle, string> = {
 /** The generator's preference fields for the rule-based fallback. */
 export function prefsForGenerator(request: PlanRequestWithPrefs) {
   const p = resolvedPreferences(request);
-  return { split: p.split, emphasis: p.emphasis, repRange: p.repRange, supersetStyle: p.supersetStyle, enableSupersets: p.supersetStyle !== "none" };
+  return { split: p.split, emphasis: p.emphasis, repRange: p.repRange, supersetStyle: p.supersetStyle, enableSupersets: p.supersetStyle !== "none", raceSessions: p.raceSessions, metconRunM: p.metconRunM };
+}
+
+/** What a HYROX week is made of, in place of a split. */
+function raceLines(days: number, sessions: RaceSessions, runM: MetconRun): string[] {
+  const stations = RACE_STATIONS.map((s) => `${s.name} (${s.race}): ${s.options.slice(0, 3).map((x) => x.id).join(" or ")}`).join("; ");
+  return [
+    `Race week — days in order: ${raceWeek(days, sessions).map((d) => d.label).join(", ")}. These lines replace the split, and rules 4–5 where they disagree.`,
+    `A Metcon day is at most one main lift, then one metcon: a block of consecutive exercises that share supersetGroup "${METCON_GROUP}" and role "metcon", with the same sets (the rounds, 3–6) and the same restS (60–90 s after each round; nothing between movements). ${runM > 0 ? `The block opens with run at repMin = repMax = ${runM} (metres), then` : "No run: the block is"} two or three stations.`,
+    `A Strength day is heavy full-body lifting (squat, hinge, push, pull), then a finisher: a metcon block of two stations for 3 rounds, no run.`,
+    `Stations — cover as many of the eight as the catalogue allows across the week, never two leg or two grip stations in one block: ${stations}.`,
+  ];
 }
 
 /** Lines added to the user message. */
@@ -85,12 +108,14 @@ export function preferenceLines(request: PlanRequestWithPrefs): string[] {
   const plan = splitFor(request.daysPerWeek, p.split);
   const [a, b] = REP_RANGES[p.repRange].compound;
   const [c, d] = REP_RANGES[p.repRange].accessory;
+  const race = request.focus === "hyrox";
   return [
-    `Split: ${p.split === "auto" ? `Credo's recommendation (${SPLIT_TEXT[plan.split]})` : SPLIT_TEXT[p.split as Exclude<SplitPreference, "auto">]} — days: ${plan.days.map((x) => x.label).join(", ")}`,
+    ...(race ? raceLines(request.daysPerWeek, p.raceSessions, p.metconRunM) : []),
+    ...(race ? [] : [`Split: ${p.split === "auto" ? `Credo's recommendation (${SPLIT_TEXT[plan.split]})` : SPLIT_TEXT[p.split as Exclude<SplitPreference, "auto">]} — days: ${plan.days.map((x) => x.label).join(", ")}`]),
     `Emphasis: ${EMPHASIS_TEXT[p.emphasis]}`,
     `Rep range: ${a}–${b} on main and secondary compounds, ${c}–${d} on accessories`,
     `Supersets: ${SUPERSET_TEXT[p.supersetStyle]}`,
-    `Preference keys: split=${p.split} emphasis=${p.emphasis} repRange=${p.repRange} supersets=${p.supersetStyle}`,
+    `Preference keys: split=${p.split} emphasis=${p.emphasis} repRange=${p.repRange} supersets=${p.supersetStyle}${race ? ` race=${p.raceSessions} run=${p.metconRunM}` : ""}`,
   ];
 }
 
@@ -138,7 +163,7 @@ export function applyEngineFields(program: Program, raw: unknown): Program {
 export function preferenceIssues(program: Program, request: PlanRequestWithPrefs): PlanIssue[] {
   const p = resolvedPreferences(request);
   const issues: PlanIssue[] = [];
-  if (p.supersetStyle === "mostly") {
+  if (p.supersetStyle === "mostly" && request.focus !== "hyrox") {
     for (const day of program.days) {
       const work = day.exercises.filter((e) => e.role !== "primer" && e.role !== "power" && e.supersetGroup !== "primer");
       const paired = work.filter((e) => e.supersetGroup).length;

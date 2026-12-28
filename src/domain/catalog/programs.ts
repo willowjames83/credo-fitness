@@ -13,6 +13,7 @@
  * maps any retired id to its current one.
  */
 import { getExercise } from "./exercises";
+import { METCON_GROUP } from "../engine/metcon";
 import { emphasisForGoal, progressionModeFor } from "../engine/roles";
 import type { ExerciseRole, ExperienceLevel, Id, Program, ProgramDay, ProgramExercise, SyncMeta, Timestamp, TrainingGoal } from "../types";
 
@@ -416,6 +417,50 @@ const upperLowerHypertrophy: ProgramTemplate = {
   ],
 };
 
+// ───────────────────────────── Race Strength & Metcon, 3 days ─────────────────────────────
+
+const rs = dayFor("hyrox", "intermediate");
+const inMetcon = { supersetGroup: METCON_GROUP };
+const raceStrength: ProgramTemplate = {
+  id: "race_strength_3day",
+  name: "Race Strength & Metcon, 3 days",
+  summary: "Two heavy full-body days that finish on race stations and one metcon with a 1 km run every round. All eight stations, every week.",
+  description:
+    "Lifting for a race of eight 1 km runs with a station after each. The two strength days keep the main lifts heavy and low in reps, then finish with three rounds of race stations. The third day is a metcon: a trap-bar deadlift, then four rounds of a 1 km run, a sled push, burpee broad jumps and a farmers carry with no rest inside a round. Station weights start light and go up as you cover the full distance or every rep; the run is always 1 km, at a pace you can repeat. Every sixth week of training is followed by a lighter deload week. It needs a sled, a ski erg and a rower, and it leaves your easy and long runs to the rest of the week. Not affiliated with HYROX.",
+  goal: "hyrox",
+  difficulty: "intermediate",
+  daysPerWeek: 3,
+  progression: "double",
+  blockWeeks: 6,
+  days: [
+    rs("race_strength_a", "Strength A", ["quads", "chest", "back"], [
+      ["back_squat", "main", 4, 4, 6, 180],
+      ["bench_press", "secondary", 3, 6, 8, 120],
+      ["barbell_row", "secondary", 3, 6, 8, 120],
+      ["rdl", "secondary", 3, 6, 8, 120],
+      ["sled_pull", "metcon", 3, 20, 30, 90, "Race station: 50 m", inMetcon],
+      ["row_erg", "metcon", 3, 250, 250, 90, "Race station: 1,000 m", inMetcon],
+      ["wall_ball", "metcon", 3, 15, 20, 90, "Race station: 100 reps", inMetcon],
+    ]),
+    rs("race_metcon", "Metcon", ["hamstrings", "glutes", "quads"], [
+      ["trap_bar_deadlift", "main", 4, 4, 6, 180],
+      ["run", "metcon", 4, 1000, 1000, 60, "A pace you can repeat every round", inMetcon],
+      ["sled_push", "metcon", 4, 20, 30, 60, "Race station: 50 m", inMetcon],
+      ["burpee_broad_jump", "metcon", 4, 20, 30, 60, "Race station: 80 m", inMetcon],
+      ["farmer_carry", "metcon", 4, 40, 50, 60, "Race station: 200 m", inMetcon],
+    ]),
+    rs("race_strength_b", "Strength B", ["glutes", "shoulders", "back"], [
+      ["bulgarian_split_squat", "main", 4, 6, 8, 150],
+      ["ohp", "secondary", 3, 5, 8, 120],
+      ["pullup", "secondary", 4, 5, 8, 120],
+      ["hip_thrust", "secondary", 3, 6, 10, 120],
+      ["pallof_press", "core", 3, 10, 12, 45],
+      ["ski_erg", "metcon", 3, 250, 250, 90, "Race station: 1,000 m", inMetcon],
+      ["walking_lunge", "metcon", 3, 10, 12, 90, "Race station: 100 m", inMetcon],
+    ]),
+  ],
+};
+
 export const PROGRAM_TEMPLATES: readonly ProgramTemplate[] = [
   longevityFoundations,
   longevityStrength,
@@ -425,6 +470,7 @@ export const PROGRAM_TEMPLATES: readonly ProgramTemplate[] = [
   barbellStrength,
   minimumDose,
   upperLowerHypertrophy,
+  raceStrength,
 ];
 
 /** Retired template id → current id. Ids have been kept stable so far; add entries here if one ever changes. */

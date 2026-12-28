@@ -3,15 +3,16 @@
  * what each progression mode does.
  */
 import type { Preferences, ProgressionMode, TrainingGoal } from "../types";
-import { formatTarget } from "./format";
+import { formatMetres, formatTarget } from "./format";
 import { splitFor } from "./generator";
+import { DEFAULT_METCON_RUN, DEFAULT_RACE_SESSIONS } from "./metcon";
 import { emphasisForGoal } from "./roles";
 import { supersetStyleOf } from "./supersets";
 import { defaultRepRange } from "./weights";
 
 const SUPERSET_TEXT = { none: "straight sets", some: "some supersets", mostly: "mostly supersets" } as const;
 
-export type PlanPreferenceFields = Partial<Pick<Preferences, "daysPerWeek" | "sessionMinutes" | "split" | "emphasis" | "repRange" | "supersetStyle" | "enableSupersets">>;
+export type PlanPreferenceFields = Partial<Pick<Preferences, "daysPerWeek" | "sessionMinutes" | "split" | "emphasis" | "repRange" | "supersetStyle" | "enableSupersets" | "raceSessions" | "metconRunM">>;
 
 /**
  * "Full body, 3 days, hypertrophy, 7–12 reps, mostly supersets". Unset preferences resolve the
@@ -28,16 +29,24 @@ export function describePlanPreferences(prefs: PlanPreferenceFields, opts: { goa
 /**
  * How someone lifts, resolved the way the generator resolves it: split, emphasis, rep range and
  * supersets, e.g. ["Full body", "balanced", "7–12 reps", "some supersets"]. The split is its own
- * name for the day count in sentence case ("Upper/lower/full", "Push/pull/legs + full").
+ * name for the day count in sentence case ("Upper/lower/full", "Push/pull/legs + full"). A race
+ * goal has its sessions in the split's place ("Strength and metcons with 1 km runs").
  */
 export function liftingStyleParts(prefs: PlanPreferenceFields, opts: { goal?: TrainingGoal } = {}): [string, string, string, string] {
   const days = prefs.daysPerWeek ?? 3;
   const name = splitFor(days, prefs.split ?? "auto").name;
-  const splitText = name.charAt(0) + name.slice(1).toLowerCase();
+  const splitText = opts.goal === "hyrox" ? raceText(prefs) : name.charAt(0) + name.slice(1).toLowerCase();
   const emphasis = prefs.emphasis ?? emphasisForGoal(opts.goal ?? "general_fitness");
   const range = prefs.repRange ?? defaultRepRange(emphasis);
   const [lo, hi] = range.split("-").map(Number) as [number, number];
   return [splitText, emphasis, formatTarget({ repMin: lo, repMax: hi }), SUPERSET_TEXT[supersetStyleOf(prefs)]];
+}
+
+function raceText(prefs: PlanPreferenceFields): string {
+  const sessions = prefs.raceSessions ?? DEFAULT_RACE_SESSIONS;
+  if (sessions === "strength") return "Strength with race stations";
+  const runM = prefs.metconRunM ?? DEFAULT_METCON_RUN;
+  return `${sessions === "mixed" ? "Strength and metcons" : "Metcons"}${runM > 0 ? ` with ${formatMetres(runM)} runs` : ""}`;
 }
 
 const PROGRESSION_TEXT: Record<ProgressionMode, string> = {

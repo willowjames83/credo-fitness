@@ -36,7 +36,7 @@ export function warmupInputFor(
   for (const { exerciseId } of exercises) {
     const def = getExercise(exerciseId, custom);
     if (!def) continue;
-    if (def.pattern !== "isolation") patterns.add(def.pattern);
+    if (def.pattern !== "isolation" && def.pattern !== "cardio") patterns.add(def.pattern);
     for (const m of def.primaryMuscles) regions.add(regionOf(m));
   }
   const patternList = [...patterns];

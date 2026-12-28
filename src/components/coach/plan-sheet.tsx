@@ -6,7 +6,6 @@ import { RefreshCw, TriangleAlert } from "lucide-react";
 import { CredoMark } from "@/components/app/credo-mark";
 import { UpgradePrompt, refreshBillingStatus, useCan } from "@/components/billing";
 import { Button } from "@/components/ui/button";
-import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { TextArea } from "@/components/ui/text-area";
@@ -14,9 +13,10 @@ import { toast } from "@/components/ui/toast";
 import { useUserData } from "@/data/hooks";
 import { useNow } from "@/lib/app-hooks";
 import { put, updateProgramState } from "@/data/repo";
-import { EQUIPMENT_PRESETS, auditContextFor, avoidedIds, favoriteIds, planPrefsOf, type AuditContext, type Equipment, type PlanPrefs, type Program } from "@/domain";
+import { EQUIPMENT_PRESETS, auditContextFor, avoidedIds, favoriteIds, planPrefsOf, prefsForGoal, type AuditContext, type Equipment, type PlanPrefs, type Program } from "@/domain";
 import {
   FOCUS_GOAL,
+  PLAN_FOCUSES,
   PLAN_FOCUS_LABEL,
   buildCoachContext,
   focusForGoal,
@@ -27,13 +27,10 @@ import { requestPlan, type PlanResponse } from "./api";
 import { PlanPreferencesForm } from "@/components/programs/plan-preferences-form";
 import { PlanPreview, reportForProgram } from "@/components/programs/plan-preview";
 
-
-const FOCUS_OPTIONS = (["longevity", "strength", "hypertrophy", "general"] as const).map((f) => ({
-  value: f,
-  label: f === "general" ? "General" : PLAN_FOCUS_LABEL[f],
-}));
+const FOCUS_OPTIONS = PLAN_FOCUSES.map((f) => ({ value: f, label: PLAN_FOCUS_LABEL[f] }));
 const PRESETS: Record<string, { label: string; equipment: readonly Equipment[] }> = {
   "preset:full_gym": { label: "Full gym", equipment: EQUIPMENT_PRESETS.full_gym },
+  "preset:race_gym": { label: "Full gym + race kit", equipment: EQUIPMENT_PRESETS.race_gym },
   "preset:dumbbells_home": {
     label: "Dumbbells at home",
     equipment: EQUIPMENT_PRESETS.dumbbells_home,
@@ -105,7 +102,9 @@ export function PlanSheet({
 
   const gymOptions = [
     ...gyms.map((g) => ({ value: g.id, label: g.name || "My gym" })),
-    ...Object.entries(PRESETS).map(([value, p]) => ({ value, label: p.label })),
+    ...Object.entries(PRESETS)
+      .filter(([value]) => value !== "preset:race_gym" || focus === "hyrox" || gymKey === value)
+      .map(([value, p]) => ({ value, label: p.label })),
   ];
 
   async function generate() {
@@ -113,10 +112,10 @@ export function PlanSheet({
     const ac = new AbortController();
     abort.current = ac;
     setPhase({ step: "generating" });
-    const request: PlanRequest & { preferences: Pick<PlanPrefs, "split" | "emphasis" | "repRange" | "supersetStyle"> } = {
+    const request: PlanRequest & { preferences: Pick<PlanPrefs, "split" | "emphasis" | "repRange" | "supersetStyle" | "raceSessions" | "metconRunM"> } = {
       daysPerWeek: plan.daysPerWeek,
       sessionMinutes: plan.sessionMinutes,
-      preferences: { split: plan.split, emphasis: plan.emphasis, repRange: plan.repRange, supersetStyle: plan.supersetStyle },
+      preferences: { split: plan.split, emphasis: plan.emphasis, repRange: plan.repRange, supersetStyle: plan.supersetStyle, raceSessions: plan.raceSessions, metconRunM: plan.metconRunM },
       focus,
       equipment,
       notes: notes.trim().slice(0, 1000),
@@ -249,21 +248,29 @@ export function PlanSheet({
               {phase.error}
             </p>
           ) : null}
-          <PlanPreferencesForm value={plan} onChange={setPlan} />
-          <Field label="Focus">
-            <SegmentedControl
-              label="Focus"
-              size="sm"
-              options={FOCUS_OPTIONS}
-              value={focus}
-              onValueChange={(v) => setFocus(v)}
-            />
-          </Field>
-          <Select
-            label="Equipment"
-            options={gymOptions}
-            value={gymKey}
-            onValueChange={(v) => v && setGymKey(v)}
+          <PlanPreferencesForm
+            value={plan}
+            onChange={setPlan}
+            goal={FOCUS_GOAL[focus]}
+            extra={
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Select<PlanFocus>
+                  label="Focus"
+                  options={FOCUS_OPTIONS}
+                  value={focus}
+                  onValueChange={(v) => {
+                    setPlan((p) => prefsForGoal(p, FOCUS_GOAL[focus], FOCUS_GOAL[v]));
+                    setFocus(v);
+                  }}
+                />
+                <Select
+                  label="Equipment"
+                  options={gymOptions}
+                  value={gymKey}
+                  onValueChange={(v) => v && setGymKey(v)}
+                />
+              </div>
+            }
           />
           <TextArea
             label="Anything else?"
@@ -280,17 +287,6 @@ export function PlanSheet({
         <AiPlanPreview program={phase.result.program} notice={phase.result.notice} ctx={previewCtx} />
       )}
     </Sheet>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-13 font-medium text-text-2" aria-hidden>
-        {label}
-      </span>
-      {children}
-    </div>
   );
 }
 

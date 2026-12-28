@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WorkoutExercise, WorkoutSet } from "@/domain";
-import { blockLine, layoffMessage, musclesByRegion, prescriptionEffort, prescriptionLine, progressionLine, progressionName, setKindLabel, splitChoices, supersetStructure } from "./programming";
+import { blockLine, creditText, layoffMessage, musclesByRegion, prescriptionEffort, prescriptionLine, progressionLine, progressionName, setKindLabel, splitChoices, supersetStructure } from "./programming";
 
 const set = (id: string, p: Partial<WorkoutSet> = {}): WorkoutSet => ({ id, kind: "working", massKg: 100, reps: 8, completedAt: null, ...p });
 const ex = (sets: WorkoutSet[], p: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
@@ -82,5 +82,18 @@ describe("plans and volume", () => {
   it("describes supersets", () => {
     expect(supersetStructure([{ supersetGroup: "A" }, { supersetGroup: "A" }, { supersetGroup: null }])).toBe("1 pair · 1 straight");
     expect(supersetStructure([{ supersetGroup: null }])).toBeNull();
+    const metcon = ["run", "sled_push", "wall_ball"].map(() => ({ supersetGroup: "metcon", role: "metcon", sets: 4 }));
+    expect(supersetStructure(metcon)).toBe("4-round metcon");
+    expect(supersetStructure([{ supersetGroup: "A" }, { supersetGroup: "A" }, { supersetGroup: null }, ...metcon])).toBe("3 lifts · 4-round metcon");
+    expect(supersetStructure([{ supersetGroup: null }, ...metcon.map((e) => ({ ...e, sets: [1, 2, 3] }))])).toBe("1 lift · 3-round metcon");
+  });
+});
+
+describe("creditText", () => {
+  it("says what a set is worth, and that a metcon halves it", () => {
+    expect(creditText({ credit: 1 })).toBe("1 (main muscle)");
+    expect(creditText({ credit: 0.5 })).toBe("½ (helper)");
+    expect(creditText({ credit: 0.5, metcon: true })).toBe("½ (main muscle, metcon)");
+    expect(creditText({ credit: 0.25, metcon: true })).toBe("¼ (helper, metcon)");
   });
 });

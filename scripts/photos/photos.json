@@ -229,5 +229,13 @@
   "hand-release-push-up": { "crop": [45, 115, 390], "focusY": 45, "alt": "A woman at the bottom of a push-up, chest on the mat and both hands lifted off the floor", "exercises": ["hand_release_push_up"] },
   "reverse-wrist-curl": { "crop": [2, 65, 475], "focusY": 35, "alt": "A man kneeling behind a bench, forearm flat along it, palm down, holding a dumbbell past the edge", "exercises": ["reverse_wrist_curl"] },
   "wrist-curl": { "crop": [2, 65, 475], "focusY": 35, "alt": "A woman kneeling behind a bench, forearm flat along it, palm up, curling a dumbbell past the edge", "exercises": ["wrist_curl"] },
-  "heel-elevated-goblet-squat": { "crop": [2, 30, 475], "focusY": 7, "alt": "A man in a squat with his heels raised on wedges, holding a dumbbell upright at his chest", "exercises": ["heel_elevated_goblet_squat"] }
+  "heel-elevated-goblet-squat": { "crop": [2, 30, 475], "focusY": 7, "alt": "A man in a squat with his heels raised on wedges, holding a dumbbell upright at his chest", "exercises": ["heel_elevated_goblet_squat"] },
+  "run": { "crop": [15, 40, 455], "focusY": 8, "alt": "A woman running on a track, mid-stride", "exercises": ["run"] },
+  "ski-erg": { "crop": [55, 115, 410], "focusY": 40, "alt": "A man at a ski erg, handles pulled down to his knees, hips back", "exercises": ["ski_erg"] },
+  "row-erg": { "crop": [5, 70, 470], "focusY": 45, "alt": "A woman finishing a stroke on a rowing machine, legs long, handle at her ribs", "exercises": ["row_erg"] },
+  "burpee-broad-jump": { "crop": [70, 30, 375], "focusY": 8, "alt": "A man in the air in a broad jump, arms forward, knees tucked", "exercises": ["burpee_broad_jump"] },
+  "sled-push": { "crop": [2, 60, 475], "focusY": 28, "alt": "A man driving a loaded sled forward, body leaning into the poles", "exercises": ["sled_push"] },
+  "sled-pull": { "crop": [2, 70, 475], "focusY": 42, "alt": "A woman sitting back and pulling a loaded sled towards her by a rope", "exercises": ["sled_pull"] },
+  "wall-ball": { "crop": [30, 70, 440], "focusY": 12, "alt": "A woman at the bottom of a squat facing a wall, a large ball held at her chest", "exercises": ["wall_ball"] },
+  "dumbbell-thruster": { "crop": [10, 60, 460], "focusY": 10, "alt": "A man at the bottom of a front squat with a dumbbell on each shoulder", "exercises": ["db_thruster"] }
 }
